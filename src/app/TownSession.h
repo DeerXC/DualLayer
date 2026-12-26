@@ -271,6 +271,8 @@ class TownSession
     int AddPlaceholders(const std::vector<cast::Placed>& people, scene::SceneObject* table, int count) const;
     /// Those of them who stand in `moment`, their heads to `seenFrom` (feet). The new count.
     void AddStanding(day::Moment moment, const Vec3& seenFrom, std::vector<cast::Placed>& people) const;
+    /// Fills m_met.
+    void MeetRounds();
     void Watching(std::vector<cast::Placed>& people, std::size_t from) const; ///< those of the people from `from` on who watch Suzu (cast::WatchStage)
     // ---- the photos drawn from the world (TownSessionPhotos.cpp)
     void StartPhotos();     ///< every photo waits to be drawn, and the overlay knows their pictures
@@ -424,6 +426,7 @@ class TownSession
     std::string m_readNow;         ///< the thing read since the last look at the clues
     stand::Stands m_stands;        ///< where they stand in each moment
     rounds::Rounds m_rounds;       ///< and who goes about
+    std::vector<stand::Stand> m_met; ///< of these, who stands now and can be talked to (MeetRounds)
     walk::Ways m_soraWays;         ///< data/sora.tsv
     walk::Walker m_sora;           ///< Sora at noon
     std::string m_soraIn;          ///< the photo m_sora was started for

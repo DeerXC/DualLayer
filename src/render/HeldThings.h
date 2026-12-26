@@ -3,6 +3,9 @@
 // Joint:   each thing gets a joint of its own on the model, at the place of the joint that holds it. So it can be hidden: its matrix is
 //          set to nothing, all its corners fall together and no pixel is left, in the picture and in the shadow alike (Show).
 //          Rejected: a draw of its own for every thing, a second path through Models for the same picture.
+// Hands:   what both hands carry is held by no joint: it stays level half way between them and turns with them (Carry), as fish in a crate
+//          would fall out of one that goes with the bent back.
+// Loop:    a thing may belong to a loop of the clip (choose: a fruit), and is seen in a part of it only.
 // Shapes:  told in the model's own axes with the figure at rest, its arms stretched out to the sides and the palms down: what lies in
 //          a fist runs along z.
 // Plain C++, no Windows: tested without a window (tests/test_rounds.cpp). UNITS: metres; colours sRGB in the file, linear here.
@@ -27,8 +30,12 @@ namespace dl::held
 enum class Arms
 {
     Both,
-    Right
+    Right,
+    Loop ///< seen in a part of a loop, which has the hands
 };
+
+inline constexpr const char* kHands = "hands"; ///< in place of a joint: level between both hands
+inline constexpr float kReach = 0.44f;         ///< UNITS: metres before the feet at which the hands lay a thing down. TUNE: with the loops lift and lay
 
 struct Part
 {
@@ -46,6 +53,11 @@ struct Thing
     std::string joint; ///< that holds it
     Arms arms = Arms::Both;
     std::vector<Part> parts;
+    std::string loop;         ///< Arms::Loop: the loop, and from which to which share of it
+    float from = 0.0f;
+    float to = 1.0f;
+    int palms[2] = {-1, -1};  ///< the joints of the left and the right hand, and the middle of each palm at rest (Attach)
+    float palmAt[2][3] = {};
 };
 
 inline std::string JointOf(const std::string& thing)
@@ -72,6 +84,20 @@ inline std::vector<float> NumbersOf(const std::string& cell)
     return in.eof() ? out : std::vector<float>{};
 }
 
+/// The third column: both, right, or a loop and the two shares between which the thing is seen.
+inline bool ReadArms(const std::string& cell, Thing& out)
+{
+    if (cell == "both" || cell == "right")
+    {
+        out.arms = cell == "both" ? Arms::Both : Arms::Right;
+        return true;
+    }
+    std::istringstream in(cell);
+    std::string rest;
+    out.arms = Arms::Loop;
+    return in >> out.loop >> out.from >> out.to && !(in >> rest) && out.from < out.to;
+}
+
 /// The rows of data/held.tsv, those of one thing under each other. On a fault: false, `error` names the line, and `out` is empty.
 inline bool Parse(const std::string& table, std::vector<Thing>& out, std::string& error)
 {
@@ -79,10 +105,11 @@ inline bool Parse(const std::string& table, std::vector<Thing>& out, std::string
     const bool ok = tsv::EachRow(table, [&](const std::vector<std::string>& cells, int number)
     {
         Part part;
+        Thing thing;
         const std::vector<float> at = cells.size() == 6 ? NumbersOf(cells[5]) : std::vector<float>{};
-        if (at.empty() || cells[0].empty() || cells[1].empty() || (cells[2] != "both" && cells[2] != "right") || cells[4].size() != 6 || !Fits(cells[3], at.size()))
+        if (at.empty() || cells[0].empty() || cells[1].empty() || !ReadArms(cells[2], thing) || (cells[1] == kHands && thing.arms != Arms::Both) || cells[4].size() != 6 || !Fits(cells[3], at.size()))
         {
-            return tsv::Fail(error, number, "a part is a thing, a joint, both or right, a shape, a colour rrggbb, and 8 numbers of a rod, 6 of a box or a ball, points and a radius of a cord");
+            return tsv::Fail(error, number, "a part is a thing, a joint (hands with both alone), both, right or a loop with two shares, a shape, a colour rrggbb, and 8 numbers of a rod, 6 of a box or a ball, points and a radius of a cord");
         }
         part.shape = cells[3];
         const long colour = std::strtol(cells[4].c_str(), nullptr, 16);
@@ -104,7 +131,9 @@ inline bool Parse(const std::string& table, std::vector<Thing>& out, std::string
         }
         if (out.empty() || out.back().name != cells[0])
         {
-            out.push_back({cells[0], cells[1], cells[2] == "both" ? Arms::Both : Arms::Right, {}});
+            thing.name = cells[0];
+            thing.joint = cells[1];
+            out.push_back(thing);
         }
         out.back().parts.push_back(part);
         return true;
@@ -300,10 +329,25 @@ inline PropMesh MeshOf(const Part& part)
 }
 
 /// Gives `model` the thing and a joint for it. Call it before the clips are read, as they count the joints. False: no such joint, or no room.
-inline bool Attach(SkinModel& model, const Thing& thing, std::string& error)
+inline bool Attach(SkinModel& model, Thing& thing, std::string& error)
 {
-    const int holder = FindJoint(model, thing.joint.c_str());
-    if (holder < 0 || model.joints.size() >= static_cast<std::size_t>(kMaxJoints))
+    const bool hands = thing.joint == kHands;
+    const int holder = FindJoint(model, hands ? "hips" : thing.joint.c_str());
+    const std::vector<Affine> globals = RestGlobals(model);
+    bool palms = true;
+    for (int side = 0; hands && side < 2; ++side)
+    {
+        const std::string of = side == 0 ? "left" : "right";
+        const int hand = FindJoint(model, (of + "Hand").c_str());
+        const int finger = FindJoint(model, (of + "MiddleProximal").c_str());
+        palms = palms && hand >= 0 && finger >= 0;
+        thing.palms[side] = hand;
+        for (int k = 0; k < 3 && palms; ++k)
+        {
+            thing.palmAt[side][k] = 0.5f * (globals[static_cast<std::size_t>(hand)].m[3][k] + globals[static_cast<std::size_t>(finger)].m[3][k]);
+        }
+    }
+    if (holder < 0 || !palms || model.joints.size() >= static_cast<std::size_t>(kMaxJoints))
     {
         error = "no joint " + thing.joint + " to hold the " + thing.name + ", or no room for one more";
         return false;
@@ -341,7 +385,29 @@ inline bool Attach(SkinModel& model, const Thing& thing, std::string& error)
     return true;
 }
 
-/// UNITS: metres: how high the lowest point of the thing is with the figure at rest.
+/// Puts what both hands carry level between them; `skin` has the hands of this frame. What a joint holds is where it is.
+inline void Carry(const SkinModel& model, const Thing& thing, std::vector<Affine>& skin)
+{
+    const int joint = FindJoint(model, JointOf(thing.name).c_str());
+    if (thing.joint != kHands || joint < 0 || static_cast<std::size_t>(joint) >= skin.size() || thing.palms[0] < 0 || thing.palms[1] < 0)
+    {
+        return;
+    }
+    float palm[2][3];
+    for (int side = 0; side < 2; ++side)
+    {
+        TransformPoint(skin[static_cast<std::size_t>(thing.palms[side])], thing.palmAt[side], palm[side]);
+    }
+    const float up[3] = {0.0f, 1.0f, 0.0f};
+    Affine level = RotationAxis(up, std::atan2(palm[0][2] - palm[1][2], palm[1][0] - palm[0][0])); // the left hand is at -x
+    for (int k = 0; k < 3; ++k)
+    {
+        level.m[3][k] = 0.5f * (palm[0][k] + palm[1][k]);
+    }
+    skin[static_cast<std::size_t>(joint)] = level;
+}
+
+/// UNITS: metres: how high the lowest point of the thing is in the axes of its file.
 inline float Bottom(const Thing& thing)
 {
     float low = 1e9f;
@@ -365,34 +431,35 @@ inline float Bottom(const Thing& thing)
     return low;
 }
 
-/// Brings `thing` from the hands to the ground by `share`: there it stands upright as before the figure at rest, whose place was `stood`.
-/// `placed`: where the figure is now. Call it before Show, which hides the rest.
+/// Brings `thing` of both hands from them to the ground by `share`: it lies kReach before the figure, whose place was `stood`.
+/// `placed`: where the figure is now. Call it after Carry and before Show, which hides the rest.
 inline void Lay(const SkinModel& model, const Thing& thing, const Affine& stood, const Affine& placed, float share, std::vector<Affine>& skin)
 {
     const int joint = FindJoint(model, JointOf(thing.name).c_str());
-    if (joint < 0 || static_cast<std::size_t>(joint) >= skin.size())
+    if (thing.joint != kHands || joint < 0 || static_cast<std::size_t>(joint) >= skin.size())
     {
         return;
     }
     Affine down{};
     down.m[3][1] = -Bottom(thing);
+    down.m[3][2] = kReach;
     const Affine lies = Compose(Compose(down, stood), Inverse(placed)); // the palette is counted from the figure
     Affine& held = skin[static_cast<std::size_t>(joint)];
     for (int r = 0; r < 4; ++r)
     {
         for (int c = 0; c < 3; ++c)
         {
-            held.m[r][c] += (lies.m[r][c] - held.m[r][c]) * share; // over a tenth of a turn and some centimetres, so the shear in between is not seen
+            held.m[r][c] += (lies.m[r][c] - held.m[r][c]) * share; // level in both, so it only sinks and turns a little
         }
     }
 }
 
-/// Of the things on `model` only `thing` is seen ("" for none): the joints of the others are nothing in `skin` (SkinMatrices).
-inline void Show(const SkinModel& model, const std::string& thing, std::vector<Affine>& skin)
+/// Of the things on `model` only `thing` is seen ("" for none), and `second`, what the loop has: the joints of the others are nothing in `skin` (SkinMatrices).
+inline void Show(const SkinModel& model, const std::string& thing, const std::string& second, std::vector<Affine>& skin)
 {
     for (std::size_t j = model.joints.size(); j-- > 0 && model.joints[j].name.starts_with("held.");)
     {
-        if (model.joints[j].name != JointOf(thing) && j < skin.size())
+        if (model.joints[j].name != JointOf(thing) && model.joints[j].name != JointOf(second) && j < skin.size())
         {
             skin[j] = Affine{{{0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}}};
         }

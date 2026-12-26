@@ -153,6 +153,15 @@ void TestMeeting()
         rounds.Update(kFrame, Moment::Noon, day, away);
     }
     CHECK(Apart(rounds.There(Moment::Noon, day)[0].now.feet, stopped.feet) > 1.5f);
+    // who is talked to waits, wherever they are
+    CHECK(rounds.There(Moment::Noon, day)[0].stays == !rounds.There(Moment::Noon, day)[0].now.walks);
+    for (int f = 0; f < 60; ++f)
+    {
+        rounds.Update(kFrame, Moment::Noon, day, away, "anna");
+    }
+    const Vec3 talks = rounds.There(Moment::Noon, day)[0].now.feet;
+    rounds.Update(1.0f, Moment::Noon, day, away, "anna");
+    CHECK(rounds.There(Moment::Noon, day)[0].stays && Apart(rounds.There(Moment::Noon, day)[0].now.feet, talks) < 0.05f);
 }
 
 void TestThings()
@@ -183,9 +192,11 @@ void TestThings()
         CHECK(v.position[2] > -1.01f && v.position[2] < 0.51f && std::fabs(v.position[0]) < 0.16f && std::fabs(v.position[1]) < 0.03f);
     }
     std::vector<dl::Affine> skin(2);
-    dl::held::Show(model, "broom", skin);
+    dl::held::Show(model, "broom", "", skin);
     CHECK(skin[1].m[0][0] == 1.0f);
-    dl::held::Show(model, "", skin);
+    dl::held::Show(model, "", "broom", skin);
+    CHECK(skin[1].m[0][0] == 1.0f);
+    dl::held::Show(model, "", "", skin);
     CHECK(skin[1].m[0][0] == 0.0f && skin[1].m[3][0] == 0.0f && skin[0].m[0][0] == 1.0f);
 }
 
@@ -274,6 +285,8 @@ void TestShipped()
             const bool lies = !lays || (up != i && Apart(r.steps[up].feet, s.feet) < 0.01f && std::fabs(r.steps[up].yaw - s.yaw) < 0.01f);
             const bool found = s.carries.empty() || s.carries == before.carries || std::any_of(r.steps.begin(), r.steps.end(), [&](const dl::rounds::Step& o) { return r.TakenUp(static_cast<std::size_t>(&o - r.steps.data())) == i && &o != &s; });
             CHECK(lies && found);
+            // only what both hands carry can lie: the rest has no place on the ground
+            CHECK(!lays || std::any_of(things.begin(), things.end(), [&](const dl::held::Thing& t) { return t.name == before.carries && t.joint == dl::held::kHands; }));
             if (!lies || !found)
             {
                 say(lies ? "takes up what is not there" : "leaves a thing for good", s.feet);
@@ -311,7 +324,7 @@ void TestShipped()
             }
             const auto standing = stands.There(moment, day);
             rounds.Update(0.0f, moment, day, away);
-            for (const auto& [round, now, lies] : rounds.There(moment, day))
+            for (const auto& [round, now, lies, stays] : rounds.There(moment, day))
             {
                 for (const dl::stand::Stand* const stand : standing)
                 {
@@ -374,7 +387,7 @@ int Where(char** args)
         if (static_cast<float>(f) * kFrame >= next)
         {
             next += step;
-            for (const auto& [round, now, lies] : rounds.There(moment, Day{}))
+            for (const auto& [round, now, lies, stays] : rounds.There(moment, Day{}))
             {
                 std::printf("%.2f %s %.2f %.2f %.2f %.0f %s %s %s %s\n", static_cast<double>(static_cast<float>(f) * kFrame), round->person.c_str(), now.feet.x, now.feet.y, now.feet.z,
                             now.yaw / kDegree, now.walks ? "walks" : now.does.c_str(), now.carries.empty() ? "-" : now.carries.c_str(), now.walks ? "way" : "place", lies.thing.empty() ? "-" : lies.thing.c_str());

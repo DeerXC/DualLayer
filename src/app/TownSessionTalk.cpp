@@ -49,6 +49,10 @@ const stand::Stand* TownSession::PersonInReach(bool free) const
     // who is out of the picture is not offered. One who stands behind her in it is: walked up to straight, everyone does,
     // and the view steps aside as the talk begins (StepAside)
     std::vector<const stand::Stand*> there = m_stands.There(m_scene.Moment(), day);
+    for (const stand::Stand& s : m_met)
+    {
+        there.push_back(&s);
+    }
     std::erase_if(there, [this](const stand::Stand* s) { return !m_picture.Holds({s->feet.x, s->feet.y + 1.2f, s->feet.z}); });
     const stand::Stand* person = talk::TalkPlay::Offer(m_talks, there, feet, day, m_scene.Moment());
     // E is one key: of a person and a thing not read yet, both in reach, the one nearer to the middle of the picture has it (Gou

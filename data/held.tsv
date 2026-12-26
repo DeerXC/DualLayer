@@ -1,62 +1,64 @@
 # held.tsv - what the people of the town carry and use (docs/DESIGN.md 6.5); read by src/render/HeldThings.h. One row a part, the parts of a
 # thing under each other, one tab between the columns:
 #   thing   its name, as data/rounds.tsv has it in `carries`
-#   joint   that holds it
-#   arms    both or right: the arms that are laid round it on the way (the loops hold_both and hold_right of the figure's keys)
+#   joint   that holds it, or hands: level between both hands, and only such a thing can be laid down
+#   arms    both or right: the arms that are laid round it on the way (the loops hold_both and hold_right of the figure's keys);
+#           or a loop and two shares of it, 0 to 1: the thing is seen between them alone
 #   shape   rod: x y z of both ends, the radius at each; box, ball: x y z of the middle, the size; cord: its points, the radius
 #   colour  rrggbb
-#   numbers metres, in the axes of the model at rest, the arms stretched out: where the joint carries them the thing is in place in its pose
-box	upperChest	both	rod	3a3029	-0.170 1.142 0.275 -0.170 1.156 0.276 0.0375 0.0375
-box	upperChest	both	rod	3a3029	-0.170 1.311 0.290 -0.170 1.325 0.291 0.0375 0.0375
-box	upperChest	both	rod	3a3029	-0.010 1.132 0.385 -0.010 1.146 0.386 0.04 0.04
-box	upperChest	both	rod	3a3029	-0.010 1.322 0.401 -0.010 1.335 0.403 0.04 0.04
-box	upperChest	both	rod	3a3029	0.160 1.139 0.305 0.160 1.153 0.306 0.036 0.036
-box	upperChest	both	rod	3a3029	0.160 1.299 0.319 0.160 1.313 0.320 0.036 0.036
-box	upperChest	both	rod	3a3029	-0.030 1.146 0.225 -0.030 1.160 0.227 0.03 0.03
-box	upperChest	both	rod	3a3029	-0.030 1.266 0.236 -0.030 1.280 0.237 0.03 0.03
-box	upperChest	both	rod	3a3029	0.150 1.129 0.425 0.150 1.143 0.426 0.025 0.025
-box	upperChest	both	rod	3a3029	0.150 1.228 0.433 0.150 1.242 0.435 0.025 0.025
-box	upperChest	both	ball	5f86b5	-0.030 1.212 0.231 0.12 0.12 0.12
-box	upperChest	both	box	6d5236	-0.000 1.057 0.318 0.52 0.014 0.32
-box	upperChest	both	box	8a6a45	-0.269 1.129 0.324 0.012 0.16 0.34
-box	upperChest	both	box	8a6a45	0.269 1.129 0.324 0.012 0.16 0.34
-box	upperChest	both	box	96754e	-0.000 1.143 0.161 0.526 0.15 0.012
-box	upperChest	both	box	96754e	-0.000 1.114 0.488 0.526 0.15 0.012
-box	upperChest	both	ball	d8583f	-0.170 1.233 0.283 0.15 0.17 0.15
-box	upperChest	both	ball	d8583f	0.150 1.185 0.429 0.1 0.1 0.1
-box	upperChest	both	ball	e9b548	0.160 1.225 0.313 0.144 0.16 0.144
-box	upperChest	both	ball	f0e2c2	-0.010 1.233 0.394 0.16 0.19 0.16
-broom	rightHand	right	rod	4e3b26	0.522 1.203 -0.589 0.515 1.203 -0.659 0.021 0.027
-broom	rightHand	right	rod	4e3b26	0.511 1.203 -0.714 0.510 1.203 -0.724 0.045 0.047
-broom	rightHand	right	rod	8c6c3a	0.516 1.203 -0.649 0.491 1.203 -0.928 0.026 0.085
-broom	rightHand	right	rod	a98a55	0.598 1.203 0.266 0.516 1.203 -0.649 0.0125 0.0125
+#   numbers metres, in the axes of the model at rest, the arms stretched out: where the joint carries them the thing is in place in its pose;
+#           of hands: counted from the middle between the palms
+box	hands	both	rod	3a3029	-0.150 0.039 -0.005 -0.150 0.053 -0.005 0.0375 0.0375
+box	hands	both	rod	3a3029	-0.150 0.209 -0.005 -0.150 0.223 -0.005 0.0375 0.0375
+box	hands	both	rod	3a3029	-0.010 0.039 0.105 -0.010 0.053 0.105 0.04 0.04
+box	hands	both	rod	3a3029	-0.010 0.229 0.105 -0.010 0.243 0.105 0.04 0.04
+box	hands	both	rod	3a3029	0.145 0.039 0.025 0.145 0.053 0.025 0.036 0.036
+box	hands	both	rod	3a3029	0.145 0.199 0.025 0.145 0.213 0.025 0.036 0.036
+box	hands	both	rod	3a3029	-0.030 0.039 -0.055 -0.030 0.053 -0.055 0.03 0.03
+box	hands	both	rod	3a3029	-0.030 0.159 -0.055 -0.030 0.173 -0.055 0.03 0.03
+box	hands	both	rod	3a3029	0.140 0.039 0.145 0.140 0.053 0.145 0.025 0.025
+box	hands	both	rod	3a3029	0.140 0.139 0.145 0.140 0.153 0.145 0.025 0.025
+box	hands	both	ball	5f86b5	-0.030 0.105 -0.055 0.12 0.12 0.12
+box	hands	both	box	6d5236	0.000 -0.042 0.045 0.455 0.014 0.32
+box	hands	both	box	8a6a45	-0.236 0.030 0.045 0.012 0.16 0.34
+box	hands	both	box	8a6a45	0.236 0.030 0.045 0.012 0.16 0.34
+box	hands	both	box	96754e	0.000 0.030 -0.119 0.461 0.15 0.012
+box	hands	both	box	96754e	0.000 0.030 0.209 0.461 0.15 0.012
+box	hands	both	ball	d8583f	-0.150 0.130 -0.005 0.15 0.17 0.15
+box	hands	both	ball	d8583f	0.140 0.095 0.145 0.1 0.1 0.1
+box	hands	both	ball	e9b548	0.145 0.125 0.025 0.144 0.16 0.144
+box	hands	both	ball	f0e2c2	-0.010 0.140 0.105 0.16 0.19 0.16
+broom	rightHand	right	rod	4e3b26	0.522 1.203 -0.591 0.515 1.203 -0.660 0.021 0.027
+broom	rightHand	right	rod	4e3b26	0.510 1.203 -0.715 0.509 1.203 -0.725 0.045 0.047
+broom	rightHand	right	rod	8c6c3a	0.516 1.203 -0.650 0.491 1.203 -0.929 0.026 0.085
+broom	rightHand	right	rod	a98a55	0.598 1.203 0.266 0.516 1.203 -0.650 0.0125 0.0125
 bun	rightHand	right	ball	d9a35c	0.702 1.310 -0.005 0.088 0.07 0.088
 bun	rightHand	right	ball	f3e6c8	0.702 1.310 -0.005 0.092 0.036 0.092
-crate	upperChest	both	box	7d6140	-0.000 1.057 0.318 0.53 0.014 0.34
-crate	upperChest	both	rod	7f97ab	-0.109 1.164 0.482 -0.099 1.182 0.328 0.012 0.026
-crate	upperChest	both	rod	7f97ab	-0.099 1.182 0.328 -0.097 1.187 0.223 0.026 0.006
-crate	upperChest	both	rod	7f97ab	0.050 1.190 0.189 0.060 1.181 0.344 0.012 0.026
-crate	upperChest	both	rod	7f97ab	0.060 1.181 0.344 0.062 1.167 0.448 0.026 0.006
-crate	upperChest	both	rod	7f97ab	0.209 1.165 0.478 0.219 1.182 0.324 0.012 0.026
-crate	upperChest	both	rod	7f97ab	0.219 1.182 0.324 0.221 1.187 0.219 0.026 0.006
-crate	upperChest	both	rod	8fa6b8	-0.215 1.141 0.479 -0.205 1.158 0.325 0.012 0.026
-crate	upperChest	both	rod	8fa6b8	-0.205 1.158 0.325 -0.203 1.163 0.220 0.026 0.006
-crate	upperChest	both	rod	8fa6b8	-0.056 1.167 0.175 -0.046 1.158 0.330 0.012 0.026
-crate	upperChest	both	rod	8fa6b8	-0.046 1.158 0.330 -0.044 1.145 0.434 0.026 0.006
-crate	upperChest	both	rod	8fa6b8	0.103 1.141 0.473 0.113 1.159 0.319 0.012 0.026
-crate	upperChest	both	rod	8fa6b8	0.113 1.159 0.319 0.115 1.164 0.214 0.026 0.006
-crate	upperChest	both	box	9c7a50	-0.272 1.124 0.324 0.016 0.15 0.36
-crate	upperChest	both	box	9c7a50	0.272 1.124 0.324 0.016 0.15 0.36
-crate	upperChest	both	box	a98658	-0.000 1.105 0.149 0.53 0.063 0.012
-crate	upperChest	both	box	a98658	-0.000 1.184 0.156 0.53 0.054 0.012
-crate	upperChest	both	box	a98658	-0.000 1.075 0.493 0.53 0.063 0.012
-crate	upperChest	both	box	a98658	-0.000 1.154 0.500 0.53 0.054 0.012
-crate	upperChest	both	rod	a9bccb	-0.162 1.178 0.194 -0.152 1.168 0.348 0.012 0.026
-crate	upperChest	both	rod	a9bccb	-0.152 1.168 0.348 -0.150 1.155 0.453 0.026 0.006
-crate	upperChest	both	rod	a9bccb	-0.003 1.154 0.466 0.007 1.171 0.312 0.012 0.026
-crate	upperChest	both	rod	a9bccb	0.007 1.171 0.312 0.009 1.176 0.207 0.026 0.006
-crate	upperChest	both	rod	a9bccb	0.156 1.179 0.180 0.166 1.169 0.335 0.012 0.026
-crate	upperChest	both	rod	a9bccb	0.166 1.169 0.335 0.168 1.156 0.439 0.026 0.006
+crate	hands	both	box	7d6140	-0.000 -0.042 0.045 0.455 0.014 0.32
+crate	hands	both	rod	7f97ab	-0.096 0.079 0.199 -0.086 0.083 0.044 0.012 0.026
+crate	hands	both	rod	7f97ab	-0.086 0.083 0.044 -0.084 0.079 -0.061 0.026 0.006
+crate	hands	both	rod	7f97ab	0.045 0.079 -0.095 0.055 0.083 0.060 0.012 0.026
+crate	hands	both	rod	7f97ab	0.055 0.083 0.060 0.057 0.079 0.165 0.026 0.006
+crate	hands	both	rod	7f97ab	0.186 0.079 0.195 0.196 0.083 0.040 0.012 0.026
+crate	hands	both	rod	7f97ab	0.196 0.083 0.040 0.198 0.079 -0.065 0.026 0.006
+crate	hands	both	rod	8fa6b8	-0.190 0.055 0.198 -0.180 0.059 0.043 0.012 0.026
+crate	hands	both	rod	8fa6b8	-0.180 0.059 0.043 -0.178 0.055 -0.062 0.026 0.006
+crate	hands	both	rod	8fa6b8	-0.049 0.055 -0.107 -0.039 0.059 0.048 0.012 0.026
+crate	hands	both	rod	8fa6b8	-0.039 0.059 0.048 -0.037 0.055 0.153 0.026 0.006
+crate	hands	both	rod	8fa6b8	0.092 0.055 0.192 0.102 0.059 0.037 0.012 0.026
+crate	hands	both	rod	8fa6b8	0.102 0.059 0.037 0.104 0.055 -0.068 0.026 0.006
+crate	hands	both	box	9c7a50	-0.234 0.025 0.045 0.016 0.15 0.34
+crate	hands	both	box	9c7a50	0.234 0.025 0.045 0.016 0.15 0.34
+crate	hands	both	box	a98658	-0.000 -0.010 -0.118 0.455 0.063 0.012
+crate	hands	both	box	a98658	-0.000 0.070 -0.118 0.455 0.054 0.012
+crate	hands	both	box	a98658	-0.000 -0.010 0.208 0.455 0.063 0.012
+crate	hands	both	box	a98658	-0.000 0.070 0.208 0.455 0.054 0.012
+crate	hands	both	rod	a9bccb	-0.143 0.067 -0.090 -0.133 0.071 0.065 0.012 0.026
+crate	hands	both	rod	a9bccb	-0.133 0.071 0.065 -0.131 0.067 0.170 0.026 0.006
+crate	hands	both	rod	a9bccb	-0.002 0.067 0.184 0.008 0.071 0.029 0.012 0.026
+crate	hands	both	rod	a9bccb	0.008 0.071 0.029 0.010 0.067 -0.076 0.026 0.006
+crate	hands	both	rod	a9bccb	0.139 0.067 -0.103 0.149 0.071 0.052 0.012 0.026
+crate	hands	both	rod	a9bccb	0.149 0.071 0.052 0.151 0.067 0.157 0.026 0.006
 basket	rightLowerArm	right	ball	7f9a45	0.430 1.182 -0.233 0.08 0.0752 0.08
 basket	rightLowerArm	right	cord	8d6a3c	0.588 1.303 -0.304 0.575 1.330 -0.192 0.543 1.344 -0.096 0.507 1.321 -0.023 0.455 1.307 0.003 0.404 1.282 -0.015 0.352 1.272 -0.081 0.325 1.235 -0.172 0.317 1.200 -0.282 0.009
 basket	rightLowerArm	right	rod	8d6a3c	0.452 1.254 -0.285 0.452 1.260 -0.262 0.153 0.153
@@ -67,6 +69,8 @@ basket	rightLowerArm	right	ball	c8452f	0.432 1.259 -0.238 0.092 0.0865 0.092
 basket	rightLowerArm	right	rod	d8b27a	0.369 1.197 -0.249 0.403 1.326 -0.159 0.026 0.02
 basket	rightLowerArm	right	ball	d99a35	0.491 1.326 -0.263 0.086 0.0808 0.086
 basket	rightLowerArm	right	ball	d99a35	0.389 1.311 -0.267 0.084 0.079 0.084
+fruit	leftHand	choose 0.49 0.90	rod	4e6b2c	-0.644 1.217 0.003 -0.653 1.208 0.010 0.004 0.003
+fruit	leftHand	choose 0.49 0.90	ball	e0b23c	-0.627 1.236 -0.023 0.086 0.08 0.086
 net	hips	both	cord	3f7d86	-0.119 1.085 0.348 -0.152 1.049 0.322 -0.161 1.012 0.296 -0.195 0.976 0.270 -0.203 0.939 0.243 -0.241 0.914 0.244 -0.255 0.906 0.284 -0.299 0.898 0.323 -0.311 0.890 0.365 -0.335 0.845 0.376 -0.323 0.795 0.388 -0.347 0.748 0.399 -0.333 0.699 0.411 -0.362 0.652 0.419 -0.359 0.604 0.423 -0.395 0.558 0.424 -0.391 0.511 0.431 -0.428 0.464 0.430 -0.424 0.417 0.439 -0.464 0.382 0.453 -0.467 0.362 0.502 -0.511 0.340 0.530 -0.512 0.316 0.577 -0.558 0.297 0.607 -0.552 0.296 0.662 -0.596 0.293 0.699 -0.588 0.294 0.755 0.0028
 net	hips	both	cord	3f7d86	-0.116 1.085 0.348 -0.114 1.049 0.321 -0.158 1.012 0.296 -0.153 0.975 0.269 -0.200 0.939 0.243 -0.195 0.913 0.246 -0.252 0.906 0.284 -0.247 0.897 0.327 -0.307 0.890 0.365 -0.277 0.839 0.378 -0.319 0.795 0.388 -0.286 0.743 0.400 -0.329 0.699 0.411 -0.300 0.648 0.421 -0.355 0.604 0.424 -0.332 0.556 0.433 -0.387 0.511 0.432 -0.363 0.463 0.446 -0.419 0.417 0.440 -0.399 0.389 0.486 -0.462 0.362 0.504 -0.441 0.336 0.558 -0.507 0.316 0.579 -0.481 0.296 0.635 -0.547 0.296 0.664 -0.512 0.298 0.729 -0.582 0.295 0.757 0.0028
 net	hips	both	cord	3f7d86	-0.069 1.083 0.347 -0.111 1.048 0.321 -0.106 1.009 0.294 -0.150 0.974 0.269 -0.142 0.935 0.241 -0.191 0.913 0.246 -0.188 0.905 0.291 -0.244 0.897 0.328 -0.233 0.881 0.368 -0.273 0.839 0.378 -0.241 0.785 0.390 -0.282 0.743 0.400 -0.249 0.690 0.413 -0.296 0.648 0.421 -0.273 0.597 0.430 -0.327 0.555 0.434 -0.303 0.505 0.447 -0.358 0.463 0.447 -0.333 0.415 0.467 -0.394 0.389 0.488 -0.372 0.359 0.537 -0.437 0.336 0.560 -0.412 0.302 0.606 -0.476 0.296 0.637 -0.441 0.297 0.698 -0.507 0.298 0.731 -0.468 0.299 0.792 0.0028

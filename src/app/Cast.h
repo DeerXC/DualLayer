@@ -143,6 +143,8 @@ class Cast
     /// The pose of `p.scene`, and seat.root moved by its steps; false when the figure has no such clip.
     static bool PoseScene(const Actor& actor, Seat& seat, const cast::Placed& p, ClipPose& pose);
     /// The pose of this frame, on the GPU; what they began in it.
+    /// What the figure carries, has laid down or has in a loop, on the palette of this frame.
+    static void ShowHands(const Actor& actor, Seat& seat, const cast::Placed& p, const Affine& placed);
     CastPlay::Begun Pose(Models& models, const Here& h, Detail detail, float dt);
     /// Which arms the figure lays round what it carries.
     static Holds HoldsOf(const Here& h);

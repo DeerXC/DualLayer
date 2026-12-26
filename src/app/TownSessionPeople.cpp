@@ -64,7 +64,7 @@ void TownSession::AddStanding(day::Moment moment, const Vec3& seenFrom, std::vec
         p.headTurn = stand::HeadTurn(p.feet, p.yaw, seenFrom);
         people.push_back(p);
     }
-    for (const auto& [round, now, lies] : m_rounds.There(moment, m_scene.Progress()))
+    for (const auto& [round, now, lies, stays] : m_rounds.There(moment, m_scene.Progress()))
     {
         cast::Placed p{round->person, now.feet, now.yaw, 0.0f, true, 1u << scene::SceneryOf(moment).state};
         p.does = now.does;
@@ -78,6 +78,18 @@ void TownSession::AddStanding(day::Moment moment, const Vec3& seenFrom, std::vec
         people.push_back(p);
     }
     Watching(people, from);
+}
+
+void TownSession::MeetRounds()
+{
+    m_met.clear();
+    for (const auto& [round, now, lies, stays] : m_rounds.There(m_scene.Moment(), m_scene.Progress()))
+    {
+        if (stays)
+        {
+            m_met.push_back({round->person, round->moment, true, now.feet, now.yaw, stand::Idle::Stand, round->flag, round->negated});
+        }
+    }
 }
 
 std::vector<cast::Placed> TownSession::PeopleNow() const

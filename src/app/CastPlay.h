@@ -70,6 +70,8 @@ class CastPlay
     ClipPose Pose() const;
 
     const SkinClip* Now() const { return m_plays.now.loop; }
+    /// In the loop called `loop`, between the shares `from` and `to` of it.
+    bool In(const std::string& loop, float from, float to) const { return Now() != nullptr && !Acts() && Now()->name == loop && m_plays.now.cycle >= from && m_plays.now.cycle < to; }
     bool Acts() const { return m_plays.now.act != nullptr; }
     /// Free to be asked: no act, no change, nothing owed.
     bool Free() const { return Now() != nullptr && !Acts() && !m_plays.Mixes() && m_owed.empty(); }

@@ -7,8 +7,8 @@
 //          goes over into that of the place within kTurnIn metres, so nobody turns on the spot.
 // Hands:   what a row carries goes along the way. At a place the thing changes at half time: what was brought is laid down, what is
 //          taken on is there. What is laid down lies there until the round takes it up again (Round::Lies), which the test asks of
-//          every row; the stoop of the clip (stoop in data/motion/crowd_i.toml) is at its lowest just then.
-// Nagi:    a round stands still while she is close before it, and its walker gives way to a walker of an earlier row.
+//          every row; the loops lift and lay (data/motion/crowd_i.toml) are at their lowest just then.
+// Nagi:    a round stands still while she is close before it or talks with its person, and its walker gives way to a walker of an earlier row.
 // Rejected: a search for ways and a list of wishes at run time. The ways are few and fixed; a row can be read, moved and tested without
 //          the map, as Sora's walk is (scene/Walk.h).
 // Plain C++, no Windows: tested without a window (tests/test_rounds.cpp).
@@ -203,8 +203,11 @@ struct Round
         const float placed = metres < left ? here.yaw : steps[(i + 1) % steps.size()].yaw;
         const float share = std::clamp(std::min(metres, left) / kTurnIn, 0.0f, 1.0f);
         const float yaw = placed + std::remainder(along - placed, 6.2831853f) * share * share * (3.0f - 2.0f * share);
-        const bool leaves = metres < kAtPlace;
-        const std::string does = leaves ? here.does : left < kAtPlace ? steps[(i + 1) % steps.size()].does : "stand";
+        // a loop that takes up or lays down goes by the seconds of the stay, so it neither begins before it nor outlasts it
+        const Step& next = steps[(i + 1) % steps.size()];
+        const bool leaves = metres < kAtPlace && before.carries == here.carries;
+        const bool comes = left < kAtPlace && next.carries == here.carries;
+        const std::string does = leaves ? here.does : comes ? next.does : "stand";
         return {CutAt(here, metres), yaw, does, here.carries, true, left};
     }
 };
@@ -237,7 +240,7 @@ class Rounds
         m_all.clear();
         for (const Round& r : rounds)
         {
-            m_all.push_back({r, 0.0f, 1.0f});
+            m_all.push_back({r});
         }
         Restart();
         return true;
@@ -259,9 +262,9 @@ class Rounds
         }
     }
 
-    /// Moves the rounds of `moment` on by a frame; Nagi's feet are at `her`. A moment that is entered starts all of them anew, and so
+    /// Moves the rounds of `moment` on by a frame; Nagi's feet are at `her`, and she talks with `with`. A moment that is entered starts all of them anew, and so
     /// does one that is left: its photo shows the people as they will be met.
-    void Update(float dt, day::Moment moment, const day::Day& day, const Vec3& her)
+    void Update(float dt, day::Moment moment, const day::Day& day, const Vec3& her, const std::string& with = "")
     {
         if (moment != m_moment)
         {
@@ -276,7 +279,8 @@ class Rounds
                 continue;
             }
             const Now now = r.round.At(r.seconds);
-            const bool stopped = now.walks && std::any_of(earlier.begin(), earlier.end(), [&](const Vec3& who) { return InTheWay(now, who); });
+            const bool stopped = r.round.person == with || now.walks && std::any_of(earlier.begin(), earlier.end(), [&](const Vec3& who) { return InTheWay(now, who); });
+            r.stays = !now.walks || stopped;
             r.goes += ((stopped ? 0.0f : 1.0f) - r.goes) * (1.0f - std::exp(-kEases * dt));
             r.seconds = std::fmod(r.seconds + dt * r.goes, r.round.Seconds());
             earlier.push_back(now.feet);
@@ -289,6 +293,7 @@ class Rounds
         const Round* round = nullptr;
         Now now;
         Lying lies;
+        bool stays = true; ///< at a place, or stopped on the way: they can be talked to
     };
 
     /// Those on their rounds in `moment`.
@@ -299,7 +304,7 @@ class Rounds
         {
             if (r.round.moment == moment && Holds(r.round, day))
             {
-                out.push_back({&r.round, r.round.At(r.seconds), r.round.Lies(r.seconds)});
+                out.push_back({&r.round, r.round.At(r.seconds), r.round.Lies(r.seconds), r.stays});
             }
         }
         return out;
@@ -321,6 +326,7 @@ class Rounds
         Round round;
         float seconds = 0.0f;
         float goes = 1.0f; ///< 0 .. 1: how fast its seconds run
+        bool stays = true; ///< at a place, or stopped on the way
     };
     std::vector<Running> m_all;
     day::Moment m_moment = day::Moment::Night; ///< of the last Update

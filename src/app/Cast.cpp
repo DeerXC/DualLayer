@@ -103,7 +103,7 @@ void ReadFiles(Files& read)
     }
     RemoveSprings(read.model, "Bust"); // as the player's (Gpu.cpp)
     HoldSprings(read.model);
-    std::erase_if(read.things, [&](const held::Thing& thing) { return !held::Attach(read.model, thing, read.noThing); });
+    std::erase_if(read.things, [&](held::Thing& thing) { return !held::Attach(read.model, thing, read.noThing); });
     const std::string stem = file.substr(0, file.size() - 4);
     if (!ReadSkinClips(stem + ".dla", read.model, read.clips, read.noClip))
     {
@@ -147,7 +147,7 @@ struct Hands
         for (const held::Thing& thing : things)
         {
             const bool his = std::any_of(all.begin(), all.end(), [&](const rounds::Round& r)
-                                         { return r.person == person && std::any_of(r.steps.begin(), r.steps.end(), [&](const rounds::Step& s) { return s.carries == thing.name; }); });
+                                         { return r.person == person && std::any_of(r.steps.begin(), r.steps.end(), [&](const rounds::Step& s) { return s.carries == thing.name || (!thing.loop.empty() && s.does == thing.loop); }); });
             if (his && std::none_of(out.begin(), out.end(), [&](const held::Thing& t) { return t.name == thing.name; }))
             {
                 out.push_back(thing);
@@ -516,8 +516,10 @@ Holds Cast::HoldsOf(const Here& h)
     const std::vector<held::Thing>& things = h.actor->things;
     const auto thing = std::find_if(things.begin(), things.end(), [&](const held::Thing& t) { return t.name == h.p.carries; });
     const SkinClip* const loop = h.seat->play.Now();
-    const bool free = loop != nullptr && (loop->loopMetres > 0.0f || loop->name == "stand" || loop->name == "talk" || loop->name == "stoop"); // a loop of work has hands of its own
-    if (thing == things.end() || !free)
+    const bool free = loop != nullptr && (loop->loopMetres > 0.0f || loop->name == "stand" || loop->name == "talk"); // a loop of work has hands of its own
+    // taking up and laying down begin and end in the arms of the way
+    const bool same = h.seat->play.In("lift", 0.77f, 1.0f) || h.seat->play.In("lay", 0.0f, 0.06f);
+    if (thing == things.end() || !(free || same))
     {
         return Holds::None;
     }
@@ -571,6 +573,24 @@ void Cast::Dress(Models& models, const Here& h, const Affine& placed, float dt)
         SumMoves(actor.model, seat.face.Weights(), m_moves);
         models.SetSkinnedMoves(seat.index, m_moves);
     }
+}
+
+void Cast::ShowHands(const Actor& actor, Seat& seat, const cast::Placed& p, const Affine& placed)
+{
+    std::string ofLoop;
+    for (const held::Thing& thing : actor.things)
+    {
+        held::Carry(actor.model, thing, seat.skin);
+        if (thing.name == p.lies)
+        {
+            held::Lay(actor.model, thing, PlacedAt(p.lain, p.lainYaw), placed, p.laid, seat.skin);
+        }
+        if (thing.arms == held::Arms::Loop && seat.play.In(thing.loop, thing.from, thing.to))
+        {
+            ofLoop = thing.name;
+        }
+    }
+    held::Show(actor.model, p.lies.empty() ? p.carries : p.lies, ofLoop, seat.skin);
 }
 
 CastPlay::Begun Cast::Pose(Models& models, const Here& h, Detail detail, float dt)
@@ -633,12 +653,7 @@ CastPlay::Begun Cast::Pose(Models& models, const Here& h, Detail detail, float d
         seat.springs.Update(actor.model, turns, placed, dt);
     }
     seat.skin = SkinMatrices(actor.model, turns);
-    const auto lies = std::find_if(actor.things.begin(), actor.things.end(), [&](const held::Thing& t) { return t.name == p.lies; });
-    if (lies != actor.things.end())
-    {
-        held::Lay(actor.model, *lies, PlacedAt(p.lain, p.lainYaw), placed, p.laid, seat.skin);
-    }
-    held::Show(actor.model, p.lies.empty() ? p.carries : p.lies, seat.skin);
+    ShowHands(actor, seat, p, placed);
     if (detail == Detail::Whole)
     {
         Dress(models, h, placed, dt);
