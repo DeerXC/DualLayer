@@ -198,6 +198,8 @@ SQUARE_STALLS = ((5.5, -5.0, 'bread', 'gold', 1), (19.1, -8.2, 'greens', 'green'
 NET_POLES = dict(back=7.2, west=-2.7, east=2.65, front=-0.4, side=3.0, top=4.8)  # both moments, in the frame of the first shed: tarred poles hung with nets round the back, the west and the
                                                                      # north of the east side (from v = side) of the first roof (they last in B: tarred); they shut the roof and the loft off
                                                                      # from the lane and the sea roof; only the south of the east side is open, toward the second roof
+# the nets that dry across the arch lane (parts/edges.py drying_nets): the height of their rope, how far the poles stand over it, the width of their mesh, the height nobody gets over
+LANE_NETS = dict(rope=2.25, over=0.22, mesh=0.13, stop=3.2)
 NETS = dict(pole_every=1.5, pole_over=0.35, strip=0.32, sag=0.12, float_every=0.42)   # how the nets of the poles are drawn (only drawn: the
                                                                      # solid is NET_POLES): a pole each pole_every metres standing pole_over above
                                                                      # the net, strips `strip` metres wide hung from a rope that sags `sag` between poles, a

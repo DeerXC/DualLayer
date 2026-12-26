@@ -10,7 +10,7 @@ from shapely.strtree import STRtree
 from .. import land, terrain as T, spec
 from ..geo import seeded
 from ..mesh import P
-from . import floors, goods as G
+from . import floors, goods as G, roofs
 from .blocks import flight_treads, stair_dressing, tone
 from .boulders import stone as broken_stone
 
@@ -548,14 +548,26 @@ def cheek(mesh, base, thick, ends, tops, col, capcol):
 BLOCK = {'upperarch_s': 'net', 'm_ruin': 'house'}   # the closed ways (ways.py) that a block stands across
 
 
-HEIGHT = 3.2
-
-
-LENGTH = 1.6
+def drying_nets(mesh, at, way, z, wide):
+    """Nets hung to dry across a lane that goes along `way`: three tarred poles, a rope with floats from pole to pole, and a net of crossed cords in each bay down to the ground. Nobody
+    pushes through them: the solid is a thin wall in their plane, not drawn, over the height of a jump."""
+    look, across = spec.LANE_NETS, np.array([-math.sin(way), math.cos(way)])
+    with mesh.collider():
+        with mesh.part('cloth'):
+            mesh.box((*at, z + 0.5 * look['stop'] - 0.3), (0.16, wide, look['stop'] + 0.6), way, G.NET)
+    ends = [np.asarray(at) + across * wide * k for k in (-0.5, 0.0, 0.5)]
+    top = z + look['rope']
+    for k, p in enumerate(ends):
+        lean = (0.05, -0.03, 0.06)[k] * np.array([math.cos(way), math.sin(way)])
+        with mesh.part('wood', False):
+            mesh.tube((*p, z - 0.6), (*(p + lean), top + look['over'] - 0.05 * k), 0.065, 0.05, tone(P['dark'], 1.2), n=8)
+    for a, b in zip(ends, ends[1:]):
+        roofs.rope_with_floats(mesh, a, b, top)
+        G.net(G.At(mesh, (*(0.5 * (a + b)), top - 0.02), way + 0.5 * math.pi), float(np.linalg.norm(b - a)) - 0.1, look['rope'] - 0.05, spec.NETS['sag'], look['mesh'])
 
 
 def emit(mesh, t, art=()):
-    """What stands across a closed way: a net from wall to wall, or a house. A house whose way is in `art` (spec.ART pieces) is drawn by its art: its solid stays,
+    """What stands across a closed way: nets hung to dry, or a house. A house whose way is in `art` (spec.ART pieces) is drawn by its art: its solid stays,
     as the collider."""
     for w in t['ways']:
         kind = BLOCK.get(w['id'])
@@ -572,8 +584,7 @@ def emit(mesh, t, art=()):
         p = w['p'][i]; d = w['p'][min(i + 2, len(w['p']) - 1)] - w['p'][max(i - 2, 0)]
         ang = math.atan2(d[1], d[0])
         z = float(w['z'][i])
-        with mesh.part('cloth'):
-            mesh.box((p[0], p[1], z + 0.5 * (HEIGHT - 0.6)), (LENGTH, w['w'] + 1.2, HEIGHT + 0.6), ang, (0.62, 0.56, 0.42))
+        drying_nets(mesh, p, ang, z, w['w'] + 1.2)
 
 
 def fallen_house(mesh, w):

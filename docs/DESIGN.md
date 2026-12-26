@@ -845,7 +845,7 @@ A way on the new form follows a line of equal height or goes straight down a sta
 |---|---|---|
 | most ways (the quay, the squares, the lanes, the church road, the lighthouse road, the net-loft passage `passage_w`, the keeper's timber stair `keeperstair`, ...) | open in all three moments | |
 | the stall stair (`stallstair`) | open at noon and in the evening; down in the night, filled to its vault, until the stair thread is done | |
-| the arch lane | the north half (`upperarch_n`) open and a dead end; the south half (`upperarch_s`) closed by nets | open whole in all three moments: the arch lane becomes one way |
+| the arch lane | the north half (`upperarch_n`) open and a dead end; the south half (`upperarch_s`) closed by nets hung to dry, which leave the sea in view | open whole in all three moments: the arch lane becomes one way |
 | the path of the market ruin (`m_ruin`) | closed (a house across it) | removed |
 
 With the stair down, the west and east steps (`st_west`, `st_east`) and the mule road (`muleroad`) still lead from the market up to the lanes, so nobody is held below in the night: from the foot of the stair to the house it is 95 m by the west steps and about 104 m by the stair.
