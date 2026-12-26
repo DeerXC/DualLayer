@@ -244,6 +244,10 @@ void TownSession::PlayWalk()
     using State = script::GuidedWalk::State;
     const Vec3 feet = m_player.Feet();
     const std::size_t points = m_guided.Points();
+    if (PictureElsewhere() && !m_beat.Locked()) // a scene that stops her may put her elsewhere: a walk begun before it ends there
+    {
+        m_guided.Waits(m_run.Frame());
+    }
     const script::GuidedWalk::Step step = m_guided.Update(feet, m_run.Frame());
     switch (step.state)
     {

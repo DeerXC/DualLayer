@@ -324,6 +324,7 @@ class TownSession
     /// What she is about, over the notebook's list, and said once as it changes (scene/Aims.h).
     void KeepAim(const Frame& frame);
     const aim::Aim* NoteAim(); ///< the aim of now, written over the list; nullptr for none
+    bool PictureElsewhere() const;         ///< a framed shot shows something without her: she stands meanwhile
     void SayInPassing(const Frame& frame); ///< a line of data/passing.tsv where she comes past, while it is quiet
     bool LineShown() const;                ///< somebody speaks, or she thinks aloud: the words are on the screen
     bool Quiet(const Frame& frame) const;  ///< she is free to walk, and nothing else is said or shown

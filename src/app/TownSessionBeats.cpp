@@ -236,6 +236,15 @@ void TownSession::PlayBeats(Frame& frame)
         frame.shutterPressed = false;
         frame.returnHeld = false;
     }
+    else if (PictureElsewhere())
+    {
+        frame.keys = CameraInput{}; // the picture is elsewhere: she stands, so that nobody walks her blind; E ends it (Hurry)
+    }
+}
+
+bool TownSession::PictureElsewhere() const
+{
+    return m_shot.Active() && m_shot.Weight() > 0.0f && !m_shot.KeepsHer();
 }
 
 bool TownSession::Quiet(const Frame& frame) const

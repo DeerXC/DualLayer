@@ -326,7 +326,8 @@ pass_mum	14		line		nagi		母さんだ。……雨でも、消えてない
 pass_quiet	14		line		nagi		太鼓も、歌も聞こえない。……祭りの夜なのに
 pass_windows	14		line		nagi	sorrow	どの窓も、暗い。……名前のあった人たちの、家だ
 pass_no_boats	14		shot	harbour_again			
-pass_no_boats	14	time:1	line		nagi	sorrow	港に……一そうも、いない
+pass_no_boats	14	time:1	line		nagi	sorrow	漁の船が……まだ、帰ってない
+pass_stage	14		line		nagi	sorrow	ここで、歌ってたのに……スズ
 pass_boats	14		shot	harbour_again			
 pass_boats	14	time:1	line		nagi	smile	十、十一、十二。……全部、いる
 pass_teru	14		line		teru	sorrow	ソラー！　……返事をしてくれ
