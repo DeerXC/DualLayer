@@ -53,6 +53,7 @@ def build_world():
     T.flatten_poly(t, sbox(*L.LEVEL['stall_front']), spec.SQUARE_Z, L.LEVEL['stall_ease'], keep=t['kept'])      # the square, to the wall of the stall house
     T.flatten_poly(t, sbox(*L.LEVEL['hut_front']), spec.QUAY_Z, L.LEVEL['hut_ease'], keep=t['kept'])             # the quay, to the door of the lock keeper's hut
     lookout_shelves(t)
+    stair_shelf(t)
     t['hole'] = q4.cellar_holes(t)                                            # what the cellar under the mound cuts out of the ground
     drum = bare_drum(t)
     t['cut_walls'] = cutwalls.hold(t)                                         # the walls that hold the banks beside the ways, the ground fitted to them (DESIGN 7.13)
@@ -116,6 +117,14 @@ def lookout_shelves(t):
         z = min((np.hypot(*(w['p'] - at).T).min(), w['z'][np.hypot(*(w['p'] - at).T).argmin()]) for w in t['ways'])[1]
         T.flatten_poly(t, shelf, float(z), K['ease'], keep=t['kept'])
         t['lane'] |= contains_xy(shelf, T.GX, T.GY)
+
+
+def stair_shelf(t):
+    """The level shelf beside the keeper's stair on which the father's bench stands (land.STAIR_SEAT), at the height of the tread beside it: no wall of the stair crosses it (parts/edges.py)."""
+    shelf, w = edges.seat_shelf(), next(w for w in t['ways'] if w['id'] == L.STAIR_SEAT['way'])
+    z = w['z'][np.hypot(*(w['p'] - L.STAIR_SEAT['at']).T).argmin()]
+    T.flatten_poly(t, shelf, float(z), L.STAIR_SEAT['ease'], keep=t['kept'])
+    t['lane'] |= contains_xy(shelf, T.GX, T.GY)
 
 
 def on_plinth(b):

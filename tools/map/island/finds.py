@@ -14,9 +14,10 @@ A row gives no height: a find stands on what holds it (`settle`, DESIGN 7.10). W
 the way it is on, else the drawn ground. `on` names any other floor: 'roof:<tag>' the roof of a house, 'way:<id>' one way where two cross, or a floor of spec.FLOORS (the mole, the
 upper hall, the belfry); `over` lifts it from that floor (a box on a table). So when the ground or a way is drawn again, the finds go with it.
 """
+import math
 from dataclasses import dataclass, field
 
-from . import spec
+from . import land, spec
 from .terrain import quay_face
 
 
@@ -135,7 +136,7 @@ def church():
     a(F('mule bells', 'story', -34.9, -13.6, 'AB', 'a trough and a ring in the court of the mule road, a bell on a post for the mules', prop='trough', district=d))
     a(F('mule bend view', 'view', -24.4, -11.8, 'AB', 'the climb of the mule road under its court: the harbour far below, the sea and the cliff of the headland ahead', district=d))
     a(F('mule shrine', 'story', -28.17, -3.62, 'AB', 'a shrine against the bank beside the mule road, half way from the court to the church road: a candle, a ribbon, a coin', prop='shrine', face=(0.5, -0.866), district=d))
-    a(F('road bench', 'story', -23.7, 6.4, 'AB', 'a bench at the last bend before the square, facing the sea', prop='bench', district=d))
+    a(F('road bench', 'story', -26.4, 5.6, 'AB', 'a bench at the last bend before the square, facing the sea', prop='bench', facing=0.58, district=d))
     a(F('grave candles', 'story', -54.7, 10.3, 'AB', 'candles on the ledge of the cemetery wall, where the path turns: lit in A for the fair, burned down in B', prop='candles', district=d))
     a(F('cemetery view', 'view', -51.6, 13.3, 'AB', 'the cemetery wall: the sunset side', district=d))
     a(F('cliff stair view', 'view', -62.6, -1.4, 'AB', 'half way down the cliff stair: the sea, the rocks below, the swell on them', district=d))
@@ -167,7 +168,7 @@ def summit():
     a(F('well court', 'story', 8.6, 27.6, 'AB', 'the well court of the upper lane: a well with its bucket (A), dry, its bucket on the ground (B)', prop='well', district=d))
     a(F('well bench', 'story', 7.2, 27.9, 'AB', 'a bench by the well, the roofs and the sea below', prop='bench', district=d))
     a(F('arch washing', 'story', -33.3, -6.9, 'A', 'nets hung to dry at the edge of the court of the mule road, beside the way down from the church', prop='nets_hung', span=1.5, turn=36.9, district=d))
-    a(F('keeper bench', 'story', -13.7, 26.2, 'A', "a bench half way up the keeper's timber stair, where he sat to rest his knees", prop='bench', alone=True, district=d))
+    a(F('keeper bench', 'story', *stair_seat(), 'A', "a bench half way up the keeper's timber stair, where he sat to rest his knees", prop='bench', alone=True, facing=land.STAIR_SEAT['facing'], district=d))
     a(F('keeper bench night', 'story', *spec.NIGHT_BENCH['at'], 'B', 'the same bench, blown down to the upper north lane and still upright', on='way:northup', prop='bench', alone=True,
         facing=spec.NIGHT_BENCH['facing'], district=d))
     a(F('north landing view', 'view', 4.3, 49.5, 'AB', 'the north landing: the whole north cliff in one view, the sea beyond', district=d))
@@ -175,6 +176,12 @@ def summit():
 
 
 SOLID_PROPS = frozenset({'bench', 'stall', 'table_supper', 'barrels', 'trough', 'well', 'crates', 'altar', 'pews', 'ledger_desk'})      # (what is higher than a step: a pile of stones, a net and the rails of a cradle are walked over)
+
+
+def stair_seat():
+    """Where the father's bench stands on its shelf beside the keeper's stair (land.STAIR_SEAT): at the back of it, so that a body passes before the seat."""
+    k = land.STAIR_SEAT
+    return k['at'][0] - k['back'] * math.sin(k['facing']), k['at'][1] + k['back'] * math.cos(k['facing'])
 
 
 def beside_ways(finds, t):

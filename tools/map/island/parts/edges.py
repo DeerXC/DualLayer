@@ -113,6 +113,20 @@ def benches(mesh, t):
                     seat.bar('iron', (s, way * v0, w0), (s, way * v1, w1), 0.022, iron, n=6)
 
 
+def seat_shelf():
+    """The shelf of the bench beside the keeper's stair, in plan (land.STAIR_SEAT)."""
+    k = land.STAIR_SEAT
+    along, back = np.array([math.cos(k['facing']), math.sin(k['facing'])]), np.array([-math.sin(k['facing']), math.cos(k['facing'])])
+    return Polygon([np.array(k['at']) + a * along * k['size'][0] / 2 + b * back * k['size'][1] / 2 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+
+
+def seat_mouth():
+    """The gap in the wall of the stair before the bench, in plan: from the middle of its shelf out over the treads."""
+    k = land.STAIR_SEAT
+    at, ahead = np.array(k['at']), np.array([math.sin(k['facing']), -math.cos(k['facing'])])
+    return LineString([at, at + ahead * k['size'][1]]).buffer(k['mouth'] / 2, cap_style=2)
+
+
 def plan_stairs_walls(t, blds):
     """Treads for every stair, cheek walls beside it, and the walls that hold the lanes: the edges that make a lane read as a lane.
 
@@ -121,7 +135,7 @@ def plan_stairs_walls(t, blds):
     H = t['Hc']
     x, ya, yb = spec.HALL_UPPER['stair']                                           # no wall stands across the mouth of the stair to the upper hall
     foot = unary_union([b['poly'].buffer(0.35) for b in blds] + [sbox(x - 2.1, ya, x + 2.1, yb + 0.5)]); shapely.prepare(foot)
-    ways = t['ways']
+    ways, seat = t['ways'], seat_mouth()
     lane_boxes = [LineString(w['p']).buffer(w['w'] / 2 + 0.2) for w in ways]
     lane_tree = STRtree(lane_boxes)
     walked = [i for i, w in enumerate(ways) if not w.get('closed')]                 # a way that nobody walks takes no wall from the lane beside it: the hall lane had an open drop to one
@@ -166,7 +180,7 @@ def plan_stairs_walls(t, blds):
                 return None
             if any(ways[k] is not w and lane_boxes[k].contains(Point(*q)) for k in lane_tree.query(Point(*q))):
                 return None                                                    # nor across another way: a lane that crosses the head of a stair is walked through
-            if foot.contains(Point(*q)):
+            if foot.contains(Point(*q)) or seat.intersects(LineString([q - tv / 2, q + tv / 2])):              # nor before the bench beside the stair
                 return None
             under = [float(T.height_at(H, *(q + tv * f + nrm * o))) for f in (-0.5, 0.0, 0.5) for o in (-0.5, -0.15, 0.15, 0.5)]
             zbot = min(z[i] - 0.7, z[j] - 0.7, *under) - 0.2                    # its foot in the ground, where a bank falls away beside the flight too

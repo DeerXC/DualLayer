@@ -482,6 +482,10 @@ LEVEL = dict(lighthouse_ease=2.0, drum_reach=2.2, drum_way=2.6, drum_high=6.0, c
 # the lookouts whose bench has no level ground of its own: the middle of the bench (x, y) of each overlook, off its way; a shelf of `size` m (along the bench, across it) is made
 # level there at the height of the way beside it, eased back over `ease` m (world.lookout_shelves)
 LOOKOUT = dict(at=dict(o3=(-5.8, 25.5), o4=(-28.7, 37.25), o5=(-57.8, 1.9), o6=(3.4, 50.3)), size=(3.2, 2.0), ease=1.0)
+# the father's bench half way up the keeper's stair (finds.py `keeper bench`): its shelf outside the turn, level with the tread beside it, reached through a gap in the wall beside the flight:
+# the way, the shelf's middle (x, y), its size (along the flight, across it), the way the seat looks (radians, 0 the south), how far behind the shelf's middle the bench stands, the ease,
+# how wide the gap is at the least
+STAIR_SEAT = dict(way='keeperstair', at=(-15.03, 28.69), size=(2.8, 2.3), facing=0.853, back=0.35, ease=0.8, mouth=1.0)
 SEA_RING = 5.5             # metres: the ground is drawn this far out from the coast: there the sea bed is level (terrain.SEA_FLOOR)
 SHORE = dict(step=0.1)     # metres: one step of the distance from the coast that the town file holds for the glowing sea (DESIGN 6.6): a byte a point of the grid, 0 on land, at most 255 steps
 

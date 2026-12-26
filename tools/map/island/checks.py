@@ -104,6 +104,15 @@ def run(t, blds, art=None):
             if abs(float(w['z'][i_]) - f.z) <= 1.0 and d_[i_] < w['w'] / 2 + 0.3:
                 onway.append(f.id + ' on ' + w['id'])
     add('no solid prop stands on a way (a bench on a stair closes it)', not onway, ', '.join(onway))
+    loose = []                                                           # a prop that was moved off its way kept the height of the way and hung over the ground (the keeper's bench, 1.3 m)
+    for f in placed:
+        if f.prop == 'bench' and not f.on and not f.over and finds.floor_under(t, blds, *f.xy)[1] == 'ground':
+            a_ = f.args.get('facing', 0.0); u_ = np.array([math.cos(a_), math.sin(a_)]); n_ = np.array([-u_[1], u_[0]])
+            legs = [np.array(f.xy) + sx * 0.75 * u_ + sy * 0.2 * n_ for sx in (-1, 1) for sy in (-1, 1)]
+            gap = max(abs(T.height_at(t['Hc'], *q) - f.z) for q in legs)
+            if gap > 0.15:
+                loose.append('%s by %.2f m' % (f.id, gap))
+    add('every bench on the ground stands on it with all its legs', not loose, ', '.join(loose))
     hang = []                                                            # a wall must meet the ground on every side: no house hangs over a drop (docs/DESIGN.md 7.10)
     for b_ in blds:
         if b_['kind'] in ('tower', 'hall', 'church', 'office', 'hut', 'cottage'):

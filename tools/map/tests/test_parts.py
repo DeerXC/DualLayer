@@ -13,7 +13,7 @@ import numpy as np  # noqa: E402
 from shapely.geometry import LineString, MultiPoint, Point, Polygon  # noqa: E402
 from shapely.ops import unary_union  # noqa: E402
 
-from island import lots, spec, terrain, world  # noqa: E402
+from island import land, lots, spec, terrain, world  # noqa: E402
 from island.geo import spline  # noqa: E402
 from island.mesh import COLLIDER, Mesh  # noqa: E402
 from island.parts import aerial, blocks, boats, church, edges, favours, ferry, goods, harbour, home, lighthouse, looks, q2, radio_room, scenes, sea_watch, stage, stalls, studio, wreck  # noqa: E402
@@ -357,13 +357,13 @@ class BenchTest(unittest.TestCase):
 
 
 class NightBenchTest(unittest.TestCase):
-    """The father's bench (finds `keeper bench`, `keeper bench night`, spec.NIGHT_BENCH): on the keeper's stair until the storm, on the upper north lane in its night."""
+    """The father's bench (finds `keeper bench`, `keeper bench night`, spec.NIGHT_BENCH): beside the keeper's stair until the storm, on the upper north lane in its night."""
 
     @classmethod
     def setUpClass(cls):
-        cls.t, blds = world.build_world()
-        sh = world.shared(cls.t, blds)
-        world.objects(cls.t, blds, sh)
+        cls.t, cls.blds = world.build_world()
+        sh = world.shared(cls.t, cls.blds)
+        world.objects(cls.t, cls.blds, sh)
         cls.finds = {f.id: f for f in cls.t["finds"]}
         cls.made = {moment: sh.by_moment[moment].arrays() for moment in "AB"}
 
@@ -373,6 +373,20 @@ class NightBenchTest(unittest.TestCase):
             self.assertEqual(f.moments, moment)
             self.assertLess(np.hypot(*(V.reshape(-1, 3)[:, :2] - f.xy).T).max(), 1.0)            # it is all that the mesh of the moment holds
             self.assertTrue((solid == COLLIDER).any())
+
+    def test_the_stair_opens_to_it_at_noon(self):
+        """Its legs stand on the ground, and no wall of the stair stands between the flight and its seat."""
+        f, seat = self.finds["keeper bench"], land.STAIR_SEAT
+        V = self.made["A"][0].reshape(-1, 3, 3)[self.made["A"][6] != COLLIDER].reshape(-1, 3)
+        for x, y, z in V[V[:, 2] < V[:, 2].min() + 0.01]:
+            self.assertAlmostEqual(z, terrain.height_at(self.t["Hc"], x, y), delta=0.15)
+        ahead = np.array([math.sin(seat["facing"]), -math.cos(seat["facing"])])
+        way = LineString([f.xy + 0.3 * ahead, f.xy + 2.2 * ahead]).buffer(0.35)                   # a body's width, from the seat onto the treads
+        cheeks = [item for item in edges.plan_stairs_walls(self.t, self.blds) if item[0] == "cheek"]
+        self.assertTrue(cheeks)
+        for _kind, (x, y, _z), (long, thick, _h), ang, *_ in cheeks:
+            u = np.array([math.cos(ang), math.sin(ang)]) * long / 2
+            self.assertFalse(LineString([(x, y) - u, (x, y) + u]).buffer(thick / 2, cap_style=2).intersects(way))
 
     def test_a_body_passes_it_on_the_lane(self):
         lane = next(w for w in self.t["ways"] if w["id"] == "northup")
