@@ -189,9 +189,10 @@ CONTACT = dict(steps=(0.15, 0.4, 0.9, 1.8), weights=(0.3, 0.3, 0.25, 0.15), leas
 # --- the rock (DESIGN 7.13, parts/rockskin.py): beds `bed` or `thin` m thick (`thin_share` of them thin) over the levels `span`, broken into blocks `long` m long, on ground steeper than `steep`
 # degrees once blurred over `blur` m; a block's front stands `proud` m and `offset` before the ground, moved by bays of `bay` m by `push`, leans back `lean` of what the
 # ground does and is out of true by `true` degrees; `corner`, `worn`, `under`: metres cut off its ends, its upper and its lower edge; `cuts`: (from, below) planes cut across the front of a thick bed; `drop`: the least height of a cliff;
+# `recess`, `swing`: near a way or a house a front steps back this far from the line it must keep and turns to it by at most this slope; `least`: m2 of rock that shows in one piece, a smaller one is left out;
 # `lap`, `foot`: how far it reaches into the bed below, or into the soil; `way`, `house`, `find`, `seat`, `plant`: metres kept clear of each; `cell`: the lattice its surface is taken from, whose cells are joined where the rock is within `flat` m of flat
-ROCKSKIN = dict(seed=73, span=(-3.0, 60.0), bed=(1.5, 3.0), thin=(0.6, 1.1), thin_share=0.3, long=(2.2, 6.0), steep=40.0, blur=0.8, proud=0.12, offset=(0.0, 0.45), bay=5.0, push=0.3, lean=0.45, true=6.0,
-            corner=0.45, worn=0.22, under=0.3, cuts=(0, 3), drop=2.5, lap=0.35, foot=1.6, way=0.3, house=0.35, find=1.1, seat=1.8, plant=0.8, cell=0.3, flat=0.02,
+ROCKSKIN = dict(seed=73, span=(-3.0, 60.0), bed=(1.5, 3.0), thin=(0.6, 1.1), thin_share=0.3, long=(2.2, 6.0), steep=40.0, blur=0.8, proud=0.12, offset=(0.0, 0.45), recess=(0.0, 0.3), swing=0.6, bay=5.0, push=0.3, lean=0.45, true=6.0,
+            corner=0.45, worn=0.22, under=0.3, cuts=(0, 3), drop=2.5, least=2.0, lap=0.35, foot=1.6, way=0.3, house=0.35, find=1.1, seat=1.8, plant=0.8, cell=0.3, flat=0.02,
             tones=(0.94, 1.0, 1.06), spread=0.12, facing=0.1, green=0.9, green_share=0.6, colour="#A39A8C")
 
 # --- the detail of the slopes (DESIGN 7.13, terrain.detail): smooth noise of `waves` ((size m, height m at one standard deviation), ...), faded in (from,
@@ -249,7 +250,7 @@ PLANTS = dict(
         dict(name='church', kind='cypress', area=[(-60, -5), (-24, -5), (-22, 1), (-40, 1), (-42, 0), (-48, 13), (-56, 10), (-62, 14)], above=5.0, cell=2.8, keep=0.8),
         dict(name='terrace', kind='olive', area=[(35, -8), (47, -10), (58, 0), (64, 10), (60, 18), (48, 22), (36, 22)], above=3.0, cell=3.8, keep=0.9),
         dict(name='vineyard', kind='olive', area=[(-62, 15), (-56, 15), (-44, 17), (-38, 24), (-30, 36), (-38, 40), (-50, 31), (-60, 21)], above=3.0, cell=3.6, keep=0.9),
-        dict(name='shoulder', kind='pine', area=None, above=17.0, cell=5.0, keep=0.7),
+        dict(name='shoulder', kind='pine', area=None, above=17.0, cell=4.2, keep=0.85),
         # shrubs where the walker looks and the rule of the shrubs below finds little: the keeper's path, the north of the church square, the west slope, the quay's end
         dict(name='keeper', kind='shrub', area=[(-1, 12), (4, 11), (9, 10), (15, 10), (15, 21), (9, 22), (1, 21)], above=17.0, cell=2.1, keep=0.6),
         dict(name='churchside', kind='shrub', area=[(-32, 8.5), (-28, 8.5), (-26, -1), (-22, -1), (-22, 14), (-32, 14)], above=17.0, cell=1.7, keep=0.9),
@@ -292,7 +293,7 @@ PLANTS = dict(
     sight=0.4,                     # metres a crown stays under or beside a line of sight that an overlook promises (sight.promised)
     # shrubs: one clump at most in each square of `cell` m, at the foot of rock and walls and along the ways: the best places of `habitat` over `least`, kept with the
     # chance `often` times the habitat there. `foot`: how fast the habitat falls with the distance (m) from rock, from a wall and from a way's edge, and its weight
-    shrubs=dict(cell=4.0, least=0.25, often=0.15, above=1.6, gentle=(24.0, 40.0), foot=dict(rock=(0.9, 1.0), wall=(0.9, 1.0), way=(1.2, 0.75)), patch=9.0, bare=0.35))
+    shrubs=dict(cell=4.0, least=0.25, often=0.18, above=1.6, gentle=(24.0, 40.0), foot=dict(rock=(0.9, 1.0), wall=(0.9, 1.0), way=(1.2, 0.75)), patch=9.0, bare=0.35))
 
 # --- the flowers and the climbers (DESIGN 6.13, parts/planting.py flowers): plants of a pot, a box or a wall. Most stand where the art has made the pot or the wall for them
 # (art/harbour/kit.py Builder.plant); `placed` are the others. The prototypes are art/plants/look.py's too: a wall is their plane y = 0 and they grow toward -y, `wide` along it, from `base`
@@ -334,8 +335,8 @@ FLOWERS = dict(
     # `every` m along a wall of at least `least` m, taken with the chance `often`; it hangs down `reach` of the wall at most, and keeps `clear` m from a way
     falls=dict(way=5.0, every=2.0, often=0.5, least=0.9, reach=0.85, size=(0.55, 1.15), clear=0.5, find=1.2, kinds=(('curtain', 0), ('curtain', 1), ('ivyfall', 0), ('curtain', 0))),
     # what grows on the ledges of the rock (parts/rockskin.py): one place in each square of `cell` m, `flat`: how much the rock may rise or fall round it, taken with the chance `often`; over an edge that
-    # falls `drop` m a plant hangs. It keeps `clear` m from a way in plan, `above` m over the sea; the shrubs are `shrub` of their size
-    ledges=dict(cell=1.8, often=0.6, flat=0.25, drop=1.0, clear=0.6, above=2.5, size=(0.7, 1.2), shrub=(0.5, 0.9), hangs=(('curtain', 0), ('curtain', 1), ('ivyfall', 0)),
+    # falls `drop` m a plant hangs. It keeps `clear` m from a way in plan and is at most `near` m from one, where it is seen, `above` m over the sea; the shrubs are `shrub` of their size
+    ledges=dict(cell=1.8, often=0.35, flat=0.25, drop=1.0, clear=0.6, near=14.0, above=2.5, size=(0.7, 1.2), shrub=(0.5, 0.9), hangs=(('curtain', 0), ('curtain', 1), ('ivyfall', 0)),
                 stands=(('shrub', 0), ('carpet', 0), ('shrub', 0), ('spires', 0), ('carpet', 1))),
 )
 

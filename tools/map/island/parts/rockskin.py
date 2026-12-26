@@ -21,6 +21,8 @@ from typing import NamedTuple
 import numpy as np
 import shapely
 from scipy.ndimage import distance_transform_edt, gaussian_filter, label, maximum, minimum
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from shapely.geometry import LineString
 from shapely.ops import unary_union
 from skimage.measure import find_contours
@@ -50,9 +52,18 @@ def pieces(line, rng, thick):
     return list(zip(at[:-1], at[1:]))
 
 
-def rock_blocks(t, wanted):
+def kept_front(far, along):
+    """(d, b): the straight front d + b s that lies as far out as it may while it passes none of the points (along, far); its slope b within ROCKSKIN `swing`."""
+    slopes = np.linspace(-1.0, 1.0, 21) * L.ROCKSKIN['swing']
+    d = (far[None, :] - slopes[:, None] * along[None, :]).min(1)
+    k = np.argmax(d - 1e-3 * np.abs(slopes))
+    return d[k], slopes[k]
+
+
+def rock_blocks(t, wanted, room):
     """The blocks: a dict of `planes` (list of (k, 4): n x - d, under 0 inside), `box` (n, 2, 3), `bed`, `var` (their shares of chance). `wanted`: a mask of the points of
-    the grid where rock may stand."""
+    the grid where rock may stand. `room`: as in field(). A block near a way or a house turns and steps back until its own flat front is clear of it: cut off there by the
+    field alone, the rock was a smooth wall that followed every bend of the way."""
     c = L.ROCKSKIN
     rng = np.random.default_rng(c['seed'])
     H = t['Hc']
@@ -93,6 +104,22 @@ def rock_blocks(t, wanted):
                     out = np.array([side[1], -side[0]])
                 co, si = np.cos(turn), np.sin(turn)
                 out, side = out * co + side * si, side * co - out * si
+                grown = 0.5 * np.ptp((q - mid) @ side)
+                reach = ((q - mid) @ out).max() + c['proud'] + at(push, mid)[0] + rng.uniform(*c['offset'])
+                along = np.linspace(-grown, grown, 7)
+                deeps = np.arange(-2.4, reach + 0.15, 0.15)
+                free = room((mid + side * along[:, None, None] + out * deeps[None, :, None]).reshape(-1, 2)).reshape(len(along), -1) > 0.02
+                begun = np.logical_or.accumulate(free, axis=1)                             # (behind it, over the rock, there may be a way too)
+                stop = begun & ~free
+                far = np.where(stop.any(1), deeps[stop.argmax(1)] - 0.15, np.where(begun.any(1), reach + 0.15, -9.0))
+                if (far < reach).any():
+                    fits = far > -1.2                                                      # (where it would have to go deeper the field cuts its end off)
+                    if fits.sum() < 3:
+                        continue
+                    d, b1 = kept_front(np.minimum(far, reach + 0.15)[fits], along[fits])
+                    reach = min(reach, d) - rng.uniform(*c['recess'])
+                    swing = np.arctan(b1)
+                    out, side = out * np.cos(swing) - side * np.sin(swing), side * np.cos(swing) + out * np.sin(swing)
                 back = np.radians(np.clip(90.0 - at(slope, q).mean(), 0.0, 45.0)) * c['lean'] + lean * 0.6
                 n = np.array([*(out * np.cos(back)), np.sin(back)])
                 z0 = foot - at(lift, mid)[0]
@@ -102,8 +129,6 @@ def rock_blocks(t, wanted):
                 z1 = min(z1 + 0.1, crest)
                 if z1 - z0 < 0.35:
                     continue
-                grown = 0.5 * np.ptp((q - mid) @ side)
-                reach = ((q - mid) @ out).max() + c['proud'] + at(push, mid)[0] + rng.uniform(*c['offset'])
                 foot3 = np.array([*mid, z0])
                 front = foot3 + np.array([*(out * reach), 0.0])
                 s3, up = np.array([*side, 0.0]), np.array([0.0, 0.0, 1.0])
@@ -288,6 +313,16 @@ def skin(bl, F, own, lo, room):
     return tris[ok], whose[ok]
 
 
+def unsplintered(tris):
+    """A mask of the triangles without the splinters: what shows of the rock in one piece of less than ROCKSKIN `least` m2, the corner of a block that comes out of the ground by itself."""
+    points, at = np.unique(np.round(tris.reshape(-1, 3), 3), axis=0, return_inverse=True)
+    at = at.reshape(-1, 3)
+    joined = coo_matrix((np.ones(2 * len(at)), (np.r_[at[:, 0], at[:, 1]], np.r_[at[:, 1], at[:, 2]])), (len(points), len(points)))
+    piece = connected_components(joined, directed=False)[1][at[:, 0]]
+    area = 0.5 * np.linalg.norm(np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]), axis=1)
+    return np.bincount(piece, area)[piece] >= L.ROCKSKIN['least']
+
+
 def sky_seen(F, lo, H, p, n):
     """How much of the sky the points p (m, 3) see, 0 .. 1: steps are taken out along the normal n (land.CONTACT); what the nearest rock or ground takes of the length of a step is lost."""
     from scipy.ndimage import map_coordinates
@@ -347,12 +382,14 @@ def rock_of(t, blds):
 
     def room(p):
         return at_grid(clear, p[:, 0], p[:, 1])
-    bl = rock_blocks(t, ~t['terraced'] & ~t['hole'] & t['land'])
+    bl = rock_blocks(t, ~t['terraced'] & ~t['hole'] & t['land'], room)
     F, own, lo = field(bl, room)
     tris, of = skin(bl, F, own, lo, room)
     over = tris[..., 2] - at_grid(H, tris[..., 0].ravel(), tris[..., 1].ravel()).reshape(-1, 3)
     seen = (over > -0.05).any(1)
     tris, of = tris[seen], of[seen]
+    keep = unsplintered(tris)
+    tris, of = tris[keep], of[keep]
     n = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
     n /= np.linalg.norm(n, axis=1, keepdims=True)
     sky = sky_seen(F, lo, H, (tris + n[:, None] * 0.02).reshape(-1, 3), np.repeat(n, 3, 0)).reshape(-1, 3)

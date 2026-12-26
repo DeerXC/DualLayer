@@ -76,7 +76,9 @@ class Room:
         p = L.PLANTS
         self.t, self.plants = t, []
         self.slope = T.slope_of(t['Hc'])
-        self.soil = t['land'] & ~t['lane'] & ~t['hole'] & (t['rock'].height(T.GX, T.GY) < t['Hc'] + 0.05)
+        half = 0.5 * T.RES                                      # (a plant stands up to half a cell off its point)
+        rock = np.max([t['rock'].height(T.GX + i, T.GY + j) for i in (-half, 0.0, half) for j in (-half, 0.0, half)], axis=0)
+        self.soil = t['land'] & ~t['lane'] & ~t['hole'] & (rock < t['Hc'] + 0.05)
         self.walls = unary_union([b['poly'] for b in blds])
         self.ways = unary_union([LineString(w['p']).buffer(w['w'] / 2) for w in t['ways']])
         self.open = unary_union([Point(*spec.CHURCH_SQUARE).buffer(p['square']), Point(*spec.LIGHTHOUSE).buffer(p['lighthouse'])]
@@ -260,7 +262,7 @@ def ledges(t):
                 if not (flat.all() or (flat.sum() >= 4 and 2 <= falls_.sum() and (flat | falls_).all())):
                     continue
                 x, y = rock.at[0] + a * cell, rock.at[1] + b * cell
-                if ways.distance(Point(x, y)) < f['clear']:
+                if not f['clear'] <= ways.distance(Point(x, y)) <= f['near']:
                     continue
                 key = 'ledge %d %d' % (i, j)
                 scale = f['size'][0] + (f['size'][1] - f['size'][0]) * size
