@@ -9,16 +9,19 @@ lift = 0.010
 aside = 9.0
 
 [wear]                              # tools/skin/wear.py: the short jacket and the plain top in it
-file = "build/art/nagi/fit5/wear.npz"
+file = "build/art/nagi/fit6/wear.npz"
 parts = ["jacket", "top"]
 off = ["Tops"]
 like = "Bottoms"
-colours = [[70, 83, 105], [62, 74, 95], [146, 162, 186], [188, 193, 200], [38, 40, 48]]     # cloth, folded edges, the lapel, the zip, the top
+colours = [[80, 94, 117], [71, 84, 106], [166, 181, 203], [188, 193, 200], [38, 40, 48]]     # cloth, folded edges, the lapel, the zip, the top
 shade = [0.56, 0.56, 0.66]
 
-[camera]                            # the strap in a dull brown: red over the navy was too loud for her
-strap = [[126, 104, 88], [88, 70, 70]]
-edge = [[100, 82, 70], [70, 56, 58]]
+[camera]                            # the strap narrow, so the pale lapel shows on both sides of it, and a dull brown: red over the navy was too loud
+slim = 0.68
+
+[camera.colours]
+strap = [[104, 84, 72], [72, 56, 58]]
+edge = [[84, 67, 58], [58, 46, 48]]
 pad = [[52, 58, 72], [32, 36, 50]]
 
 [[take_in]]                         # the shorts stood 3 to 4.5 cm off the thigh before and behind and made her broad: a size smaller over the legs
@@ -106,7 +109,7 @@ drawn = ["Bottoms"]
 
 [[dye]]                             # VRoid's shorts are black with a yellow seam
 cloth = "Bottoms"
-colour = [44, 47, 55]
+colour = [38, 40, 47]
 detail = 0.8
 
 [[cast]]                            # the strap and the camera on the jacket: the light that does not get in between

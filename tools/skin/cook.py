@@ -1370,7 +1370,7 @@ def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck
         for m in bodies:
             m["toon"]["mask_image"] = len(images) - 1
     if camera:
-        carry.add(cooked, images, tables.get("camera"))
+        carry.add(cooked, images, **tables.get("camera", {}))
         check_bind(cooked)
     bare = {}                                                        # the pictures without the camera's shade on them
     if look is not None:
