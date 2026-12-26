@@ -23,8 +23,8 @@ constexpr float kShorter = 0.05f;    // UNITS: metres between two landings tried
 constexpr float kBack = 2.0f;        // times `search`: a landing is no further behind the hip
 constexpr float kAsideMost = 2.0f;   // times `aside`: a foot that stands further off to her side is given up
 constexpr float kOverPace = 2.0f;    // times the body's speed: the most a foot goes over to its landing with, across
+constexpr float kLiftPace = 1.0f;    // times the body's speed: the same, up or down; once it has landed it goes up or down with kOverPace too
 constexpr float kFinish = 0.12f;     // UNITS: metres of its way a foot still goes once it has landed
-constexpr float kLiftPace = 1.0f;    // times the body's speed: the same, up or down
 constexpr float kUpDown = 0.8f;      // 0 .. 1: the share of a swing in which the foot goes to its new height
 
 float Smootherstep(float x)

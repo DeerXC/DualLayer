@@ -749,6 +749,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Nagi stays in the picture while a corner pulls the camera in for a moment: gone from 0.72 m, back from 0.90 (2026-12-27, DESIGN 3.7, `src/app/TownSessionDraw.cpp`).
 - The pictures of a figure are decoded side by side on up to eight threads: the first frame after 3.6 s in place of 5.4 on the desktop (2026-12-27, `core/ParallelFor.h`, `render/TextureCache.h` Prepare).
 - The files of all the people are read side by side: the first frame after 3.4 s (2026-12-27, `src/app/Cast.cpp` ReadFiles).
+- Stairs: Nagi stops on a flight without beginning the same step again in every frame, and her feet are the clip's after a link or a respawn (2026-12-27, `render/FootIk.h` Rest).
 
 ## m1-models (done, 2026-11-17)
 
