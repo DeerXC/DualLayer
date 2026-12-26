@@ -25,18 +25,18 @@ figure	crowd_e	2 1.05 -26.5	215	early
 figure	crowd_f	17.5 1 -26.6	200	early
 figure	crowd_g	18.4 1 -26.9	220	early
 # who watches her from the hoisting of the sail to the wave (docs/DESIGN.md 8.9): the front of the crowd, whose still figures (tools/map/island/parts/stage.py crowd) leave these places free
-figure	crowd_j	5.20 1.05 -26.57	229	audience
-figure	crowd_b	4.35 1.05 -26.25	224	audience
-figure	crowd_c	3.45 1.05 -26.65	222	audience
-figure	crowd_h	2.50 1.05 -26.35	216	audience
-figure	crowd_d	1.70 1.05 -26.75	213	audience
-figure	crowd_e	0.75 1.05 -26.47	205	audience
-figure	crowd_k	-0.30 1.05 -26.90	199	audience
-figure	crowd_f	-1.25 1.05 -26.63	190	audience
-figure	crowd_g	-2.30 1.05 -27.07	181	audience
-figure	crowd_l	-3.30 1.05 -26.82	172	audience
-figure	crowd_a	-4.35 1.05 -27.27	162	audience
-figure	crowd_i	-8.10 1.05 -27.38	135	audience
+figure	crowd_j	5.20 1.05 -26.62	229	audience
+figure	crowd_b	4.50 1.05 -26.20	225	audience
+figure	crowd_c	3.80 1.05 -26.63	224	audience
+figure	crowd_h	2.10 1.05 -26.33	213	audience
+figure	crowd_d	1.40 1.05 -26.82	211	audience
+figure	crowd_e	0.70 1.05 -26.47	205	audience
+figure	crowd_k	-0.95 1.05 -26.95	193	audience
+figure	crowd_f	-1.65 1.05 -26.61	187	audience
+figure	crowd_g	-2.40 1.05 -27.13	180	audience
+figure	crowd_l	-3.10 1.05 -26.80	174	audience
+figure	crowd_a	-8.00 1.05 -27.71	134	audience
+figure	crowd_i	-8.75 1.05 -27.42	132	audience
 
 # 3: the market place, by each of its ways up; the shots are the propped stair and the house over it
 place	stair_lintel	15 8.3 -8	11	
