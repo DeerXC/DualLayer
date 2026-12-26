@@ -82,8 +82,8 @@ def fronts_along(line, gx, gy, rng, room):
     return out
 
 
-def front_of(line, a, b, k, z0, z1, H, steep, room, stand):
-    """Where the front of the stretch a .. b of a line stands: a dict of `mid`, `out`, `side`, `grown` (half its length) and `reach` (metres from mid along out), or None where no rock fits.
+def front_of(line, a, b, k, z0, z1, H, fall, steep, room, stand):
+    """Where the front of the stretch a .. b of a line stands: a dict of `mid`, `out`, `side`, `grown` (half its length), `reach` (metres from mid along out) and `fall` (what the ground falls a metre), or None where no rock fits.
     It lies before the ground that it covers; beside a way it steps back until it is clear, and there it may take one of the directions next to its own."""
     c = L.ROCKSKIN
     q = shapely.get_coordinates(shapely.line_interpolate_point(line, np.linspace(a, b, 9)))
@@ -110,13 +110,16 @@ def front_of(line, a, b, k, z0, z1, H, steep, room, stand):
         far = np.where(stop.any(1), deeps[stop.argmax(1)] - 0.15, np.where(begun.any(1), reach + 0.15, -9.0))
         kept = far >= reach
         if not kept.all():
-            fits = far > -1.2                                  # (where it would have to go deeper the field cuts its end off)
-            if fits.sum() < 3:
+            fits = far > -1.2                                  # where it would have to go deeper it ends: an end that the field cuts along a curve is left as thin shards
+            runs = np.split(np.arange(len(along)), np.flatnonzero(np.diff(fits.astype(int))) + 1)
+            run = max((r for r in runs if fits[r[0]]), key=len, default=[])
+            if len(run) < 3:
                 continue
-            reach = min(reach, far[fits].min())
+            reach = min(reach, far[run].min())
+            centre, grown = centre + side * 0.5 * (along[run[0]] + along[run[-1]]), 0.5 * (along[run[-1]] - along[run[0]]) + 0.1
         lost = float(np.maximum((q - centre) @ out - reach, 0.0).mean()) + 0.15 * abs(turn)          # how far the ground stands out before it
         if best is None or lost < best[0]:
-            best = (lost, dict(mid=centre, out=out, side=side, grown=grown, reach=reach, k=(k + turn) % 8))
+            best = (lost, dict(mid=centre, out=out, side=side, grown=grown, reach=reach, k=(k + turn) % 8, fall=float(at_grid(fall, q[:, 0], q[:, 1]).mean())))
         if turn == 0 and kept.all():
             break
     return None if best is None else best[1]
@@ -154,55 +157,67 @@ def rock_blocks(t, wanted, room):
                 p = np.array(line.interpolate(0.5 * (a + b)).coords[0])
                 z0 = foot - level(p)
                 stand = -c['worn_back'] if soft[k] else rng.choice(c['stand'])
-                fronts.append((front_of(line, a, b, way, z0, z0 + thick, H, steepf, room, stand), rng.random(6)))
+                fronts.append((front_of(line, a, b, way, z0, z0 + thick, H, np.hypot(gx, gy), steepf, room, stand), rng.random(6)))
             for i, (f, chance) in enumerate(fronts):
                 if f is None:
                     continue
-                mid, out, side, grown, reach = f['mid'], f['out'], f['side'], f['grown'], f['reach']
-                z0 = foot - level(mid)
-                z1 = z0 + thick
-                deep = mid - out * np.array([[0.4], [1.0], [1.8], [2.6]])
-                q = np.concatenate([deep, deep + side * grown * 0.7, deep - side * grown * 0.7])
-                z1 = min(z1 + 0.05, at_grid(H, q[:, 0], q[:, 1]).max() + 0.08)
-                if z1 - z0 < 0.35:
-                    continue
-                back = np.radians(c['lean'])
-                n = np.array([*(out * np.cos(back)), np.sin(back)])
-                s3, o3, up = np.array([*side, 0.0]), np.array([*out, 0.0]), np.array([0.0, 0.0, 1.0])
-                front = np.array([*(mid + out * reach), z0])
-                P = [np.r_[n, n @ front], np.r_[cap, cap @ np.array([*mid, z1])]]
-                ahead = mid + out * np.array([[0.7], [1.4]])
-                lowest = not (at_grid(steepf, ahead[:, 0], ahead[:, 1]) > 0.5).all()        # no bed stands before it: it goes down into the soil
-                lap = c['foot'] if lowest else c['lap']
-                P.append(np.r_[-cap, -cap @ np.array([*mid, z0 - lap])])                      # (level with the bed under it: two planes that nearly meet come out as teeth)
-                ends = [grown, grown]
-                for e, (sign, j) in enumerate(((1.0, i + 1), (-1.0, i - 1))):
-                    beside = [fronts[m][0] for m in (i + 1, i - 1) if 0 <= m < len(fronts) and fronts[m][0] is not None]
-                    beside = [g for g in beside if (g['mid'] - mid) @ side * sign > 0.0]
-                    turned = beside[0] if beside and beside[0]['k'] != f['k'] else None
-                    if turned is not None and turned['out'] @ side * sign > 0.1:           # an outer corner: the block ends in the plane of the next front, and the two make one edge
-                        m = np.array([*(turned['out'] * np.cos(back)), np.sin(back)])
-                        P.append(np.r_[m, m @ np.array([*(turned['mid'] + turned['out'] * turned['reach']), z0])])
-                        ends[e] = grown + 1.5
-                    else:                                                                  # a joint: square to the front, a little past it so that neighbours run into each other
-                        ends[e] = grown + (0.8 if turned is not None else 0.12)
-                        P.append(np.r_[s3 * sign, s3 @ front * sign + ends[e]])
-                    if turned is None:
-                        broken = c['broken'] * (0.5 + chance[2 + e]) if chance[e] < c['broken_share'] else c['corner']      # few corners have lost a large piece, the others an edge
-                        m = n + s3 * sign * (1.0 if chance[e] < c['broken_share'] else 0.8)
-                        m /= np.linalg.norm(m)
-                        P.append(np.r_[m, m @ (front + s3 * sign * ends[e]) - broken])
-                m = n + up                                                                 # the worn upper edge
-                m /= np.linalg.norm(m)
-                edge = front + up * (z1 - z0) - o3 * np.tan(back) * (z1 - z0)
-                P.append(np.r_[m, m @ edge - c['worn'] * (1.0 + (chance[4] < 0.2) * 1.5)])
-                r = max(ends) + 0.5
-                lo = np.minimum(mid - out * 3.2 - np.abs(side) * r, mid + out * (reach + 0.5) - np.abs(side) * r)
-                hi = np.maximum(mid - out * 3.2 + np.abs(side) * r, mid + out * (reach + 0.5) + np.abs(side) * r)
-                planes.append(np.vstack([np.array(P), np.r_[-out, 0.0, -out @ (mid - out * 2.8)]]))     # its back, deep in the ground
-                boxes.append([[*lo, z0 - lap - 0.3], [*hi, z1 + 0.8]])
-                bed.append(k)
-                var.append(chance[5])
+                run = thick / max(f['fall'], 0.2)                                              # how far the ground goes back over the height of the bed
+                steps = 2 if run > c['shelf'] and thick > 1.8 else 1                           # a thick bed on a gentler slope breaks into two steps, or its top is a terrace
+                for rise, back_off in [(thick * k / steps, run * k / steps) for k in range(steps)]:
+                    high = thick / steps
+                    mid, out, side, grown, reach = f['mid'], f['out'], f['side'], f['grown'], f['reach']
+                    z0 = foot - level(mid) + rise
+                    z1 = z0 + high
+                    reach -= back_off
+                    deep = mid - out * np.array([[0.4], [1.0], [1.8], [2.6]])
+                    q = np.concatenate([deep, deep + side * grown * 0.7, deep - side * grown * 0.7])
+                    z1 = min(z1 + 0.05, at_grid(H, q[:, 0], q[:, 1]).max() + 0.08)
+                    if z1 - z0 < 0.35:
+                        continue
+                    tall = np.linspace(0.1, 0.9, 5) * (z1 - z0)
+                    face = np.array([[*(mid + side * u + out * (reach - np.tan(np.radians(c['lean'])) * v)), z0 + v] for u in np.linspace(-0.9, 0.9, 9) * grown for v in tall])
+                    if ((at_grid(H, face[:, 0], face[:, 1]) < face[:, 2]) & (room(face[:, :2], face[:, 2]) > 0.0)).mean() < c['shown']:
+                        continue                               # (most of its front in the ground or cut off: what is left would lie on the plain face as chips)
+                    back = np.radians(c['lean'])
+                    n = np.array([*(out * np.cos(back)), np.sin(back)])
+                    s3, o3, up = np.array([*side, 0.0]), np.array([*out, 0.0]), np.array([0.0, 0.0, 1.0])
+                    front = np.array([*(mid + out * reach), z0])
+                    P = [np.r_[n, n @ front], np.r_[cap, cap @ np.array([*mid, z1])]]
+                    ahead = mid + out * np.array([[0.7], [1.4]])
+                    lowest = rise == 0.0 and not (at_grid(steepf, ahead[:, 0], ahead[:, 1]) > 0.5).all()        # no bed stands before it: it goes down into the soil
+                    lap = c['foot'] if lowest else c['lap']
+                    P.append(np.r_[-cap, -cap @ np.array([*mid, z0 - lap])])                      # (level with the bed under it: two planes that nearly meet come out as teeth)
+                    if not lowest:                                                             # its underside goes back into the rock: a lip thinner than the lattice comes out as a row of teeth
+                        m = (o3 - up) / np.sqrt(2.0)
+                        P.append(np.r_[m, m @ (front - up * 0.05)])
+                    ends = [grown, grown]
+                    for e, (sign, j) in enumerate(((1.0, i + 1), (-1.0, i - 1))):
+                        beside = [fronts[m][0] for m in (i + 1, i - 1) if 0 <= m < len(fronts) and fronts[m][0] is not None]
+                        beside = [g for g in beside if (g['mid'] - mid) @ side * sign > 0.0]
+                        turned = beside[0] if beside and beside[0]['k'] != f['k'] else None
+                        if turned is not None and turned['out'] @ side * sign > 0.1:           # an outer corner: the block ends in the plane of the next front, and the two make one edge
+                            m = np.array([*(turned['out'] * np.cos(back)), np.sin(back)])
+                            P.append(np.r_[m, m @ np.array([*(turned['mid'] + turned['out'] * (turned['reach'] - back_off)), z0])])
+                            ends[e] = grown + 1.5
+                        else:                                                                  # a joint: square to the front, a little past it so that neighbours run into each other
+                            ends[e] = grown + (0.8 if turned is not None else 0.12)
+                            P.append(np.r_[s3 * sign, s3 @ front * sign + ends[e]])
+                        if turned is None:
+                            broken = c['broken'] * (0.5 + chance[2 + e]) if chance[e] < c['broken_share'] else c['corner']      # few corners have lost a large piece, the others an edge
+                            m = n + s3 * sign * (1.0 if chance[e] < c['broken_share'] else 0.8)
+                            m /= np.linalg.norm(m)
+                            P.append(np.r_[m, m @ (front + s3 * sign * ends[e]) - broken])
+                    m = n + up                                                                 # the worn upper edge
+                    m /= np.linalg.norm(m)
+                    edge = front + up * (z1 - z0) - o3 * np.tan(back) * (z1 - z0)
+                    P.append(np.r_[m, m @ edge - c['worn'] * (1.0 + (chance[4] < 0.2) * 1.5)])
+                    r = max(ends) + 0.5
+                    lo = np.minimum(mid - out * 3.2 - np.abs(side) * r, mid + out * (reach + 0.5) - np.abs(side) * r)
+                    hi = np.maximum(mid - out * 3.2 + np.abs(side) * r, mid + out * (reach + 0.5) + np.abs(side) * r)
+                    planes.append(np.vstack([np.array(P), np.r_[-out, 0.0, -out @ (mid - out * 2.8)]]))     # its back, deep in the ground
+                    boxes.append([[*lo, z0 - lap - 0.3], [*hi, z1 + 0.8]])
+                    bed.append(k)
+                    var.append(chance[5])
     return dict(planes=planes, box=np.array(boxes), bed=np.array(bed), var=np.array(var))
 
 
