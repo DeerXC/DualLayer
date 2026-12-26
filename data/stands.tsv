@@ -51,8 +51,8 @@ crowd_a	noon	21.75 8.3 -6.3	18	stand
 crowd_b	noon	-6.3 21.27 6.5	50	stand	
 crowd_d	noon	-8.5 1 -26.7	165	stand	
 # dressed for the evening since the morning: the two of them before the stage, with the lanterns going past
-crowd_e	noon	13.8 1 -26.4	62	talk	
-crowd_k	noon	14.8 1 -25.8	240	talk	
+crowd_e	noon	5.4 1 -26.3	62	talk	
+crowd_k	noon	6.4 1 -25.7	240	talk	
 crowd_a	evening	-36.6 24.6 -1.7	30	watch	sea_watch
 crowd_c	evening	-33.2 24.6 -1.8	-33	watch	sea_watch
 crowd_b	evening	-37.6 24.6 -0.9	54	watch	sea_watch
@@ -65,11 +65,8 @@ crowd_h	evening	-31.4 24.6 -2.0	-50	watch	sea_watch
 crowd_a	evening	-6.7 1.05 -27.2	120	stand	
 crowd_b	evening	-1.31 1.05 -26.44	194	sit	
 crowd_e	evening	-2.6 1.05 -27.3	178	stand	!sea_watch
-crowd_f	evening	1.9 1.05 -26.9	215	stand	!sea_watch
-crowd_g	evening	-5.5 1 -26.0	102	talk	!sea_watch
-crowd_h	evening	-4.6 1 -26.2	282	talk	!sea_watch
-crowd_i	evening	-5.0 1.05 -27.3	156	stand	!sea_watch
-crowd_j	evening	-7.0 1 -25.4	149	stand	!sea_watch
+crowd_f	evening	0.7 1.05 -27.0	212	stand	!sea_watch
+crowd_g	evening	3.7 1.0 -26.4	302	talk	!sea_watch
 crowd_k	evening	7.4 1 -25.9	58	talk	!sea_watch
 crowd_l	evening	8.2 1 -25.4	238	talk	!sea_watch
 crowd_c	evening	-8.4 1 -26.7	190	stand	
