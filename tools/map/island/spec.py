@@ -485,11 +485,17 @@ SUZU_BAG = dict(on='form2', end=0.35, size=(0.34, 0.17, 0.20), canvas=(0.62, 0.7
 STAGE = dict(c=(-2.2, -32.5), turn=40.0, deck=1.42, plank=0.05, floor=(-2.9, 2.9, -1.7, 1.2, 13),
              boats=((0.0, -3.35, 9.4, 2.9, 2.3, 0.75, (0.93, 0.88, 0.76), (0.18, 0.34, 0.28)), (0.0, 0.0, 9.0, 2.9, 2.3, 0.85, (0.70, 0.24, 0.18), (0.88, 0.82, 0.70))),
              gangway=((6.2, -0.25), 2.75, 0.95), mast=(-1.75, -3.35, 8.7, 0.12), yard=((-3.9, -2.95, 5.3), (3.9, -2.95, 9.3)), foot=((-3.55, -1.95, 1.86), (3.75, -2.0, 1.72)), belly=0.74, half=(3.0, 5.7, 0.12), down=(2.15, 2.45, 0.21, 0.35),
-             pool=(0.51, 0.82, 0.25, 0.46, 0.13), shade=(0.24, 0.022), rail=(-4.0, 4.0, 10), line=(11, 0.7), posts=((-9.5, -26.9, 3.5), (-16.2, -27.3, 3.3)), between=(7, 0.32),
+             pool=(0.51, 0.82, 0.36, 0.62, 0.36), shade=(0.24, 0.022), rail=(-4.0, 4.0, 10), line=(11, 0.7), posts=((-9.5, -26.9, 3.5), (-16.2, -27.3, 3.3)), between=(7, 0.32),
              benches=((-1.2, -26.0, 256.0), (2.4, -25.7, 240.0), (-4.2, -24.9, 262.0)), bench=(2.0, 0.34, 0.40, 0.04, 0.16), board=(-3.7, -26.75, 35.0), tools=(2.45, 0.75),
              cable=((8.0, -1.6), (5.7, -0.95), (2.9, -0.95), (2.2, -1.45), (0.1, -1.5)), ladder=((-8.75, -26.35), 2.9), crowd=((0.55, 1.35), -14.0, 5.6, 0.85, (-7.1, -5.1)),
              singer=(-0.35, -0.55), listener=(2.15, -0.45), players=((-2.25, -0.45, 14.0, 'guitar'), (-1.55, -1.0, 10.0, 'drum'), (1.35, -1.15, -14.0, 'accordion')),
              lamps=((0.05, -1.35, 2.75, 15.0, 15.0, ('noon', 'evening', 'storm')), (-0.1, 1.6, 2.7, 7.0, 5.0, ('noon', 'evening', 'storm'))))
+# the cloth of the sail: sewn of `cloths` widths, a `seam` (a share of the yard) between two; bands `reef` m wide at these parts of its height; the `patches` (u, w, half their size along both); what of the light
+# comes through a seam, a band and a patch, and how far the widths differ (parts/stage.py weave)
+SAIL_CLOTH = dict(cloths=11, seam=0.006, reefs=(0.30, 0.55), reef=0.012, patches=((0.70, 0.27, 0.030, 0.045), (0.33, 0.62, 0.026, 0.035), (0.86, 0.74, 0.024, 0.030)), through=(0.55, 0.72, 0.80), differ=0.14)
+# the wood outside a hull of the stage's boats (parts/stage.py planking): so many planks on the strake and under it, each lower edge `lap` m proud of the next one; the `rail` along the gunwale and the `rub` under the
+# strake (radii); the old tyres at the inner boat's side: where along it, their radius and that of the rubber
+STAGE_WOOD = dict(planks=(3, 6), lap=0.022, rail=0.045, rub=0.032, tyres=(-2.6, 0.2, 2.7), tyre=(0.21, 0.075))
 # the boats of the public before the stage: the head of the stem (x, y), the way from it to the stern (degrees from east), length, beam, depth, the bow's rise, the colours of strake and bottom, how bright its lanterns are.
 # Each bow points to the singer within 25 degrees, each a little differently; none lies east of x 6, where the last ferry lands her people. The thwarts (along the hull from its middle, u) are `high` over flat bottom
 # boards, two people on each, `apart` from middle to middle; their feet stand `feet` before their hips. Lanterns hang on both rails and one stands on the foredeck.

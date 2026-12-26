@@ -15,7 +15,7 @@ from .. import spec
 from ..mesh import P, Mesh
 from ..terrain import quay_face
 from .blocks import tone
-from .boats import FLOOR, hull_section, lofted_hull, rope
+from .boats import FLOOR, SECTION, STATIONS, hull_section, lofted_hull, raked, rope
 from .wreck import set_down, turned
 
 S, PUBLIC, STORM = spec.STAGE, spec.STAGE_PUBLIC, spec.STAGE_STORM
@@ -29,8 +29,8 @@ INSIDE, HEMP, IRON, LANTERN = tone(P["wood"], 1.1), (0.62, 0.53, 0.38), (0.22, 0
 PAPER, CANVAS = (0.90, 0.85, 0.73), (0.80, 0.66, 0.44)
 CLOTH = np.array([0.62, 0.39, 0.165])                   # linear: the ochre cloth with the lamp behind it
 DIM = np.array([0.85, 1.05, 1.35])                      # how fast each channel leaves where the cloth is darker
-SAIL_CELLS = dict(up=(48, 36), half=(154, 5))                                    # along the yard, down
-SAIL_STEPS = 44                                         # tones of the light on the cloth, each a material
+SAIL_CELLS = dict(up=(4, 34), half=(14, 5))                                      # along each width of the cloth, down
+SAIL_STEPS = 32                                         # tones of the light on the cloth, each a material
 
 
 def on_stage(s, n, z):
@@ -83,13 +83,55 @@ def strung(m, a, b, count, sag):
 
 # ---------------------------------------------------------------------------------------------------- the two boats, the floor, the sail
 
+def planking(m, put, size, look):
+    """The planks outside a hull, each lapped over the next one below, the rail along the gunwale and the rub under the strake: drawn on the closed hull of boats.lofted_hull, whose frame `put` gives."""
+    c, (long, beam, depth, bow) = spec.STAGE_WOOD, size
+    stations = []
+    for i in range(STATIONS + 1):
+        t = -1.0 + 2.0 * i / STATIONS
+        half, gunwale, keel = hull_section(t, beam, depth, bow)
+        stations.append([(raked(t, b) * long / 2, half * a, b * gunwale if b > 0 else b * keel) for a, b in SECTION])
+
+    def edge(i, band, f, off, side):                                                 # the point at the part f of a band of the section, `off` m outside it
+        (u0, v0, w0), (u1, v1, w1) = stations[i][band], stations[i][band + 1]
+        return put(u0 + (u1 - u0) * f, side * (v0 + (v1 - v0) * f + off), w0 + (w1 - w0) * f)
+    for band, count in enumerate(c["planks"]):
+        for k in range(count):
+            col = tone(look[band], (1.03, 0.92)[k % 2])
+            for i in range(STATIONS):
+                for side in (1, -1):
+                    top = [edge(j, band, k / count, 0.004, side) for j in (i, i + 1)]
+                    low = [edge(j, band, (k + 1) / count, c["lap"], side) for j in (i, i + 1)]
+                    lip = [edge(j, band, (k + 1) / count, 0.0, side) for j in (i, i + 1)]
+                    for (a, b), (d, e), dark in ((top, low, False), (low, lip, True)):
+                        m.quad(*((b, a, d, e) if side < 0 else (a, b, e, d))[::-1], tone(look[band], 0.55) if dark else col)
+    for side in (1, -1):
+        for i in range(STATIONS):
+            m.tube(edge(i, 0, 0.0, 0.0, side), edge(i + 1, 0, 0.0, 0.0, side), c["rail"], c["rail"], PLANK, n=6)
+            m.tube(edge(i, 1, 0.0, 0.01, side), edge(i + 1, 1, 0.0, 0.01, side), c["rub"], c["rub"], POST, n=5)
+
+
+def tyre(m, middle, across):
+    """An old tyre that hangs flat at a boat's side; `across`: the way out from the hull, in plan."""
+    r, thick = spec.STAGE_WOOD["tyre"]
+    along = np.array([-across[1], across[0], 0.0])
+    ring = [np.asarray(middle) + r * (math.cos(q) * along + math.sin(q) * np.array([0.0, 0.0, 1.0])) for q in np.linspace(0, 2 * math.pi, 15)]
+    with m.part("iron", False):
+        for a, b in zip(ring, ring[1:]):
+            m.tube(tuple(a), tuple(b), thick, thick, IRON, n=7, cap=False)
+        m.tube(tuple(ring[3]), tuple(ring[3] + (0.0, 0.0, 0.42)), 0.012, 0.012, HEMP, n=4, cap=False)
+
+
 def moored_hull(m, middle, way, size, look):
     """A workboat afloat, its bow along `way`: `size` (length, beam, depth, the bow's rise), `look` (strake, bottom, inside). Returns the place of a point of its own frame."""
     long, beam, depth, bow = size
     with m.part("wood", False):
         put = lofted_hull(m, (*middle, spec.WATER_Z), long, beam, depth, way, *look, bow=bow)
         _half, gunwale, keel = hull_section(1.0, beam, depth, bow)
-        m.tube(put(0.47 * long, 0, -keel), put(0.5 * long + 0.04, 0, gunwale + 0.14), 0.07, 0.07, POST, n=6)      # the stem
+        planking(m, put, size, look)
+        foot, water, head = put(0.44 * long, 0, -keel), put(0.485 * long, 0, -0.05), put(0.5 * long + 0.05, 0, gunwale + 0.2)      # the stem, from under the water in two pieces
+        m.tube(foot, water, 0.085, 0.085, POST, n=8)
+        m.tube(water, head, 0.085, 0.07, POST, n=8)
     return put
 
 
@@ -133,11 +175,34 @@ def sail_point(u, w, look="up"):
 
 def sail_cells(look="up"):
     """The cells of the sail: (the middle's u, w; the four corners)."""
-    cols, rows = SAIL_CELLS[look]
-    points = [[sail_point(i / cols, j / rows, look) for i in range(cols + 1)] for j in range(rows + 1)]
-    for j in range(rows):
-        for i in range(cols):
-            yield (i + 0.5) / cols, (j + 0.5) / rows, (points[j + 1][i], points[j + 1][i + 1], points[j][i + 1], points[j][i])
+    c, (cols, rows) = spec.SAIL_CLOTH, SAIL_CELLS[look]
+    seams = np.arange(1, c["cloths"]) / c["cloths"]                                  # (a seam and a band have cells of their own: their edges are straight)
+    us = np.unique(np.round(np.concatenate([np.linspace(0, 1, c["cloths"] * cols + 1), seams - 0.5 * c["seam"], seams + 0.5 * c["seam"]]), 5))
+    us = us[~np.isin(us, np.round(seams, 5))]
+    bands = np.array([[w - 0.5 * c["reef"], w + 0.5 * c["reef"]] for w in c["reefs"]]).ravel() if look == "up" else np.zeros(0)
+    ws = np.unique(np.round(np.concatenate([np.linspace(0, 1, rows + 1), bands]), 5))
+    points = [[sail_point(u, w, look) for u in us] for w in ws]
+    for j in range(len(ws) - 1):
+        for i in range(len(us) - 1):
+            yield 0.5 * (us[i] + us[i + 1]), 0.5 * (ws[j] + ws[j + 1]), (points[j + 1][i], points[j + 1][i + 1], points[j][i + 1], points[j][i])
+
+
+def weave(u, w, look="up"):
+    """What the cloth itself lets through at (u, w), about 1: its widths differ, a seam, a band and a patch are two layers (spec.SAIL_CLOTH). In the slack folds of the half sail only the widths and the seams tell."""
+    c = spec.SAIL_CLOTH
+    k = int(u * c["cloths"])
+    share = 1.0 + c["differ"] * (((k * 7) % c["cloths"]) / (c["cloths"] - 1) - 0.5)
+    at = u * c["cloths"]
+    seam, band, patch = c["through"]
+    if 0 < round(at) < c["cloths"] and abs(at - round(at)) < 0.5 * c["seam"] * c["cloths"]:
+        share *= seam
+    if look != "up":
+        return share
+    if any(abs(w - q) < 0.5 * c["reef"] for q in c["reefs"]):
+        share *= band
+    if any(abs(u - pu) < du and abs(w - pw) < dw for pu, pw, du, dw in c["patches"]):
+        share *= patch
+    return share
 
 
 def shine(u, w):
@@ -152,7 +217,7 @@ def lit_sail():
     """The sail with the lamps behind it, in SAIL_STEPS tones, a light each."""
     steps = {}
     for u, w, corners in sail_cells():
-        m = steps.setdefault(round(SAIL_STEPS * shine(u, w)), Mesh())
+        m = steps.setdefault(min(SAIL_STEPS, round(SAIL_STEPS * shine(u, w) * weave(u, w))), Mesh())
         with m.part("lit", False):
             m.quad(*corners, LANTERN, e=0.9)
     out = []
@@ -190,8 +255,8 @@ def rigging(m, look):
         for a, b in ((S["foot"][1], (4.4, -2.5, 1.1)), (S["foot"][0], (-3.9, -3.3, 1.6))):
             m.tube(on_stage(*a), on_stage(*b), 0.014, 0.014, HEMP, n=4, cap=False)
         if look == "half":
-            for _u, _w, corners in sail_cells(look):
-                m.quad(*corners, CANVAS)
+            for u, w, corners in sail_cells(look):
+                m.quad(*corners, tone(CANVAS, 0.12 * round(weave(u, w, look) / 0.12)))
 
 
 def workboats(m):
@@ -199,6 +264,10 @@ def workboats(m):
     for s, n, long, beam, depth, bow, strake, bottom in S["boats"]:
         moored_hull(m, on_stage(s, n, 0)[:2], ALONG + math.pi, (long, beam, depth, bow), (strake, bottom, INSIDE))
     stage_floor(m)
+    s, n, long, beam, depth, bow = S["boats"][1][:6]
+    for u in spec.STAGE_WOOD["tyres"]:
+        half, gunwale, _keel = hull_section(-u / (0.5 * long), beam, depth, bow)
+        tyre(m, on_stage(s + u, n + half + 0.09, 0.42 * gunwale), N)
     s, n, high, r = S["mast"]
     with m.part("wood", False):
         m.tube(on_stage(s, n, 0.2), on_stage(s, n, high), r, 0.6 * r, POST, n=10)
@@ -255,29 +324,35 @@ def person(m, place, way, k, sits=False):
     q = 0.92 + 0.02 * ((k * 7) % 8)
     cloth = tone(((0.30, 0.38, 0.52), (0.62, 0.34, 0.30), (0.82, 0.78, 0.70), (0.36, 0.46, 0.40), (0.55, 0.45, 0.62), (0.80, 0.60, 0.34), (0.26, 0.28, 0.34))[k * 5 % 7], 1.0)
     skin, hair = (0.86, 0.68, 0.55), ((0.13, 0.11, 0.11), (0.20, 0.14, 0.11), (0.44, 0.42, 0.40))[k * 3 % 7 % 3]
+    legs, long_hair = (0.26, 0.28, 0.34), k * 5 % 7 in (1, 4, 6)
     x, y, z = place
-    ahead = np.array([math.cos(way), math.sin(way)])
-    lean = 0.05 * math.sin(2.4 * k)
+    ahead, side = np.array([math.cos(way), math.sin(way), 0.0]), np.array([-math.sin(way), math.cos(way), 0.0])
+    up = np.array([0.0, 0.0, 1.0])
+
+    def lathe(foot, rings, col, n=9):                                                # rings (height over the foot, radius) of a body that leans by nothing
+        for (h0, r0), (h1, r1) in zip(rings, rings[1:]):
+            m.tube(tuple(foot + h0 * up), tuple(foot + h1 * up), r0, r1, col, n=n, cap=False)
+    hips = np.array([x, y, z + (0.06 if sits else 0.86 * q)])
     with m.part("cloth", False):
-        if sits:
-            m.box((x + 0.20 * ahead[0], y + 0.20 * ahead[1], z + 0.07), (0.46, 0.30, 0.15), way, cloth)
-            m.box((x + 0.42 * ahead[0], y + 0.42 * ahead[1], z - 0.18), (0.13, 0.26, 0.36), way, tone(cloth, 0.8))
-            hips = z
-        else:
-            m.cyl((x, y), 0.13 * q, 0.16 * q, z, z + 0.84 * q, tone(cloth, 0.8), n=6, cap=False)
-            hips = z + 0.80 * q
-        up = np.array([x - lean * ahead[1], y + lean * ahead[0], hips + 0.54 * q])
-        m.tube((x, y, hips), tuple(up), 0.17 * q, 0.19 * q, cloth, n=6)
-        for side in (1, -1):                                                         # the arms: hanging, or the hands before the body
-            shoulder = up + (-side * 0.21 * ahead[1], side * 0.21 * ahead[0], -0.05)
-            hand = shoulder + (*(ahead * (0.26 if (k + side) % 3 else 0.05)), -0.34)
-            m.tube(tuple(shoulder), tuple(hand), 0.05, 0.04, cloth, n=4)
-    head = up + (*(0.02 * ahead), 0.19 * q)
+        for b in (1, -1):
+            hip = hips + 0.085 * b * side
+            knee = hip + (0.43 * ahead + 0.02 * up if sits else 0.03 * ahead - 0.42 * q * up)
+            heel = knee + (0.04 * ahead - 0.43 * up if sits else -0.03 * ahead - 0.41 * q * up)
+            m.tube(tuple(hip), tuple(knee), 0.09, 0.07, legs, n=7)
+            m.tube(tuple(knee), tuple(heel), 0.068, 0.05, legs, n=7)
+        lathe(hips, ((-0.08, 0.10), (0.0, 0.165 * q), (0.17 * q, 0.145 * q), (0.38 * q, 0.185 * q), (0.47 * q, 0.165 * q), (0.53 * q, 0.06 * q)), cloth)
+        for b in (1, -1):                                                            # the arms: hanging, or the hands before the body
+            shoulder = hips + 0.185 * q * b * side + 0.44 * q * up
+            before = sits or (k + b) % 3 == 0
+            elbow = shoulder + 0.05 * b * side - 0.25 * up + (0.06 if before else -0.02) * ahead
+            hand = elbow + (0.22 * ahead - 0.10 * up - 0.10 * b * side if before else 0.05 * ahead - 0.23 * up)
+            m.tube(tuple(shoulder), tuple(elbow), 0.055, 0.045, cloth, n=6)
+            m.tube(tuple(elbow), tuple(hand), 0.043, 0.032, cloth, n=6)
+    neck = hips + 0.52 * q * up + 0.015 * ahead
     with m.part("plaster", False):
-        m.tube(tuple(head - (0, 0, 0.17)), tuple(head + (0, 0, 0.02)), 0.055, 0.095, skin, n=6)
-        crown = head + (*(-0.03 * ahead), 0.0)
-        for low, high, r0, r1 in ((-0.10, 0.0, 0.09, 0.12), (0.0, 0.08, 0.12, 0.105), (0.08, 0.14, 0.105, 0.04)):
-            m.tube(tuple(crown + (0, 0, low)), tuple(crown + (0, 0, high)), r0, r1, hair, n=7, cap=high > 0.1)
+        lathe(neck, ((0.0, 0.05), (0.07, 0.048), (0.10, 0.075), (0.17, 0.098), (0.24, 0.095), (0.30, 0.06)), skin)
+        back = neck - 0.022 * ahead
+        lathe(back, ((-0.16 if long_hair else 0.07, 0.07), (0.10, 0.105), (0.19, 0.118), (0.27, 0.10), (0.325, 0.055), (0.34, 0.0)), hair, n=10)
 
 
 def public_boat(m, k):
