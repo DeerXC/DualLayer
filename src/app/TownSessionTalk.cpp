@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
 #include <utility>
 #include <vector>
 
@@ -314,7 +315,14 @@ void TownSession::DrawLine(const std::string& who, talk::Face face, const std::s
         m_cardSince = now;
     }
     m_cardLast = now;
-    subtitle::Draw(*m_hud, layout, who, face, alpha, card != nullptr && !card->file.empty() ? "data/portraits/" + card->file : std::string(),
+    std::string picture = card != nullptr && !card->file.empty() ? "data/portraits/" + card->file : std::string();
+    if (who == "nagi" && !picture.empty())
+    {
+        // another figure of her than the default one ([player] skin) has portraits of its own in the folder of its name
+        const std::string own = "data/portraits/" + std::filesystem::path(m_gpu.travellerWanted).stem().string() + "/" + card->file;
+        picture = std::filesystem::exists(own) ? own : picture;
+    }
+    subtitle::Draw(*m_hud, layout, who, face, alpha, picture,
                    photofan::Ease(std::min((now - m_cardSince) / kCardIn, 1.0f)));
 }
 

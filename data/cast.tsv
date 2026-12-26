@@ -4,7 +4,8 @@
 #   face  how much a line shows on it: quiet or open (src/scene/Talk.h ExpressionOf)
 #   glad  may be left out: the expression of the model they wear while they watch Suzu sing (WatchStage), and
 #   much  how much of it, 0 to 1; a smile each, none like the next
-# nagi is the figure of her in the scenes of the ending where she is not steered; the traveller herself is [player] skin.
+# nagi is the figure of her in the scenes of the ending where she is not steered; the traveller herself is [player] skin, and this row
+#   follows it: the file here is only the one it has when none is asked for.
 # Figures with the same file share one model, three of them at a time.
 # A person with no row, or whose file is not there, is the coloured placeholder. The files are not committed.
 nagi	build/skin/player.dls	quiet

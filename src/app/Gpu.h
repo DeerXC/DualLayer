@@ -75,6 +75,7 @@ struct Gpu
     CharacterGaze skinFigureGaze;  ///< its eyes toward the camera (the committed figure has no eye joints: a VRoid one)
     float skinFigureClock = 0.0f;  ///< UNITS: seconds of the game's clock at its last AnimateSkinTest
     std::string playerSkinFile; ///< --player-skin: the traveller's cooked character; empty: [player] skin of the config
+    std::string travellerWanted; ///< the one of the two that was asked for (LoadTraveller): the ending's figure of her and her portraits follow it
     bool playerOutlined = true; ///< --no-outline: false, somebody else stands in Nagi's place
     SkinModel playerSkin;       ///< that character as read
     int playerSkinIndex = -1;   ///< its number in Models;

@@ -566,6 +566,7 @@ void Gpu::LoadTraveller(const Config& config)
     playerSkinIndex = -1;
     const std::string wanted =
         !playerSkinFile.empty() ? playerSkinFile : config.GetString("player", "skin", kPlayerSkinFile);
+    travellerWanted = wanted;
     std::string skinError;
     std::string travellerFile = wanted;
     if (!ReadSkinModel(travellerFile, playerSkin, skinError))
@@ -705,6 +706,13 @@ void Gpu::LoadCast()
     if (!tsv::ReadFile("data/cast.tsv", rows, error) || !cast::Parse(rows, members, error))
     {
         DL_LOG_ERROR("Gpu", "data/cast.tsv: %s; the people are placeholders", error.c_str());
+    }
+    for (cast::Member& member : members)
+    {
+        if (member.name == "nagi" && !travellerWanted.empty())
+        {
+            member.file = travellerWanted; // she is the same figure where she is steered and where she is not
+        }
     }
     cast.Init(models, members);
     animals.Init(models);
