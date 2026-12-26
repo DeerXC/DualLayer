@@ -764,6 +764,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The people of the quay and the market are at work at noon: five go a round of places, carry, sweep, mend a net and choose fruit, and two talk (2026-12-27, DESIGN 6.5, `data/rounds.tsv`, `src/scene/Rounds.h`).
 - In the evening three of them stroll, eat and look at the goods until the first song, and whoever is on a round can be talked to (2026-12-27, DESIGN 6.5, `data/rounds.tsv`).
 - Cats and gulls on the quay and the market: they look at Nagi, or fly off when she comes near (2026-12-27, DESIGN 6.5, `data/animals.tsv`, `src/scene/Animals.h`).
+- Washing on lines across four lanes, moving in the wind (2026-12-27, DESIGN 6.5, `data/washing.tsv`, `src/scene/Washing.h`).
 - Eight of the crowd have a walk of their own by age and dress, and loops of work (2026-12-27, `data/motion/crowd_e.toml` to `crowd_l.toml`).
 - A step of a beat can break a sound off, and the drums of the festival sink as the lights go out; the song of the dark needs both and is not in the scene yet (2026-12-27, `src/scene/Beats.h`, `src/sound/Sources.h`).
 - The names of six places on the map page (2026-12-27, DESIGN 10.4, `data/mapnames.tsv`).

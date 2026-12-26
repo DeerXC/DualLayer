@@ -706,6 +706,7 @@ void Gpu::LoadCast()
     }
     cast.Init(models, members);
     animals.Init(models);
+    washing.Init(models);
 }
 
 void Gpu::Shutdown()

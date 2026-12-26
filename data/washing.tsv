@@ -1,0 +1,19 @@
+# washing.tsv - the washing on the lines across the stairs and lanes (docs/DESIGN.md 6.5); read by src/scene/Washing.h. One tab between the columns:
+#   moments night, noon, evening: those it hangs in
+#   from    x y z in metres, the game's axes (y up): a hook in one wall
+#   to      a hook in the other
+#   sag     metres in the middle
+#   cloths  pairs of a cloth (sheet, towel, shirt, trousers, dress, socks) and its colour rrggbb, from the first hook on
+# the passage from the quay up to the net loft; in the storm night one sheet was forgotten
+noon evening	-10.14 7.1 -17.48	-6.98 7.1 -17.05	0.16	shirt e9e2d2 towel c8574a shirt 7fa58a
+noon	-10.59 8.22 -14.73	-3.02 8.22 -13.70	0.16	sheet f1ece0 socks e0b04a
+night	-10.14 7.1 -17.48	-6.98 7.1 -17.05	0.2	sheet dcd8cc
+# the lane behind the market hall
+noon evening	-2.50 16.54 1.98	0.51 16.54 -2.55	0.2	trousers 5c6b83 shirt d99a4a towel efe6d2 dress 4f7fa6 socks b0483c
+noon	5.94 19.01 6.09	7.99 19.01 1.95	0.2	towel 7fa58a sheet f1ece0 shirt c8574a
+night	5.94 19.01 6.09	7.99 19.01 1.95	0.2	shirt d9d2c2
+# the stall stair
+noon evening	27.40 14.30 -0.78	30.50 14.30 -1.40	0.15	shirt 4f7fa6 towel e0b04a
+# the mule road over the warehouse lane
+noon	-15.26 11.00 -13.05	-15.00 11.00 -8.43	0.2	sheet efe6d2 shirt b0483c trousers 7a6650 towel 4f7fa6
+evening	-15.26 11.00 -13.05	-15.00 11.00 -8.43	0.2	trousers 7a6650 towel 4f7fa6
