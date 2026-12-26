@@ -16,8 +16,8 @@
 namespace dl::washing
 {
 
-inline constexpr float kHinge[kStrips] = {-0.01f, -0.34f, -0.66f}; ///< where the strips are hinged
-inline constexpr float kSoft = 0.13f;                              ///< so far round a hinge the bend is spread
+inline constexpr float kHinge[kStrips] = {-0.01f, -0.22f, -0.45f, -0.70f}; ///< where the strips are hinged
+inline constexpr float kSoft = 0.11f;                              ///< so far round a hinge the bend is spread
 inline constexpr float kBelow = 1.6f;                              ///< the model's feet lie so far under the line, so that the ball of the culling is round the cloth
 
 struct Row
@@ -28,39 +28,66 @@ struct Row
 };
 using Panel = std::vector<Row>;
 
-/// The panels of a kind; none: there is no such kind.
-inline std::vector<Panel> PanelsOf(const std::string& kind)
+/// A kind of cloth: its panels, and what is painted on them a shade darker: folds that open toward the hem, and the neck, where the inside shows.
+struct Cut
+{
+    std::vector<Panel> panels;
+    std::vector<Panel> shades;
+};
+
+/// A fold at x, from height `y0` down to `y1`, there `wide` metres and leaning by `lean`.
+inline Panel Fold(float x, float y0, float y1, float wide, float lean = 0.0f)
+{
+    return {{y0, x - 0.002f, x + 0.002f}, {y1, x + lean - 0.5f * wide, x + lean + 0.5f * wide}};
+}
+
+/// The cut of a kind; without panels: there is no such kind.
+inline Cut CutOf(const std::string& kind)
 {
     if (kind == "sheet")
     {
-        return {{{0.0f, -0.62f, 0.62f}, {-1.05f, -0.60f, 0.60f}}};
+        return {{{{0.0f, -0.62f, 0.62f}, {-1.05f, -0.60f, 0.60f}}},
+                {Fold(-0.47f, -0.02f, -1.05f, 0.09f, 0.03f), Fold(-0.16f, -0.30f, -1.05f, 0.11f, -0.04f), Fold(0.14f, -0.14f, -1.05f, 0.07f, 0.03f), Fold(0.47f, -0.02f, -1.05f, 0.10f, -0.05f)}};
     }
     if (kind == "towel")
     {
-        return {{{0.0f, -0.24f, 0.24f}, {-0.80f, -0.23f, 0.23f}}};
+        return {{{{0.0f, -0.24f, 0.24f}, {-0.80f, -0.23f, 0.23f}}},
+                {{{-0.66f, -0.231f, 0.231f}, {-0.70f, -0.231f, 0.231f}}, Fold(-0.10f, -0.12f, -0.64f, 0.05f, 0.02f)}}; // a stripe near the hem
     }
-    if (kind == "shirt") // by its hem, the sleeves down
+    if (kind == "shirt") // by the shoulders
     {
-        return {{{0.0f, -0.27f, 0.27f}, {-0.50f, -0.26f, 0.26f}, {-0.64f, -0.20f, 0.20f}, {-0.67f, -0.10f, 0.10f}},
-                {{-0.40f, 0.22f, 0.27f}, {-0.60f, 0.20f, 0.36f}, {-0.86f, 0.25f, 0.38f}},
-                {{-0.40f, -0.27f, -0.22f}, {-0.60f, -0.36f, -0.20f}, {-0.86f, -0.38f, -0.25f}}};
+        return {{{{0.0f, -0.20f, 0.20f}, {-0.05f, -0.25f, 0.25f}, {-0.28f, -0.235f, 0.235f}, {-0.70f, -0.26f, 0.26f}},
+                 {{-0.01f, 0.18f, 0.22f}, {-0.09f, 0.22f, 0.33f}, {-0.38f, 0.27f, 0.41f}},
+                 {{-0.01f, -0.22f, -0.18f}, {-0.09f, -0.33f, -0.22f}, {-0.38f, -0.41f, -0.27f}}},
+                {{{0.0f, -0.10f, 0.10f}, {-0.05f, -0.085f, 0.085f}, {-0.085f, -0.045f, 0.045f}, {-0.095f, -0.01f, 0.01f}},
+                 {{-0.10f, 0.215f, 0.225f}, {-0.30f, 0.215f, 0.24f}}, {{-0.10f, -0.225f, -0.215f}, {-0.30f, -0.24f, -0.215f}}, // under the arms
+                 Fold(-0.12f, -0.32f, -0.70f, 0.06f, 0.02f), Fold(0.13f, -0.22f, -0.70f, 0.07f, -0.03f)}};
     }
     if (kind == "trousers")
     {
-        return {{{0.0f, -0.21f, 0.21f}, {-0.27f, -0.24f, 0.24f}}, {{-0.25f, 0.005f, 0.24f}, {-0.95f, 0.05f, 0.21f}}, {{-0.25f, -0.24f, -0.005f}, {-0.95f, -0.21f, -0.05f}}};
+        return {{{{0.0f, -0.21f, 0.21f}, {-0.27f, -0.24f, 0.24f}}, {{-0.25f, 0.005f, 0.24f}, {-0.95f, 0.05f, 0.21f}}, {{-0.25f, -0.24f, -0.005f}, {-0.95f, -0.21f, -0.05f}}},
+                {{{0.0f, -0.21f, 0.21f}, {-0.035f, -0.213f, 0.213f}}, Fold(0.12f, -0.30f, -0.95f, 0.045f), Fold(-0.12f, -0.18f, -0.95f, 0.045f)}}; // the band
     }
     if (kind == "dress")
     {
-        return {{{0.0f, -0.17f, 0.17f}, {-0.10f, -0.20f, 0.20f}, {-0.30f, -0.17f, 0.17f}, {-0.92f, -0.36f, 0.36f}}};
+        return {{{{0.0f, -0.17f, 0.17f}, {-0.10f, -0.20f, 0.20f}, {-0.30f, -0.17f, 0.17f}, {-0.92f, -0.36f, 0.36f}}},
+                {{{0.0f, -0.09f, 0.09f}, {-0.06f, -0.07f, 0.07f}, {-0.09f, -0.02f, 0.02f}}, Fold(-0.10f, -0.31f, -0.92f, 0.08f, -0.10f), Fold(0.02f, -0.40f, -0.92f, 0.07f), Fold(0.11f, -0.31f, -0.92f, 0.08f, 0.11f)}};
     }
     if (kind == "socks")
     {
-        return {{{0.0f, 0.04f, 0.12f}, {-0.20f, 0.04f, 0.12f}, {-0.28f, 0.04f, 0.20f}}, {{0.0f, -0.14f, -0.06f}, {-0.20f, -0.14f, -0.06f}, {-0.28f, -0.14f, 0.02f}}};
+        Cut cut;
+        for (const float x : {-0.13f, 0.05f})
+        {
+            cut.panels.push_back({{0.0f, x, x + 0.075f}, {-0.18f, x + 0.008f, x + 0.068f}, {-0.235f, x + 0.006f, x + 0.095f}, {-0.275f, x + 0.03f, x + 0.13f}, {-0.295f, x + 0.065f, x + 0.115f}});
+            cut.shades.push_back({{0.0f, x, x + 0.075f}, {-0.04f, x + 0.002f, x + 0.073f}}); // the cuff, and the toe
+            cut.shades.push_back({{-0.245f, x + 0.095f, x + 0.102f}, {-0.275f, x + 0.09f, x + 0.13f}, {-0.295f, x + 0.08f, x + 0.115f}});
+        }
+        return cut;
     }
     return {};
 }
 
-/// The strips that hold a corner: two below one another, of the left and of the right side.
+/// The strips that hold a corner: two below one another, in the two columns beside it.
 inline void HoldCorner(float x, float y, SkinnedVertex& v)
 {
     int strip = 0;
@@ -74,25 +101,26 @@ inline void HoldCorner(float x, float y, SkinnedVertex& v)
             next = into;
         }
     }
-    const float right = std::clamp(0.5f + 0.5f * x / kHalf, 0.0f, 1.0f);
+    const float place = std::clamp((x - ColumnAt(0)) / kApart, 0.0f, static_cast<float>(kColumns - 1) - 0.001f);
+    const int column = static_cast<int>(place);
+    const float right = place - static_cast<float>(column);
     int left = 255; // the four shares are 255 together
-    for (int side = kSides - 1; side >= 0; --side)
+    for (int side = 1; side >= 0; --side)
     {
         for (int below = 1; below >= 0; --below)
         {
             const std::size_t k = static_cast<std::size_t>(2 * side + below);
             const float share = (side == 1 ? right : 1.0f - right) * (below == 1 ? next : 1.0f - next);
-            v.joints[k] = static_cast<std::uint8_t>(1 + side * kStrips + std::min(strip + below, kStrips - 1));
+            v.joints[k] = static_cast<std::uint8_t>(1 + (column + side) * kStrips + std::min(strip + below, kStrips - 1));
             v.weights[k] = static_cast<std::uint8_t>(k == 0 ? left : std::min(left, static_cast<int>(std::lround(255.0f * share))));
             left -= v.weights[k];
         }
     }
 }
 
-/// Adds a panel to `mesh`: a grid with shallow folds that open toward the hem, its front and its back.
-inline void AddPanel(const Panel& panel, PropMesh& mesh)
+/// Adds a panel to `mesh`: a grid of `across` squares with shallow folds that open toward the hem, its front and its back, each `off` metres from the middle.
+inline void AddPanel(const Panel& panel, int across, float off, PropMesh& mesh)
 {
-    constexpr int kAcross = 8;
     const float high = panel.front().y - panel.back().y;
     const int down = std::max(2, static_cast<int>(std::ceil(high / 0.07f)));
     const auto side = [&panel](float y, float Row::* which)
@@ -113,12 +141,12 @@ inline void AddPanel(const Panel& panel, PropMesh& mesh)
         for (int r = 0; r <= down; ++r)
         {
             const float y = panel.front().y - high * static_cast<float>(r) / static_cast<float>(down);
-            for (int c = 0; c <= kAcross; ++c)
+            for (int c = 0; c <= across; ++c)
             {
-                const float x = std::lerp(side(y, &Row::left), side(y, &Row::right), static_cast<float>(c) / kAcross);
+                const float x = std::lerp(side(y, &Row::left), side(y, &Row::right), static_cast<float>(c) / static_cast<float>(across));
                 const float slope = (fold(x + 0.01f, y) - fold(x - 0.01f, y)) / 0.02f;
                 const float size = std::hypot(slope, 1.0f);
-                const float p[3] = {x, y, fold(x, y) + 0.003f * out};
+                const float p[3] = {x, y, fold(x, y) + off * out};
                 const float n[3] = {-out * slope / size, 0.0f, out / size};
                 const float t[3] = {1.0f / size, 0.0f, slope / size};
                 SkinnedVertex v = held::Corner(p, n, t);
@@ -128,11 +156,11 @@ inline void AddPanel(const Panel& panel, PropMesh& mesh)
         }
         for (int r = 0; r < down; ++r)
         {
-            for (int c = 0; c < kAcross; ++c)
+            for (int c = 0; c < across; ++c)
             {
-                const std::uint32_t a = base + static_cast<std::uint32_t>(r * (kAcross + 1) + c);
+                const std::uint32_t a = base + static_cast<std::uint32_t>(r * (across + 1) + c);
                 const std::uint32_t b = a + 1;
-                const std::uint32_t d = a + kAcross + 1;
+                const std::uint32_t d = a + across + 1;
                 const std::uint32_t e = d + 1;
                 // clockwise seen from outside, in the left-handed axes of the game (docs/CONVENTIONS.md)
                 for (const std::uint32_t i : face == 0 ? std::array<std::uint32_t, 6>{a, d, e, a, e, b} : std::array<std::uint32_t, 6>{a, e, d, a, b, e})
@@ -144,6 +172,11 @@ inline void AddPanel(const Panel& panel, PropMesh& mesh)
     }
 }
 
+inline constexpr int kWall = 1 + kColumns * kStrips; ///< the joint of the wall; the next one is the middle of the line
+
+/// How much of the push of its middle a line has at a share of its length.
+inline float GivesAt(float share) { return 4.0f * share * (1.0f - share); }
+
 /// Where the model of cloth `i` stands.
 inline Vec3 FeetOf(const Line& line, std::size_t i)
 {
@@ -151,16 +184,18 @@ inline Vec3 FeetOf(const Line& line, std::size_t i)
     return {at.x, at.y - kBelow, at.z};
 }
 
-/// The model of cloth `i` of `line`: joint 0 holds the line, then the strips of the left side and of the right. False: there is no such kind of cloth.
+/// The model of cloth `i` of `line`: joint 0 holds the line, then the strips, column by column, then the wall and the
+/// middle of the line, between which the line gives. False: there is no such kind of cloth.
 inline bool MakeCloth(const Line& line, std::size_t i, SkinModel& out)
 {
     out = SkinModel{};
-    const std::vector<Panel> panels = PanelsOf(line.cloths[i].kind);
+    const Cut cut = CutOf(line.cloths[i].kind);
+    const std::vector<Panel>& panels = cut.panels;
     if (panels.empty())
     {
         return false;
     }
-    for (int j = 0; j <= kSides * kStrips; ++j)
+    for (int j = 0; j <= kColumns * kStrips; ++j)
     {
         const int strip = (j + kStrips - 1) % kStrips; // of its side, from the top
         SkinJoint joint;
@@ -171,10 +206,22 @@ inline bool MakeCloth(const Line& line, std::size_t i, SkinModel& out)
         joint.inverseBind.m[3][1] = -y;
         out.joints.push_back(joint);
     }
+    for (const char* name : {"wall", "middle"})
+    {
+        SkinJoint joint;
+        joint.parent = -1;
+        joint.name = name;
+        out.joints.push_back(joint);
+    }
     PropMesh cloth;
+    PropMesh shades;
     for (const Panel& panel : panels)
     {
-        AddPanel(panel, cloth);
+        AddPanel(panel, 8, 0.003f, cloth);
+    }
+    for (const Panel& panel : cut.shades)
+    {
+        AddPanel(panel, 8, 0.012f, shades);
     }
     // the stretch of the line, in the axes of the model: x along it
     const std::size_t count = line.cloths.size();
@@ -191,6 +238,41 @@ inline bool MakeCloth(const Line& line, std::size_t i, SkinModel& out)
         rope.line.insert(rope.line.end(), {(share - mine) * line.Long(), line.At(share).y - line.At(mine).y, 0.0f});
     }
     PropMesh cord = held::Cord(rope);
+    for (SkinnedVertex& v : cord.vertices)
+    {
+        const float share = mine + v.position[0] / line.Long();
+        v.joints[0] = static_cast<std::uint8_t>(kWall);
+        v.joints[1] = static_cast<std::uint8_t>(kWall + 1);
+        v.weights[1] = static_cast<std::uint8_t>(std::lround(255.0f * std::clamp(GivesAt(share), 0.0f, 1.0f)));
+        v.weights[0] = static_cast<std::uint8_t>(255 - v.weights[1]);
+    }
+    // the hooks in the walls
+    PropMesh pegs;
+    const auto box = [&pegs](float x, float y, float wide, float high)
+    {
+        held::Part part;
+        part.shape = "box";
+        part.a[0] = x;
+        part.a[1] = y;
+        part.b[0] = wide;
+        part.b[1] = high;
+        part.b[2] = wide;
+        held::Append(pegs, held::MeshOf(part));
+    };
+    for (const float end : {0.0f, 1.0f})
+    {
+        if ((end == 0.0f && i == 0) || (end == 1.0f && i + 1 == count))
+        {
+            box((end - mine) * line.Long(), line.At(end).y - line.At(mine).y, 0.05f, 0.09f);
+        }
+    }
+    for (SkinnedVertex& v : pegs.vertices)
+    {
+        v.joints[0] = static_cast<std::uint8_t>(kWall);
+        v.weights[0] = 255;
+    }
+    held::Append(cord, pegs);
+    pegs = {};
     // the pegs, near the two upper corners
     for (const float share : {0.12f, 0.88f})
     {
@@ -201,24 +283,21 @@ inline bool MakeCloth(const Line& line, std::size_t i, SkinModel& out)
             left = panel.front().y == 0.0f ? std::min(left, panel.front().left) : left;
             right = panel.front().y == 0.0f ? std::max(right, panel.front().right) : right;
         }
-        held::Part peg;
-        peg.shape = "box";
-        peg.a[0] = std::lerp(left, right, share);
-        peg.a[1] = -0.005f;
-        for (int k = 0; k < 3; ++k)
-        {
-            peg.b[k] = k == 1 ? 0.07f : 0.022f;
-        }
-        held::Append(cord, held::MeshOf(peg));
+        box(std::lerp(left, right, share), -0.005f, 0.022f, 0.07f);
     }
-    for (SkinnedVertex& v : cord.vertices)
+    for (SkinnedVertex& v : pegs.vertices)
     {
         v.weights[0] = 255;
     }
+    held::Append(cord, pegs);
     const float grey[3] = {0.30f, 0.21f, 0.12f};
-    for (const PropMesh* mesh : {&cloth, &cord})
+    for (const PropMesh* mesh : {&cloth, &shades, &cord})
     {
-        const float* colour = mesh == &cloth ? line.cloths[i].colour : grey;
+        float colour[3];
+        for (int k = 0; k < 3; ++k)
+        {
+            colour[k] = mesh == &cord ? grey[k] : line.cloths[i].colour[k] * (mesh == &cloth ? 1.0f : 0.62f);
+        }
         const float unit[3] = {1, 1, 1};
         PropMesh paint = PropBox(unit, colour); // the material of a figure
         for (int k = 0; k < 3; ++k)
@@ -247,12 +326,18 @@ inline std::vector<Affine> MatricesOf(const SkinModel& model, const Line& line, 
 {
     constexpr float kX[3] = {1, 0, 0};
     std::vector<Affine> turns(model.joints.size());
-    for (int side = 0; side < kSides; ++side)
+    const float gives = Gives(t, line.Yaw(), wind);
+    turns[0].m[3][2] = gives * GivesAt(line.ShareOf(i));
+    turns[kWall + 1].m[3][2] = gives;
+    constexpr float kZ[3] = {0, 0, 1};
+    for (int column = 0; column < kColumns; ++column)
     {
-        const std::array<float, kStrips> hangs = Hanging(t, line.ShareOf(i) * line.Long() + (side == 0 ? -kHalf : kHalf), line.Yaw(), wind);
+        const float along = line.ShareOf(i) * line.Long() + ColumnAt(column);
+        const std::array<float, kStrips> hangs = Hanging(t, along, line.Yaw(), wind);
+        const Affine drag = RotationAxis(kZ, Drags(t, along, line.Yaw(), wind));
         for (int k = 0; k < kStrips; ++k)
         {
-            turns[static_cast<std::size_t>(1 + side * kStrips + k)] = RotationAxis(kX, hangs[static_cast<std::size_t>(k)]);
+            turns[static_cast<std::size_t>(1 + column * kStrips + k)] = Compose(RotationAxis(kX, hangs[static_cast<std::size_t>(k)]), drag);
         }
     }
     return SkinMatrices(model, turns);

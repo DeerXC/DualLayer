@@ -6,7 +6,7 @@
 #   cloths  pairs of a cloth (sheet, towel, shirt, trousers, dress, socks) and its colour rrggbb, from the first hook on
 # the passage from the quay up to the net loft; in the storm night one sheet was forgotten
 noon evening	-10.14 7.1 -17.48	-6.98 7.1 -17.05	0.16	shirt e9e2d2 towel c8574a shirt 7fa58a
-noon	-10.59 8.22 -14.73	-3.02 8.22 -13.70	0.16	sheet f1ece0 socks e0b04a
+noon	-10.59 8.22 -14.73	-3.02 8.22 -13.70	0.3	socks e0b04a dress f1ece0
 night	-10.14 7.1 -17.48	-6.98 7.1 -17.05	0.2	sheet dcd8cc
 # the lane behind the market hall
 noon evening	-2.50 16.54 1.98	0.51 16.54 -2.55	0.2	trousers 5c6b83 shirt d99a4a towel efe6d2 dress 4f7fa6 socks b0483c

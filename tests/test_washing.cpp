@@ -49,7 +49,7 @@ void TestMotion()
             }
             before = now;
         }
-        CHECK(fastest < 9.0f && fastest > 0.2f);
+        CHECK(fastest < 9.0f && fastest > 0.4f);
         CHECK(most < 1.5f); // never over the line
     }
 }
@@ -66,7 +66,7 @@ void TestShipped()
         {
             SkinModel model;
             CHECK(MakeCloth(line, i, model));
-            CHECK(model.parts.size() == 2 && model.parts[1].firstIndex + model.parts[1].indexCount == model.indices.size());
+            CHECK(model.parts.size() == 3 && model.parts[2].firstIndex + model.parts[2].indexCount == model.indices.size());
             int wrong = 0;
             float low = 10.0f;
             for (std::size_t t = 0; t < model.parts[0].indexCount; t += 3)
@@ -83,6 +83,9 @@ void TestShipped()
             // at rest the skin leaves every corner where it is
             const std::vector<Affine> rest = SkinMatrices(model, std::vector<Affine>(model.joints.size()));
             CHECK(std::fabs(rest[3].m[3][1]) < 1e-5f);
+            // the ends of the line stay in the wall while its middle gives
+            const std::vector<Affine> blown = MatricesOf(model, line, i, 4.0f, 1.0f);
+            CHECK(blown[kWall].m[3][2] == 0.0f && std::fabs(blown[kWall + 1].m[3][2]) > 0.01f && std::fabs(blown[0].m[3][2]) <= std::fabs(blown[kWall + 1].m[3][2]));
             // over the heads: the floor under the cloth, and the hem
             static const town::TriMesh island = Town().BuildMesh(town::TownData::kBase);
             static const std::array<town::TriMesh, scene::kStateCount> props = Town().BuildProps();
