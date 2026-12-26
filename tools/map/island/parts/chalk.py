@@ -60,6 +60,18 @@ def drawn_at(t, blds):
     return out
 
 
+def dry_stroke(mesh, wall, foot, a, b, wide, colour, rng, out):
+    """A piece of a line in dry chalk (spec.CHALK dry): two thin grains side by side that wander, are missed here and there and let the lime of the wall through."""
+    d = spec.CHALK["dry"]
+    across = np.array((a[1] - b[1], b[0] - a[0])) / max(float(np.linalg.norm(b - a)), 1e-6)
+    for side in (-1, 1):
+        if rng.random() < d["missed"]:
+            continue
+        p, q = (v + across * (0.42 * wide * side + rng.uniform(-d["drift"], d["drift"])) for v in (a, b))
+        mixed = tuple(c + (w - c) * d["lime"] for c, w in zip(colour, (0.95, 0.92, 0.84)))
+        wall.stroke(mesh, (p[0], p[1] + foot), (q[0], q[1] + foot), wide * rng.uniform(0.5, 0.95), tone(mixed, rng.choice(SHADES)), out)
+
+
 def chalk_drawings(mesh, t, blds):
     """The lines, in pieces that thicken and thin; a later line lies a little over an earlier one."""
     C = spec.CHALK
@@ -72,4 +84,7 @@ def chalk_drawings(mesh, t, blds):
                     n = max(1, round(np.linalg.norm(q - p) / C["piece"]))
                     for i in range(n):
                         a, b = p + (q - p) * (i - 0.06) / n, p + (q - p) * (i + 1.06) / n
+                        if name in C["dry"]["names"]:
+                            dry_stroke(mesh, wall, foot, a, b, wide, colour, rng, C["out"] + 0.00008 * j)
+                            continue
                         wall.stroke(mesh, *((v[0], v[1] + foot) for v in (a, b)), 1.5 * wide * rng.uniform(0.65, 1.2), tone(PALE[colour] if pale else colour, rng.choice(SHADES)), C["out"] + 0.00008 * j)

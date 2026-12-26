@@ -2,7 +2,7 @@
 //                map (t7) that render/ModelsMeshes.cpp SetGround writes (render/GroundMap.h), read four texels at a time (GroundAround)
 //                and moved by a brush of noise (GroundAlbedo). Part of shaders/models.hlsl, which includes it; PSMain calls
 //                GroundAlbedo for the terrain (knobs.x -1, scene/SceneData.h kMatGround).
-// KEEP IN SYNC:  cbuffer Ground with struct GroundConstants in src/render/ModelsInternal.h (field for field, 368 bytes).
+// KEEP IN SYNC:  cbuffer Ground with struct GroundConstants in src/render/ModelsInternal.h (field for field, 400 bytes).
 // Needs:         shaders/lighting.hlsli (CloudNoise) and shaders/frame.hlsli (StormLook) first.
 #ifndef DL_GROUND_HLSLI
 #define DL_GROUND_HLSLI
@@ -12,21 +12,21 @@
 
 cbuffer Ground : register(b6)
 {
-    float4 groundColour[20]; // [moment * 10 + kind]: rgb the linear colour (the 8 kinds, then the grass high and the scrub); w unused
+    float4 groundColour[22]; // [moment * 11 + kind]: rgb the linear colour (the 9 kinds, then the grass high and the scrub); w unused
     float4 groundPlace;      // x0, z0 of the map, 1 / texel, texel (metres)
     float4 groundSize;       // nx, nz (texels), the width of the blend across an edge, the size of the lumps of the brush's noise (metres)
     float4 groundSlow;       // the height where the grass greys from, to, the size of a patch of scrub (metres), its share
 };
 Texture2D<uint2> groundMap : register(t7); // a texel: x its kind, y how far the brush may move an edge there (centimetres)
 
-#define GROUND_KINDS 8
+#define GROUND_KINDS 9
 #define GROUND_GRASS 0
 #define GROUND_SAND 3
 #define GROUND_EARTH 4
 #define GROUND_PAVING 5
 #define GROUND_QUAY 7
-#define GROUND_GRASS_HIGH 8
-#define GROUND_SCRUB 9
+#define GROUND_GRASS_HIGH 9
+#define GROUND_SCRUB 10
 
 // The texel (i, j) of the map (row 0 the south row), clamped to the map.
 uint2 GroundTexel(int2 ij)
@@ -44,7 +44,7 @@ void GroundAround(float2 p, out float brush, out uint first, out float firstWeig
     const float2 f = t - floor(t);
     const uint2 texel[4] = {GroundTexel(i), GroundTexel(i + int2(1, 0)), GroundTexel(i + int2(0, 1)), GroundTexel(i + int2(1, 1))};
     const float w[4] = {(1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y};
-    float weight[GROUND_KINDS] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+    float weight[GROUND_KINDS] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
     brush = 0.0;
     [unroll] for (int k = 0; k < 4; ++k)
     {
@@ -76,7 +76,7 @@ void GroundAround(float2 p, out float brush, out uint first, out float firstWeig
 // the height), with patches of scrub of about 10 m; nothing changes from cell to cell.
 float3 GroundKindColour(uint kind, float3 position, uint moment)
 {
-    const uint base = moment * 10;
+    const uint base = moment * 11;
     float3 colour = groundColour[base + kind].rgb;
     if (kind == GROUND_GRASS)
     {

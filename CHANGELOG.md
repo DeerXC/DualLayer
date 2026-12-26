@@ -669,6 +669,9 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The route solver keeps two floors more than 0.5 m apart as two; it made one of floors almost 1 m apart (2026-12-25, `tests/test_route.cpp` SeenAt).
 - The route test reads where the office's stair stands from the plan, through `data/slice.csv` (2026-12-25, `tools/map/town/slice_csv.py` steep_stairs).
 - The route test walks to the spot of every placed photo in the night (2026-12-25, DESIGN 7.10, `tests/test_route.cpp`).
+- The middle of the island is one drawn form, and the homes stand round five courts on it; the rows of houses drawn by chance are gone (2026-12-25, DESIGN 7.2, 7.13, `land.FORM`, `land.COURTS`).
+- Every way is walked in both directions, along its middle and its edges (2026-12-25, `tests/test_walk.cpp` TestDrift).
+- In the storm night the father's bench stands blown down on the upper north lane, and the keeper's stair has none (2026-12-25, `spec.NIGHT_BENCH`, `island/finds.py` keeper bench night).
 - The full check walks the story once, in the Release build, checks the map beside the builds and tells the seconds of each step (2026-12-25, [Build](docs/BUILD.md), `tools/playthrough.py`).
 - The four figures of cylinders and their lines are gone, and the generator's second drawing of the buildings made by hand (2026-12-25, `tools/map/island/finds.py`, `world.py` objects).
 - The sky is drawn after the town, so covered pixels are not shaded: 0.1 to 0.4 ms less a frame (2026-12-25, `render/ModelsScene.cpp` DrawSky).
@@ -683,6 +686,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The way up and down the lighthouse is a press of E and a short fade: the rule, its table and the solver of the ways (2026-12-25, DESIGN 3.7, `scene/Links.h`, `data/links.tsv`).
 - The crank, the drum, the rope and the weight of the lighthouse's clockwork are drawn from a table by two numbers (2026-12-25, DESIGN 7.13, `scene/ClockworkParts.h`, `data/clockwork.tsv`).
 - A frame draws up to 64 lamps, as the courts' windows and doors brought the evening to 57 (2026-12-26, `src/render/Lights.h`).
+- The homes of the five courts are gallery houses made by hand, each with its door and its lit windows; the market's old houses of the stall stair are gone (2026-12-25, DESIGN 6.12, 7.2, `art/courts`, `tools/map/town/homes_tsv.py`).
 - The title, the pause and the notebook have an arrival, sounds and shadows; the chosen row is warm, and a choice goes through black (2026-12-25, DESIGN 4, `render/MenuScreen.h`, `render/Book.h`).
 - The mason's cart nobody pushed lies thrown over before the fallen stair in the storm night (2026-12-25, DESIGN 8.10, `parts/q2.py`).
 - No lamp in a room has an image on the water: the radio's stayed orange there after the island's lights were out (2026-12-25, DESIGN 6.6, `src/scene/Lamps.h`).

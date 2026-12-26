@@ -9,8 +9,8 @@ from shapely import contains_xy
 from shapely.ops import unary_union
 
 from .geo import place, seeded
-from . import drawn, finds, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import aerial, boulders, chalk, church, cliffs, edges, fair, favours, fish_shop, harbour, home, houses, landmarks, lighthouse, planting, procida, q2, q4, roofs, scenes, sea_watch, terraces, tubs
+from . import drawn, finds, form, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
+from .parts import aerial, boulders, chalk, church, cliffs, edges, fair, favours, fish_shop, floors, harbour, home, houses, landmarks, lighthouse, planting, procida, q2, q4, roofs, scenes, sea_watch, terraces, tubs
 from .solids.rooms import entered_rooms
 
 
@@ -31,6 +31,8 @@ def build_world():
             if b['kind'] == 'church':                                         # the way into the nave is laid on its floor: the ground under it is cut as the rest of the church's
                 keep = keep & ~contains_xy(b['poly'], T.GX, T.GY)
             T.flatten_poly(t, b['poly'], b['pad'], L.HOUSE_CUT['margin'], L.HOUSE_CUT['reach'], keep=keep)
+    clear_fronts(t, blds)                              # no hill in the doorways
+    form.hold_courts(t)                                # level again where the shoulders of the ways cut into them
     carve.fill_beside(t, blds)                         # the slots those cuts left between a way and a wall, filled to the way
     carve.fill_behind(t, blds)                         # the slots between the back wall of a building and the bank behind it
     t['footprint'] = contains_xy(unary_union([b['poly'] for b in blds]), T.GX, T.GY)   # the cells under a house: the relief and the beds keep off them
@@ -52,16 +54,34 @@ def build_world():
     lookout_shelves(t)
     t['hole'] = q4.cellar_holes(t)                                            # what the cellar under the mound cuts out of the ground
     t['terrace_walls'] = terraces.plan(t, blds)                               # the walls of the terraces on their steps (DESIGN 7.13), and the ground's vertices
-    t['slide'] = terraces.slide(t, t['terrace_walls'])                         # pulled into them (ground.triangles)
+    t['slide'] = carve.way_slide(t, terraces.slide(t, t['terrace_walls']))         # pulled into them, and to the edges of the ways (ground.triangles)
     T.cut_terraces(t)
+    t['floors'] = floors.lay_floors(t, blds)                                     # the flags and the grass of the courts (land.COURT_FLOORS)
     t['cliffs'] = cliffs.faces(t, blds)                                         # the cliffs as rock faces of their own, not cells of the drawn ground (DESIGN 7.13)
     t['boulders'] = boulders.places(t, blds, ground.kinds(t))                   # stones fallen at the foot of the rock (DESIGN 7.13)
     # none on the tower's round
-    t['boulders'] = [b for b in t['boulders'] if not lighthouse.on_round(b[:3], b[3])[0]]
+    t['boulders'] = [b for b in t['boulders'] if not lighthouse.on_round(b[:3], b[3])[0] and not form.has(b[0], b[1])]
     sight.place_overlooks(t, blds)
     t['finds'] = finds.placed(t, blds)                                        # the table of finds, each at the height of what holds it (DESIGN 7.10)
     t['plants'] = planting.grow(t, blds)                                      # what grows in the room that is left (DESIGN 6.13)
     return t, blds
+
+
+def clear_fronts(t, blds):
+    """The ground under a house on a plinth cut down to its floor (land.UNDER_HOUSE): the house leaves the slope as it is, also inside its walls, and
+    where the door stands back in the wall the slope came through it. The ground keeps its height
+    within `rim` m of the other walls, where it meets the slope outside."""
+    H = t['Hc']
+    for b in blds:
+        if not b['plinth']:
+            continue
+        win = T.window(b['poly'].buffer(L.UNDER_HOUSE['sill']).bounds)
+        dx, dy = T.GX[win] - b['c'][0], T.GY[win] - b['c'][1]
+        behind = b['d'] / 2 - (dx * b['front'][0] + dy * b['front'][1])
+        inner = contains_xy(b['poly'].buffer(-L.UNDER_HOUSE['rim']), T.GX[win], T.GY[win])
+        sel = contains_xy(b['poly'], T.GX[win], T.GY[win]) & (inner | (behind < L.UNDER_HOUSE['front'])) & ~t['kept'][win]
+        sill = contains_xy(b['poly'].buffer(L.UNDER_HOUSE['sill']), T.GX[win], T.GY[win]) & (behind <= 0) & (H[win] < b['pad'] + L.UNDER_HOUSE['hump'])
+        H[win] = np.where(sel | (sill & ~t['kept'][win]), np.minimum(H[win], b['pad']), H[win])
 
 
 def lookout_shelves(t):
@@ -115,12 +135,13 @@ class Shared:
     homeless: list = None    # the props that found no floor under them (scenes.dress): the checks hold it empty
     room_lamps: list = None  # the lamps that hang in the rooms (scenes.room_lamps): the town's lights are read from it
     herbs: list = None       # the plants of the scenes' pots (scenes.dress): (x, y, z, size)
+    by_moment: dict = None   # moment -> a Mesh of what is there in it alone: a prop that is `alone` in A or in B
     doors: list = None       # the doors of the houses (houses.windows): (x, y, the way out) of each, kept clear by the grass
     marks: list = None       # the named things made (Mesh.mark): what tools/map/moved.py compares between two builds
 
 
 def shared(t, blds):
-    return Shared(t['paved'], t['stairm'], edges.plan_stairs_walls(t, blds), homeless=[], room_lamps=[], herbs=[], doors=[], marks=[])
+    return Shared(t['paved'], t['stairm'], edges.plan_stairs_walls(t, blds), homeless=[], room_lamps=[], herbs=[], doors=[], marks=[], by_moment={k: M.Mesh() for k in ('A', 'B')})
 
 
 HERO = ('hall', 'office', 'hut', 'cottage')       # built by hand (landmarks.market_hall, harbour.office, harbour.hut, q4.cottage)
@@ -165,7 +186,7 @@ def draw_houses(m, t, blds):
             with m.collider():
                 houses.house(m, b, t, rng)
             if b['plinth']:                                                     # its walls go down to the lowest ground as bare plaster: up to its floor they stand behind a plinth
-                houses.plinth(m, t['Hc'], b, houses.wall_foot(t['Hc'], b, t.get('hole')), level=True)
+                houses.plinth(m, t['Hc'], b, houses.wall_foot(t['Hc'], b, t.get('hole')), level=True, stone_face=b.get('look', {}).get('plinth', True))
         else:
             houses.house(m, b, t, rng)
 
@@ -187,7 +208,6 @@ def objects(t, blds, sh, art=None):
         else:
             procida.lane_arch(m, a)
     q2.jambs(m, t)
-    q2.stair_edges(m, t, sh.plan)
     with m.collider():
         church.porch(m)
     church.board(m)
@@ -260,7 +280,8 @@ def objects(t, blds, sh, art=None):
     faces = drawn.Faces(seen if art is None else np.concatenate([seen, art]))
     bare = sea_watch.water_lines(m, faces)
     sh.herbs = []
-    sh.homeless = scenes.dress(m, t['finds'], ground, walls, faces=faces, herbs=sh.herbs, soil=lambda x, y: float(T.surface(H, x, y)))
+    sh.homeless = scenes.dress(m, t['finds'], ground, walls, faces=faces, herbs=sh.herbs, soil=lambda x, y: float(T.surface(H, x, y)),
+                               by_moment=sh.by_moment)
     sh.homeless += fair.hung(m, faces, ground)                                # the fair's bunting and bulbs, on what is drawn
     sh.room_lamps, none = scenes.room_lamps(m, t['finds'], faces)
     sh.homeless += none + bare

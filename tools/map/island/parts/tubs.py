@@ -1,7 +1,10 @@
-"""What holds the plants of the paving (DESIGN 6.13, land.PLANTS tubs): a clay pot, a planter of boards, a pit in the paving with a kerb of stone. They are solid, so the
+"""What holds the plants of the paving (DESIGN 6.13, land.PLANTS tubs): a clay pot, a planter of boards, a pit in the paving with a kerb of stone, a seat of stone round a tree. They are solid, so the
 body goes round them; the plants in them are rows of parts/planting.py.
 """
 import math
+
+from shapely import affinity
+from shapely.geometry import box
 
 from .. import land as L, spec, terrain as T
 from ..mesh import P
@@ -24,6 +27,12 @@ def roots(tub):
     return [(x + s * math.cos(turn), y + s * math.sin(turn), z + h['h'] - L.PLANTS['holders']['soil']) for s in h['at']]
 
 
+def tub_square(tub):
+    """The outline of a square holder in plan."""
+    _kind, _size, holder, x, y, _z, turn = tub
+    return affinity.rotate(box(*(v + s * L.PLANTS['holders'][holder]['side'] / 2 for s in (-1, 1) for v in (x, y))), turn, use_radians=True)
+
+
 def pot(mesh, x, y, z, r, h, solid=True):
     """A clay pot, narrower at its foot, with a thick rim and earth in it."""
     with mesh.part('trim', solid):
@@ -37,8 +46,6 @@ def draw_tubs(mesh, t):
     """Every holder of the island."""
     for _kind, _size, holder, x, y, z, turn in tubs(t):
         h = L.PLANTS['holders'][holder]
-        mid = z + 0.5 * (h['h'] - SINK)
-        tall = h['h'] + SINK
         if holder == 'pot':
             pot(mesh, x, y, z, h['r'], h['h'])
             continue
@@ -46,6 +53,10 @@ def draw_tubs(mesh, t):
             long, wide, board, role, col = h['long'], h['wide'], 0.05, 'wood', tone(P['wood'], 1.25)
         else:
             long, wide, board, role, col = h['side'], h['side'], h['kerb'], 'stone', tone(P['stone'], 1.05)
+        sink = SINK
+        if holder == 'seat':                                                # built stone: its foot goes down to the lowest ground under it
+            sink += max(z - min(float(T.surface(t['Hc'], *p)) for p in tub_square((_kind, _size, holder, x, y, z, turn)).exterior.coords), 0.0)
+        mid, tall = z + 0.5 * (h['h'] - sink), h['h'] + sink
         c, s = math.cos(turn), math.sin(turn)
         blocks = h['h'] > spec.STEP / 2                                     # a planter stops the body; the kerb of a pit is walked over
         if blocks:

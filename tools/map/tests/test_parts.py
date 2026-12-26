@@ -42,10 +42,10 @@ class ShrineTest(unittest.TestCase):
         for facing in ((0.0, -1.0), (1.0, 0.0), (-0.6, 0.8)):
             m = Mesh()
             scenes.shrine(m, 1.0, 2.0, 5.0, np.random.default_rng(0), facing=facing, pier=True, soil=soil)
-            pier = np.asarray(m.V, float).reshape(-1, 3)[:36]                # the first box of it
+            pier = np.asarray(m.V, float).reshape(-1, 3)[:36]                # the first box of it, the shaft
             low = pier[pier[:, 2] < pier[:, 2].min() + 1e-6]
             self.assertTrue(all(z < soil(x, y) for x, y, z in low), facing)
-            self.assertAlmostEqual(pier[:, 2].max(), 5.0 + 1.86)
+            self.assertAlmostEqual(pier[:, 2].max(), 5.0 + 0.9)
 
 
 class AerialTest(unittest.TestCase):
@@ -354,6 +354,39 @@ class BenchTest(unittest.TestCase):
         self.assertEqual(len(found), len(spec.QUAY_THINGS))
         for b in found:
             self.assertTrue(all(y > terrain.quay_face(x) + 5.0 for x, y in b.exterior.coords))
+
+
+class NightBenchTest(unittest.TestCase):
+    """The father's bench (finds `keeper bench`, `keeper bench night`, spec.NIGHT_BENCH): on the keeper's stair until the storm, on the upper north lane in its night."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.t, blds = world.build_world()
+        sh = world.shared(cls.t, blds)
+        world.objects(cls.t, blds, sh)
+        cls.finds = {f.id: f for f in cls.t["finds"]}
+        cls.made = {moment: sh.by_moment[moment].arrays() for moment in "AB"}
+
+    def test_one_bench_in_every_state(self):
+        for moment, name in (("A", "keeper bench"), ("B", "keeper bench night")):
+            f, (V, _c, _e, _k, _s, _r, solid) = self.finds[name], self.made[moment]
+            self.assertEqual(f.moments, moment)
+            self.assertLess(np.hypot(*(V.reshape(-1, 3)[:, :2] - f.xy).T).max(), 1.0)            # it is all that the mesh of the moment holds
+            self.assertTrue((solid == COLLIDER).any())
+
+    def test_a_body_passes_it_on_the_lane(self):
+        lane = next(w for w in self.t["ways"] if w["id"] == "northup")
+        bench = MultiPoint(self.made["B"][0].reshape(-1, 3)[:, :2]).convex_hull
+        edge = LineString(lane["p"]).parallel_offset(lane["w"] / 2, "left")                          # its lower edge, the north one: the line runs from west to east
+        self.assertGreaterEqual(bench.distance(edge), spec.NIGHT_BENCH["free"])
+        self.assertTrue(LineString(lane["p"]).buffer(lane["w"] / 2).contains(bench))              # none of it in the bank
+
+    def test_its_legs_stand_on_the_ground(self):
+        V = self.made["B"][0].reshape(-1, 3, 3)[self.made["B"][6] != COLLIDER].reshape(-1, 3)      # what is drawn of it
+        feet = V[V[:, 2] < V[:, 2].min() + 0.01]
+        self.assertEqual(len(np.unique(feet[:, :2].round(3), axis=0)), 8)                         # two legs as deep as the seat, four corners each
+        for x, y, z in feet:
+            self.assertAlmostEqual(z, terrain.height_at(self.t["Hc"], x, y), delta=0.03)
 
 
 class StageTest(unittest.TestCase):
@@ -876,7 +909,7 @@ class StopTest(unittest.TestCase):
         """Every solid of the island whose top a body could step on is of a kind that is meant to be walked."""
         steps = []
         for k, (first, end, names) in enumerate(self.mesh.pieces):
-            if names & self.WALKED:
+            if names & self.WALKED or {"hut", "bed"} <= names:                 # the lock keeper's bed: the bank rises behind the wall it stands at
                 continue
             p = np.asarray(self.mesh.V[first:end], float).reshape(-1, 3)
             rise = self.rise(p[:, :2], p[:, 2].max(), k)

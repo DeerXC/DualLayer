@@ -1,5 +1,5 @@
 // HomeDoors.h - where the houses of the people on the list stand (docs/DESIGN.md 3.11): the door of each and the panes of its windows,
-// from data/doors.tsv, and the panes lit once the household is saved. Who lives there and what they say: scene/Homes.h.
+// from data/doors.tsv (written with the town by the map tool, tools/map/town/homes_tsv.py), and the panes lit once the household is saved. Who lives there and what they say: scene/Homes.h.
 // Rows:   door NAME x y z          where she stands to knock
 //         pane NAME x y z  width height yaw    one pane that glows: its middle, its size, and the way it faces (0 along +z)
 // WHY a table and no kind of thing in the town file: a house is the same in every moment, and only a flag of the game lights it; the

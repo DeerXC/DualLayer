@@ -2,7 +2,9 @@
 import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter1d
 from scipy.spatial import cKDTree
+import shapely
 from shapely import contains_xy
+from shapely.geometry import LineString, Polygon
 
 from . import land as L, terrain as T, ways as Wy, spec
 from .geo import densify, resample, smooth_line, length_along
@@ -18,7 +20,7 @@ def grade_limit(z, ds, gmax, pin0=True, pin1=True):
         lo = np.maximum(lo, z[-1] - lim * (n - 1 - i)); hi = np.minimum(hi, z[-1] + lim * (n - 1 - i))
     bad = lo > hi
     if bad.any():
-        mid = 0.5 * (lo + hi); lo = np.where(bad, mid, lo); hi = np.where(bad, mid, hi)
+        raise ValueError('the two pinned ends are %.2f m apart in height over %.1f m: steeper than %.3f' % (abs(z[-1] - z[0]), ds * (n - 1), gmax))
     z = np.clip(z, lo, hi)
     for _ in range(30):
         # forward: z[k] <= min over j<=k of z[j] + lim*(k-j), and >= max of z[j] - lim*(k-j)  (a running min/max of z - lim*i)
@@ -56,6 +58,13 @@ def profile(t, d, carved):
     zt = T.sample(t['Hc'], p[:, 0], p[:, 1])
     if d.get('flat') is not None:
         z = np.full(n, float(d['flat']))
+    elif d.get('heights'):
+        at = [(s_[int(np.argmin(np.hypot(p[:, 0] - x, p[:, 1] - y)))], z_) for x, y, z_ in d['heights']]
+        at = ([] if zs is None else [(0.0, zs)]) + at + ([] if ze is None else [(s_[-1], ze)])
+        z = np.interp(s_, *zip(*at))
+        steep = float(np.abs(np.diff(z)).max() / ds)
+        if steep > spec.GRADE[d['kind']] + 0.01:
+            raise ValueError('%s: its heights ask for a grade of %.3f, over the %.3f of a %s' % (d['id'], steep, spec.GRADE[d['kind']], d['kind']))
     elif d['kind'] == 'stair':
         z0 = zs if zs is not None else float(zt[0])
         z1 = ze if ze is not None else float(zt[-1])
@@ -207,6 +216,58 @@ def ease_crossings(t):
         H.ravel()[sel] = np.where(ground > tread, tread + (ground - tread) * T.smooth(0.0, c['ease'], beside[sel]), ground)
 
 
+def way_slide(t, walls):
+    """(DX, DY): the pull `walls` of the walls of the terraces, and with it how far each point of the ground's grid is moved in plan at the edges of the ways of the drawn form (ground.triangles; land.WAY_SLIDE). A way that
+    runs across the grid leaves it at another place in every cell, so the foot of its bank and the brim of a drop beside it wandered by up to a cell and were drawn as teeth. The points
+    of the way beside a step are pulled out to its edge and those past it to just behind that line, as at the walls of the terraces
+    (terraces.slide), so the edge runs along the way and the step lies in the wall that stands there. A point that two ways pull is left, and so are the corners of a cell that the two pulls together would fold."""
+    S = L.WAY_SLIDE
+    H = t['Hc']
+    on_form = contains_xy(Polygon(L.FORM_AT['region']), T.GX, T.GY)
+    DX, DY = np.zeros(H.shape), np.zeros(H.shape)
+    pulls = np.zeros(H.shape, np.int32)
+    for w in t['ways']:
+        if w.get('nocarve') or w.get('closed') or w.get('plaza'):
+            continue
+        ls = LineString(w['p'])
+        line = w['w'] / 2 + S['edge']
+        win = T.window(ls.buffer(line + 3 * T.RES).bounds)
+        g = np.stack([T.GX[win].ravel(), T.GY[win].ravel()], 1)
+        pts = shapely.points(g)
+        off, s = shapely.distance(ls, pts), shapely.line_locate_point(ls, pts)
+        q = shapely.get_coordinates(shapely.line_interpolate_point(ls, s))
+        shape = T.GX[win].shape
+        o, h = off.reshape(shape), H[win]
+        steps = np.zeros(shape, bool)                                            # the points with a neighbour across the line that lies higher or lower
+        for dj, di in ((0, 1), (1, 0), (1, 1), (1, -1)):
+            a = (slice(0, shape[0] - dj), slice(max(0, -di), shape[1] - max(0, di)))
+            b = (slice(dj, None), slice(max(0, di), shape[1] - max(0, -di)))
+            across = ((o[a] <= line) != (o[b] <= line)) & (np.abs(h[a] - h[b]) >= S['least'])
+            steps[a] |= across; steps[b] |= across
+        beside = (s > 1e-6) & (s < ls.length - 1e-6)
+        pull = steps.ravel() & beside & (np.abs(off - line) < S['reach']) & (off > 1e-6) & on_form[win].ravel()
+        to = np.where(off <= line, line, np.maximum(off, line + S['wide']))
+        move = (q + (g - q) / np.maximum(off, 1e-9)[:, None] * to[:, None] - g) * pull[:, None]
+        pull = pull.reshape(shape)
+        DX[win] = np.where(pull, move[:, 0].reshape(shape), DX[win])
+        DY[win] = np.where(pull, move[:, 1].reshape(shape), DY[win])
+        pulls[win] += pull
+    for off in (DX, DY):
+        off[(pulls > 1) | (walls[0] != 0) | (walls[1] != 0)] = 0.0
+    for _ in range(4):                                                         # (a corner left at its place can fold the next cell)
+        X, Y = T.GX + walls[0] + DX, T.GY + walls[1] + DY
+        c = [(X[r, s], Y[r, s]) for r, s in ((np.s_[:-1], np.s_[:-1]), (np.s_[:-1], np.s_[1:]), (np.s_[1:], np.s_[1:]), (np.s_[1:], np.s_[:-1]))]     # the corners of the cells, in turn
+        folded = np.zeros(c[0][0].shape, bool)
+        for k in range(4):
+            (ax, ay), (bx, by), (cx, cy) = c[k - 1], c[k], c[(k + 1) % 4]
+            folded |= (bx - ax) * (cy - by) - (by - ay) * (cx - bx) < 0.02 * T.RES ** 2
+        for r in (np.s_[:-1], np.s_[1:]):
+            for s in (np.s_[:-1], np.s_[1:]):
+                DX[r, s][folded] = 0.0
+                DY[r, s][folded] = 0.0
+    return walls[0] + DX, walls[1] + DY
+
+
 def fill_beside(t, blds):
     """Fill the slots that the cuts of the houses dug beside the ways (land.BESIDE): a cell within BESIDE['way'] m of a way's edge and within HOUSE_CUT['margin'] m of a
     footprint (outside it) is raised to BESIDE['under'] m under the way's height there (never lowered). A house is cut level at its door and the cut eases out round it; the
@@ -214,11 +275,14 @@ def fill_beside(t, blds):
     stays a little under the way, so that the treads of a stair stand clear over it, and never comes nearer than BESIDE['eave'] m under the eave of a house within the
     margin: where the way looks down on a roof, ground up to the way would bury the roof's edge and make the roof a floor (DESIGN 2, principle 3). A drop deeper than BESIDE['deep'] m is not a slot but a
     height between the way and the house, kept for a wall or a foot of the house of its own (DESIGN 14, the ground). The ways laid over things rather than cut
-    into the ground (`nocarve`: the pier, the roofs of the sheds) and those under the rock are not filled to."""
+    into the ground (`nocarve`: the pier, the roofs of the sheds) and those under the rock are not filled to. A house on a plinth leaves the ground as it is and dug no slot, so on the drawn form
+    nothing is filled beside one: at its corner the fill stood as a block of earth 3 m high."""
     H = t['Hc']
     house = np.zeros(H.shape, bool)
     eave = np.full(H.shape, -1e9)                                     # the highest eave of the houses within the margin of each cell
     for b in blds:
+        if b['plinth'] and contains_xy(Polygon(L.FORM_AT['region']), *b['c']):
+            continue
         win = T.window(b['poly'].buffer(L.HOUSE_CUT['margin']).bounds)
         house[win] |= contains_xy(b['poly'], T.GX[win], T.GY[win])
         near = contains_xy(b['poly'].buffer(L.HOUSE_CUT['margin']), T.GX[win], T.GY[win])

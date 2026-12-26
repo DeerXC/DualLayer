@@ -133,7 +133,7 @@ struct GroundConstants
     DirectX::XMFLOAT4 size;                      // nx, nz (texels), the blend across an edge, the size of the brush's noise (metres)
     DirectX::XMFLOAT4 slow;                      // the height where the grass greys from, to, the size of a patch of scrub (metres), its share
 };
-static_assert(sizeof(GroundConstants) == 368, "cbuffer Ground of shaders/ground.hlsli is 368 bytes");
+static_assert(sizeof(GroundConstants) == 400, "cbuffer Ground of shaders/ground.hlsli is 400 bytes");
 
 struct ObjectConstants
 {

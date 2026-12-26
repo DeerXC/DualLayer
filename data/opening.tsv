@@ -32,13 +32,13 @@ place	stair_lintel	-4 7 -10	4.5
 place	stair_lintel	-11 23.7 11.5	6	
 shot	stair_lintel	26 10.4 -8	28.4 11.9 -3.6	0.3 3.7 0.3
 shot	home_above	30 14 -16	0 44.5 12	0 3 1
-figure	gou	28.55 10.2 -3.7	250	crowd
+figure	gou	28.55 9.92 -3.7	250	crowd
 # every way up from the lower town meets here, under the terrace of the house, and passes the bend above
 # (the olive path, the north lanes and the keeper's stair join the road above it, at the bend)
 place	crossing	-5 19.7 6	4	
 place	crossing	-11 25.7 15.5	4	
 place	crossing	-11.5 27 18.5	4	
-figure	kochi	-6.5 20.33 6	50	crowd
+figure	kochi	-6.3 21.27 6.5	50	crowd
 place	bend	-11 25.7 15.5	4	
 place	bend	-11.5 27 18.5	4	
 # from the air over the bend: the whole harbour in lights

@@ -18,7 +18,7 @@ from island import land, spec, terrain, world  # noqa: E402
 from island.parts import grass  # noqa: E402
 from town import tufts as rows  # noqa: E402
 
-DOOR = (39.0, 9.0, 0.0, 1.0)                                                  # a door in the middle of the olive terrace, where grass would stand
+DOOR = (42.0, 14.0, 0.0, 1.0)                                                 # a door in the middle of the olive terrace, where grass would stand
 
 
 class GrassTest(unittest.TestCase):

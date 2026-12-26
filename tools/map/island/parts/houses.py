@@ -4,9 +4,10 @@ The order of the draws from the generator is part of the look: a change that mov
 """
 import math
 import numpy as np
+from shapely.geometry import MultiPoint
 
 from .. import land, terrain as T
-from ..geo import frame
+from ..geo import frame, seeded
 from .. import spec
 from ..mesh import P, plaster
 from ..solids import church as CH
@@ -161,7 +162,8 @@ def church_shell(mesh, b, zbot, eave, col):
 def plinth_line(H, b, zbot, door=None, level=False):
     """The stone plinth round a house of the plan (DESIGN 7.13; the numbers in land.PLINTH), as segments of `step` m along each wall:
     (wall0, face0, wall1, face1, ground0, ground1, top0, top1, door). The face stands `out` m outside the wall, from the foot of the walls (under the lowest ground
-    near the house, so it always goes into the ground: no gap) up to `height` m over the floor or over the ground in front of it, whichever is higher; the house
+    near the house, so it always goes into the ground: no gap) up to `height` m over the floor, and in level courses of `rise` m over that where the ground in front of it is higher: a top that
+    followed the ground ran up the wall in a curve; the house
     no longer cuts the ground round it (world.on_plinth), so the plinth is what meets the ground, at whatever height the ground lies. Each wall's face is longer
     than the wall by `out` at both ends, so the faces of two walls meet at the corner. `door` (the middle of the door, xy): the segments within `door` m of it stop
     at the floor, a step in front of the door. `level`: the top lies at the floor all round (a house drawn by its art, whose doors the plan does not know)."""
@@ -178,11 +180,11 @@ def plinth_line(H, b, zbot, door=None, level=False):
             wall, face = a + (bb - a) * f, fa + (fb - fa) * f
             g = float(T.height_at(H, face[0], face[1]))
             hi = max(float(T.height_at(H, *(fa + (fb - fa) * min(1.0, max(0.0, f + e / n_))))) for e in np.linspace(-1.0, 1.0, 9))
-            top = pad if level else max(pad, hi) + h                                          # over the highest ground of the segments to each side: between two points the ground may
-                                                                            # rise over a straight top (the slope of a way's cut beside a house)
-            pts.append((wall, face, g, top))
+            courses = max(0, math.ceil((hi - pad - p['slack']) / p['rise']))             # over the highest ground of the segments to each side: between two points the ground may rise higher
+            pts.append((wall, face, g, pad if level else pad + h + courses * p['rise']))
         for k in range(n_):
             (w0, f0, g0, t0), (w1, f1, g1, t1) = pts[k], pts[k + 1]
+            t0 = t1 = max(t0, t1)
             at_door = door is not None and np.linalg.norm((w0 + w1) / 2 - door) < p['door']
             if at_door:
                 t0 = t1 = pad
@@ -190,14 +192,14 @@ def plinth_line(H, b, zbot, door=None, level=False):
     return segs
 
 
-def plinth(mesh, H, b, zbot, door=None, level=False):
+def plinth(mesh, H, b, zbot, door=None, level=False, stone_face=True):
     """Draws the plinth of plinth_line in dry stone: a face, the ledge from its top back to the wall and a cheek where the top steps (at the door); and where the
-    ground lies more than `deep` under the floor, the foot of rock in front of it (`foot`), so that the house stands on an outcrop, not on a stone wall of
-    10 to 19 m; the rocks on it are parts/beds.py's. Drawn things (not stood on): the wall behind them is solid already."""
+    ground lies more than `deep` under the floor, a foot of rubble in front of it (`foot`, `rubble`), large stones under
+    the small ones of the plinth. `stone_face`: False leaves the stone of the plinth to the art, the foot stays. Drawn things (not stood on): the wall behind them is solid already."""
     p = land.PLINTH
     stone = spec.PLAIN['base']['colour']
     ledge = tone(stone, p['ledge'])
-    segs = plinth_line(H, b, zbot, door, level)
+    segs = plinth_line(H, b, zbot, door, level) if stone_face else ()
     with mesh.part('masonry', False):
         for k, (w0, f0, w1, f1, g0, g1, t0, t1, _d) in enumerate(segs):
             mesh.quad((*f0, zbot), (*f1, zbot), (*f1, t1), (*f0, t0), stone, 0, 0.7)
@@ -208,18 +210,21 @@ def plinth(mesh, H, b, zbot, door=None, level=False):
                 mesh.quad((*w1, lo), (*f1, lo), (*f1, hi), (*w1, hi), stone, 0, 0.7)
                 mesh.quad((*f1, lo), (*w1, lo), (*w1, hi), (*f1, hi), stone, 0, 0.7)
     tops, faces = foot(H, b, zbot)
-    with mesh.part('rock', False):
+    r = land.RUBBLE
+    with mesh.part('stone', False):
         for q in tops:
-            mesh.quad(*q, tone(P['rock'], 1.15), 0, 0.9)
+            mesh.quad(*q, r['colours'][1], 0, 0.9)
         for q in faces:
-            mesh.quad(*q, P['rock'], 0, 0.9)
+            mesh.quad(*q, tone(r['colours'][0], r['core']), 0, 0.6)
+        for quads, colour in rubble(H, b):
+            for q in quads:
+                mesh.quad(*q, colour, 0, 0.9)
 
 
 def foot(H, b, zbot):
     """The foot of rock of a house over a drop (land.PLINTH), as two lists of quads: its top, back to the plinth, and its face, one a column of `step` m. It stands
     wherever the ground lies more than `deep` under the floor, from the foot of the walls up to `deep` under the floor, `rock_out` m out at its top and leaning
-    out `rock_batter` m for a metre down. The face is of one colour, the mass that the rocks of the kit are set into (parts/beds.py): bands of two tones
-    stood on it before and read as strata painted on a wall."""
+    out `rock_batter` m for a metre down. It is the dark core that is seen in the joints of its stones (`rubble`)."""
     p = land.PLINTH
     pad, ro = b['pad'], p['rock_out']
     tops, faces = [], []
@@ -246,19 +251,55 @@ def foot(H, b, zbot):
     return tops, faces
 
 
-def rock_feet(t, blds):
-    """The faces of the feet of rock of all the houses as triangles (n, 3, 3) that look out, over the ground only: where rocks are set (parts/beds.py)."""
+def rubble(H, b):
+    """The stones on the foot of a house (land.RUBBLE), each (its quads, its colour): courses from the ground up to the top of the foot, a stone's face a quad with its corners drawn
+    by chance and its four worn edges back to the core. A stone wholly in the ground is left out."""
+    p, r = land.PLINTH, land.RUBBLE
+    top = b['pad'] - p['deep']
+    rng = seeded('rubble', *np.round(b['c'], 1))
+    out = []
+    for (a, bb, nrm, _dot) in faces_of(b):
+        long = float(np.linalg.norm(bb - a))
+        u = (bb - a) / long
+        ground = lambda f: float(T.height_at(H, *(a + (bb - a) * f + nrm * p['rock_out'])))
+        low = min(ground(f) for f in np.linspace(0.0, 1.0, 1 + int(math.ceil(long / p['step']))))
+
+        def at(f, z, proud):
+            """The point of the face at the share f of the wall and the height z, as `foot` has it, `proud` m out."""
+            o = min(p['rock_out'] + p['rock_batter'] * max(top - z, 0.0), p['rock_max']) + proud
+            return (*(a + (bb - a) * f + nrm * o + u * o * (2 * f - 1)), z)
+        z1 = top
+        while z1 > low - 0.1:                                                    # a course, from the top down
+            z0 = z1 - rng.uniform(*r['high'])
+            cuts = [0.0]
+            while cuts[-1] < long:
+                cuts.append(cuts[-1] + rng.uniform(*r['long']))
+            cuts = np.array(cuts) / cuts[-1]
+            for f0, f1 in zip(cuts, cuts[1:]):
+                rise = rng.uniform(*r['over']) if z1 == top else 0.0
+                drawn, proud, colour = rng.uniform(-r['drawn'], r['drawn'], (4, 2)), rng.uniform(*r['proud']), r['colours'][rng.integers(len(r['colours']))]
+                if min(ground(f0), ground(f1)) > z1 + rise:
+                    continue
+                j, w = r['joint'] / 2, r['worn']
+                corner = [(f0, z0, 1, 1), (f1, z0, -1, 1), (f1, z1 + rise, -1, -1), (f0, z1 + rise, 1, -1)]
+                back = [at(f + s * j / long, z + v * j, -0.03) for f, z, s, v in corner]
+                face = [at(f + (s * (j + w) + 0.5 * df) / long, z + v * (j + w) + 0.5 * dz, proud) for (f, z, s, v), (df, dz) in zip(corner, drawn)]
+                out.append(([face] + [(back[k], back[(k + 1) % 4], face[(k + 1) % 4], face[k]) for k in range(4)], colour))
+            z1 = z0
+    return out
+
+
+def foot_outlines(t, blds):
+    """The ground that the feet of rubble take up in plan, one polygon a column: nothing is planted in them (parts/planting.py borders)."""
     out = []
     for b in blds:
-        if not b.get('plinth'):
-            continue
-        for p0, p1, p2, p3 in foot(t['Hc'], b, wall_foot(t['Hc'], b, t.get('hole')))[1]:
-            low0, low1 = (float(T.height_at(t['Hc'], *p[:2])) for p in (p0, p1))
-            if low0 >= p3[2] or low1 >= p2[2]:                                  # wholly under the ground at one end
-                continue
-            p0, p1 = (*p0[:2], max(p0[2], low0)), (*p1[:2], max(p1[2], low1))
-            out += [(p0, p1, p2), (p0, p2, p3)]
-    return np.array(out, float).reshape(-1, 3, 3)
+        if b.get('plinth'):
+            tops, faces = foot(t['Hc'], b, wall_foot(t['Hc'], b, t.get('hole')))
+            out += [MultiPoint([p[:2] for p in top + face]).convex_hull for top, face in zip(tops, faces)]
+        for u0, u1, v0, v1, _low, _high in (b.get('look') or {}).get('solids', ()):                       # and what a house of a court has before its walls
+            (fx, fy), (cx, cy), h = b['front'], b['c'], b['d'] / 2
+            out.append(MultiPoint([(cx + fx * (h - v) - fy * u, cy + fy * (h - v) + fx * u) for u in (u0, u1) for v in (v0, v1)]).convex_hull)
+    return out
 
 
 def wall_foot(H, b, hole=None):
@@ -276,6 +317,8 @@ def plain_roof(b):
 
 def roof_numbers(b):
     """The numbers of a building's roof: a plain house's or a pitched house of the quay's (plain_roof), or the others' (spec.HOUSE)."""
+    if b.get('look'):
+        return b['look']
     if plain_roof(b):
         return dict(spec.PLAIN['roof'], **{k: spec.HOUSE['roof'][k] for k in ('along', 'across', 'narrow')})
     return dict(spec.HOUSE['roof'], chimney=spec.HOUSE['chimney'])
@@ -328,6 +371,64 @@ def hipped(mesh, b, eave, pitch, mansard, col):
     return ax, cr, r_len, eave + rise
 
 
+def court_solid(mesh, b, zbot):
+    """The solid of a house of a court, by its numbers (directions.py HOUSE): the walls from their foot to the eave, the slopes of its roof, its chimney and
+    its boxes. Nothing of it is seen: art/courts draws the house."""
+    n, z0, top = b['look'], b['pad'], b['eave'] + b['rise']
+    front = np.array(b['front']); along = np.array([-front[1], front[0]])
+    ang = math.atan2(along[1], along[0])
+    origin = np.array(b['c']) + front * b['d'] / 2
+    w, d, o, eave = b['w'], b['d'], n['over'], b['eave']
+    grey = tuple(P['stone'])
+
+    def at(u, v, z):
+        return (*(origin + along * u - front * v), z)
+
+    def box(u0, u1, v0, v1, low, high):
+        mesh.box(at((u0 + u1) / 2, (v0 + v1) / 2, (low + high) / 2), (u1 - u0, v1 - v0, high - low), ang, grey)
+    with mesh.part('plaster'):
+        mesh.prism([(c[0], c[1]) for c in corners(b)], zbot, eave, grey, grey, 0.8, top=n['roof'] == 'flat')
+        if n['roof'] == 'flat':
+            for u0, u1, v0, v1 in ((-w / 2, w / 2, 0.0, 0.2), (-w / 2, w / 2, d - 0.2, d), (-w / 2, 0.2 - w / 2, 0.0, d), (w / 2 - 0.2, w / 2, 0.0, d)):
+                box(u0, u1, v0, v1, eave, top)
+        if n['chimney']:
+            c, s = n['chimney'], n['chimney']['side'] / 2
+            box(c['u'] - s, c['u'] + s, c['v'] - s, c['v'] + s, eave, top + c['up'])
+    a, c, f, k = -w / 2 - o, w / 2 + o, -o, d + o                             # the edge of the overhang: a, c along the front, f, k from the front to the back
+    rect = [(a, f), (c, f), (c, k), (a, k)]
+    if n['roof'] == 'lean':
+        side = ('front', 'end1', 'back', 'end0').index(n['low'])               # the edge of `rect` from its corner of this number is the low one
+        heights = [eave if i in (side, (side + 1) % 4) else top for i in range(4)]
+        slopes = [[(*p, z) for p, z in zip(rect, heights)]]
+    elif n['roof'] == 'flat':
+        slopes = []
+    else:
+        half = abs(w - d) / 2 if n['roof'] == 'hip' else (w if n['along'] else d) / 2 + o              # half the length of the ridge
+        r0, r1 = ((-half, d / 2, top), (half, d / 2, top)) if n['along'] else ((0.0, d / 2 - half, top), (0.0, d / 2 + half, top))
+        p = [(*q, eave) for q in rect]
+        slopes = [[p[0], p[1], r1, r0], [p[2], p[3], r0, r1], [p[1], p[2], r1], [p[3], p[0], r0]] if n['along'] else \
+            [[p[1], p[2], r1, r0], [p[3], p[0], r0, r1], [p[0], p[1], r0], [p[2], p[3], r1]]
+    with mesh.part('roof'):
+        for s in slopes:                                                       # (a gable's two last triangles stand upright: its ends)
+            q = [at(*v) for v in s]
+            for i in range(1, len(q) - 1):
+                mesh.tri(q[0], q[i], q[i + 1], grey, 0, 0.9)
+    with mesh.part('stone'):
+        for u0, u1, v0, v1, low, high in n['solids']:
+            box(u0, u1, v0, v1, z0 + low, z0 + high)
+    mesh.doors.append((*at(n['door'], 0.0, z0)[:2], *front))
+
+
+def court_lights(blds):
+    """The lights of the houses of the courts (directions.py `lights`) as the town file has them: (x, y, z, range, intensity, flicker, the nights it is dark)."""
+    out = []
+    for b in blds:
+        for u, v, z, reach, strength in (b.get('look') or {}).get('lights', ()):
+            (fx, fy), (cx, cy), w = b['front'], b['c'], b['d'] / 2 - v            # `front` looks out of the house, u runs along (-front y, front x) as in court_solid
+            out.append((cx + fx * w - fy * u, cy + fy * w + fx * u, b['pad'] + z, reach, strength, 0.04, ('storm',)))
+    return out
+
+
 def house(mesh, b, t, rng):
     """One building."""
     H = t['Hc']
@@ -335,6 +436,9 @@ def house(mesh, b, t, rng):
     cs = corners(b)
     pad = b['pad']; eave = b['eave']
     zbot = wall_foot(H, b, t.get('hole'))
+    if b.get('look'):                                                              # a house of a court (directions.py): its art draws it
+        court_solid(mesh, b, zbot)
+        return
     if b.get('roof') == 'terrace':                                                 # a house of the grammar of the prototype (DESIGN 6.12; its roofs decided by lots.terraces)
         procida.grammar_house(mesh, b, t, rng, lit_p, zbot)
         return

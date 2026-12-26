@@ -5,11 +5,6 @@ import numpy as np
 from scipy.interpolate import splprep, splev
 
 
-def cross2(a, b):
-    """z of the cross product of two vectors of the plan (NumPy 2 no longer takes 2D vectors in np.cross)."""
-    return a[0] * b[1] - a[1] * b[0]
-
-
 def length_along(p):
     """Cumulative length along a polyline, starting at 0."""
     return np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]

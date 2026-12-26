@@ -203,7 +203,7 @@ def terrace(H, mask, rise):
     return H * (1 - w) + np.where(mask, stepped, H) * w, lines
 
 
-def terraced_slopes(H, land, ways):
+def terraced_slopes(H, land, ways, formed):
     """Stage 2, the terraces: the fields of land.TERRACES, then the hillside of a middling slope. (H, the mask of the terraced cells, the lines of their steps.)"""
     terraced = np.zeros(H.shape, bool)
     steps = []
@@ -221,6 +221,7 @@ def terraced_slopes(H, land, ways):
     sl = np.degrees(np.arctan(np.hypot(gx_, gy_)))
     middle = land & (sl > s['lo']) & (sl < s['hi']) & (soft > s['above']) & ~terraced
     middle = gaussian_filter(middle.astype(float), s['grow']) > 0.5
+    middle &= ~formed          # the new form has no even slope to step
     middle &= ways >= s['road_reach']          # the ground beside a road is left as it was: a road that was laid on a smooth slope would run along the foot of a new cliff
     H, lines = terrace(H, middle & land, s['rise'])
     terraced |= middle & land
@@ -241,8 +242,12 @@ def ground():
     d_in = distance_transform_edt(land) * RES
     d_out = distance_transform_edt(~land) * RES
     ways = way_distance()
+    from . import form
+    new = form.share()
     H = rock(land, d_in, ways, way_distance(skip=L.WITH_SKELETON))
-    H, terraced, steps = terraced_slopes(H, land, ways)
+    H = H * (1 - new) + form.heights(land, d_in) * new
+    H, terraced, steps = terraced_slopes(H, land, ways, new > 0)
+    H = form.level_courts(H)
     H = sea_bed(H, land, d_out)
     return dict(Hc=H, land=land, d_out=d_out, terraced=terraced, steps=steps, uncut=H.copy())   # Hc: the ground as the ways and houses cut it (from here on); uncut: as made
 

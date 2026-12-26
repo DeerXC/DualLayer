@@ -6,7 +6,7 @@ plan is newer than it, the piece in Blender, then the town file and the checks t
     .\tools\harbour.ps1 -Only office            # bake: the piece into art/harbour_baked, the town file, dlmap check and the harbour's tests
     .\tools\harbour.ps1 -Only office -Shots     # the bake, then the piece as the game shows it in the evening and in the storm night (tools/shots.py: build/art/office/shots.jpg)
     .\tools\harbour.ps1 -Checks                 # no Blender: the town file, dlmap check and the harbour's tests (after a change of the plan)
-    .\tools\harbour.ps1 -Area market -Only stall_w -Shots   # a piece of another area of spec.ART: art/AREA/look.py into art/AREA_baked
+    .\tools\harbour.ps1 -Area market -Only hall -Shots   # a piece of another area of spec.ART: art/AREA/look.py into art/AREA_baked
 
 Each step prints one line; the first failure stops the rest and sets the exit code. The steps are the same commands a person would type, so a failed
 one can be run again on its own. A piece is judged in the game's picture, never in Blender (DESIGN 6.9): the game draws only baked pieces, so -Shots bakes.

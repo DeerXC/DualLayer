@@ -4,6 +4,7 @@ A way is a dict: id, kind, width, its line (points of the plan), its name in the
     zs / ze   the height at its start / end: a number, or ('on', id) = the height of that way where it meets it
     js / je   ways it joins at its start / end (besides the one it is pinned on)
     jx        ways it crosses (a join where the lines cross)
+    heights   the heights it passes, (x, y, z) from its start to its end, an even grade between two of them; the first and the last hold unless zs / ze do
     flat      a level way (a quay, a square, a roof); nocarve: it is not cut into the ground (a deck, a roof, a room); plaza: a square, not a corridor
     landing   a stair's level part (from s to s along it): its climb is spread over the rest
     turns     True: a stair has a landing at each of its sharp turns too, as long as its two flights overlap there (carve.turn_landings)
@@ -21,7 +22,7 @@ from shapely.geometry import LineString, Point, box
 
 import dlt
 
-from . import terrain as T, spec
+from . import land as L, terrain as T, spec
 from .spec import QUAY_Z, SQUARE_Z, CHURCH_Z, SHEDROOF_Z
 
 yf = T.quay_face
@@ -33,26 +34,8 @@ SLICE_HINTS = dict(
     lowlane=[(-13.0, -11.7, 6.406), (-9.6, -10.9, 6.364), (-6.7, -10.4, 6.863), (-4.2, -10.0, 7.61), (-1.2, -9.8, 8.044), (1.2, -9.6, 8.169), (5.7, -9.5, 7.712),
              (10.7, -9.7, 7.456), (15.2, -9.9, 7.629), (20.2, -10.2, 6.895), (24.7, -10.4, 6.933), (29.6, -10.6, 7.072), (34.6, -10.5, 6.718), (38.6, -10.3, 6.156),
              (42.1, -10.0, 5.81)],
-    halllane=[(-7.7, -4.3, 11.665), (-3.8, -1.9, 12.784), (0.0, 0.5, 13.737), (3.0, 2.3, 14.083), (6.1, 3.9, 14.85), (10.7, 5.8, 16.301), (15.7, 6.6, 17.39),
-              (20.2, 6.7, 16.926), (25.2, 6.2, 15.249), (30.1, 5.4, 13.855), (32.6, 4.9, 13.198), (35.1, 4.6, 12.431), (37.5, 4.2, 12.409)],
     m_ruin=[(0.6, -8.3, 8.117), (-0.1, -4.5, 10.438), (0.3, -0.6, 12.549)],
 )
-
-# The north lanes are drawn with their ground (DESIGN 7.13, option A, 2026-12-12): each lane runs along a line of equal height of the bowl
-# (land.GULLIES), found once on the ground before the ways are carved and kept here as fixed points; the west end of the upper lane stays on the arch lane, the east
-# ends where they were. The stairs cross between them at a grade of about 0.5. Hints hold a lane at its level every third point.
-NORTH_LEVEL = dict(up=20.3, low=13.8)
-NORTH_UP = [(-33.5, 30.0), (-30.0, 34.1), (-28.0, 35.2), (-24.0, 35.6), (-12.0, 32.7), (-10.0, 32.7), (-6.0, 31.5), (-4.0, 31.7), (12.0, 28.2), (20.0, 29.6),
-            (22.0, 28.7), (24.0, 22.6)]
-NORTH_LOW = [(37.6, 20.0), (35.0, 25.0), (29.0, 35.2), (19.0, 36.7), (9.0, 35.1), (-1.0, 36.8), (-11.0, 37.2), (-21.0, 40.0)]
-
-
-def lane_hints(pts, level, free=8.0):
-    """Hints that hold a north lane at its level: every third point, none within `free` m of either end, where the lane meets another way and rises or falls
-    to it (the arch lane comes down to the upper lane at its own grade: a hint 6.5 m from the join left the lane 0.4 m under the ground there)."""
-    ends = [np.array(pts[0]), np.array(pts[-1])]
-    return [(x, y, NORTH_LEVEL[level]) for x, y in pts[2:-2:3] if min(np.hypot(*(np.array((x, y)) - e)) for e in ends) > free]
-
 
 # places that are fixed before any way is cut
 HALL = box(*spec.hall_bounds())
@@ -106,28 +89,38 @@ def ways():
         W('shedroof', 'street', 4.0, [(34.4, -16.5), (37.5, -16.4)], SHEDROOF_Z, SHEDROOF_Z, 'the roofs of the boat sheds', flat=SHEDROOF_Z, nocarve=True),
         W('rooflink', 'stair', 1.8, [(35.5, -11.4), (35.5, -15.5)], on('lowlane'), SHEDROOF_Z, 'the little stair down to the shed roofs', je=['shedroof']),
         # --- the borgo: the hall lane behind the market hall, and the stairs up to it
-        W('halllane', 'street', 2.6, [(-9.5, -5.0), (-3.0, -1.6), (3.5, 1.2), (7.5, 5.2), (12.0, 7.0), (20.0, 7.2), (27.0, 5.6), (32.0, 3.8), (37.5, 5.0)],
-          None, None, 'the hall lane, behind the market hall', hints=SLICE_HINTS['halllane']),
-        W('st_west', 'stair', 2.0, [(-4.0, -10.0), (-7.9, -3.9)], on('lowlane'), on('halllane'), 'the west steps'),
-        W('st_east', 'stair', 2.2, [(34.5, -10.6), (35.0, 4.2)], on('lowlane'), on('halllane'), 'the steps of the sheds'),
-        W('stallstair', 'stair', 2.6, spec.STALLSTAIR, SQUARE_Z, on('halllane'), 'the stall stair', js=['square'],
+        W('halllane', 'street', 2.6, [(-6.6, -4.1), (-3.3, -2.5), (0.2, 0.3), (3.5, 1.9), (7.5, 4.8), (12.0, 6.6), (20.0, 7.0), (27.0, 6.4)], L.COURTS['west']['z'], L.COURTS['east']['z'],
+          'the hall lane, behind the market hall', heights=[(-4.2, -2.9, 11.5), (0.2, 0.3, 13.1), (6.1, 3.9, 15.0), (10.7, 5.8, 16.4), (15.7, 6.6, 17.39), (25.4, 6.7, 13.2)]),
+        W('westcourt', 'street', 3.0, [(-9.8, -4.5), (-8.4, -5.0), (-6.6, -4.1)], L.COURTS['west']['z'], L.COURTS['west']['z'], 'the west court', flat=L.COURTS['west']['z'], plaza=True, je=['halllane']),
+        W('eastcourt', 'street', 4.0, [(27.0, 6.4), (32.0, 6.6), (37.6, 7.0)], L.COURTS['east']['z'], L.COURTS['east']['z'], 'the east court', flat=L.COURTS['east']['z'], plaza=True, js=['halllane']),
+        W('orchardsteps', 'stair', 1.6, [(38.8, 6.2), (41.4, 2.9)], L.COURTS['east']['z'], spec.ORCHARD[2]['top'], 'the steps to the orchard', js=['eastcourt']),
+        W('st_west', 'stair', 2.0, [(-4.0, -10.0), (-6.4, -9.1), (-8.4, -5.0)], on('lowlane'), L.COURTS['west']['z'], 'the west steps', je=['westcourt']),
+        W('st_east', 'stair', 2.2, [(34.5, -10.6), (35.0, 4.2)], on('lowlane'), L.COURTS['east']['z'], 'the steps of the sheds', je=['eastcourt'], landing=(11.4, 14.9)),
+        W('stallstair', 'stair', 2.6, spec.STALLSTAIR, SQUARE_Z, L.COURTS['east']['z'], 'the stall stair', js=['square'], je=['eastcourt'],
           landing=spec.STALL['landing'], states=dlt.INTACT),       # down in the night (7.3)
         W('m_ruin', 'path', 2.2, [(1.0, -9.2), (0.5, -7.0), (-0.9, -5.2), (0.7, -3.3), (0.1, -1.4), (0.2, 0.4)], on('lowlane'), on('halllane'),
           'the house across the market path', hints=SLICE_HINTS['m_ruin'], closed=True),
-        W('muleroad', 'ramp', 2.8, [(-14, -10.5), (-22, -11.6), (-30, -12.0), (-36.5, -10.2), (-39.2, -6.6), (-35.8, -4.7), (-29.0, -4.9), (-22, -2.0)], on('lowlane'), 20.8, 'the mule road'),
-        W('churchroad', 'street', 3.0, [(-22, -2.0), (-19.5, 1.0), (-20.5, 4.5), (-23.5, 6.5), (-25.9, 4.6)], on('muleroad'), CHURCH_Z, 'the church road', je=['churchsq']),
+        W('muleroad', 'ramp', 2.8, [(-14, -10.5), (-19, -11.0), (-24, -10.7), (-29.0, -11.4), (-33.0, -11.9), (-35.4, -10.2), (-34.0, -8.0), (-30.5, -7.0), (-26, -4.4), (-21.8, -0.8)],
+          on('lowlane'), 18.6, 'the mule road', heights=[(-18.2, -10.6, 8.4), (-22.2, -11.1, 10), (-26.2, -11.4, 11.6), (-30.2, -11.5, 13.2), (-32.2, -11.2, 13.8), (-34, -10.4, 13.8), (-32.4, -7.7, 13.8), (-23.4, -2.3, 18.6)]),
+        W('mulecourt', 'street', 3.0, [(-34.6, -10.2), (-36.0, -12.0), (-36.2, -14.0)], L.COURTS['mule']['z'], L.COURTS['mule']['z'], 'the mule court', flat=L.COURTS['mule']['z'], plaza=True, js=['muleroad']),
+        W('churchroad', 'street', 3.0, [(-21.8, -0.8), (-18.9, 1.4), (-18.7, 5.4), (-22.4, 7.8), (-25.9, 4.6)], on('muleroad'), CHURCH_Z, 'the church road', je=['churchsq'],
+          heights=[(-24.9, 6.0, 24.5)]),
         # --- the summit (DESIGN 7.13): the road one bend round the east of the raised summit, on the skeleton; the keeper's path leaves its east leg and runs down outside it to the cottage
-        W('lighthouseroad', 'ramp', 2.6, [(6.0, 4.6), (-3, 6.5), (-11, 11), (-12, 18), (-6, 23), (2, 23.5), (8.5, 19.5), (7.0, 16.5), (spec.LIGHTHOUSE_DOOR[0] + 1.6, 14.2), spec.LIGHTHOUSE_DOOR], on('halllane'), spec.LIGHT['floor'], 'the lighthouse road'),
+        W('lighthouseroad', 'ramp', 2.6, [(6.0, 4.6), (-3, 6.5), (-11, 11), (-12, 18), (-6, 23), (2, 23.5), (8.5, 19.5), (7.0, 16.5), (spec.LIGHTHOUSE_DOOR[0] + 1.6, 14.2), spec.LIGHTHOUSE_DOOR], on('halllane'), spec.LIGHT['floor'], 'the lighthouse road',
+          heights=[(8.0, 18.6, 38.7), (7.4, 17.1, 39.0), (3.8, 14.4, 39.0)]),
         W('keeperpath', 'stair', 2.0, [(9.0, 18.0), (9.6, 14.5), (8.0, 12.2), (5.5, 11.6)], on('lighthouseroad'), spec.COTTAGE_PAD, "the keeper's path to the cottage"),
         # --- the olive terraces and the north lanes: houses on the seaward side, gardens and walls on the hill side
-        W('olive', 'path', 1.8, [(38.0, 5.0), (44, 8.5), (47, 14), (43, 18), (37.6, 20.0)], on('halllane'), None, 'the olive terraces'),
-        W('masonwall', 'stair', 2.0, [(46.0, 12.0), (51.0, 12.5)], on('olive'), 6.7, "the mason's wall"),       # its end held: the ground there fell 1.5 m with the relief
-        W('northlow', 'street', 2.6, NORTH_LOW, on('olive'), None, 'the lower north lane', hints=lane_hints(NORTH_LOW, 'low')),
-        W('northup', 'street', 2.6, NORTH_UP, None, None, 'the upper north lane', hints=lane_hints(NORTH_UP, 'up')),
-        W('st_lanes_e', 'stair', 2.0, [(27.0, 35.45), (17.0, 33.0), (16.0, 28.9)], on('northlow'), on('northup'), 'the steps of the well'),
-        W('st_lanes_w', 'stair', 2.0, [(-2.2, 35.7), (-1.6, 34.0), (8.0, 32.3), (8.6, 30.2)], on('northlow'), on('northup'), 'the steps to the lighthouse'),
+        W('olive', 'path', 1.8, [(37.6, 7.0), (43.5, 9.0), (47, 14), (43, 18), (37.6, 20.0)], L.COURTS['east']['z'], None, 'the olive terraces', js=['eastcourt']),
+        W('masonwall', 'stair', 2.0, [(46.0, 12.0), (51.0, 12.5)], on('olive'), 7.9, "the mason's wall"),       # its end held: the ground there fell 1.5 m with the relief
+        W('northlow', 'street', 2.6, [(37.6, 20.0), (34.5, 25.5), (29.5, 31.2), (25.0, 35.0), (18.0, 37.8), (12.5, 37.6), (7.0, 36.2), (2.0, 35.6), (-3.5, 36.3), (-8.0, 38.4), (-13.0, 39.9), (-17.0, 41.0)],
+          on('olive'), L.COURTS['north_west']['z'], 'the lower north lane',
+          heights=[(30, 30.6, L.COURTS['north_east']['z']), (3, 35.8, L.COURTS['north_east']['z']), (-3.5, 36.5, L.COURTS['north_west']['z'])]),
+        W('northup', 'street', 2.6, [(-33.5, 30.0), (-30.5, 33.4), (-28.0, 34.9), (-24.5, 34.6), (-19.0, 33.0), (-9.2, 32.5), (-4.0, 30.8), (2.0, 28.8), (8.0, 28.4), (14.0, 29.0), (20.0, 29.6), (22.0, 28.7), (24.0, 22.6)],
+          20.5, 19.6, 'the upper north lane', heights=[(-28.0, 34.9, 20.2), (2.0, 28.8, 20.2), (14.0, 29.0, 20.0)]),
+        W('st_lanes_e', 'stair', 2.0, [(25.5, 34.8), (24.2, 33.0), (16.2, 32.4), (15.5, 29.1)], on('northlow'), on('northup'), 'the steps of the well'),
+        W('st_lanes_w', 'stair', 2.0, [(7.5, 36.2), (7.0, 33.2), (-2.5, 32.4), (-3.5, 30.7)], on('northlow'), on('northup'), 'the steps to the lighthouse'),
         W('keeperstair', 'stair', 1.8, [(-9.2, 32.5), (-14, 27), (-12.4, 22.6), (-10.9, 20.6)], on('northup'), on('lighthouseroad'), "the keeper's timber stair"),
-        W('cliffpath_n', 'stair', 2.0, [(11.2, 36.3), (15.5, 41.5), (16.5, 45.5), (11.0, 48.5), (4.2, 49.5)], on('northlow'), 2.0, 'the cliff path to the north landing'),
+        W('cliffpath_n', 'stair', 2.0, [(8.8, 36.6), (10.0, 41.2), (2.5, 43.0), (7.0, 47.0), (4.2, 49.5)], on('northlow'), 2.0, 'the cliff path to the north landing'),
         # --- the church headland
         W('cemetery', 'street', 2.2, [(-33.0, 10.8), (-33.4, 13.2), (-38.0, 14.4), (-47, 13.8), (-56, 11.5), (-57.5, 5.5), (-55, 1.5)], CHURCH_Z, None, 'the cemetery garden path', js=['churchsq_n']),
         W('bellstair', 'stair', spec.BELLSTAIR['w'], [(spec.BELLSTAIR['x'], spec.BELLSTAIR['y0']), (spec.BELLSTAIR['x'], spec.BELLSTAIR['landing'][1] - 0.4)], on('cemetery'), spec.BELLSTAIR['floor'],

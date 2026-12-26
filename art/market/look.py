@@ -1,8 +1,8 @@
-"""The art of the market (DESIGN 7.2, 6.12), the trial of the look made in Blender over the generator's plan: the houses of the market, each a plain
-volume on the footprint, the eave and the roof of its building in the plan (plan.py holds the plan's numbers, checked against the plan by test_art).
+"""The art of the market (DESIGN 7.2, 6.12): the market hall, the house across the closed path, the things of the square and the orchard, and the ground and the rock of the area.
+The houses beside the stall stair belong to the east court (art/courts).
 
 tools/art/export.py imports this file and runs build_art() into an empty scene; a piece is looked at in the game's own picture (`tools/harbour.ps1 -Area
-market -Only stall_w -Shots`, docs/BUILD.md "Making a piece of the harbour"). The parts and the palette are the harbour's kit (art/harbour/kit.py), so
+market -Only hall -Shots`, docs/BUILD.md "Making a piece of the harbour"). The parts and the palette are the harbour's kit (art/harbour/kit.py), so
 the market reads as one family with the quay.
 
 A house of the plan is built in the frame of its front: u along the front (its middle 0), v in from the face of the front wall, z metres over the sea.
@@ -25,31 +25,14 @@ from planhouse import (DOOR_H, FRAME, JITTER, REVEAL, SILL, WIN, PlanHouse, band
                         opening_size, roof)
 
 
-# the stall stair's west house (DESIGN 8.10): its front along the stair with the door at the pad, its south end on the square with the store of a stall
-# keeper at the foot, clear of the portal's jamb (the corner west of it goes into the rock); a warm rose lime, the doors and shutters a sage across from it, about 0.2 under it in value
-STALL_W = PlanHouse("stall_w", plan.HOUSES["stall_w"], (0.88, 0.70, 0.58), (0.50, 0.60, 0.50), 53,
-                    [("front", "door", 1.0, 0), ("front", "window", -1.6, 0), ("front", "window", -1.6, 1), ("front", "window", 1.0, 1),
-                     ("end0", "store", 0.30, "square"), ("end0", "window", 0.0, 0), ("end0", "window", 0.0, 1),
-                     ("end1", "window", 0.0, 1), ("back", "window", -1.4, 1), ("back", "window", 1.4, 1)],
-                    boxes=(1, 5), lamp=("end0", -0.95, "square"), streets=dict(end0="square"))
-# the stall stair's east house: its front along the stair (west), the door at the pad; its south end toward the square, its back on the orchard; a pale
-# ochre lime, the doors and shutters a cool grey blue (6.12: a cool trim on a warm wall)
-STALL_E = PlanHouse("stall_e", plan.HOUSES["stall_e"], (0.92, 0.82, 0.62), (0.50, 0.58, 0.68), 59,
-                    [("front", "door", -1.0, 0), ("front", "window", 1.6, 0), ("front", "window", 1.6, 1), ("front", "window", -1.0, 1),
-                     ("end1", "window", 0.0, 0), ("end1", "window", 0.0, 1), ("end0", "window", 0.0, 1),
-                     ("back", "window", -1.4, 1), ("back", "window", 1.4, 1)],
-                    boxes=(2,))
 # the fallen house of the market (DESIGN 7.12), still standing: a narrow house of two floors across the way, its door on the south end
-# toward the square; a warm sand lime, a rust trim (the warm one of the row, on a sand wall a step from the stall houses)
+# toward the square; a warm sand lime, a rust trim (the warm one of the row, on a sand wall)
 FALLEN_A = PlanHouse("fallen", plan.FALLEN, (0.90, 0.78, 0.60), (0.62, 0.40, 0.30), 61,
                      [("end1", "door", 0.0, 0), ("front", "window", -0.9, 0), ("front", "window", 0.9, 1), ("end1", "window", 0.0, 1),
                       ("back", "window", 0.0, 1), ("end0", "window", 0.0, 1)],
                      boxes=(1,))
-HOUSES = [STALL_W, STALL_E]
 
-
-
-PIECES = tuple(house.tag for house in HOUSES) + ("hall", "fallen", "square", "orchard", "ground", "rock")
+PIECES = ("hall", "fallen", "square", "orchard", "ground", "rock")
 
 
 def build_art():
@@ -62,8 +45,6 @@ def build_art():
         for ob in bpy.data.objects:
             if ob not in before:
                 ob["piece"] = name
-    for house in HOUSES:
-        piece(house.tag, lambda house=house: build_house(house))
     piece("hall", hall.build)
     piece("fallen", lambda: build_house(FALLEN_A))
     piece("square", ground.build_square)

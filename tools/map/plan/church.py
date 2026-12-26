@@ -29,6 +29,7 @@ def church_platforms(t):
     P, E = [], []
     # --- the ways in: the mule road from the warehouse lane, the church road to the square, the cemetery path and the cliff stair
     mule = way_platform(t, 'muleroad', D, 'ramp', 'the mule road')
+    court = way_platform(t, 'mulecourt', D, 'street', 'the mule court')
     road = way_platform(t, 'churchroad', D, 'street', 'the church road')
     cem = way_platform(t, 'cemetery', D, 'street', 'the cemetery garden path', exit_='the north lanes by the arch lane')
     cliff = way_platform(t, 'cliffstair_w', D, 'path', 'the cliff stair')
@@ -37,7 +38,7 @@ def church_platforms(t):
     foot = unary_union([church['poly'], tw['poly']])
     sq_poly = Point(*c).buffer(spec.CHURCH_SQUARE_R).difference(foot.buffer(0.05))
     square = Platform('church_sq', sq_poly, spec.CHURCH_Z, D, 'street', name='the church square')
-    P += [mule, road, cem, cliff, square]
+    P += [mule, court, road, cem, cliff, square]
     # --- the nave: a room in the church, a door in its east wall on the square
     nave = Platform('nave', sbox(church['c'][0] - church['w'] / 2 + 0.5, church['c'][1] - church['d'] / 2 + 0.5, church['c'][0] + church['w'] / 2 - 0.5, church['c'][1] + church['d'] / 2 - 0.5),
                     spec.CHURCH_Z, D, 'room', name='the nave of the church', exit='')
@@ -64,6 +65,7 @@ def church_platforms(t):
     door = sum(spec.TOWER['door']) / 2
     E += [Edge('tower_f%d' % k, 'tower_f%d' % (k + 1), 'step', pts[k + 1]) for k in range(spec.TOWER['flights'] - 1)]
     E += [Edge('lane', 'muleroad', 'step', (-14.0, -10.6), name='the mule road leaves the warehouse lane'),
+          Edge('muleroad', 'mulecourt', 'step', (-34.6, -10.2)),
           Edge('muleroad', 'churchroad', 'step', (-22.0, -2.0)),
           Edge('churchroad', 'church_sq', 'step', (-25.9, 4.6)),
           Edge('church_sq', 'nave', 'door', (-39.2, 4.0)),

@@ -161,8 +161,8 @@ def flight_treads(p, z, width, ground, clip=None):
     return out
 
 
-def stair_dressing(mesh, p, z, width, ground, col=None, topcol=None, clip=None):
-    """The look of a flight of stairs over the ramp that the body walks: its treads (`flight_treads`), each level with its riser from the one before, and its sides
+def stair_dressing(mesh, p, z, width, ground, col=None, topcol=None, clip=None, edge=None):
+    """The look of a flight of stairs over the ramp that the body walks: its treads (`flight_treads`), each level with its riser from the one before and its light edge (`flight_noses`), and its sides
     (`flight_sides`; the last tread lies in the ground of the way it reaches). Drawn, not solid: the body never touches it, and stands on the ramp at the height of the tread it is seen on."""
     col = col or (0.62, 0.58, 0.52)
     topcol = topcol or tuple(np.clip(np.array(col) * 1.1, 0, 1))
@@ -171,6 +171,7 @@ def stair_dressing(mesh, p, z, width, ground, col=None, topcol=None, clip=None):
     for a0, b0, a1, b1, zt, zp in treads:
         mesh.quad((*a0, zt), (*a1, zt), (*b1, zt), (*b0, zt), topcol, 0, 0.8)                        # the tread
         mesh.quad((*a0, zp), (*b0, zp), (*b0, zt), (*a0, zt), col, 0, 0.8)                           # the riser
+    flight_noses(mesh, treads, edge or topcol)
 
 
 def flight_sides(mesh, treads, ground, col):

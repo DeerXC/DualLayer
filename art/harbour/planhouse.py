@@ -25,16 +25,14 @@ DOOR_H = 2.15
 
 class PlanHouse:
     """A house of the plan (`p`: its numbers in plan.py, named `tag`) and its look: `wash` the wall, `trim` its one contrast of hue (door, shutters: DESIGN 6.12), `openings`
-    a list of (face, kind, u, level) with kind 'window', 'door' or 'store' (a wide door of planks), level the floor over the pad it opens from (0: the pad)
-    or 'square' (the threshold on the market square, spec.SQUARE_Z); `boxes`: the windows that carry a box of geraniums (their index in `openings`);
+    a list of (face, kind, u, level) with kind 'window', 'door' or 'store' (a wide door of planks), level the floor over the pad it opens from (0: the pad);
+    `boxes`: the windows that carry a box of geraniums (their index in `openings`);
     `lamp`: (face, u, level) of a lantern on an iron arm over a door of that level; `tile` the roof's colour (None: the harbour's terracotta, kit.TERRACOTTA);
-    `streets`: {face: level} of a face whose street lies under the pad (the square): its base course stands on that street and a string course marks the pad;
     `dormers`: the u of each dormer on the front and the back slopes (dormer_places); `shutters`: whether its windows have shutters."""
 
-    def __init__(self, tag, p, wash, trim, seed, openings, boxes=(), lamp=None, tile=None, dormers=(), shutters=True, streets=None):
+    def __init__(self, tag, p, wash, trim, seed, openings, boxes=(), lamp=None, tile=None, dormers=(), shutters=True):
         self.tag, self.wash, self.trim, self.seed = tag, wash, trim, seed
         self.openings, self.boxes, self.lamp, self.tile, self.dormers, self.shutters = openings, boxes, lamp, tile, dormers, shutters
-        self.streets = streets or {}
         self.w, self.d = p["w"], p["d"]
         self.foot, self.pad, self.eave, self.ridge, self.over = p["foot"], p["pad"], p["eave"], p["ridge"], p["over"]
         self.chimney = p["chimney"]                                       # None: the plan's has none
@@ -45,8 +43,8 @@ class PlanHouse:
         self.u0, self.u1 = -self.w / 2, self.w / 2
 
     def floor(self, level):
-        """The height of a level over the sea: floor k over the pad (0: the pad), or 'square'."""
-        return spec.SQUARE_Z if level == "square" else self.pad + level * self.storey
+        """The height over the sea of floor `level` over the pad (0: the pad)."""
+        return self.pad + level * self.storey
 
     def faces(self):
         """{face: (its frame in the house's frame, its length)}: on each, u runs along the face seen from outside and v goes into the house."""
@@ -151,10 +149,7 @@ def bands(b, Mm, house, face, length, doors=()):
     P = spec.PLAIN
     a, c = -length / 2, length / 2
     B, C, Q = P["base"], P["course"], P["quoin"]
-    street = house.floor(house.streets[face]) if face in house.streets else house.pad
-    kit.base_course(b, Mm["base"], a - B["out"], c + B["out"], B["out"], house.foot - 0.3, street + B["h"], doors)
-    if street < house.pad:                                                  # (a base course of 3.7 m up to the pad read as a blank brown wall over the square)
-        b.box(Mm["course"], a - C["out"], c + C["out"], -C["out"], 0.0, house.pad - C["h"] / 2, house.pad + C["h"] / 2)
+    kit.base_course(b, Mm["base"], a - B["out"], c + B["out"], B["out"], house.foot - 0.3, house.pad + B["h"], doors)
     for level in range(1, house.storeys):
         z = house.floor(level)
         if z + C["h"] < house.eave:
@@ -318,13 +313,13 @@ def dormer(b, Mm, house, u):
     b.box(Mm["frame"], u - D["w"] / 2 - 0.06, u + D["w"] / 2 + 0.06, vf - 0.05, vf, zs, zs + D["h"] + 0.06)
 
 
-def panes(b, Mm, u, z, w, h, v, clear=False):
+def panes(b, Mm, u, z, w, h, v, clear=False, grid=None):
     """A window of many panes (DESIGN 6.12) at v (its glass's face), from z to z + h, w wide: white bars (Mm["frame"], spec.PLAIN panes across and up) round
     each pane, and the glass of each row of panes leaning back a little more than the one under it (spec.PLAIN tilt), so that from the street the rows
     mirror the sky from the horizon up: a gradient of the sky over the window. `clear`: the window of a room that is entered (DESIGN 6.12). Its panes face the street
-    alone, and a face turned away is not drawn, so the eye in the room looks out through the hole."""
+    alone, and a face turned away is not drawn, so the eye in the room looks out through the hole. `grid`: the panes across and up, in place of spec.PLAIN's."""
     P = spec.PLAIN
-    cols, rows = P["panes"]
+    cols, rows = grid or P["panes"]
     bar = 0.045
     pw, ph = (w - bar * (cols + 1)) / cols, (h - bar * (rows + 1)) / rows
     for r in range(rows):

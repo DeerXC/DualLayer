@@ -19,13 +19,15 @@ def named_places(t):
     px, py = spec.PIER_X, T.quay_face(spec.PIER_X) - spec.PIER_LEN + 0.2       # the last bollard of the pier
     lt, ln, lo = lots.quay_frame(0.5 * sum(spec.SHEDS[0]))                     # the net loft, in the frame of the first shed (roofs.loft)
     lx, ly = lo + ln * 0.5 * (spec.LOFT['v0'] + spec.LOFT['v1'])
+    b = spec.NIGHT_BENCH                                                       # before the seat of the keeper's bench as the storm left it
+    bx, by = b["at"][0] + b["stand"] * math.sin(b["facing"]), b["at"][1] - b["stand"] * math.cos(b["facing"])
     return [("the quay (start)", *on("quay_e", 11.0, T.quay_face(11.0) + 3.3)), ("head of the sea stair", 15.0, -9.0, spec.SQUARE_Z), ("the mule road", *on("muleroad", -14.0, -10.5)),
             ("tops of the boat sheds", 35.0, -16.5, spec.SHEDROOF_Z), ("the net loft", float(lx), float(ly), spec.SHEDROOF_Z), ("harbour office", 0.5 * (o["x0"] + o["x1"]) + 1.0, o["y0"] + 4.0, spec.QUAY_Z),
             ("the upper room of the office", 0.5 * (o["x0"] + o["x1"]), o["y0"] + 4.0, spec.QUAY_Z + o["sill"]), ("slipway", *on("slip", 41.7, T.quay_face(41.7) - 0.5)),
             ("warehouse lane", *on("lowlane", 24.0, -9.6)), ("pier end", px, py, spec.QUAY_Z),
             ("the sea gate", *spec.GATE_STAND, spec.QUAY_Z), ("the lock keeper's hut", spec.HUT["c"][0] + spec.HUT["w"] / 2 + 0.6, spec.HUT["c"][1], 1.6),
             ("the market hall", *on("hallin", 15.0, 0.8)), ("the lighthouse door", *on("lighthouseroad", *spec.LIGHTHOUSE_DOOR)), ("the church", *on("church_in", -45.0, 4.0)),
-            ("the north landing", *on("cliffpath_n", 4.0, 49.5))]
+            ("the north landing", *on("cliffpath_n", 4.0, 49.5)), ("keeper bench night", bx, by, on("northup", bx, by)[2])]
 
 
 def places_of(t):

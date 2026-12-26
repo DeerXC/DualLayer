@@ -12,6 +12,7 @@ plane), so one bed leans back and the next overhangs: side by side they are lit 
 meets the ground (the edge of the rock's mesh) nothing is pushed, so no bed stands up out of the ground as a plate. Faces of a band that lie in one plane
 are merged first (dissolve), so the beds cost about what the old cut did.
 """
+import importlib.util
 import json
 import math
 import random
@@ -24,7 +25,6 @@ import numpy as np
 from mathutils import Vector
 
 import kit
-import plan
 from island import land, spec
 from island.solids import cottage as COTTAGE, hall as HALL
 
@@ -159,8 +159,16 @@ def box(x0, x1, y0, y1):
     return ((x0, y0), (x1, y0), (x1, y1), (x0, y1))
 
 
+def stall_houses():
+    """The frames of the two houses of the stall stair (art/courts/plan.py, taken by its path: this area has a plan.py of its own)."""
+    made = importlib.util.spec_from_file_location("courts_plan", ROOT / "art" / "courts" / "plan.py")
+    courts = importlib.util.module_from_spec(made)
+    made.loader.exec_module(courts)
+    return [courts.FRAMES[tag] for tag in ("stall_w", "stall_e")]
+
+
 def outline(h):
-    """The outline of a house of plan.HOUSES at the faces of its walls."""
+    """The outline of a house, by its frame, at the faces of its walls."""
     along = Vector((math.cos(h["turn"]), math.sin(h["turn"])))
     into = Vector((-along.y, along.x))
     return tuple(Vector(h["front"]) + along * u + into * v for u, v in ((-h["w"] / 2, 0.0), (h["w"] / 2, 0.0), (h["w"] / 2, h["d"]), (-h["w"] / 2, h["d"])))
@@ -189,7 +197,7 @@ def build_rock():
     cottage = box(COTTAGE.cottage_x(half - COTTAGE.HALF), COTTAGE.cottage_x(COTTAGE.HALF - half), COTTAGE.cottage_y(half), COTTAGE.cottage_y(COTTAGE.D - half))
     floor = COTTAGE.FLOOR - UNDER_FLOOR
     clear_of(bm, cottage, floor)
-    walls = [outline(house) for house in plan.HOUSES.values()]
+    walls = [outline(house) for house in stall_houses()]
     for corners in walls:
         clear_of(bm, corners)
     x, y0, y1 = spec.HALL_UPPER["stair"]

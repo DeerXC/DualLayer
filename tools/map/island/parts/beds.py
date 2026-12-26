@@ -11,9 +11,9 @@ are stopped by them.
     rock_mesh   their triangles
     occlusion   how much of the sky a point of a rock loses to the rocks beside it and to the mass it stands in
     as_drawn    the rocks as they are drawn: cut fine enough to hold the occlusion, without what lies inside a neighbour
-    island_rock the island's rocks: those on the steep rock, on the feet of the houses (parts/houses.py) and the boulders (parts/boulders.py)
+    island_rock the island's rocks: those on the steep rock and the boulders (parts/boulders.py)
 
-The numbers are land.KIT, land.ROCKS, land.FOOT_ROCKS and land.CONTACT; the beds' are land.BEDS and the dip is land.CLIFF's.
+The numbers are land.KIT, land.ROCKS, land.ROAD_ROCKS and land.CONTACT; the beds' are land.BEDS and the dip is land.CLIFF's.
 """
 import numpy as np
 from scipy.ndimage import gaussian_filter, map_coordinates
@@ -22,7 +22,7 @@ from shapely import contains_xy
 from shapely.geometry import LineString, Point, box
 from shapely.ops import unary_union
 
-from .. import ground as G, land as L, spec, terrain as T
+from .. import form, ground as G, land as L, spec, terrain as T
 
 _CACHE = {}
 
@@ -116,11 +116,10 @@ def kit():
     return out
 
 
-def rocks(plan, H, room, b=L.ROCKS, facing=None):
+def rocks(plan, H, room, b=L.ROCKS):
     """The rocks on the triangles `plan` (n, 3, 3) of the steep rock: a dict of arrays, one row a rock: `at` its middle, `t`, `u`, `n` its frame (along the
     face, up it, out of it), `size` its length, height and depth along them, `shape` its shape of the kit, `var` its share of chance. `room`: for points, the
     metres to the nearest way, house or cellar. `b`: the numbers, land.ROCKS or those of a kind of rock that differs from it.
-    `facing` (n, 3): the normals of the triangles where they are not the ground's (the feet of the houses), all steep.
 
     Points are drawn by chance on the rock; a point takes a rock as long as chance gives (ROCKS sizes), but no longer than the room there allows (`room`
     of ROCKS: a rock stands out of the face by a share of its depth, and keeps off what is built), turned to the face (the ground's normal blurred over
@@ -132,7 +131,7 @@ def rocks(plan, H, room, b=L.ROCKS, facing=None):
     r = rng.random((len(pick), 2))
     r = np.where((r.sum(1) > 1)[:, None], 1 - r, r)
     p = plan[pick, 0] + (plan[pick, 1] - plan[pick, 0]) * r[:, :1] + (plan[pick, 2] - plan[pick, 0]) * r[:, 1:]
-    n, slope = normal(p, H) if facing is None else (facing[pick], np.full(len(pick), 90.0))
+    n, slope = normal(p, H)
     kind = rng.choice(len(b['sizes']), len(p), p=[share for share, _lo, _hi in b['sizes']])
     size = np.array([rng.uniform(b['sizes'][j][1], b['sizes'][j][2]) for j in kind])
     size = np.minimum(size, (room(p) - b['room'][0]) * b['room'][1])
@@ -277,9 +276,9 @@ def as_drawn(rk, H):
     return cut, nrm[part], rock_tones(rk, of, tris)[part], seen
 
 
-def island_rock(t, gv, kinds, art, feet):
+def island_rock(t, gv, kinds, art):
     """The island's rocks (as `rocks` gives them). They stand on the steep rock: the ground's triangles `gv` that the map of the kinds `kinds`
-    draws as rock (ground.drawn_as_rock) and the faces of the cliffs; on the feet of the houses, `feet` (triangles, parts/houses.py rock_feet); and as boulders on the
+    draws as rock (ground.drawn_as_rock) and the faces of the cliffs, but not on the drawn form (land.FORM_AT), whose steep ground is plain rock; and as boulders on the
     grass. `art`: for points (n, 2 or 3), whether an area of art draws its own rock there (world.in_art_ground): left out."""
     from scipy.ndimage import distance_transform_edt
     from . import boulders
@@ -321,11 +320,12 @@ def island_rock(t, gv, kinds, art, feet):
             clear = np.minimum(clear, np.hypot(at_grid(off, q[:, 0], q[:, 1]), over))
         return np.minimum.reduce([at_grid(house, q[:, 0], q[:, 1]) - L.ROAD_ROCKS['house'], at_grid(rooms, q[:, 0], q[:, 1]), clear])
 
-    trodden = distance_transform_edt(~(ways | kept)) * T.RES   # a rock of a house's foot keeps off the ways, and stands on the house
-    near = beside(plan.mean(axis=1)) < L.ROAD_ROCKS['reach']
-    groups = [rocks(plan[~near], t['Hc'], built_or_way), rocks(plan[near], t['Hc'], over_the_way, dict(L.ROCKS, **L.ROAD_ROCKS)), boulders.as_rocks(t['boulders'])]
-    if len(feet):
-        out = np.cross(feet[:, 1] - feet[:, 0], feet[:, 2] - feet[:, 0])
-        groups.append(rocks(feet, t['Hc'], lambda q: at_grid(trodden, q[:, 0], q[:, 1]), dict(L.ROCKS, **L.FOOT_ROCKS),
-                            out / np.linalg.norm(out, axis=1, keepdims=True)))
-    return joined(*groups)
+    mid = plan.mean(axis=1)
+    plan = plan[~form.has(mid[:, 0], mid[:, 1])]
+    mid = plan.mean(axis=1)
+    near = beside(mid) < L.ROAD_ROCKS['reach']
+    groups = [rocks(plan[~near], t['Hc'], built_or_way), rocks(plan[near], t['Hc'], over_the_way, dict(L.ROCKS, **L.ROAD_ROCKS)),
+              boulders.as_rocks(t['boulders'])]
+    rock = joined(*groups)
+    dams = contains_xy(unary_union([box(*s) for s in L.OPEN_SLOTS]), rock['at'][:, 0], rock['at'][:, 1])      # left out after the draw, so no other rock moves
+    return {k: v[~dams] for k, v in rock.items()}

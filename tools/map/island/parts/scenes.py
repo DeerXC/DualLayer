@@ -237,8 +237,7 @@ def mole_lamp(mesh, x, y, z, rng, **_):
 
 
 def lamp_stand(mesh, x, y, z, rng, **_):
-    """A lantern set down on the ground: its glass shines, and it is no lamp of the town (not in LIT). The strings over the quay light the place, and the town's 31 lamps
-    with the torch are the 32 a frame can hold (src/render/Lights.h kMaxLamps)."""
+    """A lantern set down on the ground: its glass shines, and it is no lamp of the town (not in LIT). The strings over the quay light the place."""
     lantern(mesh, x, y, z)
 
 
@@ -296,12 +295,14 @@ def cat_saucer(mesh, x, y, z, rng, **_):
         mesh.blob(np.array([x, y, z + 0.18]), 0.2, 0.7, (0.3, 0.28, 0.28), rng, colvar=0.04)
 
 
-def bench(mesh, x, y, z, rng, soil=None, **_):
-    stop(mesh, x, y, z, 1.8, 0.5, soil=soil)
-    box(mesh, 'wood', x, y, z + 0.42, 1.8, 0.45, 0.08, tone(P['wood'], 1.0), solid=False)
-    box(mesh, 'wood', x, y + 0.2, z + 0.5, 1.8, 0.06, 0.42, tone(P['wood'], 1.0), solid=False)       # the back, standing on the seat's back edge
+def bench(mesh, x, y, z, rng, facing=0.0, soil=None, **_):
+    """A plank bench, its seat open to the south, turned by `facing` (radians, counter-clockwise from above)."""
+    c, s = math.cos(facing), math.sin(facing)
+    stop(mesh, x, y, z, 1.8, 0.5, facing, soil)
+    box(mesh, 'wood', x, y, z + 0.42, 1.8, 0.45, 0.08, tone(P['wood'], 1.0), facing, solid=False)
+    box(mesh, 'wood', x - 0.2 * s, y + 0.2 * c, z + 0.5, 1.8, 0.06, 0.42, tone(P['wood'], 1.0), facing, solid=False)       # the back, standing on the seat's back edge
     for sx in (-0.7, 0.7):
-        box(mesh, 'wood', x + sx, y, z, 0.1, 0.4, 0.42, tone(P['wood'], 0.7), solid=False)
+        box(mesh, 'wood', x + sx * c, y + sx * s, z, 0.1, 0.4, 0.42, tone(P['wood'], 0.7), facing, solid=False)
 
 
 def trough(mesh, x, y, z, rng, soil=None, **_):
@@ -380,16 +381,21 @@ def on_wall(mesh, role, x, y, z, nrm, w, d, h, col, solid=False, e=0.0):
 
 def shrine(mesh, x, y, z, rng, facing=(0.0, -1.0), pier=False, soil=None, **_):
     """A niche with a candle in a wall: a stone frame on the face of the wall, 0.7 m wide and 0.9 m high from 0.9 m over the floor, a dark recess in it, and the candle.
-    `pier`: no wall there is as high as it (dress): it is a wayside shrine on a stone pier of its own, under a small cap. The pier goes down to the
+    `pier`: no wall there is as high as it (dress): it is a wayside shrine on a stone pier of its own, a slim shaft with
+    a head for the niche under a small cap (a pier of one width read as a plain grey post). The pier goes down to the
     lowest ground under its corners (`soil(x, y)`): moved to the face of a low wall it stood past the floor of its place, and half of its foot hung in the air."""
     if pier:
         nx, ny = facing
-        foot = min([z] + [soil(x - ny * a + nx * o, y + nx * a + ny * o) - PIER_SUNK for a in (-0.4, 0.4) for o in (0.0, 0.3)])
-        on_wall(mesh, 'stone', x, y, foot, facing, 0.8, 0.3, z + 1.86 - foot, tone(P['stone'], 0.82), solid=True)
-        on_wall(mesh, 'stone', x - facing[0] * 0.05, y - facing[1] * 0.05, z + 1.86, facing, 0.94, 0.52, 0.1, tone(P['stone'], 0.95), solid=True)
+        foot = min([z] + [soil(x - ny * a + nx * o, y + nx * a + ny * o) - PIER_SUNK for a in (-0.23, 0.23) for o in (0.0, 0.3)])
+        on_wall(mesh, 'stone', x, y, foot, facing, 0.46, 0.3, z + 0.9 - foot, tone(P['stone'], 0.82), solid=False)
+        on_wall(mesh, 'stone', x, y, z + 0.9, facing, 0.76, 0.3, 0.96, tone(P['stone'], 0.82), solid=False)
+        on_wall(mesh, 'stone', x - facing[0] * 0.05, y - facing[1] * 0.05, z + 1.86, facing, 0.94, 0.52, 0.1, tone(P['stone'], 0.95), solid=False)
+        round_it = [(x - ny * a + nx * o, y + nx * a + ny * o) for a in np.linspace(-0.6, 0.6, 7) for o in np.linspace(-0.3, 0.7, 6)]
+        with mesh.collider():                                                                            # one body for all of it, so high that nobody steps on its roof from the bank behind
+            on_wall(mesh, 'stone', x, y, foot, facing, 0.76, 0.44, stop_top(z + 1.96, round_it, soil) - foot, P['stone'], solid=True)
         x, y = x + facing[0] * 0.3, y + facing[1] * 0.3
-    on_wall(mesh, 'stone', x, y, z + 0.9, facing, 0.7, 0.14, 0.9, tone(P['stone'], 0.9), solid=pier)     # out of a wall's face 0.14 m, on a pier 0.44 m: there it stops the body and the camera
-    on_wall(mesh, 'plaster', x + facing[0] * 0.14, y + facing[1] * 0.14, z + 1.1, facing, 0.4, 0.04, 0.4, (0.2, 0.18, 0.2), solid=pier)
+    on_wall(mesh, 'stone', x, y, z + 0.9, facing, 0.7, 0.14, 0.9, tone(P['stone'], 0.9), solid=False)
+    on_wall(mesh, 'plaster', x + facing[0] * 0.14, y + facing[1] * 0.14, z + 1.1, facing, 0.4, 0.04, 0.4, (0.2, 0.18, 0.2), solid=False)
     glow(mesh, x + facing[0] * 0.2, y + facing[1] * 0.2, z + 1.15, 0.1, (1.0, 0.72, 0.4))
 
 
@@ -404,11 +410,8 @@ def sign(mesh, x, y, z, rng, facing=(0.0, -1.0), **_):
     on_wall(mesh, 'wood', x + facing[0] * 0.8, y + facing[1] * 0.8, z + 1.6, facing, 0.9, 0.05, 0.55, tone(P['wood'], 0.7))
 
 
-def gate(mesh, x, y, z, rng, floor_at=None, aside=0.0, **_):
-    """A gate of two posts, open, `aside` m east of the floor its find is on (the orchard's is found from the steps of the sheds, and a
-    post of it stood on their treads). Each post stands on the floor under itself: the orchard gate stands at a terrace's edge, its posts 0.66 m apart in height
-    (from one floor for both, one post hung in the air, held only by an olive that happened to touch it)."""
-    x += aside
+def gate(mesh, x, y, z, rng, floor_at=None, **_):
+    """A gate of two posts, open. Each post stands on the floor under itself (from one floor for both, one post hung in the air on a slope)."""
     for sx in (-0.7, 0.7):
         post(mesh, 'wood', x + sx, y, floor_at(x + sx, y) if floor_at else z, 1.4, 0.07, tone(P['wood'], 0.8))
     box(mesh, 'wood', x - 0.7, y - 0.4, z + 0.3, 0.06, 0.8, 0.9, tone(P['wood'], 0.9), solid=False)
@@ -577,8 +580,8 @@ def LineString_dist(a, b, x, y):
     return float(np.hypot(*(a + ab * t - np.array([x, y]))))
 
 
-def dress(mesh, finds, ground, walls=(), seed=40, faces=None, herbs=None, soil=None):
-    """Every scene of the island (the finds in A), each with its own generator, so that a change to one leaves the others as they were.
+def dress(mesh, finds, ground, walls=(), seed=40, faces=None, herbs=None, soil=None, by_moment=None):
+    """Every scene of the island (the finds in A, and those of the night that are there alone), each with its own generator, so that a change to one leaves the others as they were.
 
     A scene is held in one of three ways (MOUNT): it stands on a floor, it hangs on a wall, or it spans between two walls. `ground(x, y, z)` is (x, y, z) of the nearest floor of the
     world (within 1.6 m of the place of the table, within spec.FIND_REACH of the height of what holds it, finds.settle); `walls` are the outlines of the buildings; `soil(x, y)` is the height of the drawn ground. A prop that has nothing to be held by is not made,
@@ -597,7 +600,7 @@ def dress(mesh, finds, ground, walls=(), seed=40, faces=None, herbs=None, soil=N
         at = faces.on_wall(sn[0], sn[1], h, (sn[2], sn[3]), hang['out'], hang['reach'])
         return None if at is None else (at[0], at[1], sn[2], sn[3])
     for f in finds:
-        if not (f.prop and 'A' in f.moments):
+        if not f.prop or ('A' not in f.moments and not f.alone):
             continue
         how = MOUNT.get(f.prop, STAND)
         at = ground(f.xy[0], f.xy[1], f.z)
@@ -607,7 +610,8 @@ def dress(mesh, finds, ground, walls=(), seed=40, faces=None, herbs=None, soil=N
         x, y, z = at
         args = dict(f.args)
         if how == WALL:
-            sn = snap_to_wall(x, y, walls, reach=args.pop('reach', 1.6))
+            face = args.pop('face', None)                                    # the way a pier looks that stands free, its back `free` m behind the place of the table (the edge of a road)
+            sn = None if face else snap_to_wall(x, y, walls, reach=args.pop('reach', 1.6))
             plan_sn = sn
             sn = sn and drawn(sn, z + args.get('up', hang['at'].get(f.prop, 1.5)))
             if sn is None and f.prop in PIER:                                # no wall as high as it: it stands on a pier of its own, against the low wall if there is one
@@ -617,6 +621,8 @@ def dress(mesh, finds, ground, walls=(), seed=40, faces=None, herbs=None, soil=N
                     sn = (top[0] - top[2] * hang['in'], top[1] - top[3] * hang['in'], top[2], top[3])
                 else:
                     sn = low or (x, y) + (tuple(plan_sn[2:4]) if plan_sn else (0.0, -1.0))
+                    if face:
+                        sn = (x - face[0] * hang['free'], y - face[1] * hang['free'], *face)
                 args['pier'] = 'top' if top else 'floor'
             if sn is None:
                 homeless.append(f.id + ' (no wall)')
@@ -624,11 +630,14 @@ def dress(mesh, finds, ground, walls=(), seed=40, faces=None, herbs=None, soil=N
             x, y = sn[0] + sn[2] * 0.03, sn[1] + sn[3] * 0.03
             args['facing'] = (sn[2], sn[3])                                  # the outward normal: the prop faces away from the wall
         elif how == SPAN:
-            args['ends'] = span_ends(x, y, two_walls(x, y, walls), lambda e: drawn(e, z + hang['at'][f.prop]), args.get('length', args.get('span', hang['span'])))
+            turn = args.pop('turn', None)                                    # degrees from x: a line on two posts of its own that runs this way, by no wall
+            across = two_walls(x, y, walls) if turn is None else ((x, y), (x + math.cos(math.radians(turn)), y + math.sin(math.radians(turn))))
+            args['ends'] = span_ends(x, y, across, lambda e: drawn(e, z + hang['at'][f.prop]) if turn is None else None, args.get('length', args.get('span', hang['span'])))
         mesh.mark('prop', f.id, x, y, z)
         args['floor_at'] = lambda px, py, z=z: (ground(px, py, z, **spec.SCENE_FLOOR) or (px, py, z))[2]        # the floor under another point of the scene (a scene on a slope)
         args['herbs'], args['soil'] = herbs, soil
-        BUILDERS[f.prop](mesh, x, y, z, np.random.default_rng(seed + zlib.crc32(f.id.encode())), **args)   # by the name, not the place in the list: a new find shifts no other prop
+        into = by_moment[f.moments] if by_moment is not None and f.alone else mesh      # a mesh of the moment the find is in (world.Shared.by_moment)
+        BUILDERS[f.prop](into, x, y, z, np.random.default_rng(seed + zlib.crc32(f.id.encode())), **args)   # by the name, not the place in the list: a new find shifts no other prop
     return homeless
 
 

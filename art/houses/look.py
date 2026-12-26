@@ -1,12 +1,12 @@
-"""The art of the plain houses (DESIGN 6.12, 7.12): the lot houses of the hall lane and the north lanes, the mule road's and the fill houses, each a
-plain volume on the footprint, the eave and the roof of its building in the plan (plan.py, checked by test_art), drawn with the market's houses' parts
+"""The art of the plain houses (DESIGN 6.12): the fill houses, each a
+plain volume on the footprint, the eave and the roof of its building in the plan (plan.py, checked by test_art), drawn with the parts of a plain house
 (art/harbour/planhouse.py) and the harbour's kit, so the whole town reads as one family.
 
 Their look is a rule, not a hand list (they are many and plain; the hand goes to the rooms of the clues): the front's and the back's windows on a grid of
 bays on every floor, one bay of the front for the door at the pad, the ends' windows on a grid of their own; the wall's colour and the roof's by building
 in turn (spec.PLAIN walls, roofs: neighbours differ), a clear colour for the doors and the shutters drawn by the house's seed, shutters on one house in three.
 
-tools/art/export.py imports this file and runs build_art() into an empty scene (`tools/harbour.ps1 -Area houses -Only halllane2 -Shots`).
+tools/art/export.py imports this file and runs build_art() into an empty scene (`tools/harbour.ps1 -Area houses -Only fill1 -Shots`).
 """
 import os
 import random

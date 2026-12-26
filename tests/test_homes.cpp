@@ -145,6 +145,23 @@ void TestData()
     }
 }
 
+/// The table the map tool writes beside data/town.dlt: the nine homes of the courts, each with its door.
+void TestTownDoors()
+{
+    dl::talk::Talks people;
+    dl::pages::Pages pages;
+    Homes homes;
+    dl::home::Doors doors;
+    std::string error;
+    CHECK(people.Load("data/people.tsv", "data/talk.tsv", error) && pages.Load("data/lost.tsv", "data/facts.tsv", people, error));
+    CHECK(homes.Load("data/homes.tsv", pages.LostRows(), error) && doors.Load("data/doors.tsv", homes, error));
+    CHECK(doors.Rows().size() == 9);
+    for (const dl::home::Door& d : doors.Rows())
+    {
+        CHECK(doors.InReach(d.at) == &d);
+    }
+}
+
 } // namespace
 
 void TestDoors()
@@ -178,6 +195,7 @@ int main()
     TestRows();
     TestData();
     TestDoors();
+    TestTownDoors();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

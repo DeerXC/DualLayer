@@ -14,7 +14,7 @@ from . import finds, lots, net, sight, spec, terrain as T, ways as Wy, world
 from .parts import houses
 
 KNOWN_OPEN = {'every dead end gives something': ('cliffstair_w, upperarch_n', "cliffstair_w ends at the foot of the cliff and upperarch_n at a closed way (ways.py): what they give comes with Part B"),
-              'two ways from the quay to the lighthouse share no stretch': ('1 routes, shortest 114 m', 'the second route ran over closed ways (ways.py): it comes back with Part B'),
+              'two ways from the quay to the lighthouse share no stretch': ('1 routes, shortest 115 m', 'the second route ran over closed ways (ways.py): it comes back with Part B'),
               'the aerial thread (8.8) has two or more clues in more than one district': ('0 clues', 'its clues are made with the thread (DESIGN 8.8)'),
               'the sea watch thread (8.9) has two or more clues in more than one district': ('0 clues', 'its clues are made with the thread (DESIGN 8.9)'),
               'the stair thread (8.10) has two or more clues in more than one district': ('3 clues in market', 'every clue of DESIGN 8.10 stands round the stall stair, in the market: a clue in a second district is the author\'s call'),
@@ -94,7 +94,7 @@ def run(t, blds, art=None):
     placed = t['finds']                                                      # (the table as it is built: what stands on a way was moved off it)
     onway = []
     for f in placed:
-        if f.prop not in finds.SOLID_PROPS or f.args.get('against_wall'):
+        if f.prop not in finds.SOLID_PROPS or f.args.get('against_wall') or f.on.startswith('way:'):        # (put there by name: finds.beside_ways)
             continue
         for w in t['ways']:
             if w.get('plaza') or (w.get('flat') is not None and w['kind'] != 'street'):

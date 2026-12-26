@@ -33,5 +33,10 @@ ACCENT = {"A": "#FDCE7A", "B": "#F7B470"}
 GROUND = dict(
     grass="#84894A", grass_high="#87876A", scrub="#425A2A",
     rock="#9E8570", wall="#B0A38C", sand="#8C8075",
-    earth="#B8976E", paving="#C2A885", stair="#D6C7AB", quay="#CCB899",
+    earth="#B8976E", paving="#C2A885", stair="#8F8A80", quay="#CCB899",
+    lane="#8F8A80",
 )
+# The sand of the lanes and the courts is nearly grey here. The light of the noon multiplies red, green and blue by 2.3, 2.1 and 2.0 and the grade pushes the colour by 1.32, while
+# red already reaches the shoulder: a sand of the ochre hue came out as orange as a roof, and a darker one more orange still. The ground beside the steps of a stair is the same
+# sand (pale stone there was a blotch round their heads). In B, whose light has no such push, both keep the colour of a paving, a step lighter than the grass.
+GROUND_B = dict(lane="#C2A885", stair="#D6C7AB")

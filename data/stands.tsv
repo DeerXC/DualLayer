@@ -23,7 +23,7 @@ kochi	night	2.85 5.0 -17.04	0	sit	aerial
 kochi	night	-46.56 24.42 5.4	270	sit	!aerial
 shelter	night	-41.6 24.42 6.3	137	stand	!sea_watch
 teru	noon	13.0 8.3 -6.5	230	stand	
-teru	evening	1.8 39.53 14.0	72	stand	
+teru	evening	1.8 39.69 14.0	72	stand	
 teru	night	14.0 8.3 -7.0	240	stand	
 suzu	noon	15.0 16.0 -0.6	180	stand	
 suzu	evening	-35.0 24.6 1.0	180	stand	sea_watch
@@ -34,23 +34,23 @@ crowd_a	night	-48 24.42 6.6	270	stand	sea_watch
 crowd_b	night	-46.6 24.42 2.8	270	stand	sea_watch
 crowd_c	night	-45.2 24.42 2.9	270	stand	sea_watch
 crowd_d	night	-48 24.42 2.7	270	stand	sea_watch
-gou	noon	28.55 10.2 -3.7	270	stand	
-gou	evening	28.55 10.2 -3.7	200	stand	
+gou	noon	28.55 9.92 -3.7	270	stand	
+gou	evening	28.55 9.92 -3.7	200	stand	
 gou	night	-43.2 24.42 3.4	270	stand	stair
 # the crowd (8.7, 9): the same people in every moment, as a face met twice is noticed. At noon the woman sells fruit on the market square and the old
 # woman buys, the student stands where the three ways cross, the man on the quay. In the evening ten wait before the stage and two look at the sea in the
 # west of the quay; where Suzu sings at the church, eight of them are there
 crowd_c	noon	22.85 8.3 -3.95	185	talk	
 crowd_a	noon	21.75 8.3 -6.3	18	stand	
-crowd_b	noon	-6.5 20.33 6	50	stand	
+crowd_b	noon	-6.3 21.27 6.5	50	stand	
 crowd_d	noon	-8.5 1 -26.7	165	stand	
 crowd_a	evening	-36.6 24.6 -1.7	30	watch	sea_watch
 crowd_c	evening	-33.2 24.6 -1.8	-33	watch	sea_watch
 crowd_b	evening	-37.6 24.6 -0.9	54	watch	sea_watch
 crowd_d	evening	-32.3 24.6 -0.8	-56	watch	sea_watch
-crowd_e	evening	-35.7 24.6 -2.9	10	watch	sea_watch
+crowd_e	evening	-35.7 24.6 -2.3	10	watch	sea_watch
 crowd_f	evening	-34.3 24.6 -3.0	-10	watch	sea_watch
-crowd_g	evening	-38.5 24.6 -2.1	48	watch	sea_watch
+crowd_g	evening	-38.3 24.6 -0.5	65	watch	sea_watch
 crowd_h	evening	-31.4 24.6 -2.0	-50	watch	sea_watch
 # before the stage on the quay, clear of the line from the photo E1 (data/photos.tsv) to Suzu; once she sings elsewhere they are there with the others
 crowd_a	evening	8.4 1 -24.9	39	stand	

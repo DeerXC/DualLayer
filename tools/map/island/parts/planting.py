@@ -12,7 +12,7 @@ from shapely.ops import unary_union
 
 from .. import ground as G, land as L, sight, spec, terrain as T
 from ..geo import seeded
-from . import terraces, tubs
+from . import houses as houses_, terraces, tubs
 
 
 class Plant(NamedTuple):
@@ -173,7 +173,7 @@ def ways_of(t):
 def borders(t, blds):
     """The low plants along the foot of a rock, or of a wall (land.FLOWERS borders): one draw for each place of a line, so a place left out moves no other."""
     b, out = L.FLOWERS['borders'], []
-    ways, houses = ways_of(t), unary_union([h['poly'] for h in blds])
+    ways, houses = ways_of(t), unary_union([h['poly'] for h in blds] + houses_.foot_outlines(t, blds))
     finds = unary_union([Point(*f.xy).buffer(b['find']) for f in t['finds']])
     for row in b['lines']:
         line = LineString(row['line'])

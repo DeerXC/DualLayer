@@ -10,7 +10,7 @@ from shapely.strtree import STRtree
 from .. import land, terrain as T, spec
 from ..geo import seeded
 from ..mesh import P
-from . import goods as G
+from . import floors, goods as G
 from .blocks import flight_treads, stair_dressing, tone
 from .boulders import stone as broken_stone
 
@@ -124,6 +124,7 @@ def plan_stairs_walls(t, blds):
     ways = t['ways']
     lane_boxes = [LineString(w['p']).buffer(w['w'] / 2 + 0.2) for w in ways]
     lane_tree = STRtree(lane_boxes)
+    walked = [i for i, w in enumerate(ways) if not w.get('closed')]                 # a way that nobody walks takes no wall from the lane beside it: the hall lane had an open drop to one
     shrines = [f.xy for f in t.get('finds', ()) if f.prop == 'shrine']
     out = []
     for w in ways:                 # stairs: one solid each (blocks.stair_solid), narrowed where a house is near; the cheek walls beside it
@@ -148,32 +149,40 @@ def plan_stairs_walls(t, blds):
             clip.append(tuple(reach))
         out.append(('flight', w['id'], p.copy(), z.copy(), w['w'], clip))
         cheeks = {-1: [], 1: []}      # by side: (its item, the points of the way it runs between)
-        s_ = 1.5      # cheek walls: they stop 1.5 m short of each end, where the ways that join the stair meet it
-        while s_ < d[-1] - 1.5 and w['w'] >= 1.8:      # (a stair narrower than 1.8 m has none: two walls would leave a body no room beside the turns of a path)
-            i = min(int(np.searchsorted(d, s_)), len(p) - 1); j = min(int(np.searchsorted(d, s_ + 1.2)), len(p) - 1)
+        def beside(i, j, sg, narrowed=True):
+            """The wall beside the flight from its point i to its point j on the side sg, or None where one may not stand. `narrowed`: at the width the houses leave."""
             m = (p[i] + p[j]) / 2; tv = p[j] - p[i]
             L = np.hypot(*tv)
             if L < 0.2:
-                s_ += 1.2; continue
+                return None
             nrm = np.array([-tv[1], tv[0]]) / L
             zt = max(z[i], z[j]) + 0.85
+            reach = half if not narrowed else clip[i][0] if sg > 0 else clip[i][1]
+            q = m + nrm * sg * (min(reach, half) + 0.18)
+            far = np.abs(d - d[i]) > 3.0                                       # not in the way of the stair itself where it comes back close (a hairpin): its other leg is walked
+            if far.any() and (np.hypot(*(p[far] - q).T) < half + 0.3).any():
+                return None
+            if min(np.hypot(*(p - (q + tv * f)).T).min() for f in (-0.5, 0.5)) < 0.6 * half:      # nor across the landing on the inside of its turn: one end lay in the other flight
+                return None
+            if any(ways[k] is not w and lane_boxes[k].contains(Point(*q)) for k in lane_tree.query(Point(*q))):
+                return None                                                    # nor across another way: a lane that crosses the head of a stair is walked through
+            if foot.contains(Point(*q)):
+                return None
+            under = [float(T.height_at(H, *(q + tv * f + nrm * o))) for f in (-0.5, 0.0, 0.5) for o in (-0.5, -0.15, 0.15, 0.5)]
+            zbot = min(z[i] - 0.7, z[j] - 0.7, *under) - 0.2                    # its foot in the ground, where a bank falls away beside the flight too
+            return (i, j, nrm * sg, min(reach, half) + 0.18,
+                    ('cheek', (q[0], q[1], (zt + zbot) / 2), (L + 0.05, 0.3, zt - zbot), math.atan2(tv[1], tv[0]), 0.94 + 0.05 * (round(d[i] / 1.2) % 3),
+                     (z[i] + 0.85, z[j] + 0.85)))   # the top at each end: a cheek follows the slope of its flight, as a wall beside a stair is built
+
+        s_ = 1.5      # cheek walls: they stop 1.5 m short of each end, where the ways that join the stair meet it
+        while s_ < d[-1] - 1.5 and w['w'] >= 1.8:      # (a stair narrower than 1.8 m has none: two walls would leave a body no room beside the turns of a path)
+            i = min(int(np.searchsorted(d, s_)), len(p) - 1); j = min(int(np.searchsorted(d, s_ + 1.2)), len(p) - 1)
             for sg in (-1, 1):
-                reach = clip[i][0] if sg > 0 else clip[i][1]
-                q = m + nrm * sg * (min(reach, half) + 0.18)
-                far = np.abs(d - d[i]) > 3.0                                       # nor in the way of the stair itself where it comes back close (a hairpin): its other leg is walked
-                if far.any() and (np.hypot(*(p[far] - q).T) < half + 0.3).any():
-                    continue
-                if min(np.hypot(*(p - (q + tv * f)).T).min() for f in (-0.5, 0.5)) < 0.6 * half:      # nor across the landing on the inside of its turn: one end lay in the other flight
-                    continue
-                if any(ways[k] is not w and lane_boxes[k].contains(Point(*q)) for k in lane_tree.query(Point(*q))):
-                    continue                                                       # nor across another way: a lane that crosses the head of a stair is walked through
-                if not foot.contains(Point(*q)):
-                    under = [float(T.height_at(t['Hc'], *(q + tv * f + nrm * o))) for f in (-0.5, 0.0, 0.5) for o in (-0.15, 0.15)]
-                    zbot = min(z[i] - 0.7, z[j] - 0.7, *under) - 0.2                    # its foot in the ground, where a bank falls away beside the flight too
-                    cheeks[sg].append((i, j, nrm * sg, min(reach, half) + 0.18,
-                                       ('cheek', (q[0], q[1], (zt + zbot) / 2), (L + 0.05, 0.3, zt - zbot), math.atan2(tv[1], tv[0]), 0.94 + 0.05 * (round(s_ / 1.2) % 3),
-                                        (z[i] + 0.85, z[j] + 0.85))))   # the top at each end: a cheek follows the slope of its flight, as a wall beside a stair is built
+                cheeks[sg].append(beside(i, j, sg))
             s_ += 1.2
+        for sg in (-1, 1) if w['w'] >= 1.8 else ():
+            cheeks[sg] = [c for c in cheeks[sg] if c]
+            cheeks[sg] = sorted(cheeks[sg] + [c for c in (beside(i, j, sg, False) for i, j in banks(H, p, z, d, half, sg, cheeks[sg])) if c], key=lambda c: c[0])
         for row in cheeks.values():
             out += mitred(p, row)
     for hw in land.HOLDING_WALLS:                                                       # the walls that hold the mule road at the ends of a fill
@@ -203,7 +212,7 @@ def plan_stairs_walls(t, blds):
                 q = m + nrm * sg * (w['w'] / 2 + 0.28)
                 pt = Point(*q)
                 reach = pt.buffer(0.9)       # a wall piece is 1.6 m long: it may not touch the corridor of another way either
-                if foot.contains(pt) or any(ways[k] is not w and lane_boxes[k].intersects(reach) for k in lane_tree.query(reach)):
+                if foot.contains(pt) or any(ways[k] is not w and k in walked and lane_boxes[k].intersects(reach) for k in lane_tree.query(reach)):
                     continue
                 far = np.abs(along - along[i]) > 4.0                                      # nor on the inside of a hairpin, where the piece would stand in the corridor of the road's other leg
                 if far.any() and (np.hypot(*(p[far] - q).T) < w['w'] / 2 + 0.15).any():
@@ -221,7 +230,22 @@ def plan_stairs_walls(t, blds):
                 else:
                     continue
                 out.append(('wall', (q[0], q[1], (top + bot) / 2), (L + 0.1, 0.32, top - bot), math.atan2(tv[1], tv[0]), 1.0))
+    out += floors.flags(t)
     return out
+
+
+def banks(H, p, z, d, half, sg, row):
+    """[(from point, to point)] near the two ends of a flight, on the side `sg`, where the ground beside it stands over its treads and no wall of `row` holds it: a court
+    cut by the head of a stair fell to the treads as a wedge of earth. The wall goes on there; at the very end the bank has run out and the way is open."""
+    t_ = np.gradient(p, axis=0); t_ /= np.maximum(np.hypot(*t_.T), 1e-9)[:, None]
+    q = p + np.stack([-t_[:, 1], t_[:, 0]], 1) * sg * (half + land.FLIGHT_BANK['off'])
+    held = np.zeros(len(p) - 1, bool)
+    for c in row:
+        held[c[0]:c[1]] = True
+    over = T.surface(H, q[:, 0], q[:, 1]) - z >= land.FLIGHT_BANK['least']
+    ends = (d < land.FLIGHT_BANK['near']) | (d > d[-1] - land.FLIGHT_BANK['near'])
+    want = over[:-1] & over[1:] & ends[:-1] & ends[1:] & ~held
+    return [(int(k), int(k) + 1) for k in np.flatnonzero(want)]                # one step of the line each: a piece beside a house is left out, the next one stands
 
 
 def mitred(p, row):
@@ -335,8 +359,9 @@ def road_walls(t, w, foot, ways, lane_boxes, lane_tree):
 
 def road_flags(t, w):
     """The worn flags down the middle of a road (land.ROAD_FLAGS), drawn only: stones and not a colour of the ground, which read as a brush stroke. A list of ('flag', its
-    corners on the ground against the clock, its tone)."""
+    corners on the ground against the clock, its tone, its colour, its triangles). A court has its own floor (parts/floors.py)."""
     e = land.ROAD_FLAGS
+    courts = unary_union([Polygon(land.COURTS[name]['at']) for name in land.COURT_FLOORS])
     H = t['Hc']
     p = w['p']
     along = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
@@ -368,8 +393,9 @@ def road_flags(t, w):
             fit = np.linalg.lstsq(np.c_[under, np.ones(len(under))], ground, rcond=None)[0]
             top = np.c_[pts, np.ones(len(pts))] @ fit + (ground - np.c_[under, np.ones(len(under))] @ fit).max() + over
             level = float(np.interp(s + long / 2, along, w['z']))
-            if not gone and np.abs(top - level).max() < e['level']:
-                out.append(('flag', [(*q, float(h)) for q, h in zip(pts, top)], shade))
+            if not gone and not courts.intersects(MultiPoint(pts)) and np.abs(top - level).max() < e['level'] and (top - T.surface(H, pts[:, 0], pts[:, 1])).max() < e['proud']:
+                pts = [(*q, float(h)) for q, h in zip(pts, top)]
+                out.append(('flag', pts, shade, P['stone'], [(pts[0], q, r) for q, r in zip(pts[1:], pts[2:])]))
             s += long + e['joint']
     return out
 
@@ -443,14 +469,15 @@ def emit_stairs_walls(mesh, plan, H, skip=()):
     """The flights (a drawn sawtooth laid on the ramp that the body walks: blocks.stair_dressing), the cheeks and the walls (solid). `skip`: the ways whose
     flights are drawn by art (spec.ART)."""
     stone = tuple(np.array(P['stone']) * 0.95)
-    tread = tuple(np.array(P['stone']) * 1.12)
+    tread, edge = (tuple(np.array(P['stone']) * k) for k in (land.STAIR['tread_tone'], 1.12))
+    riser = tuple(np.array(P['stone']) * land.STAIR['riser_tone'])
     for item in plan:
         if item[0] == 'flight':
             _, wid, p, z, width, clip = item
             if wid in skip:
                 continue
             with mesh.part('stone', False):
-                stair_dressing(mesh, p, z, width, lambda x, y: T.surface(H, x, y), col=stone, topcol=tread, clip=clip)
+                stair_dressing(mesh, p, z, width, lambda x, y: T.surface(H, x, y), col=riser, topcol=tread, clip=clip, edge=edge)
             continue
         if item[0] == 'stone':                                                     # a path of the hills: dry stones, the kerb solid, the loose ones drawn only
             _, at, r, seed, solid = item
@@ -460,11 +487,11 @@ def emit_stairs_walls(mesh, plan, H, skip=()):
                 broken_stone(mesh, at, r, rng, e['rough'], e['flat'], e['sink'], tuple(np.array(P['rock']) * rng.uniform(*e['tone'])))
             continue
         if item[0] == 'flag':
-            _, pts, shade = item
-            col = tuple(np.array(P['stone']) * shade)
+            pts, shade, colour, tris = item[1:]
+            col = tuple(np.array(colour) * shade)
             with mesh.part('stone', False):
-                for q, r in zip(pts[1:], pts[2:]):
-                    mesh.tri(pts[0], q, r, col)
+                for a, b, c in tris:
+                    mesh.tri(a, b, c, col)
                 for q, r in zip(pts, pts[1:] + pts[:1]):                          # its sides, down into the earth
                     mesh.quad((q[0], q[1], q[2] - 0.08), (r[0], r[1], r[2] - 0.08), r, q, col)
             continue

@@ -220,18 +220,19 @@ HALL_UPPER = dict(floor=16.0, wall=3.2, door=(14.4, 15.6), stair=(15.0, 2.8, 5.2
 # --- the stall stair and its portal (Q2, docs/DESIGN.md 8.10): a stair of 2.6 m between the square and the hall lane, between two houses, with a stone portal at their front
 STALLSTAIR = [(27.4, -8.93), (30.0, 4.2)]   # its foot on the east end of the square, so that with its landing no flight is over the stair grade (GRADE_DEG)
 STALL = dict(s=5.7, depth=1.2, jamb=0.72, foot=1.9, lintel_bottom=2.9, lintel_top=3.4,
-             landing=(3.3, 6.5), paved=0.11,            # `foot`: how far the jambs go down, past the square beside the stair; s: along the stair; b: across it (to the left of the way up); `landing`: the level part of the stair, from s to
+             landing=(3.3, 6.7), paved=0.11,            # `foot`: how far the jambs go down, past the square beside the stair; s: along the stair; b: across it (to the left of the way up); `landing`: the level part of the stair, from s to
              # s, round the portal (a heavy thing is pushed on the level only, src/scene/Things.h); `paved`: its paving is drawn this far over the ground that carries the body, from 1.5 m
              # in front of the portal's middle on: what stands there is drawn on the paving
              under=-0.35, back=0.71,                    # where the handcart and the crate of apples stand under the lintel, along the stair from its middle; how far in front of that
              # the mason has left his cart and the fair its crate, whole on the paving: each is pushed straight in
              cart_b=0.64, crate_b=-0.80, slats=-1.08,   # their middles across the stair, with a way for a body between them; where the slats of the crate lie in the night, in front of the fill
-             # the crack: its corners down the face of the lintel, (b, height, the width of the crack from there to the next corner)
-             crack=((-0.52, 3.39, 0.022), (-0.40, 3.27, 0.016), (-0.17, 3.215, 0.021), (-0.21, 3.11, 0.012), (0.06, 3.045, 0.015), (0.03, 2.97, 0.008), (0.14, 2.905, 0.0)),
+             # the crack: its corners down the face of the lintel, (b, height, the width of the gap there)
+             crack=((-0.41, 3.39, 0.075), (-0.37, 3.27, 0.058), (-0.16, 3.19, 0.046), (-0.14, 3.09, 0.036), (0.06, 3.02, 0.028), (0.08, 2.91, 0.018)),
+             skin=0.12, chip=0.06, band=0.07, block=0.42,      # the dressed skin that the crack goes through, its chipped edges, the bands along its top and foot; the height of a block of the jambs
              # the timber prop: its middle (along, across), its side; the plate on its head (across, thick), the two braces under the plate: how far out and how far down they go
              prop=(0.46, -0.75), prop_side=0.16, prop_head=(1.10, 0.10), prop_brace=(0.42, 0.55),
              houses=(5.7, 11.7), west_d=3.5, east_d=2.4,       # the two houses along the stair, from s to s (a stair that climbs under the houses), their depths,
-             house_gap=0.3, house_eave=6.2)                    # how far from the stair's edge they stand, their eave over the stair
+             house_gap=0.3)                    # how far from the stair's edge they stand
 
 # the mason's handcart with its stack of stone (parts/q2.py; DESIGN 8.10): its half size (along, across, up); the bed's height and thickness, the wheels' width
 # across and their place along, the height of the handle and how far it leans back, the height of the rope round the stones; the stones from the foot up: (along, across, high,
@@ -358,6 +359,9 @@ QUAY_THINGS = (('bench', 'quay_west', 1.17, 0.35, 1.1), ('crates', 'quay_store',
 QUAY_BODY = dict(bench=(0.5, 0.96), crates=(0.4, 0.96))   # UNITS: metres: the crates are drawn 0.5 m high, and the ground rises to 0.45 m round those of the quay's east end
 STEP, BLOCK = 0.45, 1.0      # UNITS: metres: a body walks up STEP (src/scene/Player.h stepHeight); goods and furniture that are drawn no higher than that stop it with a body BLOCK high (blocks.stop)
 BENCH = dict(body=(1.8, 0.5, 0.96), back=(0.7, 1.1, 1.5, 1.9), aside=(0.0, -0.6, 0.6, -1.2, 1.2, -1.8, 1.8), level=0.15, near=0.6)   # UNITS: metres: an overlook's bench: what of it stops a body (long, deep, high), the places tried behind its point and to a side, the most the ground under its legs and seat differs, and how near the overlook's height it lies
+# the father's bench in the storm night (finds.py `keeper bench night`): blown down to the upper north lane, still upright, at the lane's upper edge and turned a little across it, its seat
+# to who comes down from the lighthouse: its middle (x, y), its turn (radians), how far before the seat a body stands (the place of that name, town/places.py), and what stays free of the lane
+NIGHT_BENCH = dict(at=(-18.23, 33.33), facing=2.48, stand=1.0, free=1.2)   # UNITS: metres
 HEADSTONE = dict(size=(0.6, 0.15, 1.0), sunk=0.1, steep=0.3)      # UNITS: metres: a headstone of the cemetery (long, thick, high), how deep it stands in the ground, and the fall under it that it does not stand on
 GRAVE_WALL = dict(c=(-54.16, 10.26), ang=0.67, size=(1.8, 0.5), top=1.6)
 BELLSTAIR = dict(x=-40.0, y0=14.8, y1=17.4, w=1.8, floor=22.9, landing=(17.4, 18.1), door=1.6, room=(-41.6, -38.4, 18.6, 22.2), crates=(21.3, 22.2), roof=25.0, wall=0.5)
@@ -403,10 +407,9 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
                                    row=QUAY_VIEWS, lanes=QUAY_VIEWS, second=QUAY_VIEWS,
                                    studio=(('door', (-21.6, 1.0, -26.6, 0.681, 0.035)), ('front', (-17.0, 1.0, -27.6, -0.15, 0.08)))),
                         storm=1.25),     # B: the storm's line on the outer walls of the harbour's buildings, over the quay (the same night, the same sea)
-           # the market (DESIGN 7.2), the trial of the look made in Blender: its area starts where the harbour's ends (the square's south strip is the harbour's)
-           market=dict(baked='art/market_baked', area=(-8.0, -10.0, 46.0, 8.0), ground=True, houses=('stall_w', 'stall_e'), arches=(), flights=(), pieces=('hall', 'm_ruin', 'orchard'), bollards=(), lamps=(),
-                       views=dict(stall_w=(('near', (24.8, 8.6, -6.6, 0.1, 0.15)),) + MARKET_VIEWS,
-                                  hall=(('upper', (14.0, 16.0, -0.4, 1.42, 0.1)), ('upper_w', (19.5, 16.0, -0.9, -1.0, 0.1)), ('front', (15.0, 8.6, -8.8, 0.0, 0.3))))),
+           # the market (DESIGN 7.2), its area starts where the harbour's ends (the square's south strip is the harbour's)
+           market=dict(baked='art/market_baked', area=(-8.0, -10.0, 46.0, 8.0), ground=True, houses=(), arches=(), flights=(), pieces=('hall', 'm_ruin', 'orchard'), bollards=(), lamps=(),
+                       views=dict(hall=MARKET_VIEWS + (('upper', (14.0, 16.0, -0.4, 1.42, 0.1)), ('upper_w', (19.5, 16.0, -0.9, -1.0, 0.1)), ('front', (15.0, 8.6, -8.8, 0.0, 0.3))))),
            # the summit (DESIGN 7.2, Q4): the keeper's cottage, then the lighthouse; the art does not draw its ground
            summit=dict(baked='art/summit_baked', area=(-12.0, 2.0, 14.0, 24.0), ground=False, houses=(), arches=(), flights=(), pieces=('cottage', 'lighthouse'), bollards=(),
                        lamps=(), views=dict(cottage=(('road', (6.0, 39.0, 15.5, 3.0, -0.25)), ('in', (3.9, 34.8, 9.8, 2.6, 0.3)),
@@ -414,11 +417,11 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
                                       lighthouse=(('road', (9.0, 38.9, 18.0, -1.87, 0.3)), ('ground', (-2.2, 40.0, 12.0, -0.73, 0.45)),
                                                   ('lamp', (-4.55, 58.4, 15.5, -2.52, 0.1)),
                                                   ('gallery', (-1.0, 58.4, 14.0, -1.57, 0.15))))),
-           # the plain houses of the plan (DESIGN 6.12): the lot houses of the hall lane and the north lanes, the mule road's, the fill houses (art/houses);
+           # the plain houses of the plan (DESIGN 6.12): the fill houses (art/houses);
            # `plinth`: they stand on the plan's plinth over the ground as it lies (world.on_plinth), their walls down to the lowest ground round them
-           houses=dict(baked='art/houses_baked', area=(-70.0, -30.0, 60.0, 50.0), ground=False, plinth=True, houses=('fill1', 'fill2', 'fill3', 'fill4', 'halllane1', 'halllane2', 'halllane3', 'halllane4', 'muleroad1', 'muleroad2', 'northlow1', 'northlow2', 'northlow3', 'northlow4', 'northlow5'), arches=(), flights=(), pieces=(),
+           houses=dict(baked='art/houses_baked', area=(-70.0, -30.0, 60.0, 50.0), ground=False, plinth=True, houses=('fill1', 'fill2'), arches=(), flights=(), pieces=(),
                        bollards=(), lamps=(),
-                       views=dict(fill1=(('street', (-51.45, 19.40, 13.37, -2.285, 0.01)),), fill2=(('street', (-33.86, 20.07, -4.98, -2.239, -0.09)),), fill3=(('street', (-9.39, 5.57, -12.50, -0.185, 0.64)),), fill4=(('street', (35.86, 6.49, -10.50, 1.580, 0.19)),), halllane1=(('street', (0.72, 8.24, -8.56, -0.698, 0.56)),), halllane2=(('street', (8.02, 15.54, 4.81, 1.214, 0.38)),), halllane3=(('street', (34.96, 12.45, 2.97, -1.131, 0.44)),), halllane4=(('street', (34.74, 9.67, -3.57, -0.065, 0.46)),), muleroad1=(('street', (-22.32, 1.00, -26.59, -0.209, 0.67)),), muleroad2=(('street', (-8.90, 7.21, -10.75, -1.442, 0.26)),), northlow1=(('street', (-25.05, 21.32, 35.65, 1.090, -0.38)),), northlow2=(('street', (-11.83, 22.57, 29.49, 0.459, -0.47)),), northlow3=(('street', (11.32, 19.89, 28.66, -0.410, -0.36)),), northlow4=(('street', (30.17, 14.78, 33.23, -1.092, 0.13)),), northlow5=(('street', (41.95, 10.75, 19.13, -0.938, 0.60)),))),
+                       views=dict(fill1=(('street', (-51.45, 19.40, 13.37, -2.285, 0.01)),), fill2=(('street', (35.86, 6.49, -10.50, 1.580, 0.19)),))),
            # the church square (DESIGN 7.2, 7.8): the church (the plan's house tagged 'church') and its porch, then the tower; the art does not
            # draw its ground
            church=dict(baked='art/church_baked', area=(-60.0, -6.0, -28.0, 24.0), ground=False, houses=('church', 'tower'), arches=(), flights=(),
@@ -428,12 +431,18 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
                                   porch=(('square', (-33.2, 24.6, -3.5, -0.6, 0.25)),),
                                   tower=(('square', (-27.0, 24.6, 0.0, -0.81, 0.75)),),
                                   belfry=(('well', (-37.0, 24.6, 9.5, 0.0, 1.0)), ('top', (-38.5, 37.6, 8.0, 0.785, 0.15))),
-                                  cellar=(('landing', (-40.0, 22.9, 17.2, 0.0, 0.5)),))))
+                                  cellar=(('landing', (-40.0, 22.9, 17.2, 0.0, 0.5)),))),
+           # the houses of the five courts (DESIGN 7.2; their numbers: directions.py): on the plinth as the plain houses are
+           courts=dict(baked='art/courts_baked', area=(-48.0, -22.0, 44.0, 52.0), ground=False, plinth=True,
+                       houses=('sayo', 'ana', 'stall_w', 'stall_e', 'aji', 'buri', 'iwa', 'masu', 'tobi', 'hamo', 'shira'), arches=(), flights=(), pieces=(),
+                       bollards=(), lamps=(),
+                       views=dict(sayo=(('court', (31.0, 13.25, 6.0, -0.75, 0.0)),), ana=(('court', (32.2, 13.25, 7.6, 0.14, 0.0)),))))
 # the occlusion maps of the hand-made art (docs/ARCHITECTURE.md, Hand-made art): tools/art/export.py bakes a piece's map at about `texel` m a pixel (a piece named in
 # `texel_of` at its own: a house of the middle town seen from the street may take a coarser one), its side a power of two in `piece_sides`; town/art.py
 # packs every piece's map into the town's one map, which is never more than `side` pixels a side (8192 is 32 MB compressed to BC4, 43 MB with its
 # mips on the GPU; the next power of two, four times that, is refused: a coarser texel instead)
-ART_MAP = dict(texel=0.03, texel_of=dict(stall_w=0.065, stall_e=0.065, hall=0.055, fallen=0.065, cottage=0.065, loft=0.06, lighthouse=0.05, church=0.036, porch=0.065, tower=0.065, belfry=0.065, cellar=0.065, **{t: 0.08 for t in ART["houses"]["houses"]}), piece_sides=(256, 4096), side=8192,
+ART_MAP = dict(texel=0.03, texel_of=dict(hall=0.055, fallen=0.065, cottage=0.065, loft=0.06, lighthouse=0.05, church=0.036, porch=0.065, tower=0.065, belfry=0.065, cellar=0.065, sayo=0.05, ana=0.05, stall_w=0.065, stall_e=0.065,
+                                         **{t: 0.10 for t in ('aji', 'buri', 'iwa', 'masu', 'tobi', 'hamo', 'shira')}, **{t: 0.08 for t in ART["houses"]["houses"]}), piece_sides=(256, 4096), side=8192,
                grain=dict(reach=5, tone=30))   # `grain`: what the grain of the bake is taken out with when the maps are packed (town/art.py ungrain): the texels round one it looks at, and how far apart (of 255) two values are still one surface. `texel_of`: the market's
 # pieces (seen from the square), the net loft (its small room seen through its door) and the summit's cottage (from the road and its room), never at the harbour's arm's length: each at the coarsest texel
 # that keeps its side (1024 the hall, 512 the rest), so the town's map stays 8192 x 4096 (town/art.py pack: the upper half of the square)
@@ -495,8 +504,9 @@ SQUARE_Z = 8.3
 CHURCH_Z = 24.6
 # Sora's chalk drawings outside (docs/DESIGN.md 7.7; parts/chalk.py): the picture, the house whose wall it is on and a point near the place, the height of its foot over the ground (over the base course of the house) and whether the
 # wall asks for pale chalks; how far the chalk lies before the wall, and the length of a piece of a line
-CHALK = dict(at=(('cat', 'hut', -24.4, -21.65, 1.17, False), ('lighthouse', 'halllane4', 35.4, 6.1, 1.0, False), ('camera', 'church', -41.4, 0.9, 0.75, False), ('mum', 'tower', -36.6, 12.1, 0.62, True),
-                 ('small', 'quay_west', -20.8, -22.15, 0.62, True)), out=0.012, piece=0.045)
+CHALK = dict(at=(('cat', 'hut', -24.4, -21.65, 1.17, False), ('lighthouse', 'ana', 34.2, 11.1, 0.65, False), ('camera', 'church', -41.4, 0.9, 0.75, False), ('mum', 'tower', -36.6, 12.1, 0.62, True),
+                 ('small', 'quay_west', -20.8, -22.15, 0.62, True)), out=0.012, piece=0.045,
+             dry=dict(names=('lighthouse',), missed=0.16, lime=0.30, drift=0.006))                      # the stick skips on rough plaster: the share of pieces it misses, how much of the wall is left in its colour, how far a line wanders (m)
 # the lantern at the lighthouse door, the first thing the player changes (docs/DESIGN.md 10.6; parts/favours.py): its own width and height up to the top of its ring, as the clips of her hands
 # have it (data/motion/player.toml, take_lamp and hang); the stone it stands on in the open south of the door (x, y), its radius and height (over the 0.45 the body steps up);
 # the hood over the door: its half sizes along x and y, how far its middle is before the tower's axis and how high over the floor; the hook beside the door, under the hood's north end,
@@ -532,8 +542,8 @@ FAIR = dict(back=0.6, reach=3.0, pole=(2.5, 7.5), bulb=dict(x=(-19.0, 42.0), ste
 # a thing that hangs is put on the face that is drawn (island/drawn.py): the ray starts `out` m before the plan's outline and goes `reach` m behind it, at the
 # height `at` over the floor where the prop meets its wall (hooks_row: its own `up`; a shrine: its top); `low`: how far over the floor a low wall is looked for under a prop (and under the floor: the top of a wall, on which it then stands `in` m back from the face),
 # a prop
-# that stands on a pier of its own (scenes.PIER); `span`: how long a hung line is when the table does not say
-HANG = dict(out=0.5, reach=1.0, low=0.3, span=2.8, **{'in': 0.15}, at=dict(shrine=1.75, sign=2.3, tally=1.6, candles=0.87, washing_line=2.3, nets_hung=3.35))
+# that stands on a pier of its own (scenes.PIER); `free`: how far behind the place of the table its back stands where nothing is behind it; `span`: how long a hung line is when the table does not say
+HANG = dict(out=0.5, reach=1.0, low=0.3, span=2.8, free=0.45, **{'in': 0.15}, at=dict(shrine=1.75, sign=2.3, tally=1.6, candles=0.87, washing_line=2.3, nets_hung=3.35))
 FIND_REACH = 0.3                   # a prop is put on the drawn floor within this of the height of what holds it (finds.settle): over it, it finds no floor and the build stops
 SCENE_FLOOR = dict(below=1.6, above=1.0)   # the floor under another point of a scene on a slope (scenes.dress floor_at): within this under and over the floor of the scene
 MOLE_WIDTH = 3.6
@@ -675,6 +685,7 @@ REWARD = {
     'shedroof': 'the roofs of the boat sheds: the whole harbour from above (an overlook) and a coil of rope (a story)',
     'northup': 'the well court at the end of the upper lane: a well, a bench and the roofs below (a story)',
     'masonwall': "the mason's wall in the olive terraces, his mark on its cap (a reward of exploring)",
+    'orchardsteps': 'the top terrace of the orchard: the east cove and the sea (a view)',
     'halllane': 'the end of the hall lane: a gate into the gardens and a view down the warehouse lane (a story)',
     'bellstair': "the foot of the bell stair: the crates of the fair in the cellar (a story)",
     'keeperpath': "Nagi's home: the board of keys and Sora's drawing on the wall (clues of the family, 8.11)",

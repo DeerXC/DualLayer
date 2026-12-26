@@ -1,0 +1,124 @@
+"""The floors of the courts (DESIGN 7.13): a flagged way from every way in to every door, a paved ring round the tree, a strip of grass at the foot of the houses, and calm
+beaten earth between. The lines are drawn by hand (land.COURT_FLOORS), the stones are laid by one rule for all courts (land.FLAGGED).
+"""
+import math
+
+import numpy as np
+import shapely
+from shapely.geometry import LineString, Point, Polygon
+from shapely.ops import unary_union
+
+from .. import land as L, terrain as T
+from ..geo import seeded
+from . import tubs
+
+# the places in a triangle where the ground under it is read: shares of its three corners
+WITHIN = np.array([(a, b, 10 - a - b) for a in range(11) for b in range(11 - a)]) / 10
+
+
+def seats(t, court):
+    """The stone seats round the trees of a court, as outlines (x, y)."""
+    return [tubs.tub_square(tub) for tub in tubs.tubs(t) if tub[2] == 'seat' and court.buffer(0.5).contains(Point(tub[3], tub[4]))]
+
+
+def way_stones(line, wide, rng):
+    """The stones of a way along `line` before they are fitted: rows across it of two or three stones each, a row as long as chance gives it, so no joint goes far."""
+    F = L.FLAGGED
+    out, s = [], 0.0
+    while s < line.length - 0.05:
+        long = min(rng.uniform(*F['long']), line.length - s)
+        if line.length - s - long < 0.5 * F['long'][0]:                        # the last row takes what would be too short for one of its own
+            long = line.length - s
+        n = 3 if rng.random() < F['three'] else 2
+        cuts = np.r_[0.0, np.sort((np.arange(1, n) + rng.uniform(-0.12, 0.12, n - 1)) / n), 1.0] * wide - wide / 2
+
+        def across(at):
+            """The point `at` m along the line, and the way to its left there."""
+            a, b = (np.array(line.interpolate(min(max(at + d, 0.0), line.length)).coords[0]) for d in (-0.3, 0.3))
+            u = (b - a) / np.linalg.norm(b - a)
+            return np.array(line.interpolate(at).coords[0]), np.array([-u[1], u[0]])
+        (p, m), (q, n_) = across(s), across(s + long)
+        out += [Polygon([p + m * a, q + n_ * a, q + n_ * b, p + m * b]) for a, b in zip(cuts, cuts[1:])]
+        s += long
+    return out
+
+
+def ring_stones(centre, seat, rng):
+    """The stones of the paved ring round a seat: two courses of wedges, `ring` m wide past the seat's side."""
+    F = L.FLAGGED
+    c = np.array(centre)
+    inner = max(math.hypot(x - c[0], y - c[1]) for x, y in seat.exterior.coords) / math.sqrt(2)
+    radii = [0.75 * inner, inner + 0.5 * F['ring'], inner + F['ring']]
+    out = []
+    for r0, r1 in zip(radii, radii[1:]):
+        n = int(round(2 * math.pi * r1 / np.mean(F['long'])))
+        a = (np.arange(n + 1) + rng.uniform(0, 1)) * 2 * math.pi / n
+        at = lambda r, k: c + r * np.array([math.cos(a[k]), math.sin(a[k])])
+        out += [Polygon([at(r0, k), at(r1, k), at(r1, k + 1), at(r0, k + 1)]) for k in range(n)]
+    return out
+
+
+def lay_floors(t, blds):
+    """(stones, grass): the stones of the floors, each a Polygon with its colour and the height of its court, and the strips of grass as one shape. A stone laid later is cut by those laid before it, the
+    ways first and the ring after them; what is left smaller than `least` m², or lies less than `inside` of itself in the court, is not laid."""
+    F = L.FLAGGED
+    houses = [b['poly'] for b in blds]
+    flights = unary_union([LineString(w['p']).buffer(w['w'] / 2 + 0.36, cap_style='flat') for w in t['ways'] if w['kind'] == 'stair'])    # the flights with their cheeks
+    stones, grass = [], []
+    for name, floor in L.COURT_FLOORS.items():
+        court = Polygon(L.COURTS[name]['at'])
+        rng = seeded('court floor', name)
+        held = seats(t, court)
+        room = court.buffer(F['past']).difference(unary_union(houses + held + [flights]))
+        laid = [q for line in floor['ways'] for q in way_stones(LineString(line), F['wide'], rng)]
+        for seat in held:
+            laid += ring_stones(seat.centroid.coords[0], seat, rng)
+        taken = Polygon()
+        for q in laid:
+            q = q.buffer(-F['joint'] / 2).intersection(room).difference(taken)
+            q = max(shapely.get_parts(q), key=lambda p: p.area, default=q)
+            q = q.buffer(-F['worn'], join_style='mitre').buffer(F['worn'], quad_segs=1)      # its corners are worn off
+            colour = F['colours'][rng.integers(len(F['colours']))]
+            if q.geom_type != 'Polygon' or q.area < F['least'] or q.intersection(court).area < F['inside'] * q.area:
+                continue
+            taken = taken.union(q.buffer(F['joint']))
+            stones.append((q.simplify(0.01), colour, L.COURTS[name]['z']))
+        kept = unary_union([LineString(line).buffer(F['wide'] / 2 + 0.1) for line in floor['ways']])
+        beside = [h.buffer(F['grass'] + 0.12) for h in houses if h.distance(court) < 0.5]        # past the plinth, all round the house
+        grass.append(unary_union(beside).difference(unary_union(houses + [kept, flights, taken])))
+    return stones, unary_union(grass)
+
+
+def company(stones, F):
+    """The stones (of `flags`) without those that lie by themselves: a group whose stones reach each other over the joints and has fewer than `group` of them is a stray."""
+    near = unary_union([Polygon([p[:2] for p in s[1]]).buffer(1.5 * F['joint'] + F['worn']) for s in stones])
+    groups = shapely.get_parts(near)
+    of = [int(np.argmax(shapely.contains_xy(groups, *np.mean([p[:2] for p in s[1]], axis=0)))) for s in stones]
+    return [s for s, k in zip(stones, of) if of.count(k) >= F['group']]
+
+
+def flags(t):
+    """The stones of the floors as things of the plan (edges.plan_stairs_walls): ('flag', its corners on the ground against the clock, its tone, its colour, its triangles). A
+    stone lies on the ground at each corner and is lifted until no earth stands through it; a flat stone stood out like a plank where a court bends
+    down to its lane. Laid are only the stones on the level of the court, and none that lies by itself (`company`)."""
+    F, H = L.FLAGGED, t['Hc']
+    out = []
+    for q, colour, level in t['floors'][0]:
+        q = shapely.geometry.polygon.orient(q)
+        pts = np.array(q.exterior.coords)[:-1]
+        tris = np.array([np.array(p.exterior.coords)[:3] for p in shapely.get_parts(shapely.constrained_delaunay_triangles(q))])
+        inner = np.einsum('sk,nkd->nsd', WITHIN, tris).reshape(-1, 2)
+        ground = T.surface(H, inner[:, 0], inner[:, 1])
+        corners = T.surface(H, *tris.reshape(-1, 2).T).reshape(-1, 3)
+        stone = (corners @ WITHIN.T).ravel()
+        lift = max(float((ground - stone).max()), 0.0) + F['over']
+        if (stone + lift - ground).max() > F['proud']:                           # a bump or a ledge under it: no stone
+            continue
+        if np.abs(corners - level).max() > F['level']:                           # where the ground leaves the level for a lane or a bank the floor ends
+            continue
+        fall = np.linalg.lstsq(np.c_[tris.reshape(-1, 2), np.ones(3 * len(tris))], corners.ravel(), rcond=None)[0][:2]
+        if math.hypot(*fall) > F['tilt']:                                        # and where it begins to fall: tilted stones there lay like shards
+            continue
+        high = lambda p: (*p, float(T.surface(H, p[:1], p[1:])[0]) + lift)
+        out.append(('flag', [high(p) for p in pts], 1.0, colour, [[high(p) for p in tri] for tri in tris]))
+    return company(out, F)

@@ -56,6 +56,7 @@ class ArtMesh(NamedTuple):
     role: int                # island.mesh ROLE_ID
     both: bool               # drawn from both sides (a sheet: cloth, an awning)
     mapped: bool             # takes the occlusion map (a mesh without texture coordinates does not: leaves, louvres, iron)
+    pane: bool = False       # the pane of a window: glass, or paint named for it (`paint_pane`, a window that never mirrors)
 
 
 def ramp_at(value):
@@ -131,7 +132,8 @@ def piece(path):
                                uvs=np.clip(uv, 0.0, 1.0),
                                indices=accessor(js, binary, prim["indices"]).astype(np.uint32).reshape(-1, 3),
                                albedo=tuple(float(c) for c in albedo), role=M.ROLE_ID[role_of(mat["name"])],
-                               both=bool(mat.get("doubleSided", False)), mapped=mapped))
+                               both=bool(mat.get("doubleSided", False)), mapped=mapped,
+                               pane=mat["name"].startswith("glass") or "_pane" in mat["name"]))
     if not out:
         raise ArtError("%s has no meshes" % path)
     return out

@@ -6,6 +6,7 @@
 //      body in the first blockout, with the checks of the plan all passing: they hold the logic of the way, not whether a body can climb it);
 //   2. a body standing on the ground at the middle of a way, and at its edge, with no key held, stays: the share of the 1.5 s tests in which it slides more than 0.4 m and ends 0.2 m lower
 //      is at most kSlideShare (the ground at the edge of a way is not too steep to stand on).
+//      And every way is walked in both directions, along its middle and along a line near each edge, as near as a body has room (TestDrift): what stops the body there is stepped round.
 //   3. a body put on the spot of a photo (data/photos.tsv) stands there, in the photo's town and in the storm night: it is not in a wall and does not slide or fall.
 //   4. a body dropped along the lines where a slot between a bank and a wall, or between two houses, once held it comes to
 //      stand and leaves the place on its own (kSlots; found by thousands of random runs, which take minutes and stay out of the tests).
@@ -25,7 +26,10 @@
 #include "scene/Town.h"
 #include "scene/TriMesh.h"
 
+#include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdio>
 #include <initializer_list>
 #include <map>
@@ -95,6 +99,7 @@ int MovedOffSpots(const World& w, const std::vector<dl::photo::Spot>& spots)
 }
 
 /// Walks the body along the points of a street; returns the index of the point it could not reach (or the count when it walked all).
+/// `stoppedAt` is where its feet are at the end.
 std::size_t WalkAlong(const World& w, const std::vector<Vec3>& pts, Vec3& stoppedAt)
 {
     Player body;
@@ -143,6 +148,7 @@ std::size_t WalkAlong(const World& w, const std::vector<Vec3>& pts, Vec3& stoppe
             return k;
         }
     }
+    stoppedAt = body.Feet();
     return pts.size();
 }
 
@@ -248,6 +254,196 @@ void TestEdges(const World& w, const town::TownData& t)
     CHECK(share <= kSlideShare);
 }
 
+/// Whether a body has room to stand at `p`, a point of a way: let down there from a little over it and left alone it is not pushed
+/// aside and stands near the height of the way. `p` is then the place of its feet on the ground there.
+bool StandsFree(const World& w, Vec3& p)
+{
+    constexpr float kPushed = 0.05f; // UNITS: metres aside, as for the spot of a photo
+    constexpr float kHeight = 0.5f;  // UNITS: metres over or under the middle of the way
+    Player body;
+    body.SetTown(&w.moments);
+    body.SetSpawn({p.x, p.y + kHeight + 0.1f, p.z}); // WHY from over it: put at the height of the way it came under the ground of a bank
+    body.Respawn();
+    for (int i = 0; i < 40; ++i)
+    {
+        body.Update({}, {0.0f, 0.0f, 1.0f}, 0, kDt);
+    }
+    const Vec3 at = body.Feet();
+    if (!body.Grounded() || std::hypot(at.x - p.x, at.z - p.z) >= kPushed || std::fabs(at.y - p.y) >= kHeight)
+    {
+        return false;
+    }
+    p.y = at.y;
+    return true;
+}
+
+/// The points of a line along a way, about a metre apart: on its middle (`side` 0) or `half` m to one side of it (-1, 1). Where something
+/// stands at the edge (a wall, a stall) a player keeps along it, so the point is the last one out from the middle with room for a body
+/// (past a wall there may be room again, inside a house or a crate, where no player is). Where that half of the way has no room, as at the
+/// foot of a stair, the point is the nearest on the other half; where the way has none from edge to edge it stays on the line, and the
+/// walk is caught there.
+std::vector<Vec3> LineBeside(const World& w, const std::vector<Vec3>& line, float half, float side)
+{
+    constexpr float kApart = 0.1f; // UNITS: metres between two places tried
+    constexpr float kEvery = 1.0f; // UNITS: metres
+    std::vector<Vec3> walk;
+    for (std::size_t k = 0; k + 1 < line.size(); ++k)
+    {
+        const float dx = line[k + 1].x - line[k].x;
+        const float dz = line[k + 1].z - line[k].z;
+        const float length = std::hypot(dx, dz);
+        if (length < 0.05f)
+        {
+            continue;
+        }
+        const int n = (std::max)(1, static_cast<int>(length / kEvery));
+        for (int i = 0; i < n; ++i)
+        {
+            const float u = static_cast<float>(i) / static_cast<float>(n);
+            const auto beside = [&](float o)
+            { return Vec3{line[k].x + dx * u - dz / length * o, line[k].y + (line[k + 1].y - line[k].y) * u, line[k].z + dz * u + dx / length * o}; };
+            const float toward = side != 0.0f ? side : 1.0f;
+            const int tries = (std::max)(1, static_cast<int>(std::ceil(half / kApart)));
+            const auto offset = [&](int out) { return toward * half * static_cast<float>(out) / static_cast<float>(tries); };
+            Vec3 at = beside(side * half);
+            bool room = false;
+            for (int out = 0; out <= (side != 0.0f ? tries : 0); ++out)
+            {
+                Vec3 farther = beside(offset(out));
+                if (StandsFree(w, farther))
+                {
+                    at = farther;
+                    room = true;
+                }
+                else if (room)
+                {
+                    break;
+                }
+            }
+            for (int out = 1; out <= tries && !room; ++out)
+            {
+                for (const int across : {-out, out})
+                {
+                    Vec3 other = beside(offset(across));
+                    if (!room && StandsFree(w, other))
+                    {
+                        at = other;
+                        room = true;
+                    }
+                }
+            }
+            if (walk.empty() || std::hypot(at.x - walk.back().x, at.z - walk.back().z) > 0.6f * kEvery)
+            {
+                walk.push_back(at);
+            }
+        }
+    }
+    return walk;
+}
+
+/// Whether the body at `at`, stopped before `rest[next]`, gets round what stops it as a player does: over to `other`, another line along
+/// the way, past the thing there and back to one of the next points. `next` is then the point it came to and `at` where it stands there.
+bool StepsRound(const World& w, Vec3& at, const std::vector<Vec3>& rest, const std::vector<Vec3>& other, std::size_t& next)
+{
+    constexpr std::size_t kAhead = 6; // points past the one that was not reached
+    const auto nearest = [&](const Vec3& p)
+    {
+        std::size_t best = 0;
+        for (std::size_t i = 1; i < other.size(); ++i)
+        {
+            if (std::hypot(other[i].x - p.x, other[i].z - p.z) < std::hypot(other[best].x - p.x, other[best].z - p.z))
+            {
+                best = i;
+            }
+        }
+        return best;
+    };
+    const std::size_t from = nearest(at);
+    for (std::size_t to = next; to < rest.size() && to <= next + kAhead; ++to)
+    {
+        // back a little too, where the thing stands between the body and the nearest point of the other line
+        for (std::size_t back = 0; back <= 2 && back <= from; ++back)
+        {
+            std::vector<Vec3> round{at};
+            for (std::size_t i = from - back; i <= nearest(rest[to]); ++i)
+            {
+                round.push_back(other[i]);
+            }
+            round.push_back(rest[to]);
+            Vec3 end{};
+            if (WalkAlong(w, round, end) == round.size())
+            {
+                next = to;
+                at = end;
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/// Walks the body along every way in both directions, on its middle and near each of its edges (LineBeside). A body that
+/// comes no nearer to the next point for a second steps round what stops it, a crate or a pillar. Where it cannot, it is caught:
+/// the place is printed and the walk goes on from that next point.
+void TestDrift(const World& w, const town::TownData& t)
+{
+    constexpr float kFromEdge = 0.45f; // UNITS: metres: the body's radius and a little
+    int caught = 0;
+    int round = 0;
+    int points = 0;
+    for (const town::Street& s : t.streets)
+    {
+        if (((s.kind >> 2) & dl::scene::kEvening) == 0u || s.line.size() < 2)
+        {
+            continue;
+        }
+        const float half = (std::max)(0.0f, 0.5f * (s.width > 0.0f ? s.width : 2.6f) - kFromEdge);
+        std::array<std::vector<Vec3>, 3> lines; // near one edge, in the middle, near the other
+        for (std::size_t side = 0; side < lines.size(); ++side)
+        {
+            lines[side] = LineBeside(w, s.line, half, static_cast<float>(side) - 1.0f);
+        }
+        for (std::size_t pass = 0; pass < 6; ++pass)
+        {
+            if (pass > 0) // each line there and back
+            {
+                for (std::vector<Vec3>& line : lines)
+                {
+                    std::reverse(line.begin(), line.end());
+                }
+            }
+            const std::size_t mine = pass / 2;
+            std::vector<Vec3> walk = lines[mine];
+            for (std::size_t k = 0; k + 1 < walk.size(); ++k)
+            {
+                Vec3 at{};
+                const std::vector<Vec3> rest(walk.begin() + static_cast<std::ptrdiff_t>(k), walk.end());
+                const std::size_t reached = WalkAlong(w, rest, at);
+                points += static_cast<int>(reached);
+                if (reached >= rest.size())
+                {
+                    break;
+                }
+                std::size_t next = reached;
+                if (StepsRound(w, at, rest, lines[(mine + 1) % 3], next) || StepsRound(w, at, rest, lines[(mine + 2) % 3], next))
+                {
+                    ++round;
+                    walk[k + next] = at; // it goes on from where it stands, which may be a deck over the way
+                    k += next - 1;
+                    continue;
+                }
+                ++caught;
+                std::printf("  caught on %s, pass %zu, at %.2f %.2f %.2f before %.2f %.2f\n", s.name.c_str(), pass, static_cast<double>(at.x),
+                            static_cast<double>(at.y), static_cast<double>(at.z), static_cast<double>(rest[reached].x), static_cast<double>(rest[reached].z));
+                k += reached;
+            }
+        }
+    }
+    std::printf("  ways walked with a drift: %d points, stepped round %d things, caught %d times\n", points, round, caught);
+    CHECK(points > 2500);
+    CHECK(caught == 0);
+}
+
 /// A line of the town over which bodies are dropped.
 struct Slot
 {
@@ -310,7 +506,12 @@ void TestSlots(const World& w)
                 body.SetSpawn({slot.from.x + (slot.to.x - slot.from.x) * f, slot.from.y + (slot.to.y - slot.from.y) * f,
                                slot.from.z + (slot.to.z - slot.from.z) * f});
                 body.Respawn();
-                held += Leaves(body, state) ? 0 : 1;
+                const bool leaves = Leaves(body, state);
+                held += leaves ? 0 : 1;
+                if (!leaves)
+                {
+                    std::printf("  held at %.2f %.2f %.2f\n", static_cast<double>(body.Feet().x), static_cast<double>(body.Feet().y), static_cast<double>(body.Feet().z));
+                }
             }
             if (held > 0)
             {
@@ -466,7 +667,12 @@ void TestTownRoofs(const World& w, const town::TownData& t)
                     sank = t.Submerged(now) || body.JustRespawned();
                 }
                 ++dropped;
-                climbed += highest > at.y + 0.3f ? 1 : 0;
+                if (highest > at.y + 0.3f)
+                {
+                    ++climbed;
+                    std::printf("     from %.1f %.1f %.1f, keys %.0f: climbed to %.2f\n", static_cast<double>(at.x), static_cast<double>(at.y), static_cast<double>(at.z),
+                                static_cast<double>(forward), static_cast<double>(highest));
+                }
                 const Vec3 end = body.SolidFeet();
                 Vec3 foot = body.Ball(0);
                 foot.y -= 0.03f;
@@ -502,6 +708,7 @@ int main()
     World w(t);
     TestStairs(w, t);
     TestEdges(w, t);
+    TestDrift(w, t);
     TestSlots(w);
     TestOneRoof();
     TestTrough();

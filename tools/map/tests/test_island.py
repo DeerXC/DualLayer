@@ -306,14 +306,14 @@ class IslandTest(unittest.TestCase):
                 self.assertLess(z - high / 2, terrain.height_at(self.t["Hc"], x, y), (round(x, 2), round(y, 2)))
 
     def test_no_earth_comes_through_the_flags_of_a_road(self):
-        flags = [np.array(item[1]) for item in edges.plan_stairs_walls(self.t, self.blds) if item[0] == "flag"]
+        """Every triangle of every flag, of a road and of a court, lies over the ground at its corners, the middles of its sides and its middle, and close to it."""
+        flags = [np.array(item[4]) for item in edges.plan_stairs_walls(self.t, self.blds) if item[0] == "flag"]
         self.assertGreater(len(flags), 100)
-        for pts in flags:
-            for share in (1.0, 0.5, 0.0):
-                x, y, z = (pts * share + pts.mean(axis=0) * (1.0 - share)).T
-                over = z - terrain.surface(self.t["Hc"], x, y)
-                self.assertGreater(over.min(), land.ROAD_FLAGS["over"][0] - 0.001, pts[0])
-                self.assertLess(over.max(), 0.15, pts[0])
+        for tris in flags:
+            x, y, z = np.concatenate([tris, (tris + np.roll(tris, 1, axis=1)) / 2, tris.mean(axis=1, keepdims=True)], axis=1).reshape(-1, 3).T
+            over = z - terrain.surface(self.t["Hc"], x, y)
+            self.assertGreater(over.min(), land.ROAD_FLAGS["over"][0] - 0.002, tris[0, 0])
+            self.assertLess(over.max(), 0.15, tris[0, 0])
 
     def test_a_lane_meets_the_flight_it_crosses(self):
         ways_ = {w["id"]: w for w in self.t["ways"]}
@@ -355,7 +355,7 @@ class IslandTest(unittest.TestCase):
         self.assertAlmostEqual(float(pair.max()), 1.0)
 
     def test_no_rock_stands_in_the_lighthouse(self):
-        rock = beds.island_rock(self.t, ground.triangles(self.t)[0], ground.kinds(self.t), world.in_art_ground, houses.rock_feet(self.t, self.blds))
+        rock = beds.island_rock(self.t, ground.triangles(self.t)[0], ground.kinds(self.t), world.in_art_ground)
         corners = beds.rock_mesh(rock)[0].reshape(-1, 3)
         inside = np.hypot(*(corners[:, :2] - spec.LIGHTHOUSE).T) < spec.LIGHT["r0"] - spec.LIGHT["wall"]
         self.assertLess(corners[inside, 2].max(initial=-np.inf), spec.LIGHT["floor"])

@@ -1,9 +1,7 @@
-"""The buildings of the island: the ones the plan names, and houses in lots along the lanes and in the gaps between them.
+"""The buildings of the island: the ones the plan names, the homes round the courts, and houses in the gaps between the lanes.
 
-Where houses stand is a choice of the plan (docs/DESIGN.md 7.1, 7.2): along the warehouse lane on the hill side, as at Corricella; along the north lanes on the sea side
-only, so that the hill side of those lanes is gardens and walls and the lighthouse stands over them (Manarola); on both sides of the roads of
-the headland. Every random draw is seeded by what it makes (geo.seeded, DESIGN 7.10), so the same plan gives the same houses and a change moves only what it touches; no house
-stands on a way.
+Where houses stand is a choice of the plan (docs/DESIGN.md 7.1, 7.2). Every random draw is seeded by what it makes (geo.seeded, DESIGN 7.10), so the same plan
+gives the same houses and a change moves only what it touches; no house stands on a way.
 """
 import math
 import zlib
@@ -15,8 +13,8 @@ from shapely.geometry import Polygon, LineString, Point, box
 from shapely.geometry import box as sbox
 from shapely.strtree import STRtree
 
-from . import land, terrain as T, spec
-from .geo import cross2, frame, seeded
+from . import directions, land, terrain as T, spec
+from .geo import frame, seeded
 from .solids import hut as HS
 
 yf = T.quay_face
@@ -32,7 +30,7 @@ QUAY_ROW = [(-20.5, -15.0, 'house', 3, 'gable', dict(eave=15.47, tag='quay_west'
             (44.0, 49.5, 'house', 2, 'gable', dict(tag='quay_east', ridge='along'))]
 # (the eaves of quay_west and quay_store are those their hand-made pieces were built to, spec.ART: clear_roofs had raised them over the ground behind them, which the relief moved;
 # the others' eaves are spec.QUAY_HOUSE eave)
-# the lanes with lots, the fill zones and the numbers of both are land.LOT_LANES, FILL_ZONES, LOT, FILL
+# the fill zones and their numbers are land.FILL_ZONES, LOT, FILL
 NOT_LOT_WAYS = {'shedroof', 'rooflink'}                     # roofs are not lanes
 NO_FILL_WAYS = {'lighthouseroad', 'shedroof', 'quay_w', 'quay_e', 'quay_mid', 'square', 'hallin', 'churchsq', 'churchsq_n', 'church_in', 'pier', 'slip'}
 
@@ -197,12 +195,18 @@ def stall_houses(t):
     u = w['p'][i1] - w['p'][i0]; u /= np.linalg.norm(u)
     n = np.array([-u[1], u[0]])
     mid = 0.5 * (w['p'][i0] + w['p'][i1])
-    pad = float(w['z'][(i0 + i1) // 2])
+    floor = land.COURTS['east']['z']
     out = []
-    for side, d in ((+1, S['west_d']), (-1, S['east_d'])):
+    for side, d in ((+1, S['west_d']), (-1, S['east_d'])):                       # the front is the upper end: the door is on the court, the store under it beside the stair
         c = mid + n * side * (w['w'] / 2 + S['house_gap'] + d / 2)
-        out.append(B('house', c, s1 - s0, d, u, -n * side, pad, pad + S['house_eave'], roof='gable', ridge='along', row='stall', tag='stall_w' if side > 0 else 'stall_e'))
+        out.append(court_house('stall_w' if side > 0 else 'stall_e', c, d, s1 - s0, -n, u, floor, 'stall'))
     return out
+
+
+def court_house(tag, c, w, d, t, front, floor, row):
+    """A house of a court by its numbers (directions.py): its eave and its roof; `look` holds them all, `rise` the height of its roof (sight.occluders)."""
+    n = directions.numbers(tag, w, d)
+    return B('house', c, w, d, t, front, floor, floor + n['eave'], roof=n['roof'], row=row, tag=tag, look=n, rise=n['rise'])
 
 
 def on_a_way(b, ways):
@@ -226,53 +230,6 @@ class Obstacles:
             self._tree = STRtree(self.shapes)
         return any(geom.intersects(self.shapes[i]) for i in self._tree.query(geom)) or \
             any(self.cids[i] != but and geom.intersects(self.corr[i]) for i in self.ctree.query(geom))
-
-
-def lane_lots(t, w, side, gap_p, obst, rng, blds):
-    """Houses side by side along one side of a lane, facing it, each as deep as the ground allows (the numbers in land.LOT)."""
-    R = lambda a, b: float(rng.uniform(a, b))
-    G, step = land.LOT, land.WAY_STEP
-    H = t['Hc']; p, z = w['p'], w['z']
-    own = LineString(p).buffer(w['w'] / 2 + G['corridor'])        # its own way, which a bend may bring near
-    lanes = [o for o in t['ways'] if o['id'] in land.LOT_LANES and o is not w]
-    s, L = G['start'], len(p) * step
-    while s < L - G['end']:
-        i0 = int(s / step); i1 = min(len(p) - 1, int((s + R(*G['width'])) / step))
-        tv = p[i1] - p[i0]; tl = float(np.linalg.norm(tv))
-        if tl < G['least']:
-            s += G['skip']; continue
-        tv /= tl
-        nl = np.array([-tv[1], tv[0]]); mid = 0.5 * (p[i0] + p[i1])
-        up = nl if T.height_at(H, *(mid + nl * G['probe'])) > T.height_at(H, *(mid - nl * G['probe'])) else -nl
-        up = up * side
-        tangent = tv if cross2(tv, up) > 0 else -tv      # its left normal points away from the lane
-        pad = float(np.mean(z[i0:i1 + 1]))
-        D_free = G['free']                               # how deep the house can be before it meets a way or a house
-        for fx in G['free_at']:
-            base = mid + tv * (tl * fx) + up * (w['w'] / 2 + G['front'])
-            for dd in np.arange(0.0, G['free'], G['free_step']):
-                if obst.hits(Point(*(base + up * dd)), w['id']):
-                    D_free = min(D_free, dd); break
-        D = min(R(*G['depth']), D_free - G['clear'])
-        placed = None
-        while D >= G['least_depth'] and placed is None:
-            c = mid + up * (w['w'] / 2 + G['front'] + D / 2)
-            poly = Polygon(frame(c, tl, D, tangent))
-            iy, ix = T.cell(*c)
-            if (t['land'][iy, ix] and pad > G['low'] and not obst.hits(poly, w['id']) and not poly.intersects(own)
-                    and abs(T.height_at(H, *(c + up * D / 2)) - pad) < G['back'] and not not_buildable(t, poly)):
-                placed = (c, poly, D)
-            else:
-                D -= G['shrink']
-        if placed is None:
-            s += G['miss']; continue
-        c, poly, D = placed
-        above = [float(o['z'][k]) for o in lanes for k in [int(np.argmin(np.hypot(*(o['p'] - c).T)))]
-                 if np.hypot(*(o['p'][k] - c)) < G['near'] and o['z'][k] > pad + G['over']]
-        eave = float(np.clip(min(above) - G['under'], pad + G['eave'][0], pad + G['eave'][1])) if above else pad + float(rng.choice(G['eaves']))
-        blds.append(B('house', c, tl, D, tangent, -up, pad, eave, roof=str(rng.choice(land.LOT_ROOFS)), row=w['id']))
-        obst.add(poly.buffer(G['apart']))
-        s += tl + (R(*G['gap']) if rng.random() < gap_p else R(*G['close']))
 
 
 def not_buildable(t, poly):
@@ -342,28 +299,32 @@ def fill_house(t, H, x, y, streets, kd, owner, obst, rng, blds):
     obst.add(poly.buffer(F['apart']))
 
 
+def court_houses():
+    """The houses of the courts (land.COURTS), each with its door on the court and its floor at the court's height."""
+    out = []
+    for c in land.COURTS.values():
+        for x, y, w, d, turn, tag in c['houses']:
+            a = math.radians(turn)
+            out.append(court_house(tag, (x, y), w, d, (math.cos(a), math.sin(a)), (math.sin(a), -math.cos(a)), c['z'], 'court'))
+    return out
+
+
 def build(t):
-    """All buildings of the island, on the lanes of t['ways']. Each side of a lane draws from a random generator of its own, seeded by its name (a row is one thing:
-    its lots are packed in order, each against the one before), and each cell of the fill its own (`fill`): with one generator for all, a lane drawn again moved
-    every house placed after it on the island."""
-    def rng(name):
-        return seeded(spec.HOUSE_SEED, name)
-    blds = named_buildings() + stall_houses(t)
+    """All buildings of the island, round t['ways']: the named ones, the stalls, the courts and the fill houses (`fill`)."""
+    blds = named_buildings() + stall_houses(t) + court_houses()
     K = land.LOT_KEEP
     keep = [box(*K['square']), Point(*spec.LIGHTHOUSE).buffer(spec.LIGHTHOUSE_CRAG_R), Point(*spec.CHURCH_SQUARE).buffer(spec.CHURCH_SQUARE_R)]
     keep += [LineString([a, b]).buffer(r) for a, b, r in spec.VIEWS]
     bs = spec.BELLSTAIR                                                                                              # the bell stair and the cellar under its mound: no house over them
     west, south, east, north = K['bellstair']
     keep += [sbox(bs['room'][0] - west, bs['y0'] - south, bs['room'][1] + east, bs['room'][3] + north)]
+    keep += [Polygon(land.FORM_AT['region'])]
+    keep += [Polygon(c['at']).buffer(1.0) for c in land.COURTS.values()]
     m = K['orchard']
     keep += [sbox(o['x0'] - m, o['y0'] - m, o['x1'] + m, o['y1'] + m) for o in spec.ORCHARD]          # the orchard terraces
     keep += [sbox(*c) for c in K['coves']]                                                          # the edges of two coves
     corridors = {w['id']: LineString(w['p']).buffer(w['w'] / 2 + land.LOT['corridor']) for w in t['ways'] if w['id'] not in NOT_LOT_WAYS}
     obst = Obstacles([b['poly'].buffer(K['named']) for b in blds] + keep, corridors)
-    by = {w['id']: w for w in t['ways']}
-    for wid, (sides, gap_p) in land.LOT_LANES.items():
-        for side in sides:
-            lane_lots(t, by[wid], side, gap_p, obst, rng('%s %d' % (wid, side)), blds)
     fill(t, obst, blds)
     for row in PLAIN_ROWS:                                                     # the plain houses get a name, for the art that draws them (spec.ART houses)
         mine = sorted((b for b in blds if b['row'] == row and not b.get('tag')), key=lambda b: (round(b['c'][0], 1), round(b['c'][1], 1)))
@@ -372,4 +333,4 @@ def build(t):
     return blds
 
 
-PLAIN_ROWS = ('halllane', 'northlow', 'muleroad', 'fill')   # the rows of plain lot and fill houses: named west to east, 'halllane1' the first
+PLAIN_ROWS = ('fill',)   # the rows of plain houses that the plan does not name: named west to east, 'fill1' the first

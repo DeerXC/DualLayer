@@ -20,12 +20,13 @@ from shapely.geometry import Point, Polygon
 from .. import spec, terrain as T
 from ..mesh import P
 from . import looks
-from .blocks import flight_noses, flight_treads, tone
+from .blocks import flight_treads, tone
 from .looks import CUBE, CYLINDER, SPHERE
 
 STONE = tuple(np.array(P['stone']) * 0.88)
 TIMBER = tone(P['wood'], 0.8)
-CRACK = (0.18, 0.15, 0.14)
+CRACK = (0.10, 0.085, 0.08)
+LINTEL = (0.80, 0.755, 0.675)                   # the lintel's dressed stone
 # the colours of the pieces of the fill (spec.FALL), darker than the stone on the cart, which stands before it
 RUBBLE = dict(earth=(0.27, 0.235, 0.21), tread=tone(P['stone'], 0.78), block=tone(P['stone'], 0.60), lintel=tone(STONE, 0.56), beam=TIMBER, crack=CRACK)
 
@@ -56,6 +57,12 @@ def jambs(mesh, t):
         for sg in (-1, 1):
             c = at(f, 0.0, sg * (w / 2 + S['jamb'] / 2), z + 0.5 * (S['lintel_bottom'] - S['foot']))
             mesh.box(c, (S['depth'], S['jamb'], S['lintel_bottom'] + S['foot']), math.atan2(u[1], u[0]), STONE, tone(P['stone'], 1.05))
+            with mesh.part('stone', False):                                                         # its dressed blocks, one long and one short by turns, a joint between two
+                n = int(round(S['lintel_bottom'] / S['block']))
+                for k in range(n):
+                    high, short = S['lintel_bottom'] / n, 0.06 * (k % 2)
+                    m = at(f, 0.0, sg * (w / 2 + S['jamb'] / 2), z + (k + 0.5) * high)
+                    mesh.box(m, (S['depth'] + 0.07 - short, S['jamb'] + 0.02, high - 0.025), math.atan2(u[1], u[0]), tone(LINTEL, (1.0, 0.93, 1.05)[k % 3]), tone(LINTEL, 1.05))
 
 
 def stall_treads(t, plan):
@@ -78,12 +85,6 @@ def half_height(size, roll):
     return 0.5 * (abs(math.cos(roll)) * size[2] + abs(math.sin(roll)) * size[1])
 
 
-def stair_edges(mesh, t, plan):
-    """The edges of the treads of the flight, which stand out over the risers (blocks.flight_noses). `plan`: the stairs and walls (edges.plan_stairs_walls)."""
-    with mesh.part('stone', False):
-        flight_noses(mesh, stall_treads(t, plan), tuple(np.array(P['stone']) * 1.12))
-
-
 def lintel_box(f):
     """(centre, half size) of the lintel on its jambs."""
     S = spec.STALL
@@ -91,12 +92,28 @@ def lintel_box(f):
 
 
 def lintel_look(half):
-    """The lintel and the crack down its face, one thin zigzag of uneven width: a strip for each side of it, from corner to corner (spec.STALL crack)."""
+    """The lintel, one dressed stone broken in two (spec.STALL crack): behind, the whole stone; before it, a skin `skin` m thick in two halves that stop at the crack, so the
+    crack is an open gap with a dark ground and sides of its own. Its edges are chipped and turned with it; a band runs along the top and the foot of each half.
+    A look has at most 32 parts (dlt.MAX_PARTS)."""
     S = spec.STALL
-    middle = 0.5 * (S['lintel_bottom'] + S['lintel_top'])
-    out = [(CUBE, (0.0, 0.0, 0.0), tuple(2 * h for h in half), 0.0, 0.0, tone(STONE, 0.95), 0.0)]
-    for (b0, h0, wide), (b1, h1, _w) in zip(S['crack'], S['crack'][1:]):
-        out.append((CUBE, (-half[0] - 0.002, 0.5 * (b0 + b1), 0.5 * (h0 + h1) - middle), (0.012, math.hypot(b1 - b0, h1 - h0) + 0.5 * wide, wide), 0.0, -math.atan2(h1 - h0, b1 - b0), CRACK, 0.0))
+    middle, skin, chip, band = 0.5 * (S['lintel_bottom'] + S['lintel_top']), S['skin'], S['chip'], S['band']
+    hu, hv, hw = half
+    corners = [(b, h - middle, wide) for b, h, wide in S['crack']]
+    out = [(CUBE, (0.5 * skin, 0.0, 0.0), (2 * hu - skin, 2 * hv, 2 * hw), 0.0, 0.0, tone(LINTEL, 0.94), 0.0),
+           (CUBE, (0.35 - hu, corners[-1][0], -hw - 0.001), (0.6, corners[-1][2], 0.006), 0.0, 0.0, CRACK, 0.0)]                                     # it goes on along the underside
+    for (b0, h0, w0), (b1, h1, w1) in zip(corners, corners[1:]):
+        wide, long, turn = 0.5 * (w0 + w1), math.hypot(b1 - b0, h1 - h0), -math.atan2(h1 - h0, b1 - b0)
+        b, h, square = 0.5 * (b0 + b1), 0.5 * (h0 + h1), ((h0 - h1) / long, (b1 - b0) / long)                                                        # the way square to the crack, to +b
+        out.append((CUBE, (skin - hu - 0.01, b, h), (0.03, long, wide + chip), 0.0, turn, CRACK, 0.0))                                               # the dark ground of the gap
+        for sg in (-1, 1):
+            edge = (min if sg < 0 else max)(b0, b1) + sg * 0.5 * wide                                                                                # where the half stops: the chips close the rest
+            out.append((CUBE, (0.5 * skin - hu, 0.5 * (edge + sg * hv), h), (skin, abs(sg * hv - edge), h0 - h1), 0.0, 0.0, LINTEL, 0.0))
+            off = sg * 0.5 * (wide + chip)
+            out.append((CUBE, (0.5 * skin - hu - 0.004, b + off * square[0], h + off * square[1]), (skin, long, chip), 0.0, turn, tone(LINTEL, 1.02), 0.0))
+    for z, (at_b, _h, wide) in ((hw - 0.5 * band, corners[0]), (0.5 * band - hw, corners[-1])):
+        for sg in (-1, 1):
+            edge = at_b + sg * (wide + chip)
+            out.append((CUBE, (-hu - 0.008, 0.5 * (edge + sg * hv), z), (0.03, abs(sg * hv - edge), band), 0.0, 0.0, tone(LINTEL, 1.09), 0.0))
     return out
 
 

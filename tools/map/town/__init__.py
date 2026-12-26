@@ -97,14 +97,14 @@ def ferries(out, mats):
         out.add_triangles(to_game(V), np.full(len(V), state, np.uint8), np.where(solid == M.COLLIDER, dlt.COLLIDER, dlt.OVERLAY).astype(np.uint8), mats.many(role, C))
 
 
-def of_the_night(out, mats, t):
+def of_the_night(out, mats, t, by_moment):
     """The flames of the church's candles and what the people of the shelter brought, Suzu's bag, the line of the water on the studio's wall, in the storm night, and the stage, whole before the storm and broken after it, the lintel of the stall stair and its prop before it; and what depends on whether the aerial was mended (docs/DESIGN.md 8.8): the boats of the harbour, there before the storm and in the night of a mended aerial, some of
-    them nearer the quay in that night, and the wreck of the night of a broken one. The game stores each once and draws it by its mask (src/scene/TownBake.h Bake)."""
-    def put(m, states):
-        """Adds a mesh in `states` (a mask, or one for each triangle), drawn or a collider; which of its triangles were added."""
+    them nearer the quay in that night, and the wreck of the night of a broken one; and `by_moment`, the keeper's bench, which the storm moves (world.Shared). The game stores each once and draws it by its mask (src/scene/TownBake.h Bake)."""
+    def put(m, states, solid_kind=dlt.OVERLAY):
+        """Adds a mesh in `states` (a mask, or one for each triangle), what it says is solid as `solid_kind`; which of its triangles were added."""
         V, C, _e, _k, _s, role, solid = m.arrays()
         kept = np.linalg.norm(np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]), axis=1) > 1e-9   # a hull has triangles of no area at its bow
-        kinds = np.where(solid == M.COLLIDER, dlt.COLLIDER, dlt.OVERLAY).astype(np.uint8)
+        kinds = np.select([solid == M.COLLIDER, solid == 1], [dlt.COLLIDER, solid_kind], dlt.OVERLAY).astype(np.uint8)
         out.add_triangles(to_game(V[kept]), np.broadcast_to(np.asarray(states, np.uint8), len(V))[kept], kinds[kept], mats.many(role, C)[kept])
         return kept
     for make, states in ((church.nave_shelter, dlt.STORM), (sea_watch.bag, dlt.STORM), (studio.mud_line, dlt.STORM), (home.pale_trace, dlt.INTACT), (home.note, dlt.FESTIVAL | dlt.STORM),
@@ -113,6 +113,8 @@ def of_the_night(out, mats, t):
         m = M.Mesh()
         make(m)
         put(m, states)
+    for moment, m in by_moment.items():
+        put(m, states_of(moment), dlt.SOLID)
     m, runs = M.Mesh(), []
     for boat, nightly in harbour.day_boats():                              # each a run of polygons of its own: it rides the surge of the opening as one body
         start = len(m.V)
@@ -151,7 +153,7 @@ def make_town(record=None):
     gv, _cell = G.triangles(t)                                         # the ground: terrain, level cells merged, one material: its colour is
     ground = mats.plain("ground", hex_colour(P.GROUND["grass"]))       # the map of the kinds (ground_of), the material's only where a town has none
     kinds = G.kinds(t)
-    rock = beds.island_rock(t, gv, kinds, world.in_art_ground, houses.rock_feet(t, blds))               # the rocks on the steep rock (parts/beds.py)
+    rock = beds.island_rock(t, gv, kinds, world.in_art_ground)               # the rocks on the steep rock (parts/beds.py)
     rock_v, _of = beds.rock_mesh(rock)                                  # as solids; what is drawn of them is rock_art
     in_art = world.in_art_ground(gv.mean(axis=1))                      # the art's ground: colliders, its rock of a material of its own (town/area.py)
     art_rock = in_art & G.drawn_as_rock(kinds, gv)
@@ -193,8 +195,11 @@ def make_town(record=None):
     out.add_triangles(V, np.full(len(V), dlt.ALL_STATES, np.uint8), kinds, ids)
     fs = t["finds"]
     out.finds = fs                                                     # (not written: data/slice.csv is made from it, dlmap build)
+    from . import homes_tsv                                           # (here: it reads this package's ROOT)
+    out.homes = homes_tsv.home_rows(blds)                                   # (nor these: data/doors.tsv)
     out.lamps = [(x, z, y, r, accent("A"), i, f, lit_in(dark)) for (x, y, z, r, i, f, dark) in harbour.town_lamps() + scenes.scene_lamps(fs, sh.marks) + scenes.room_lights(sh.room_lamps) + church.candle_lights() + stage.lights()]   # every lamp the warm accent of A (palette)
     out.lamps += [(x, z, y, r, colour, i, f, lit_in(dark)) for (x, y, z, r, colour, i, f, dark) in (studio.safelight(),)]                  # but the red one of the darkroom
+    out.lamps += [(x, z, y, r, accent("A"), i, f, lit_in(dark)) for (x, y, z, r, i, f, dark) in houses.court_lights(blds)]
     out.lamps = [(*lamp, world.in_a_room(blds, lamp[0], lamp[2], lamp[1])) for lamp in out.lamps]
     out.places = places_of(t)
     out.streets = streets_of(t)
@@ -205,7 +210,7 @@ def make_town(record=None):
     out.plan = plan_of(t, V, kinds, is_rock)
     out.rules = rules.cooked()                                         # the rules of the day (docs/DESIGN.md 3.14), read by src/scene/Ledger.h
     art_of(out, mats, rock_art(rock, t["Hc"]))
-    of_the_night(out, mats, t)
+    of_the_night(out, mats, t, sh.by_moment)
     ferries(out, mats)                                                 # after the plan: the map on paper is the island's, without a ship
     plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()) + planting.borders(t, blds) + planting.falls(t)
               + planting.stage_pots(stage.flower_places()))
@@ -222,7 +227,7 @@ def ground_of(t, kinds):
     moment as a material is, the numbers of land.py, and for each texel its kind and its brush. The map lies over land.BOX; the island's y is the game's z."""
     names = L.GROUND["kinds"] + ("grass_high", "scrub")
     col_a = [fit(hex_colour(P.GROUND[n]), "A") for n in names]
-    col_b = [fit(hex_colour(P.GROUND[n]), "B") for n in names]
+    col_b = [fit(hex_colour(P.GROUND_B.get(n, P.GROUND[n])), "B") for n in names]
     slow = (*L.GREYER, L.SCRUB["size"], L.SCRUB["share"], L.BRUSH_WAVE, L.BLEND)
     return (L.GROUND["texel"], T.X0, T.Y0, col_a, col_b, slow, np.stack([kinds, G.brushes(kinds, t["Hc"])], axis=-1))
 

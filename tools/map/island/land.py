@@ -14,11 +14,13 @@ QUAY_DEPTH = 6.7                          # metres from the face back to the qua
 # how far in front of the face the quay's ground is level (carve.run): under the coping, whose stone face stands 0.8 m out (spec.QUAY_STONE), so the half-metre cells that
 # fall to the sea lie under the coping and behind its stone, not as a saw-tooth dip inland of it; `gap` where no coping is (the pier, the slipway: spec.QUAY_STONE gaps)
 QUAY_LEVEL = dict(out=0.55, gap=0.25, x=(-24.0, 45.5), inland=7.0)    # ... and level from x to x (past the front's ends) and `inland` m back from the face
+# the wall beside a flight goes on within `near` m of its ends wherever the ground `off` m past its edge stands `least` m or more over the treads (edges.banks)
+FLIGHT_BANK = dict(near=2.8, off=0.5, least=0.15)
 # the foot of a stair that rises from the quay (`ways`): the quay is raised under it `side` m to each side of the stair and from `back` m before its first point
 # UNITS: metres: a flight as it is drawn (parts/blocks.py flight_treads): the riser it aims at (the rise is divided into whole risers nearest to it), the tread's top
 # over the ramp, the step the ground is read at along the line, the length the line's direction is taken over at a tread's edge, the going a tread keeps
 # at its narrow side on a curve, and how often the turn is spread to its neighbours at most to keep it
-STAIR = dict(riser=0.17, lift=0.02, sample=0.05, smooth=1.2, hold=0.2, passes=400, even=1.0, round=2.0, least=1.2, narrow=0.1, taper=1.5, under=0.15, side_under=0.2, nose=(0.03, 0.05))   # (`under`: how far under the ramp the drawn ground lies below the treads, ground.under_flights; `side_under`: how far a drawn side of a flight goes into the ground; `nose`: how far the edge of a tread stands out over its riser, and how high it is; `even`: the length the ground's pitch is evened over; `round`: the length a corner of the way's line is rounded over for the treads; `least`: the width a flight keeps on its sharpest turn, tried in steps of `narrow` a side; `taper`: a flight is as narrow as its narrowest place within this far)
+STAIR = dict(riser=0.17, lift=0.02, sample=0.05, smooth=1.2, hold=0.2, passes=400, even=1.0, round=2.0, least=1.2, narrow=0.1, taper=1.5, under=0.15, side_under=0.2, nose=(0.03, 0.05), riser_tone=0.7, tread_tone=0.92)   # (`riser_tone`, `tread_tone`: a riser is darker than its tread, and both than the light edge, so a flight reads as steps from afar; `under`: how far under the ramp the drawn ground lies below the treads, ground.under_flights; `side_under`: how far a drawn side of a flight goes into the ground; `nose`: how far the edge of a tread stands out over its riser, and how high it is; `even`: the length the ground's pitch is evened over; `round`: the length a corner of the way's line is rounded over for the treads; `least`: the width a flight keeps on its sharpest turn, tried in steps of `narrow` a side; `taper`: a flight is as narrow as its narrowest place within this far)
 QUAY_STAIR_FOOT = dict(ways=('seastair', 'passage_w'), side=0.6, back=0.1)
 COAST = [(48, -31), (54, -29), (58, -25), (60, -18), (55, -12), (56, -6), (62, -2), (65, 6), (63, 16), (57, 26), (48, 34), (38, 41), (26, 47), (12, 52),
          (0, 54), (-12, 53), (-24, 49), (-38, 42), (-50, 32), (-60, 20), (-67, 8), (-70, -2), (-66, -12), (-58, -18), (-48, -22), (-38, -26), (-30, -29)]
@@ -45,22 +47,84 @@ SLOPE = dict(centre=(-4.0, 6.0), blur=8, power=0.9,
              angle=(-3.141592653589793, -2.4, -1.8, -1.2, -0.5, 0.0, 0.7, 1.4, 2.2, 3.0, 3.141592653589793),
              rise=(2.4, 1.2, 0.9, 0.9, 1.0, 1.0, 1.3, 2.6, 2.6, 2.4, 2.4))
 
-# --- the relief (DESIGN 7.13): the rise and the shelves are blurred into a few large forms, then shaped by a hand-placed skeleton of lines, exaggerated as in A Short Hike
+# --- the large form (DESIGN 7.13, island/form.py): lines with a height at each point, (x, y, z) in metres; the ground is the smoothest surface through them. One ridge from the west cape
+# over the church and the saddle to the lighthouse and down to the olive cape; three valleys between its spurs: from the saddle to the west quay, from the
+# east court to the east quay, and to the north landing. `step`: a line is read every so many metres; `brow`: how round the edge between hill and shore is
+FORM = dict(step=2.5, smoothing=0.6, brow=2.5, lines=dict(
+    ridge_west=[(-68, -4, 7), (-60, 2, 13.5), (-55.5, 3.5, 17), (-52, 5, 22), (-46, 5, 24.6), (-33, 4, 24.6), (-26, 5, 24), (-21, 5, 22.2), (-16, 8, 26), (-10, 12, 34), (-4, 14, 40)],
+    ridge_east=[(-4, 14, 40), (2, 14, 39.5), (7, 13, 35.5), (12, 15.5, 28.5), (19, 18, 22.8), (27, 19, 18.8), (35, 17.5, 16.2), (43, 14, 12.8), (51, 9, 9.0), (60, 3, 5)],
+    summit_south=[(1, 9.5, 34.8), (9, 9.5, 34.8), (5.5, 7, 33.5)],
+    valley_west=[(-21, 5, 22.2), (-22, -1, 18.5), (-23.5, -6, 13.8), (-24.5, -11, 10.8), (-25, -14.5, 10.6)],           # it ends on the wall over the west quay (HOLDING_WALLS)
+    valley_east=[(29, 14.5, 15), (32, 7, 13.2), (36, 2, 11.4), (40, -4, 8.4), (43, -10, 5.8), (45, -17, 3), (46, -25, 1)],
+    valley_north=[(1, 22, 32), (2, 27, 23.4), (3, 28.8, 20.1), (3, 35.8, 13.1), (3.6, 39, 8.8), (4.3, 42, 6), (4.6, 45, 3.2), (6, 50.5, 1.6)],
+    spur_mule=[(-33, 4, 24.6), (-35, -2, 19.4), (-36.5, -6, 15.4), (-37.5, -13, 14), (-39.5, -17.5, 10.6), (-43, -21.5, 5)],
+    spur_market=[(-7, 7, 20), (-8, 4.6, 14.8), (-9.4, 2, 12.2), (-13.6, -0.6, 12.6), (-15.6, -3.6, 12), (-10, -4.5, 11.5), (-7.5, -6.5, 10.8), (-3, -9, 8)],
+    spur_hall=[(12, 8.5, 22), (15.5, 6.6, 17.4), (15, 3.5, 15.9)],
+    spur_olive=[(43, 14, 12.8), (47, 6, 9.8), (51, -3, 8.2), (54, -12, 5.5), (54, -20, 3)],
+    spur_north_west=[(-16, 8, 26), (-20, 16, 27), (-24, 25, 25), (-29, 33, 21), (-34, 40, 15)],
+    spur_north_east=[(19, 18, 22.8), (23, 24, 20.4), (27, 30, 16.8), (31, 35, 13.2), (34, 40, 8)],
+    foot=[(-33, -14.8, 12.8), (-28, -14.5, 11.8), (-19, -12.5, 9.0), (-13, -11.7, 6.6), (-6.7, -10.4, 6.9), (0, -9.7, 8), (10, -9.6, 7.6), (20, -10.2, 7), (30, -10.6, 7), (38, -10.3, 6.2)],
+    quay=[(-20, -20, 2.2), (0, -18, 2.6), (14, -17.5, 2.8), (28, -18, 2.6), (40, -19, 2.4)],
+    market=[(1, -5, 9.2), (6, -3, 9.2), (24, -3.5, 9)],
+    lane_north=[(-26, 40.5, 12.4), (-18, 43.5, 13), (-9, 45, 12.8), (-4, 38, 13), (3, 35.8, 13.1), (10, 38, 12.8), (15, 42, 12.8), (22, 38, 13), (29, 30.5, 13.3), (34.3, 25, 13.6), (37.5, 20, 14.8)],
+    lane_north_up=[(-24, 34.6, 20.2), (-17, 33, 20.3), (-9.2, 32.5, 20.3), (-4, 31, 20.2), (3, 28.8, 20.1), (14, 29, 19.9)],
+    cemetery=[(-38, 14.4, 23.6), (-47, 14, 21), (-55, 11.5, 17)],
+))
+# the part of the island that has the form: its outline, and over how many metres inside it the form grows in. Outside it lie the church headland, the harbour and the
+# market, whose ground is held by what is built there
+FORM_AT = dict(region=[(-48.0, -10.0), (-50.0, -30.0), (-28.0, -30.0), (-27.0, -14.5), (-20.0, -12.5), (-12.0, -9.8), (-4.8, -8.8), (-4.0, -3.0), (2.5, 2.6), (9.0, 4.0), (22.0, 4.0),
+                       (24.0, 0.5), (33.0, 0.5), (34.5, 3.2), (44.5, 3.2), (52.0, 1.0), (75.0, 1.0), (75.0, 45.0), (40.0, 60.0), (-20.0, 60.0), (-40.0, 46.0), (-38.0, 30.0),
+                       (-38.0, 14.0), (-41.0, 10.0), (-41.0, -3.0), (-46.0, -8.0)], fade=3.0)
+# the courts (DESIGN 7.2): level places where the land makes a shoulder or a hollow, each with its houses round it; `at` its outline, `z` its height, `ease` metres of slope round it,
+# `hold`: the same round the court once the ways are cut,
+# `houses`: the middle, width, depth, turn (degrees; 0: the door looks south) and the name; its eave and its roof are in directions.py; every door is on the court, at its height
+COURTS = dict(
+    east=dict(at=[(24.4, 5.2), (24.3, 3.5), (28.2, 2.5), (30.8, 1.6), (34.3, 0.4), (36.3, 0.4), (36.3, 2.8), (39.0, 4.0), (39.6, 6.6), (38.2, 9.6), (36.3, 11.2), (32.7, 11.5), (29.4, 12.1), (28.2, 12.6), (23.5, 8.9)], z=13.2, ease=2.0, hold=0.6,
+              houses=[(24.4, 12.6, 5.4, 5.0, 38.0, 'sayo'), (33.0, 13.9, 6.0, 5.2, -8.0, 'ana')]),
+    west=dict(at=[(-12.6, -7), (-11.2, -7.6), (-9.9, -7), (-9.2, -5.9), (-7.2, -5.5), (-5.2, -5.3), (-3.3, -3.8), (-3.6, -2.1), (-5.4, -1.4), (-10.7, 0), (-11, 1.7), (-12.5, 1.7), (-12.7, -0.4), (-12.1, -1.5)], z=11.5, ease=2.5, hold=0.6,
+         houses=[(-14.3, -4.0, 5.2, 5.0, 86.0, 'aji'), (-7.8, 0.9, 5.0, 3.8, -14.0, 'buri')]),
+    mule=dict(at=[(-29.8, -12.8), (-31.4, -14.65), (-34.6, -15.2), (-37, -15), (-38.4, -15.1), (-39.2, -9.8), (-38.7, -8.5), (-34.7, -4.9), (-33.4, -5.9), (-31, -6.2), (-31.4, -8.6), (-29.8, -10.2)], z=13.8, ease=2.5, hold=0.6,
+         houses=[(-38.0, -6.6, 5.0, 3.8, 36.0, 'iwa'), (-41.2, -13.6, 5.0, 4.8, 98.0, 'masu')]),
+    north_west=dict(at=[(-20.4, 37.7), (-17.7, 37.25), (-14, 37.2), (-8, 36.4), (-6.8, 38.6), (-7.4, 42.4), (-14.6, 42.8), (-20.4, 44.4)], z=13.6, ease=2.5, hold=0.6,
+         houses=[(-22.4, 41.4, 4.8, 4.6, 90.0, 'tobi'), (-10.9, 44.6, 6.4, 4.8, 3.0, 'hamo')]),
+    north_east=dict(at=[(11.2, 34.4), (17, 33.7), (24.2, 34), (25, 36), (21.4, 38.2), (18.2, 38.6), (12.2, 39.8), (11.2, 37.4)], z=13.2, ease=2.5, hold=0.6,
+         houses=[(15.6, 41.4, 6.0, 4.8, -10.0, 'shira')]),
+    well=dict(at=[(5.4, 30.0), (5.4, 26.3), (11.4, 26.3), (11.4, 30.0)], z=20.1, ease=2.5, hold=0.6, houses=[]),      # the well of the upper lane
+)
+
+# the floors of the courts (parts/floors.py): `ways`: the middle lines of the flagged ways, from every way in to every door
+COURT_FLOORS = dict(
+    east=dict(ways=[[(23.4, 7.25), (27.1, 6.3), (30.0, 6.3), (35.0, 6.6), (37.6, 6.95), (39.6, 7.15)],      # the hall lane to the olive path
+                    [(30.0, 4.2), (30.0, 6.3)], [(35.0, 4.2), (34.95, 6.6)], [(38.8, 6.2), (37.6, 6.95)],      # the stall stair, the great stair, the orchard
+                    [(25.94, 10.63), (27.6, 8.6), (28.4, 6.3)], [(32.64, 11.33), (32.3, 9.0), (32.2, 6.4)],    # sayo, ana
+                    [(26.33, 2.93), (26.8, 4.4), (27.6, 6.3)], [(32.37, 1.74), (32.7, 3.6), (32.8, 6.4)]]),    # the two stall houses
+    west=dict(ways=[[(-3.3, -2.15), (-6.5, -4.1), (-9.0, -4.35), (-11.81, -4.17)],                             # the hall lane to aji
+                    [(-8.4, -5.0), (-8.3, -4.3)], [(-8.26, -0.94), (-8.5, -2.6), (-8.6, -4.3)]]),              # the stair, buri
+    mule=dict(ways=[[(-29.6, -11.45), (-32.4, -11.2), (-34.6, -11.2), (-36.6, -12.2), (-38.82, -13.27)],       # the mule road to masu
+                    [(-30.9, -7.0), (-33.0, -8.5), (-34.1, -9.8), (-34.6, -11.2)], [(-36.88, -8.14), (-36.0, -9.7), (-35.2, -11.3)]]),     # its climb, iwa
+    north_west=dict(ways=[[(-7.2, 37.3), (-10.3, 38.9), (-14.0, 40.6), (-17.0, 41.4), (-20.1, 41.4)], [(-10.77, 42.2), (-11.0, 40.6), (-11.6, 39.5)]]),     # the lane to tobi; hamo
+    north_east=dict(ways=[[(24.7, 34.9), (21.4, 35.7), (18.0, 36.5), (14.6, 37.2), (11.0, 36.95)], [(15.18, 39.04), (14.9, 37.2)]]),        # the lane; shira
+)
+# how they are laid: `wide` m, stones `long` m along the way, two to a row or by the share `three` three, `joint` m apart, their corners worn by `worn` m, their tops `over` m over the
+# earth and at most `proud`, none smaller than `least` m²; `inside`: the least share of a stone in the court; `level`: metres its ground may lie off the court's height; `tilt`: the most it falls by the metre; `group`: fewer stones together
+# than that are strays; `past`: how far a way goes over the court's edge; `ring`: metres of paving round the seat of a tree; `grass`: the strip at
+# the foot of a house, metres. The stone is a plain grey: the light of the noon makes a pale warm grey of it. The `colours` lie on the steps of mesh.COLOUR_STEP, one hue at three tones: a grey
+# between two steps was rounded to pink or to green by chance (so with RUBBLE)
+FLAGGED = dict(wide=1.6, long=(0.5, 0.9), three=0.35, joint=0.035, worn=0.05, over=0.012, proud=0.05, least=0.14, past=0.3, ring=1.2, grass=0.4, inside=0.6, level=0.2, tilt=0.05, group=4,
+               colours=((0.68, 0.68, 0.68), (0.64, 0.64, 0.64), (0.72, 0.72, 0.72)))
+
+# --- the relief (DESIGN 7.13): the rise and the shelves are blurred into a few large forms, then shaped by a hand-placed skeleton of lines, exaggerated
 # a ridge is raised along its line and a gully cut along its own: (the line's points, metres of lift or cut on the line, `reach` metres from the line where it ends)
 # the ridges stop where the town begins (a lift of 8 to 15 m laid beside ways drawn for the old ground stood as a blank wall, judged on game shots 2026-12-12); over the town
-# the summit is the crag on the old rise. A district drawn again with its ground (DESIGN 7.13) has its own lower lines: the north lanes lie in one bowl
-# to the north landing between a ridge at each end; the summit stands over a notch at the saddle, raised by the crag; the church headland is a citadel rock with a cove
+# the summit is the crag on the old rise. A district drawn again with its ground (DESIGN 7.13) has its own lower lines: the middle is FORM;
+# the church headland is a citadel rock with a cove
 # cut 14 m on three sides (all chosen on paper 2026-12-12)
 RIDGES = [
     ([(-70, -2), (-63, 2)], 15.3, 12.0),                                             # the main ridge, west: on the west cape only (run on to the headland, its end lifted the cemetery path 5 m)
-    ([(38, 28), (48, 30), (58, 24)], 15.3, 15.4),                                    # the main ridge, east: past the north lanes to the north-east cape
     ([(-43, -9), (-46, -14), (-48, -18)], 9.2, 9.0),                                 # spur south-west: west of the harbour, from below the mule road's hairpin, not under the church
     ([(40, 18), (54, 6), (63, 2)], 9.2, 11.2),                                       # spur east: the olive cape
     ([(-22, 22), (-28, 34), (-32, 46)], 7.0, 9.0),                                   # the north lanes, west: past the lookout at the end of the upper lane to the north-west point
-    ([(20, 20), (29, 30), (38, 28)], 6.0, 10.0),                                     # the north lanes, east: the summit's shoulder to the main ridge, the lower lane over its col
 ]
-NOTCH = ([(-22, 22), (-21, 15), (-21.5, 9)], 16.0, 13.0)       # the notch at the saddle (DESIGN 7.13): west of the lighthouse road, its east flank down to the road
-                                                                # (10 m of reach left a fin of rock between them)
 # the coves round the church headland, the citadel rock (DESIGN 7.13): plain V's with no tiers
 COVES = [
     ([(-52, 40), (-51, 31), (-50, 24)], 14.0, 9.0),              # north: from the north sea up toward the cemetery's north wall, clear of the cellar's mound
@@ -70,8 +134,6 @@ COVES = [
 GULLIES = [
     ([(-24, -2), (-30, -16), (-36, -26)], 10.8, 7.8),            # between the town and the west headland
     ([(34, 10), (44, -6), (52, -16)], 8.1, 6.5),                 # between the town and the olive slope
-    ([(3, 22), (3, 36), (5, 52)], 7.5, 17.0),                    # the north lanes' bowl: its floor the cliff path to the north landing
-    NOTCH,
 ] + COVES
 # the profile across a line is (1 - distance / reach) ^ power: a ridge's power over 1 gives a narrow crest with long flanks, a gully's under 1 a V with a sharp floor
 SKELETON = dict(blur=2.5, ridge_power=1.6, gully_power=0.8, coast=4.0)     # blur of the base (cells); the skeleton grows in over `coast` m from the shore
@@ -85,14 +147,14 @@ KEEP_WAYS = dict(skeleton=(2.5, 8.0), tiers=(4.0, 10.0))
 HOLDS = [[(-64.0, -9.7), (-64.0, -5.5), (-57.0, -3.0)], [(-57.0, -3.0), (-44.0, -3.0), (-44.0, 6.5)], [(-44.0, 7.0), (-44.0, 9.6)],
          [(45.0, -26.746), (50, -26.5), (54, -22.0), (55, -17.0), (52.5, -11.5), (52.5, -5.5), (50.5, -0.5), (47, 4.0), (44, 8.5)]]
 # the ways drawn again with the skeleton (DESIGN 7.13): the lanes along its lines of equal height, the stairs down its fall line, so the skeleton
-# is not faded out under them (the tiers still are); on the church headland not the church road (the notch's flank is beside it) nor the bell stair (the cellar's mound)
+# is not faded out under them (the tiers still are); on the church headland not the church road nor the bell stair (the cellar's mound)
 WITH_SKELETON = ('northlow', 'northup', 'st_lanes_e', 'st_lanes_w', 'keeperstair', 'cliffpath_n', 'lighthouseroad', 'keeperpath',
                  'cemetery', 'cliffstair_w', 'upperarch_s')
 # tiers: the hillside as a few big level tops with steep risers `rise` m apart, the riser `wall` m wide in plan; not in the terrace fields (grown by `fields` m), only above `low`..`high` m
 TIERS = dict(rise=5.0, wall=1.6, blur=4.0, min_slope=0.05, fields=2.0, low=3.0, high=6.0)
-# lines with no tiers within their reach, faded in over `TIER_FADE` m past it: the notch and the coves are plain V's of rock (the notch's 5 m tiers read as boxes and blades
-# on game shots, 2026-12-12)
-TIER_FREE = [(NOTCH[0], NOTCH[2])] + [(line, reach) for line, cut, reach in COVES]
+# lines with no tiers within their reach, faded in over `TIER_FADE` m past it: the coves are plain V's of rock (5 m tiers
+# read as boxes and blades on game shots, 2026-12-12)
+TIER_FREE = [(line, reach) for line, cut, reach in COVES]
 TIER_FADE = 3.0
 
 # --- the cliffs (DESIGN 7.13, parts/cliffs.py): faces of rock of their own, not cells of the drawn ground. A cliff is a group of cells
@@ -121,10 +183,9 @@ BEDS = dict(seed=31, span=(-12.0, 75.0), thin=(0.45, 0.75), thick=(1.1, 1.8), th
 KIT = dict(seed=41, count=12, edges=0.4, edge=(0.6, 0.86), corners=0.45, corner=(0.55, 0.8), cuts=5, cut=(0.55, 0.85), untrue=0.2)
 ROCKS = dict(seed=37, per=0.42, least=0.35, sizes=((0.14, 3.2, 5.0), (0.42, 1.5, 3.0), (0.44, 0.4, 0.9)), room=(1.0, 1.4), high=(0.55, 1.0), pillars=(0.22, 1.3, 1.9),
              deep=(0.7, 1.0), sunk=0.62, apart=0.36, turn=(8.0, 12.0, 8.0), tones=(0.9, 1.0, 1.08), under=0.84, top=1.12, steps=5)
+# the slots (x0, y0, x1, y1) between a wall and a bank that a body slides out of: no rock has its middle there (parts/beds.py), since one rock dams a slot
+OPEN_SLOTS = [(21.9, -2.6, 23.7, 3.2)]                  # east of the market hall
 
-# the rocks on the feet of rock under the houses (parts/houses.py rock_feet): what differs from ROCKS. The large ones are smaller, since a foot is as wide as its
-# house; none is a pillar, which would hang on the wall; and more of them is in the face and they stand closer, so the foot reads as one outcrop and not as a wall with stones on it
-FOOT_ROCKS = dict(seed=43, per=0.9, sizes=((0.3, 1.6, 2.6), (0.45, 0.8, 1.5), (0.25, 0.4, 0.7)), room=(0.6, 1.2), pillars=(0.0, 1.3, 1.9), sunk=0.66, apart=0.24)
 # the rocks on the rock within `reach` m of a way in plan: what differs from ROCKS. A cliff that stands at the edge of a road is no distance from it in plan, so there the height over the way
 # counts too, less `head` m: the lower part of the wall stays plain, and small stones begin over it; from a house they keep `house` m more than from a way. They are small and close, since a large one was a blank slab again
 ROAD_ROCKS = dict(seed=48, reach=4.0, head=1.2, per=0.3, sizes=((0.35, 1.1, 1.8), (0.45, 0.7, 1.1), (0.2, 0.4, 0.7)), room=(0.3, 1.4), house=0.7, pillars=(0.1, 1.3, 1.6), sunk=0.6, apart=0.26)
@@ -159,8 +220,9 @@ PATH_EDGE = dict(ways=('olive', 'muleroad', 'lighthouseroad', 'cliffpath_n', 'ke
 ROAD_WALL = dict(ways=('lighthouseroad', 'muleroad'), fall=0.5, reach=2.0, high=0.5, thick=0.34, off=0.04, step=3, bridge=4, least=2, under=0.25, deep=5.0, pier=0.46, rise=0.14, cap=0.07, lip=0.04)
 # ... and down the middle of these roads two rows of worn flags in the earth (edges.road_flags): a flag `wide` m and `long` m (from, to), `joint` m from the next, turned by up to
 # `turn` rad and moved by up to `off` m across; its corners worn off by `worn` of its half sizes (from, to); its top `over` m over the highest earth under it (from, to; the
-# drawn ground lies up to 2 cm off the plan's: MESH), in a tone of the stone's colour in `tone`; by chance `miss` none, nor where the ground is over `level` m off the road's height
-ROAD_FLAGS = dict(wide=(0.36, 0.58), long=(0.4, 0.8), joint=0.05, turn=0.12, off=0.05, worn=(0.25, 0.6), over=(0.02, 0.032), tone=(0.9, 1.02), miss=0.12, level=0.15)
+# drawn ground lies up to 2 cm off the plan's: MESH), in a tone of the stone's colour in `tone`; by chance `miss` none, nor where the ground is over `level` m off the road's height,
+# nor where a flag would stand more than `proud` m out of the earth at a corner (the road bends or its fall changes there)
+ROAD_FLAGS = dict(wide=(0.36, 0.58), long=(0.4, 0.8), joint=0.05, turn=0.12, off=0.05, worn=(0.25, 0.6), over=(0.012, 0.016), tone=(0.9, 1.02), miss=0.12, level=0.15, proud=0.024)
 
 # --- boulders at the foot of the rock (parts/boulders.py): one chance in each square of `spacing` m, `share` of them taken at the rock's edge and none
 # `reach` m from it; on grass at least `below` m under the rock nearest, its radius and `way` m off a way's cells and `house` m off a house; a radius of `size` m (half at
@@ -196,11 +258,14 @@ PLANTS = dict(
         dict(name='quayend', kind='shrub', area=[(48.8, -28), (56, -28), (56, -14), (48.8, -14)], above=0.8, cell=2.8, keep=0.6)),
     # trees put by hand where a street or the quay wants one: (kind, x, y, size)
     placed=(('pine', 48.0, -30.0, 1.05), ('pine', 55.0, -20.0, 1.0),       # one to each side of the slipway's crane as the quay sees it
-            ('pine', 13.4, 17.2, 0.95),
+            ('pine', 16.6, 17.2, 0.95),
             # low shrubs on the narrow verges of the keeper's path
-            ('shrub', 4.4, 17.0, 0.65), ('shrub', 4.5, 19.0, 0.6), ('shrub', 0.6, 15.8, 0.7), ('shrub', -1.2, 17.2, 0.8), ('shrub', 1.0, 11.2, 0.7), ('shrub', 12.4, 13.4, 0.65),
-            ('shrub', 41.4, 8.7, 0.7), ('shrub', 43.0, 10.6, 0.8),      # the slope beside the top of the olive path, where `bare` keeps the trees off
-            ('olive', 58.0, 13.0, 1.0)),        # in place of the one taken from `bare`
+            ('shrub', 4.1, 16.7, 0.65), ('shrub', 4.5, 19.0, 0.6), ('shrub', 0.6, 15.8, 0.7), ('shrub', -1.2, 17.2, 0.8), ('shrub', -0.1, 11.7, 0.7), ('shrub', 13.9, 15.8, 0.65),
+            ('shrub', 41.2, 9.1, 0.7), ('shrub', 43.0, 10.6, 0.8),      # the slope beside the top of the olive path, where `bare` keeps the trees off
+            # olives where the banks of the courts (DESIGN 7.2) and the north valley are gentle enough
+            ('olive', -40.7, -0.7, 0.93), ('olive', -42.7, -1.2, 0.87), ('olive', 0.2, 41.9, 0.93), ('olive', -5.6, 39.7, 0.9), ('olive', 0.5, 45.3, 1.0),
+            ('olive', -5.6, 46.9, 1.07), ('olive', 10.7, 46.2, 1.0),
+            ('olive', 54.4, 13.6, 1.0)),        # in place of the one taken from `bare`
     # places the groves leave bare, so a view from a way keeps what it shows: (x, y, metres round it)
     bare=((39.4, 8.6, 2.8),        # the house of the upper lane seen from the top of the olive path
           (42.3, 16.0, 1.2),       # a block of rock beside the olive path, which a trunk would grow through
@@ -212,9 +277,12 @@ PLANTS = dict(
           ('shrub', 20.8, -3.9, 0.5, 'pot', 0), ('pine', 4.8, -8.3, 0.72, 'pit', 0),                   # between two stalls; the empty west end of the square
           ('cypress', -38.45, 6.45, 0.36, 'pot', 0), ('cypress', -35.4, 6.45, 0.36, 'pot', 0),         # the bell tower, to each side of its door
           ('shrub', -34.1, 7.95, 0.42, 'planter', 90), ('shrub', -35.9, 1.4, 0.5, 'pot', 0),           # the tower's east foot; the corner of the porch
-          ('pine', -28.9, 0.6, 0.72, 'pit', 0)),                                                      # shade in the empty corner of the church square
-    # metres. A pot: its radius at the rim and its height; a planter: long, wide and high, with plants at `at` along it; a pit: the side of its kerb and its height
-    holders=dict(pot=dict(r=0.33, h=0.5, at=(0.0,)), planter=dict(long=1.5, wide=0.5, h=0.42, at=(-0.48, 0.0, 0.48)), pit=dict(side=1.3, kerb=0.14, h=0.12, at=(0.0,)),
+          ('pine', -28.9, 0.6, 0.72, 'pit', 0),
+          # one large tree in each court (DESIGN 7.2)
+          ('pine', 37.0, 8.6, 1.2, 'seat', 0), ('pine', -10.2, -6.2, 1.0, 'seat', 0), ('pine', -31.85, -13.8, 1.25, 'seat', 0), ('pine', -18.3, 38.2, 1.12, 'seat', 0),
+          ('pine', 13.0, 35.2, 1.12, 'seat', 0)),
+    # metres. A pot: its radius at the rim and its height; a planter: long, wide and high, with plants at `at` along it; a pit: the side of its kerb and its height; a seat: a pit whose kerb is wide and high enough to sit on
+    holders=dict(pot=dict(r=0.33, h=0.5, at=(0.0,)), planter=dict(long=1.5, wide=0.5, h=0.42, at=(-0.48, 0.0, 0.48)), pit=dict(side=1.3, kerb=0.14, h=0.12, at=(0.0,)), seat=dict(side=1.3, kerb=0.32, h=0.45, at=(0.0,)),
                  soil=0.06),       # the earth lies this far under the rim
     aisle=0.8,                     # metres a holder leaves free from the middle of a way at its height
     herbs=0.28,                    # the size of a shrub in a pot of a scene (parts/scenes.py planters)
@@ -255,15 +323,14 @@ FLOWERS = dict(
             ('ivy', -40.9, 9.08, 24.3, 90.0, 1.0, 0)),       # the foot of the church's north wall
     # borders of low plants along the foot of a rock or a wall: `line` where it runs, `kinds` drawn from in turn with their colour of flowers; one plant in
     # each `every` m, moved up to `wander` m, one in `gap` left out, so the row is no hedge. None stands in a way (its stem `way` m from the edge), within `find` m of a find, in a
-    # house, or on ground steeper than `steep` degrees. `size` of a line in place of the common one: the foot of the lighthouse is seen from the road under it, the bank from the market
+    # house or in the foot of rock under one, or on ground steeper than `steep` degrees. `size` of a line in place of the common one: the foot of the lighthouse is seen from the road under it, the bank from the market
     borders=dict(every=0.55, wander=0.22, gap=0.15, size=(0.85, 1.35), way=0.12, find=1.0, house=0.12, steep=52.0,
                  lines=(dict(name='churchrock', line=((-32.4, 12.3), (-30.6, 11.2), (-29.2, 9.9), (-27.7, 8.6), (-26.6, 7.6)), kinds=(('spires', 0), ('carpet', 0), ('spires', 1), ('carpet', 1))),
                         dict(name='churchroad', line=((-26.5, 0.4), (-26.2, 1.8), (-25.7, 2.7), (-24.6, 2.9)), kinds=(('carpet', 0), ('spires', 0), ('carpet', 1))),
                         dict(name='lighthouse', size=(1.0, 1.55), line=((1.5, 15.3), (2.4, 15.25), (3.6, 15.9), (4.8, 16.9), (5.8, 18.1), (6.0, 19.6)), kinds=(('spires', 0), ('carpet', 1), ('spires', 1), ('carpet', 0))),
                         dict(name='stallbank', size=(0.7, 1.25), line=((29.6, -8.8), (30.2, -7.0), (30.7, -5.6), (31.0, -4.6)), kinds=(('carpet', 0), ('spires', 0), ('carpet', 1), ('carpet', 0))),
                         dict(name='stallmid', size=(0.9, 1.4), line=((31.4, -8.9), (31.7, -7.4), (32.0, -5.6)), kinds=(('carpet', 1), ('carpet', 0), ('carpet', 0))),
-                        dict(name='stallwall', size=(0.75, 1.35), line=((33.0, -9.0), (32.9, -6.6), (32.9, -4.6)), kinds=(('spires', 1), ('carpet', 1), ('spires', 0), ('carpet', 0))),
-                        dict(name='stallfoot', line=((23.6, -3.0), (24.75, -3.25)), kinds=(('spires', 0), ('spires', 1))))),
+                        dict(name='stallwall', size=(0.75, 1.35), line=((33.0, -9.0), (32.9, -6.6), (32.9, -4.6)), kinds=(('spires', 1), ('carpet', 1), ('spires', 0), ('carpet', 0))))),
     # what falls over the top of the walls of the terraces (parts/terraces.py) and of the orchard, only where a way passes within `way` m, which is where it is seen: a place every
     # `every` m along a wall of at least `least` m, taken with the chance `often`; it hangs down `reach` of the wall at most, and keeps `clear` m from a way
     falls=dict(way=5.0, every=2.0, often=0.5, least=0.9, reach=0.85, size=(0.55, 1.15), clear=0.5, find=1.2, kinds=(('curtain', 0), ('curtain', 1), ('ivyfall', 0), ('curtain', 0))),
@@ -341,13 +408,19 @@ SEA = dict(floor=-4.0, top=-1.0, fall=0.5, curve=0.04, land_min=0.05)
 # --- the cut of a house: the ground is made level at its door inside the footprint and eased back to the slope over `margin` m round it (world.build_world);
 # only the buildings with a room or an art of their own are cut so (world.on_plinth): a house of the plan stands on a plinth and leaves the ground as it is
 HOUSE_CUT = dict(margin=1.4, reach=2.5)
+# no ground lies over the floor inside a house on a plinth (world.clear_fronts), but within `rim` m of its side and back walls, and there too within `front` m of the front wall:
+# the door stands back in the wall, and the hill under the house lay in it. Up to `sill` m before the front wall a hump of less than `hump` m over the floor is levelled too
+UNDER_HOUSE = dict(front=1.2, rim=0.75, sill=0.6, hump=0.3)
 # --- the stone plinth of a house of the plan (DESIGN 7.13, houses.plinth_line): its face `out` m outside the walls, from the foot of the
-# walls up to `height` m over the floor, or over the ground where the ground is higher; cut every `step` m along a wall. At the door it stops at the floor, a
-# step of `door` m to each side of the door's middle. Where the ground lies more than `deep` m under the floor the house stands over a drop, on a foot of rock
+# walls up to `height` m over the floor, and where the ground is higher in level courses of `rise` m over that; cut every `step` m along a wall; ground up to `slack` m over the floor asks for no course. At the door it stops at the floor, a
+# step of `door` m to each side of the door's middle. Where the ground lies more than `deep` m under the floor the house stands over a drop, on a foot of rubble (RUBBLE)
 # up to `deep` m under the floor, `rock_out` m out at its top and leaning out `rock_batter` m for a metre down, at most `rock_max` m out (under 1.2 m, the reach of houses.wall_foot, so its foot is
 # under the ground) (houses.plinth). Its colour is the base course's (spec.PLAIN base), its ledge `ledge` times as bright.
-PLINTH = dict(height=0.6, out=0.12, step=0.5, door=0.7, deep=2.5, rock_out=0.35, rock_batter=0.08, rock_max=1.0,
+PLINTH = dict(height=0.6, rise=0.6, slack=0.15, out=0.12, step=0.5, door=0.7, deep=2.5, rock_out=0.35, rock_batter=0.08, rock_max=1.0,
               ledge=1.12)
+# the rubble of the foot of a house over a drop (houses.rubble): courses `high` m high of stones `long` m long, their corners drawn by up to `drawn` m, `joint` m between two of them, standing `proud` m out of the
+# dark core, their edges worn over `worn` m, the stones of the top course up to `over` m higher or lower than it
+RUBBLE = dict(high=(0.4, 0.6), long=(0.4, 0.7), drawn=0.05, joint=0.03, proud=(0.05, 0.14), worn=0.05, over=(-0.08, 0.22), colours=((0.80, 0.76, 0.68), (0.76, 0.72, 0.64), (0.72, 0.68, 0.60)), core=0.5)
 # where a lane crosses a flight that climbs on through it: beside the flight the lane falls to the treads over `ease` m (carve.ease_crossings)
 CROSSING = [dict(flight='seastair', lane='lowlane', ease=1.5)]
 # where a way passes a house closer than that margin, the cut dug a slot between the way's edge and the wall, metres under the way; ground within `way` m of the edge
@@ -370,7 +443,10 @@ HOLDING_WALLS = [dict(a=(-21.95, -14.0), b=(-24.2, -14.25), foot=3.2, top=12.2),
 # corridor `corridor` m past its edge that a later way's shoulder does not change; a stair level `flight` m past its edges (the diagonal of a cell). Its heights: the ground under its line blurred over `blur` m, each pinned end
 # pulling it over `pull` m (at most half the way), each hint over `hint` m
 WAY_CUT = dict(street=2.6, other=1.7, corridor=0.2, flight=0.7, blur=3.0, pull=12.0, hint=7.0)
-WAY_STEP = 0.5             # metres: a way's line is sampled at this step (carve.profile), so its point i lies i * WAY_STEP along it (lots.lane_lots, lots.stall_houses)
+# the step of the ground at the edge of a way on the drawn form (carve.way_slide): where it changes by `least` m or more across the line `edge` m past the way's edge (its paving ends there: GROUND pave_wider),
+# the points of the grid within `reach` m of that line are pulled in plan, those of the way to the line and those beside it to `wide` m past it
+WAY_SLIDE = dict(edge=0.15, wide=0.2, least=0.35, reach=0.5)
+WAY_STEP = 0.5             # metres: a way's line is sampled at this step (carve.profile), so its point i lies i * WAY_STEP along it (lots.stall_houses)
 # the squares made level before the ways, each eased back to the ground over its margin in metres (carve.run)
 SQUARE_EASE = dict(square=1.8, hall=1.6, church=2.5)
 # --- paving in the map of the kinds (ground.py) besides the ways and the quay: the market square as a box (x0, y0, x1, y1), the church square as a circle
@@ -388,27 +464,15 @@ SEA_RING = 5.5             # metres: the ground is drawn this far out from the c
 SHORE = dict(step=0.1)     # metres: one step of the distance from the coast that the town file holds for the glowing sea (DESIGN 6.6): a byte a point of the grid, 0 on land, at most 255 steps
 
 # --- the lots (lots.py; DESIGN 7.1, 7.2): where the houses that the plan does not name stand. Metres.
-# the lanes that have lots, and on which side: +1 the hill side, -1 the sea side; the chance of a gap after a house (a window onto the sea)
-LOT_LANES = {'lowlane': ((+1,), 0.15), 'halllane': ((+1, -1), 0.2), 'northlow': ((-1,), 0.3), 'northup': ((-1,), 0.3),
-             'muleroad': ((+1, -1), 0.2), 'churchroad': ((+1, -1), 0.2)}
-# houses side by side along one side of a lane (lots.lane_lots), from `start` m along it to `end` m before its end. A lot is `width` m along the lane
-# (drawn between the two); a lot shorter than `least` across a bend is passed by `skip` m. The hill side is the higher of the ground `probe` m to each side of the lot's
-# middle. A house stands `front` m back from the lane's edge and is `depth` m deep (drawn), but `clear` short of the first way or house within `free` m behind it
-# (looked for every `free_step` m, at these shares of the lot's length from its middle: `free_at`); where it does not fit it is made `shrink` m shallower, down to
-# `least_depth`; where none fits, the next lot is tried `miss` m on. No house has its floor under `low` m (the quay row stands on the quay), nor ground more than `back` m over
-# or under its floor at its back. Its eave: under an upper lane within `near` m and more than `over` m over its floor, `under` m under that lane, kept between `eave`
-# over the floor; else one of `eaves` over the floor. Later houses keep `apart` m from it; after it comes a gap of `gap` m (with the lane's chance) or else `close` m.
-LOT = dict(start=2.0, end=6.0, width=(4.4, 7.4), least=3.0, skip=1.0, probe=5.0, front=0.35, depth=(6.0, 7.3), clear=0.15, free=9.0, free_step=0.25,
-           free_at=(-0.4, 0.0, 0.4), shrink=0.5, least_depth=4.3, miss=1.2, low=1.5, back=9.5, near=14.0, over=2.0, under=0.1, eave=(5.8, 9.6),
-           eaves=(5.8, 6.4, 7.0, 9.0), apart=0.35, gap=(2.2, 3.4), close=(0.0, 0.5),
-           corridor=0.25,          # what a house may not touch of a way: the way and this much past its edge (lots.build)
-           check=0.2)              # ... and what the check that no house stands on a way counts (lots.on_a_way), a little less
+# a house of the lots has no floor under `low` m (the quay row stands on the quay); it does not touch a way and `corridor` m past its edge (lots.build), and the check
+# that no house stands on a way counts `check` m, a little less (lots.on_a_way)
+LOT = dict(low=1.5, corridor=0.25, check=0.2)
 # the roofs of the houses of the lots, drawn from this list: its repeats are the odds (the fill houses draw from it less its first gable); all pitched, mostly
 # hipped and gabled, a few mansards (DESIGN 6.12)
 LOT_ROOFS = ('gable', 'gable', 'gable', 'mansard', 'hip', 'gable', 'hip')
 # zones in which houses fill the gaps between the lanes: (polygon, chance); none on the north face, which is the lanes' gardens
 FILL_ZONES = [([(-34, -12), (-34, 3), (-22, 7.8), (-14, 6), (-8, -1), (-12, -8), (-20, -14)], 1.0),
-              ([(-62, -4), (-62, 16), (-46, 24), (-31, 24), (-28, 12), (-27, -2), (-46, -8)], 1.0),     # the saddle, off the notch
+              ([(-62, -4), (-62, 16), (-46, 24), (-31, 24), (-28, 12), (-27, -2), (-46, -8)], 1.0),     # the saddle
               ([(-50, -20), (-24, -20), (-22, -8), (-32, -4), (-48, -6)], 0.7),
               ([(30, -12), (52, -12), (50, -2), (38, 2), (30, 0)], 0.6),
               ([(8, 6), (36, 4), (40, 12), (30, 19), (14, 17), (8, 12)], 1.0)]           # the borgo over the hall lane
@@ -426,7 +490,7 @@ LOT_KEEP = dict(square=(3.5, -9.0, 26.5, -3.5), bellstair=(1.5, 1.0, 1.5, 1.5), 
 # (palette.GROUND) and cuts the edges between kinds like a brush. The order of KINDS is the number of a kind in the map.
 GROUND = dict(
     texel=0.25,
-    kinds=('grass', 'rock', 'wall', 'sand', 'earth', 'paving', 'stair', 'quay'),
+    kinds=('grass', 'rock', 'wall', 'sand', 'earth', 'paving', 'stair', 'quay', 'lane'),
     rock_slope=35.0,       # degrees: rock where the ground, smoothed over `slope_blur` m, is steeper
     slope_blur=1.5,        # metres, the sigma of that smoothing: rock and grass change over metres, not from cell to cell
     verge=1.5,             # metres from a way: there rock is only what is steeper than `rock_slope` itself, not smoothed: the slope at the foot of a cliff was drawn as teeth of rock on the path
@@ -439,11 +503,13 @@ GROUND = dict(
     bank_under=0.1,        # metres: the grass of a bank goes this far under the ends of the steps
     pave_wider=0.15,       # metres: paving and the stone of a stair reach this far past the edge of their way
     earth_narrower=0.2,    # metres: an earth path is this much narrower than its way on each side
-    # the ways outside the town, of earth (the olive path, the mule and lighthouse roads and the paths to the cliffs); every other way is paved
+    # the ways outside the town, of earth (the olive path, the mule and lighthouse roads and the paths to the cliffs); the `lanes` that run through the courts are of grey sand like
+    # them, every other way is paved
     earth=('olive', 'muleroad', 'lighthouseroad', 'cliffpath_n', 'keeperpath', 'm_ruin'),
+    lanes=('halllane', 'northlow'),
 )
 # how the shader draws the map (written into the town file with it, src/render/GroundMap.h)
-BRUSH = dict(grass=0.3, rock=0.3, wall=0.1, sand=0.3, earth=0.3, paving=0.12, stair=0.04, quay=0.04)   # metres: how far a little noise moves the edge of a
+BRUSH = dict(grass=0.3, rock=0.3, wall=0.1, sand=0.3, earth=0.3, paving=0.12, stair=0.04, quay=0.04, lane=0.12)   # metres: how far a little noise moves the edge of a
 #                                                                                                       kind; an edge takes the smaller of its two kinds (ground.brushes)
 BRUSH_STEEP = (45.0, 0.03)  # degrees, metres: on ground steeper than this an edge is moved this far at most (moved in plan it runs metres up a face)
 BRUSH_WAVE = 0.8           # metres: the size of the lumps of that noise

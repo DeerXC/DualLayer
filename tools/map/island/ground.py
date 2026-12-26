@@ -47,7 +47,7 @@ def texels():
 
 def kinds(t):
     """The map of the kinds of ground: the number (KIND) of each texel's kind, uint8 [iy, ix]. Each rule paints over the ones before it: grass, rock where the ground is
-    steep, grass on the gentle ground beside a way, the walls of the terraces, sand under the tide line, the earth paths, paving (the other ways and the squares), the quay, the stone of the stairs."""
+    steep, grass on the gentle ground beside a way, the walls of the terraces, sand under the tide line, the earth paths, paving (the other ways, the courts and the squares), the quay, the stone of the stairs."""
     g = L.GROUND
     XF, YF = texels()
     s = g['texel']
@@ -85,28 +85,28 @@ def kinds(t):
         k[win][contains_xy(shape, XF[win], YF[win])] = KIND[kind]
 
     ways = t['ways']
-    missing = set(g['earth']) - {w['id'] for w in ways}
+    missing = set(g['earth'] + g['lanes']) - {w['id'] for w in ways}
     if missing:
-        raise ValueError('land.GROUND earth names ways that are not in the plan: %s' % sorted(missing))
+        raise ValueError('land.GROUND names ways that are not in the plan: %s' % sorted(missing))
     for w in ways:                                   # earth: a little narrower than its way
         if w['id'] in g['earth']:
             paint(LineString(w['p']).buffer(w['w'] / 2 - g['earth_narrower']), 'earth')
-    for w in ways:                                   # paving: every other way that is not a stair, a little wider than the way
+    for w in ways:                                   # every other way that is not a stair, a little wider than the way: the sand of the lanes of the courts, the paving of the others
         if w['id'] not in g['earth'] and w['kind'] != 'stair':
-            paint(LineString(w['p']).buffer(w['w'] / 2 + g['pave_wider']), 'paving')
+            paint(LineString(w['p']).buffer(w['w'] / 2 + g['pave_wider']), 'lane' if w['id'] in g['lanes'] else 'paving')
     (cx, cy), r = CHURCH_PAVED
     paint(SQUARE_PAVED, 'paving'); paint(Point(cx, cy).buffer(r), 'paving')
     k[carve.quay_at(XF, YF)] = KIND['quay']
     for w in ways:                                   # the stone of a stair, over everything
         if w['id'] not in g['earth'] and w['kind'] == 'stair':
             stair = LineString(w['p'])
-            paint(stair.buffer(w['w'] / 2 + g['pave_wider']), 'stair')
-            if w['id'] in L.QUAY_STAIR_FOOT['ways']:     # before the foot of a stair the slabs of the quay go on: its round end lay over them as a pale half disc
-                (x0, y0), (x1, y1) = w['p'][0][:2], w['p'][1][:2]
-                before = (XF - x0) * (x1 - x0) + (YF - y0) * (y1 - y0) < 0
-                k[before & carve.quay_at(XF, YF) & (k == KIND['stair'])] = KIND['quay']
+            paint(stair.buffer(w['w'] / 2 + g['pave_wider'], cap_style='flat'), 'stair')       # cut square at its ends: a round end lay before the first tread as a pale half disc
             for bank in g['banks']:                      # beside a bank the grass comes up to the steps: the stone past them ran down the slope in points
                 paint(box(*bank).intersection(stair.buffer(w['w'] / 2 + g['pave_wider'])).difference(stair.buffer(w['w'] / 2 - g['bank_under'])), 'grass')
+    for c in L.COURTS.values():                 # beaten sand between the flags, up to the treads: the stone round the head of a stair lay in a court as a pale blotch
+        paint(Polygon(c['at']), 'lane')
+    if 'floors' in t:                                # the strips of grass at the houses of the courts
+        paint(t['floors'][1], 'grass')
     if 'cliffs' in t:                                # the faces of the cliffs are drawn by this map (town): rock all over, whatever lies at their top
         cells = np.pad(t['cliffs']['cells'], ((0, 1), (0, 1)))
         k[cells[np.clip(((YF - T.Y0) / T.RES).astype(int), 0, cells.shape[0] - 1), np.clip(((XF - T.X0) / T.RES).astype(int), 0, cells.shape[1] - 1)]] = KIND['rock']
