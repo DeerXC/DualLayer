@@ -58,12 +58,13 @@ def places(t, kinds, clear):
 
 def as_rocks(stones):
     """The boulders as rocks of the kit (parts/beds.py rocks): each a shape by the stone's own chance, twice its radius long, `wide` and `flat` of that across and high,
-    turned any way about the vertical, tipped by up to `tip` degrees, and sunk `sink` of its height into the ground."""
+    turned to one of the joints of the rock it fell from (rockskin.heading) but for `turn` degrees, tipped by up to `tip` degrees, and sunk `sink` of its height into the ground."""
     b = L.BOULDERS
     rows = []
     for x, y, z, r, seed in stones:
         rng = np.random.default_rng(seed)
-        a, tip, way = rng.uniform(0, 2 * np.pi), np.radians(rng.uniform(0, b['tip'])), rng.uniform(0, 2 * np.pi)
+        a = np.radians(L.ROCKSKIN['joints'] + 45.0 * rng.integers(8) + rng.uniform(-b['turn'], b['turn']))
+        tip, way = np.radians(rng.uniform(0, b['tip'])), rng.uniform(0, 2 * np.pi)
         up = np.array([np.sin(tip) * np.cos(way), np.sin(tip) * np.sin(way), np.cos(tip)])
         t = np.array([np.cos(a), np.sin(a), 0.0])
         t -= up * (t @ up)

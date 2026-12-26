@@ -54,8 +54,8 @@ def grid_level(H):
 
 def kit():
     """The kit of rocks: KIT `count` shapes, each (points (n, 3), triangles (m, 3) wound to look out, planes (k, 4): normal and distance), inside the box of half a metre each way. A shape is a
-    box cut by planes, as a sculptor's first pass: a plane across some of its twelve edges (each its own depth), across some of its corners, and a few
-    large cuts anywhere; every plane a little out of true. What is left is a rock of large flat faces of many sizes, none parallel."""
+    box cut by planes, as a sculptor's first pass: a plane across some of its twelve edges (each its own depth), across some of its corners, and `cuts` large
+    cuts anywhere; every plane but the box's a little out of true. What is left is a broken block with its beds still level, as the rock it fell from."""
     if 'kit' in _CACHE:
         return _CACHE['kit']
     from scipy.spatial import ConvexHull, HalfspaceIntersection
