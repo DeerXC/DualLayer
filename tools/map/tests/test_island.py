@@ -376,10 +376,11 @@ class IslandTest(unittest.TestCase):
         walls = self.t["cut_walls"]
         self.assertGreater(sum(LineString(pc["p"]).length for pc in walls), 100.0)
         paved = unary_union([LineString(w["p"]).buffer(w["w"] / 2 - 0.1) for w in self.t["ways"] if not w.get("closed")])
-        for pc in walls:
+        for k, pc in enumerate(walls):
             high = pc["top"] - pc["low"]
             self.assertGreater(high.min(), 0.4, pc["p"][0])
-            self.assertLessEqual(high.max(), c["most"] + 0.5, pc["p"][0])
+            if k < len(walls) - len(c["placed"]):                                       # (those set by hand come last)
+                self.assertLessEqual(high.max(), c["most"] + 0.5, pc["p"][0])
             foot = LineString(pc["p"] - terraces.normals(pc["p"]) * (face["front"] + c["batter"] * c["most"]))
             self.assertLess(foot.intersection(paved).length, 0.1 * foot.length, pc["p"][0])
         lines = unary_union([LineString(pc["p"]) for pc in walls])

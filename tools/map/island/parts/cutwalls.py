@@ -64,7 +64,7 @@ def plan(t):
             out.append(dict(p=q, low=gaussian_filter1d(low[a:b], 1.0, mode='nearest'), top=low[a:b] + tall, front=c['off'] + T.RES, off_house=c['ground']))
     for w in c['placed']:
         p = shapely.get_coordinates(LineString([w['a'], w['b']]).segmentize(c['every']))
-        out.append(dict(p=p, low=np.full(len(p), w['low']), top=np.full(len(p), w['top']), front=w['front'], off_house=c['house']))
+        out.append(dict(p=p, low=np.linspace(*np.broadcast_to(w['low'], 2), len(p)), top=np.full(len(p), w['top']), front=w['front'], off_house=c['house']))
     houses = distance_transform_edt(~t['footprint']) * T.RES
     for pc in out:
         ls = LineString(pc['p'])
