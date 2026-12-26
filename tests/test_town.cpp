@@ -11,7 +11,7 @@
 //      faces along its normal; each vertex carries the colour of the evening and that of the storm night (colorB)
 //   5. the start: the body stands on the quay in the evening and the storm night, out of the water; walking north from it for 0.8 s keeps
 //      it on the quay (tests/play_pier.txt does that in the game and reads the height of the eye)
-//   6. the streets (the ways of the island, tools/map/island/layout.py): each ends at two places of the town; the real
+//   6. the streets (the ways of the island, tools/map/island/ways.py): each ends at two places of the town; the real
 //      body walks along each, there and back, where the plan says it is open, and is stopped on it or under the water
 //      where it says closed
 //   7. the water: under a water is in the water, over it is not

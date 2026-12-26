@@ -288,7 +288,7 @@ class _Reader:
 
 def read(path_or_bytes, geometry=False):
     """Reads a file the way `TownData::Parse` does and returns a summary dict (counts, the arrays of the polygons); raises DltError for everything that the game refuses.
-    `geometry`: keep what is drawn and stood on as well, in the game's axes (tools/map/sense.py): `soup` (states, kind, material, vertices (n, 3)) of each polygon,
+    `geometry`: keep what is drawn and stood on as well, in the game's axes (tools/map/island/sense.py): `soup` (states, kind, material, vertices (n, 3)) of each polygon,
     `art_meshes` (states, material, positions (n, 3), indices (m, 3)), `lamp_list` (x, y, z, range, states) and `box_list` (states, centre, half size, yaw) of the
     boxes of the things."""
     data = path_or_bytes if isinstance(path_or_bytes, (bytes, bytearray)) else open(path_or_bytes, "rb").read()

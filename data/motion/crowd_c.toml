@@ -79,7 +79,7 @@ r_roll = [[0.05, 0.0], [0.2, -62.0], [0.44, -60.0], [0.6, 0.0]]
 r_curl = [[0.05, 30.0], [0.2, 10.0], [0.44, 12.0], [0.6, 30.0]]
 r_sh_fwd = [[0, 8.0]]
 
-# The small acts: now and then one is played after a round of the loop (src/app/Cast.cpp). Each leaves the loop at its phase 0 and comes back to it there; what has no keys stays as it stands.
+# The small acts: now and then one is played (src/app/CastPlay.cpp), begun anywhere in the loop and blended in. Each begins and ends on the pose of the loop's phase 0; what has no keys stays as it stands.
 
 [move.stand_1]                      # the hand rubs the cold arm, up and down twice, the shoulders drawn up
 enter = ["stand", 0.0]

@@ -78,7 +78,7 @@ r_sh_fwd = [[0, 5.0]]
 r_curl = [[0.05, 50.0], [0.2, 8.0], [0.4, 10.0], [0.6, 48.0]]
 r_roll = [[0.0, 0.0], [0.2, -65.0], [0.4, -60.0], [0.58, 0.0], [0.8, 0.0]]
 
-# The small acts: now and then one is played after a round of the loop (src/app/Cast.cpp). Each leaves the loop at its phase 0 and comes back to it there; what has no keys stays as it stands.
+# The small acts: now and then one is played (src/app/CastPlay.cpp), begun anywhere in the loop and blended in. Each begins and ends on the pose of the loop's phase 0; what has no keys stays as it stands.
 
 [move.stand_1]                      # the right hand goes to the knot of the tie and sets it straight; the chin comes up for it
 enter = ["stand", 0.0]

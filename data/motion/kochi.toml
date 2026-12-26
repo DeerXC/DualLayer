@@ -159,7 +159,7 @@ l_curl = [[0.04, 42.0], [0.24, 20.0], [0.48, 22.0], [0.7, 42.0]]
 l_sh_fwd = [[0, 7.0]]
 l_roll = [[0.0, 0.0], [0.2, -65.0], [0.46, -60.0], [0.68, 0.0], [0.86, 0.0]]
 
-# The small acts: now and then one is played after a round of the loop (src/app/Cast.cpp). Each leaves the loop at its phase 0 and comes back to it there; what has no keys stays as it stands.
+# The small acts: now and then one is played (src/app/CastPlay.cpp), begun anywhere in the loop and blended in. Each begins and ends on the pose of the loop's phase 0; what has no keys stays as it stands.
 
 [move.stand_1]                      # he straightens the stiff back; the hand there kneads it three times
 enter = ["stand", 0.0]

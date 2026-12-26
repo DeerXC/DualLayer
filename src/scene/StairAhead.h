@@ -3,7 +3,7 @@
 // Tread:   the nearest tread ahead along her heading, looked for further off the faster she goes, so the stride and the pace are the
 //          stair's as the first tread is met. Found only there, the last long stride of a run landed two treads up with the knee at
 //          the chest, and down its hips fell to 0.44 m.
-// Grade:   the rise of the solid floor over a tread and a half from there. The solid of a stair is a ramp (tools/map/land.py), so a
+// Grade:   the rise of the solid floor over a tread and a half from there. The solid of a stair is a ramp (tools/map/island/land.py), so a
 //          slope without treads has a grade as well, and only the treads make it a stair.
 // Eased:   the share comes and goes over a tenth of a second, and the going with it: a stair that winds changes from tread to tread.
 // UNITS:   metres, seconds.
@@ -24,7 +24,7 @@ class StairAhead
     static constexpr float kStep = 0.1f;       ///< UNITS: metres between two places looked at
     static constexpr float kWhole = 0.40f;     ///< the grade from which the gait of a stair is shown whole (the town's: 0.45 to 0.60)
     static constexpr float kLevel = 0.2f;      ///< a grade under this says nothing of the treads
-    static constexpr float kRiser = 0.17f;     ///< UNITS: metres: every stair of the town (tools/map/land.py STAIR)
+    static constexpr float kRiser = 0.17f;     ///< UNITS: metres: every stair of the town (tools/map/island/land.py STAIR)
     static constexpr float kSeconds = 0.10f;   ///< the time constant it comes and goes with
 
     /// One frame at `speed`. `tread(along)`: a tread lies `along` metres ahead of her feet; `floor(along, y)`: the height of the solid

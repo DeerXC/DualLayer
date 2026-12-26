@@ -35,7 +35,7 @@ r_wr_in = [[0, 6.0]]
 l_curl = [[0, 50.0]]
 r_curl = [[0, 54.0]]
 
-# The small acts: now and then one is played after a round of the loop (src/app/Cast.cpp). Each leaves the loop at its phase 0 and comes back to it there; what has no keys stays as it stands.
+# The small acts: now and then one is played (src/app/CastPlay.cpp), begun anywhere in the loop and blended in. Each begins and ends on the pose of the loop's phase 0; what has no keys stays as it stands.
 
 [move.stand_1]                      # the right hand takes the cap by its peak and draws it down straight; he looks along the water from under it
 enter = ["stand", 0.0]

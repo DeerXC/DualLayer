@@ -41,7 +41,7 @@ l_sh_up = [[0.2, 2.5], [0.46, 0.0], [0.7, 3.5], [0.96, 0.0]]
 r_sh_fwd = [[0, 8.0]]
 l_roll = [[0, -4.0]]
 
-# The small acts: now and then one is played after a round of the loop (src/app/Cast.cpp). Each leaves the loop at its phase 0 and comes back to it there; what has no keys stays as it stands.
+# The small acts: now and then one is played (src/app/CastPlay.cpp), begun anywhere in the loop and blended in. Each begins and ends on the pose of the loop's phase 0; what has no keys stays as it stands.
 
 [move.stand_1]                      # she says something to the one beside her, the free hand palm up, and laughs over it
 enter = ["stand", 0.0]

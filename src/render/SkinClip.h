@@ -168,7 +168,7 @@ public:
 
     /// How much of a stair is under the body: 1 going up, -1 going down, 0 level ground. The gaits then give way to their
     /// twins for the stair (walk_up, run_up, walk_down, run_down; a gait without one shows the one before it).
-    /// `going`: UNITS: metres from tread to tread along the way: a step takes whole treads (StairStep), so the length of the
+    /// `going`: UNITS: metres from tread to tread along the way: a step takes whole treads (StairStretch), so the length of the
     /// stride goes with it.
     void SetStair(float stair, float going)
     {

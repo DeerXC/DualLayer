@@ -1,5 +1,5 @@
 // Deeds.h - what the traveller does with her hands or on a ladder, as the motion graph knows it (data/motion/player.graph, `act`).
-// WHY numbers from 4 on: 1 to 3 are the small acts of a still body (render/IdleLife.h), and the graph asks for both by the one name.
+// WHY numbers from 4 on: 1 to 3 are the small acts of a still body (render/Attention.h), and the graph asks for both by the one name.
 #pragma once
 
 namespace dl

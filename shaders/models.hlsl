@@ -464,7 +464,7 @@ float4 BaseColour(float2 uv)
     return base;
 }
 
-// The share of a pixel's samples a cut-out texel covers (DESIGN 12.1, the blend of Models::CoverageBlend). The alpha is
+// The share of a pixel's samples a cut-out texel covers (DESIGN 12.1, the blend with alpha-to-coverage in Models.cpp). The alpha is
 // sharpened round the cutoff over the width of one pixel (fwidth): 0.5 at the cutoff, 0 and 1 half a pixel either side, so
 // the edge is as wide as a triangle's at any distance and the texture's own soft ramp does not blur it. At one sample a
 // share of 0.5 or more covers the pixel: the same cut as clip.
@@ -487,7 +487,7 @@ float4 PSTextured(VSOut input, bool front : SV_IsFrontFace) : SV_Target
     float4 colour = PSMain(input);
     if (materialAlpha.y > 0.5)
     {
-        colour.a = covered; // the picture's alpha is not written (CoverageBlend): it keeps the moment
+        colour.a = covered; // the picture's alpha is not written (the blend's write mask): it keeps the moment
     }
     return colour;
 }
