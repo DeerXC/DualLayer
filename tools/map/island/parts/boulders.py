@@ -10,8 +10,6 @@ The numbers are land.BOULDERS.
 """
 import numpy as np
 from scipy.ndimage import distance_transform_edt
-from shapely import contains_xy
-from shapely.ops import unary_union
 
 from .. import ground as G, land as L, terrain as T
 
@@ -22,16 +20,15 @@ ICO_F = ((0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (
          (3, 2, 6), (3, 6, 8), (3, 8, 9), (4, 9, 5), (2, 4, 11), (6, 2, 10), (8, 6, 7), (9, 8, 1))
 
 
-def places(t, blds, kinds):
-    """The boulders: a list of (x, y, z, size, seed): z the lowest ground under it (terrain.footing), size the radius in metres, seed the stone's own chance."""
+def places(t, kinds, clear):
+    """The boulders on the map of `kinds`, `clear` as rockskin.clearance gives it: a list of (x, y, z, size, seed): z the lowest ground under it (terrain.footing), size the radius in metres, seed the stone's own chance."""
     b = L.BOULDERS
     s = L.GROUND['texel']
-    rock = kinds == G.KIND['rock']
+    XF, YF = G.texels()
+    skin = t['rock'].height(XF, YF) > T.surface(t['Hc'], XF, YF) + 0.1
+    rock = (kinds == G.KIND['rock']) | skin
     dist, (iy, ix) = distance_transform_edt(~rock, return_indices=True)
     dist = dist * s
-    XF, YF = G.texels()
-    way = distance_transform_edt(~t['lane']) * T.RES
-    houses = unary_union([x['poly'].buffer(b['house']) for x in blds])
     rng = np.random.default_rng(b['seed'])
     out = []
     H = t['Hc']
@@ -40,17 +37,18 @@ def places(t, blds, kinds):
             px, py = x + rng.uniform(0, b['spacing']), y + rng.uniform(0, b['spacing'])
             chance, size, seed = rng.random(), rng.uniform(*b['size']), int(rng.integers(1 << 30))
             jx, jy = int((px - T.X0) / s), int((py - T.Y0) / s)
-            if not (0 <= jy < kinds.shape[0] and 0 <= jx < kinds.shape[1]) or kinds[jy, jx] != G.KIND['grass']:
+            if not (0 <= jy < kinds.shape[0] and 0 <= jx < kinds.shape[1]) or kinds[jy, jx] != G.KIND['grass'] or skin[jy, jx]:
                 continue
             d = dist[jy, jx]
             if d > b['reach'] or chance > b['share'] * (1.0 - d / b['reach']):
                 continue
             cj, ci = T.cell(px, py)
             r = size * (1.0 - 0.5 * d / b['reach'])
-            if not (0 <= cj < T.NY and 0 <= ci < T.NX) or not t['land'][cj, ci] or way[cj, ci] < b['way'] + r or contains_xy(houses, px, py):
+            if not (0 <= cj < T.NY and 0 <= ci < T.NX) or not t['land'][cj, ci] or clear[cj, ci] < b['way'] + r:
                 continue     # (its own size and `way` m off a way: a stone of 0.8 m one metre off a way stood at its edge as a slab)
             at = np.array([px, XF[iy[jy, jx], ix[jy, jx]]]), np.array([py, YF[iy[jy, jx], ix[jy, jx]]])
             here, above = T.surface(H, *at)
+            above = max(above, float(t['rock'].height(at[0][1], at[1][1])))
             z, steep = T.footing(lambda qx, qy: T.surface(H, qx, qy), px, py, r)
             if above - here < b['below'] or steep > L.STEEP:
                 continue

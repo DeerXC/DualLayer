@@ -80,6 +80,7 @@ def rock_blocks(t, wanted, room):
     push *= c['push'] / push.std()                             # bays and buttresses that all beds share
     feet = bed_feet(rng)
     planes, boxes, bed, var = [], [], [], []
+    lane = distance_transform_edt(~t['lane']) * T.RES
     for k, (foot, top) in enumerate(zip(feet[:-1], feet[1:])):
         thick = top - foot
         for rc in find_contours(Hb + lift, foot + 0.15 * thick):
@@ -94,6 +95,8 @@ def rock_blocks(t, wanted, room):
                 at = lambda f, p: at_grid(f, np.atleast_2d(p)[:, 0], np.atleast_2d(p)[:, 1])
                 if at(steep.astype(float), q).mean() < 0.55 or b - a < 0.8:
                     continue
+                if np.median(room(q)) < c['room'] and np.median(at(lane, q)) < c['beside']:
+                    continue                                   # (a wall of dry stone stands there: tight)
                 out = -np.array([at(gx, q).mean(), at(gy, q).mean()])
                 out /= max(np.linalg.norm(out), 1e-9)
                 side = np.array([-out[1], out[0]])
@@ -159,14 +162,26 @@ def rock_blocks(t, wanted, room):
                     m = n + s3 * rng.choice([-1.0, 1.0]) * rng.uniform(0.2, 0.55) + up * rng.uniform(-0.08, 0.16)
                     m /= np.linalg.norm(m)
                     P.append(np.r_[m, m @ (front + up * thick * rng.uniform(0.3, 0.7) + s3 * grown * rng.uniform(-0.6, 0.6)) + rng.uniform(-0.10, 0.10)])
-                planes.append(np.array(P))
+                if thick > c['thin'][1] and room(q).min() < c['near'] and z1 - z0 > 1.2:   # beside the walker one front of a thick bed is a blank wall: its upper part stands back, a ledge between
+                    step = z0 + (z1 - z0) * (0.4 + 0.25 * chance[6])
+                    inset = rng.uniform(*c['step'])
+                    m = n + up * 0.9                                                       # (the worn edge of the ledge)
+                    m /= np.linalg.norm(m)
+                    lip = front + up * (step - z0) - np.array([*(out * np.tan(back) * (step - z0)), 0.0])
+                    lower = np.array(P + [np.r_[cap, cap @ np.array([*(mid + out * reach * 0.5), step])], np.r_[m, m @ lip - c['worn'] * 0.5]])
+                    upper = np.array(P)
+                    upper[:, 3] -= upper[:, :3] @ np.array([*(out * inset), 0.0])             # the whole block moved back
+                    both = (lower, upper)
+                else:
+                    both = (np.array(P),)
                 r = grown + 0.9
                 lo = np.minimum(mid - out * 3.2 - np.abs(side) * r, mid + out * (reach + 0.5) - np.abs(side) * r)
                 hi = np.maximum(mid - out * 3.2 + np.abs(side) * r, mid + out * (reach + 0.5) + np.abs(side) * r)
-                boxes.append([[*lo, z0 - lap - 0.3], [*hi, z1 + 0.8]])
-                planes[-1] = np.vstack([planes[-1], np.r_[-out, 0.0, -out @ (mid - out * 2.8)]])            # its back, deep in the ground
-                bed.append(k)
-                var.append(chance[7])
+                for body in both:
+                    planes.append(np.vstack([body, np.r_[-out, 0.0, -out @ (mid - out * 2.8)]]))            # its back, deep in the ground
+                    boxes.append([[*lo, z0 - lap - 0.3], [*hi, z1 + 0.8]])
+                    bed.append(k)
+                    var.append(chance[7])
     return dict(planes=planes, box=np.array(boxes), bed=np.array(bed), var=np.array(var))
 
 
@@ -313,14 +328,14 @@ def skin(bl, F, own, lo, room):
     return tris[ok], whose[ok]
 
 
-def unsplintered(tris):
-    """A mask of the triangles without the splinters: what shows of the rock in one piece of less than ROCKSKIN `least` m2, the corner of a block that comes out of the ground by itself."""
+def whole_pieces(tris, least):
+    """A mask of the triangles (n, 3, 3) that hang together in a piece of at least `least` m2."""
     points, at = np.unique(np.round(tris.reshape(-1, 3), 3), axis=0, return_inverse=True)
     at = at.reshape(-1, 3)
     joined = coo_matrix((np.ones(2 * len(at)), (np.r_[at[:, 0], at[:, 1]], np.r_[at[:, 1], at[:, 2]])), (len(points), len(points)))
     piece = connected_components(joined, directed=False)[1][at[:, 0]]
     area = 0.5 * np.linalg.norm(np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]), axis=1)
-    return np.bincount(piece, area)[piece] >= L.ROCKSKIN['least']
+    return np.bincount(piece, area)[piece] >= least
 
 
 def sky_seen(F, lo, H, p, n):
@@ -374,6 +389,29 @@ def clearance(t, blds):
     return clear
 
 
+def tight(t, blds, tris):
+    """A mask of the triangles of the ground that are the face of a cut with no room for rock before it: steep, within ROCKSKIN `room` m of where none may stand, `beside` m from a
+    way, in pieces of at least `wall_least` m2. They are drawn as a dry-stone wall: bare ground there was a stretched sheet."""
+    c = L.ROCKSKIN
+    n = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+    size = np.maximum(np.linalg.norm(n, axis=1), 1e-12)
+    mid = tris.mean(axis=1)
+    beside = shapely.distance(unary_union([LineString(w['p']).buffer(w['w'] / 2) for w in t['ways']]), shapely.points(mid[:, :2])) < c['beside']
+    slope, near = np.degrees(np.arccos(np.minimum(np.abs(n[:, 2]) / size, 1.0))), at_grid(clearance(t, blds), mid[:, 0], mid[:, 1])
+    beside &= (at_grid(t['terraced'].astype(float), mid[:, 0], mid[:, 1]) < 0.5) & (mid[:, 2] > L.GROUND['sand_under'])
+    on = beside & (slope > c['wall_slope']) & (near < c['room'])
+    at = np.flatnonzero(on)
+    on[at] = whole_pieces(tris[at], c['wall_least'])
+    may = beside & (slope > c['wall_slope'] - 15.0) & (near < c['room'] + 0.4)               # (and what is a little less steep beside them, or it lay between the stones as teeth)
+    points, corner = np.unique(np.round(tris.reshape(-1, 3), 3), axis=0, return_inverse=True)
+    corner = corner.reshape(-1, 3)
+    for _ in range(2):
+        walled = np.zeros(len(points), bool)
+        walled[corner[on]] = True
+        on |= may & (walled[corner].sum(axis=1) >= 2)
+    return on
+
+
 def rock_of(t, blds):
     """The rock of the island (Rock)."""
     c = L.ROCKSKIN
@@ -388,7 +426,7 @@ def rock_of(t, blds):
     over = tris[..., 2] - at_grid(H, tris[..., 0].ravel(), tris[..., 1].ravel()).reshape(-1, 3)
     seen = (over > -0.05).any(1)
     tris, of = tris[seen], of[seen]
-    keep = unsplintered(tris)
+    keep = whole_pieces(tris, c['least'])                      # (no splinters: the corner of a block that comes out of the ground by itself)
     tris, of = tris[keep], of[keep]
     n = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
     n /= np.linalg.norm(n, axis=1, keepdims=True)

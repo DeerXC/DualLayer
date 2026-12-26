@@ -58,8 +58,3 @@ def hold_courts(t):
         inside = contains_xy(poly, T.GX, T.GY)
         t['lane'] |= inside
         t['paved'] |= inside & ~t['stairm']
-
-
-def has(x, y):
-    """Whether x, y (numbers or arrays) lie on the new form: no loose stone and no rock of the kit stands there, the ground is calm and its steep parts are drawn as plain rock."""
-    return contains_xy(Polygon(L.FORM_AT['region']), x, y)

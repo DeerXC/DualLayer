@@ -16,7 +16,7 @@ import dlt
 import moved
 from island import ground as G, land as L, mesh as M, palette as P, rules, spec, terrain as T, world
 from island.geo import spline
-from island.parts import aerial, beds, blocks, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, looks, planting, q2, radio_room, scenes, sea_watch, stage, studio, wreck
+from island.parts import aerial, beds, blocks, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, looks, planting, q2, radio_room, rockskin, scenes, sea_watch, stage, studio, wreck
 
 from . import art, dds, png
 from .tufts import grass_of
@@ -160,10 +160,13 @@ def make_town(record=None):
     cut, drawn, walls = G.under_flights(gv, flights, L.STAIR['under'])
     houses_ = shapely.union_all([b["poly"] for b in blds])
     indoors = shapely.contains_xy(houses_, *gv.mean(axis=1)[:, :2].T) & G.drawn_as_rock(kinds, gv)        # the hill inside a house of the art is not drawn, or it stands in the room
-    soup.add(gv, ground, np.where(cut | indoors, dlt.COLLIDER, dlt.TERRAIN))
+    stonework = mats.many([M.ROLE_ID["masonry"]], [blocks.tone(M.P["stone"], L.TERRACE_WALL["tone"]["face"])])[0]          # the faces cut beside a way, with no room for rock (rockskin.tight)
+    tight = rockskin.tight(t, blds, gv) & ~cut & ~indoors
+    soup.add(gv, np.where(tight, stonework, ground), np.where(cut | indoors, dlt.COLLIDER, np.where(tight, dlt.SOLID, dlt.TERRAIN)))
     faces = np.asarray(t["cliffs"]["tris"], np.float64)                # the faces of the cliffs are drawn as the ground is, smooth, by the map of the kinds
     faces = faces[~shapely.contains_xy(houses_, *faces.mean(axis=1)[:, :2].T)]           # (their colliders are world.objects')
-    soup.add(faces, ground, dlt.TERRAIN)
+    tight = rockskin.tight(t, blds, faces)
+    soup.add(faces, np.where(tight, stonework, ground), np.where(tight, dlt.SOLID, dlt.TERRAIN))
     n_ground = len(gv) + len(faces)
     out.ground = ground_of(t, kinds)
     out.shore = shore_of(t)

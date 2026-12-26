@@ -190,10 +190,11 @@ CONTACT = dict(steps=(0.15, 0.4, 0.9, 1.8), weights=(0.3, 0.3, 0.25, 0.15), leas
 # degrees once blurred over `blur` m; a block's front stands `proud` m and `offset` before the ground, moved by bays of `bay` m by `push`, leans back `lean` of what the
 # ground does and is out of true by `true` degrees; `corner`, `worn`, `under`: metres cut off its ends, its upper and its lower edge; `cuts`: (from, below) planes cut across the front of a thick bed; `drop`: the least height of a cliff;
 # `recess`, `swing`: near a way or a house a front steps back this far from the line it must keep and turns to it by at most this slope; `least`: m2 of rock that shows in one piece, a smaller one is left out;
+# `near`: metres from what it keeps clear of within which a thick block has a ledge, its upper part `step` m back; `room`, `beside`, `wall_slope`, `wall_least`: the faces drawn as a dry-stone wall for want of room (rockskin.tight): metres, metres from a way, degrees, m2;
 # `lap`, `foot`: how far it reaches into the bed below, or into the soil; `way`, `house`, `find`, `seat`, `plant`: metres kept clear of each; `cell`: the lattice its surface is taken from, whose cells are joined where the rock is within `flat` m of flat
 ROCKSKIN = dict(seed=73, span=(-3.0, 60.0), bed=(1.5, 3.0), thin=(0.6, 1.1), thin_share=0.3, long=(2.2, 6.0), steep=40.0, blur=0.8, proud=0.12, offset=(0.0, 0.45), recess=(0.0, 0.3), swing=0.6, bay=5.0, push=0.3, lean=0.45, true=6.0,
-            corner=0.45, worn=0.22, under=0.3, cuts=(0, 3), drop=2.5, least=2.0, lap=0.35, foot=1.6, way=0.3, house=0.35, find=1.1, seat=1.8, plant=0.8, cell=0.3, flat=0.02,
-            tones=(0.94, 1.0, 1.06), spread=0.12, facing=0.1, green=0.9, green_share=0.6, colour="#A39A8C")
+            corner=0.45, worn=0.22, under=0.3, cuts=(0, 3), drop=2.5, least=2.0, near=4.0, step=(0.3, 0.6), room=0.25, beside=1.6, wall_slope=50.0, wall_least=3.0, lap=0.35, foot=1.6, way=0.3, house=0.35, find=1.1, seat=1.8, plant=0.8, cell=0.3, flat=0.02,
+            tones=(0.94, 1.0, 1.06), spread=0.12, facing=0.1, green=0.9, green_share=0.6, colour="#968D81")
 
 # --- the detail of the slopes (DESIGN 7.13, terrain.detail): smooth noise of `waves` ((size m, height m at one standard deviation), ...), faded in (from,
 # to) metres off the ways, the houses, the terraces and the areas of art, over (from, to) metres of height at the shore, and out over
@@ -225,9 +226,9 @@ ROAD_WALL = dict(ways=('lighthouseroad', 'muleroad'), fall=0.5, reach=2.0, high=
 ROAD_FLAGS = dict(wide=(0.36, 0.58), long=(0.4, 0.8), joint=0.05, turn=0.12, off=0.05, worn=(0.25, 0.6), over=(0.012, 0.016), tone=(0.9, 1.02), miss=0.12, level=0.15, proud=0.024)
 
 # --- boulders at the foot of the rock (parts/boulders.py): one chance in each square of `spacing` m, `share` of them taken at the rock's edge and none
-# `reach` m from it; on grass at least `below` m under the rock nearest, its radius and `way` m off a way's cells and `house` m off a house; a radius of `size` m (half at
+# `reach` m from it; on grass at least `below` m under the rock nearest, its radius and `way` m off what the rock keeps clear of (rockskin.clearance); a radius of `size` m (half at
 # `reach`), `wide` and `flat` (from, to) of its length across and high, tipped by up to `tip` degrees, `sink` of its height under the ground
-BOULDERS = dict(seed=61, spacing=0.9, share=0.8, reach=3.0, below=0.15, way=1.5, house=0.8, size=(0.25, 0.65), wide=(0.65, 0.95), flat=(0.5, 0.8), sink=0.3,
+BOULDERS = dict(seed=61, spacing=0.7, share=0.8, reach=1.4, below=0.15, way=0.35, size=(0.25, 0.65), wide=(0.65, 0.95), flat=(0.5, 0.8), sink=0.3,
                 tip=14.0)
 
 # --- the plants (DESIGN 6.13; parts/planting.py places them, art/plants/look.py models them, tools/map/town/plants.py writes them for the game)
@@ -336,7 +337,7 @@ FLOWERS = dict(
     falls=dict(way=5.0, every=2.0, often=0.5, least=0.9, reach=0.85, size=(0.55, 1.15), clear=0.5, find=1.2, kinds=(('curtain', 0), ('curtain', 1), ('ivyfall', 0), ('curtain', 0))),
     # what grows on the ledges of the rock (parts/rockskin.py): one place in each square of `cell` m, `flat`: how much the rock may rise or fall round it, taken with the chance `often`; over an edge that
     # falls `drop` m a plant hangs. It keeps `clear` m from a way in plan and is at most `near` m from one, where it is seen, `above` m over the sea; the shrubs are `shrub` of their size
-    ledges=dict(cell=1.8, often=0.35, flat=0.25, drop=1.0, clear=0.6, near=14.0, above=2.5, size=(0.7, 1.2), shrub=(0.5, 0.9), hangs=(('curtain', 0), ('curtain', 1), ('ivyfall', 0)),
+    ledges=dict(cell=1.8, often=0.42, flat=0.25, drop=1.0, clear=0.6, near=14.0, above=2.5, size=(0.7, 1.2), shrub=(0.5, 0.9), hangs=(('curtain', 0), ('curtain', 1), ('ivyfall', 0)),
                 stands=(('shrub', 0), ('carpet', 0), ('shrub', 0), ('spires', 0), ('carpet', 1))),
 )
 
