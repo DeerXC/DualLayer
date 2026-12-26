@@ -100,9 +100,7 @@ void Models::DrawCoverMap(ID3D11DeviceContext* context, const Picture& picture)
                                       1.0f + 2.0f * m_shorePlace.y * m_shorePlace.w, kCoverTop / kCoverDeep, 1.0f);
     if (WriteFrame(context, above))
     {
-        int draws = 0; // not of the picture: counted nowhere
-        DrawBatch(context, picture, m_batch, draws, nullptr);
-        DrawBatch(context, picture, m_stateBatches[static_cast<std::size_t>(picture.scenery.state)], draws, nullptr);
+        const int draws = CastTown(context, picture, nullptr); // not of the picture: counted nowhere
         DL_LOG_INFO("Models", "map of the cover: %u x %u over %.0f x %.0f m, %d draws", kCoverSize, kCoverSize,
                     static_cast<double>(1.0f / m_shorePlace.z), static_cast<double>(1.0f / m_shorePlace.w), draws);
     }
@@ -170,8 +168,7 @@ bool Models::DrawCasters(ID3D11DeviceContext* context, const Picture& picture, c
     const Frustum shadowFrustum = CasterFrustum(FrustumOf(fit.viewProj, true), picture.cameraFrustum, light);
     {
         const GpuScope townTime(m_timer, context, GpuTimer::kTownCast);
-        DrawBatch(context, picture, m_batch, draws, &shadowFrustum);
-        DrawBatch(context, picture, m_stateBatches[static_cast<std::size_t>(picture.scenery.state)], draws, &shadowFrustum);
+        draws += CastTown(context, picture, &shadowFrustum); // ModelsTown.cpp
     }
     {
         const GpuScope plantTime(m_timer, context, GpuTimer::kPlantCast);

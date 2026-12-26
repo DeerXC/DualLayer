@@ -6,8 +6,9 @@
 // Files:   Models.cpp         Init, Shutdown, the states, the pictures and their samples, the settings, the keys and Draw
 //          ModelsShaders.cpp  every shader: made at Init and again by F5
 //          ModelsMeshes.cpp   the shapes, the figure, the baked town and its occlusion map on the GPU
-//          ModelsScene.cpp    one picture of a moment: its frame constants, the lamps, the sky, the batch, the objects
+//          ModelsScene.cpp    one picture of a moment: its frame constants, the lamps, the sky, the objects
 //                             and the halos, in the order of DrawObjects
+//          ModelsTown.cpp     the static town: its depth and its picture
 //          ModelsShadow.cpp   the shadow map and the pass that draws into it
 //          ModelsWater.cpp    the copies of the picture at one sample (the water, the halos, the rain) and the water pass
 //          ModelsRain.cpp     the rain of the storm night
@@ -108,7 +109,7 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 shadowNear; // from the clip place in the wide shadow map to that in the near one: xyz the offset, w the scale (ShadowMath.h ShadowNear)
 };
 
-// KEEP IN SYNC: cbuffer Slim in shaders/models.hlsl. Written for a batch with something before the traveller (DrawBatch).
+// KEEP IN SYNC: cbuffer Slim in shaders/models.hlsl. Written for a batch with something before the traveller (DrawTown).
 struct SlimConstants
 {
     DirectX::XMFLOAT4 a[kSlimShown]; // one end of the line, w: the radius (metres)

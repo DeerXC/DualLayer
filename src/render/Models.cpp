@@ -47,6 +47,7 @@ bool Models::Init(ID3D11Device* device, int segments)
     ShaderSet shaders;
     BuildShaders(shaders);
     if (!shaders.sceneVS || !shaders.scenePS || !shaders.sceneLayout || !shaders.batchVS || !shaders.batchLayout ||
+        !shaders.shapeVS || !shaders.shapeLayout || !shaders.townPS || !shaders.townNearPS ||
         !shaders.skyPS || !shaders.skyMapPS || !shaders.fullScreenVS || !shaders.ripplePS || !shaders.gradePS)
     {
         Shutdown();

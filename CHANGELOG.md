@@ -790,6 +790,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - No line of a scene goes before it can be read: nine waits of `data/beats.tsv` are longer, and `tests/test_beats.cpp` checks each line against `text::ReadSeconds` (2026-12-27).
 - One text at a time: no clue in the corner beside a scene or after the finale, her own words wait while something is read, and the list of names opens under the new aim (2026-12-27, DESIGN 10.1).
 - The costs of a frame are medians, with the town, the plants, the resolves and the CPU's parts told apart (2026-12-27, ARCHITECTURE, GPU time; `tools/perf.ps1`).
+- The town laid down as depth first, from a list of its places alone: 0.6 ms of the GPU less a view (`render/ModelsTown.cpp`; ARCHITECTURE, Squares of the batch).
 
 ## m1-models (done, 2026-11-17)
 

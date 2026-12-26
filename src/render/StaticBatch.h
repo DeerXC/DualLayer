@@ -11,12 +11,19 @@
 //            each square keeps its range of indices and the box round its triangles. The batch is still one vertex and
 //            one index buffer; the renderer draws only the ranges whose box the camera (or the shadow box) can see
 //            (render/Culling.h), joining neighbours that follow each other into one call.
+// Shape:     a pass that writes depth alone (the shadow map, the depth before the picture) needs the place of a vertex and
+//            nothing else. ShapeOf keeps the places in a list of their own, each once: a corner where three faces of a house meet is
+//            three vertices of the batch, for its three normals, and one of the shape. The triangles are the same in the same order, so
+//            the squares fit both.
 // Plain data, no Windows, no Direct3D: tested without a window (tests/test_batch.cpp).
 #pragma once
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <utility>
 #include <vector>
 
@@ -76,8 +83,34 @@ struct BatchMesh
     std::vector<BatchCell> cells;   ///< the squares, in the order of the indices (SortIntoCells); empty: not sorted
 };
 
+/// A vertex as the passes of depth alone read it.
+struct ShapeVertex
+{
+    float position[3]; ///< UNITS: metres, world space
+    float ride[2];     ///< the uv of a boat's vertex (kRidesFrom); 0 for all others
+};
+static_assert(sizeof(ShapeVertex) == 20, "the input layout of the shape (render/ModelsShaders.cpp) assumes 20 bytes per vertex");
+
+struct BatchShape
+{
+    std::vector<ShapeVertex> vertices;
+    std::vector<std::uint32_t> indices; ///< the triangles of the batch, in its order
+};
+
 namespace batch_detail
 {
+
+/// A mix of the bits of a vertex (the multiplier and the shifts of a 64-bit FNV-like hash): equal vertices give equal numbers.
+inline std::size_t HashOf(const ShapeVertex& v)
+{
+    std::uint64_t hash = 0;
+    for (const float f : {v.position[0], v.position[1], v.position[2], v.ride[0], v.ride[1]})
+    {
+        hash = (hash ^ std::bit_cast<std::uint32_t>(f)) * 0x9E3779B97F4A7C15ull;
+        hash ^= hash >> 32;
+    }
+    return static_cast<std::size_t>(hash);
+}
 
 inline float SrgbToLinear(float c)
 {
@@ -85,6 +118,41 @@ inline float SrgbToLinear(float c)
 }
 
 } // namespace batch_detail
+
+/// The shape of `mesh`: its vertices by place alone, each once. Two places are one when their bits are equal, so a triangle covers the very
+/// pixels at the very depth that it covers in the batch.
+inline BatchShape ShapeOf(const BatchMesh& mesh)
+{
+    constexpr std::uint32_t kFree = ~0u;
+    BatchShape shape;
+    shape.indices.reserve(mesh.indices.size());
+    // an open table of the shape's vertices, at most half full: a taken place sends the search to the next one. WHY not
+    // std::unordered_map: it makes an allocation for each of the two million vertices
+    std::vector<std::uint32_t> table(std::bit_ceil(2 * mesh.vertices.size() + 1), kFree);
+    std::vector<std::uint32_t> placeOf(mesh.vertices.size());
+    for (std::size_t i = 0; i < mesh.vertices.size(); ++i)
+    {
+        const BatchVertex& from = mesh.vertices[i];
+        const bool rides = Rides(from);
+        const ShapeVertex v{{from.position[0], from.position[1], from.position[2]}, {rides ? from.uv[0] : 0.0f, rides ? from.uv[1] : 0.0f}};
+        std::size_t at = batch_detail::HashOf(v) & (table.size() - 1);
+        while (table[at] != kFree && std::memcmp(&shape.vertices[table[at]], &v, sizeof(v)) != 0)
+        {
+            at = (at + 1) & (table.size() - 1);
+        }
+        if (table[at] == kFree)
+        {
+            table[at] = static_cast<std::uint32_t>(shape.vertices.size());
+            shape.vertices.push_back(v);
+        }
+        placeOf[i] = table[at];
+    }
+    for (const std::uint32_t index : mesh.indices)
+    {
+        shape.indices.push_back(placeOf[index]);
+    }
+    return shape;
+}
 
 /// Sorts the triangles of `mesh` into squares of the ground (x, z) of `size` metres, row by row (z, then x), and fills
 /// `mesh.cells`. The vertices are not moved, only the order of the triangles; a stable sort keeps the order of the

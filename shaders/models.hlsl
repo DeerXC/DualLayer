@@ -12,7 +12,7 @@
 //          else keeps its own colour. The fog hides less of what glows (atmosphere.hlsli ThroughAir).
 // Batched: the fixed town comes baked into one vertex buffer for both moments (render/StaticBatch.h): VSBatched takes
 //          the world position, normal, colour and parameters from the vertex (the colour and the glow before or after
-//          the storm, StormLook), VSMain from the constant buffer Object. Both hand them to the same PSMain, so a baked
+//          the storm, StormLook), VSMain from the constant buffer Object. Both hand them to the same ScenePS, so a baked
 //          box looks exactly like a box drawn alone.
 // Water:   knobs.x 4 is the sea (src/scene/SceneData.h kMatSea), drawn after everything else that is solid (render/ModelsWater.cpp):
 //          its grid is moved by Gerstner waves (VSMain, seawaves.hlsli), it mirrors the sky and the town by the Fresnel term and the
@@ -53,7 +53,7 @@
 // Paint:   a surface of the town that is made of plaster, stone, wood, tile, enamel or iron has the kind in the fraction of knobs.x and the direction of its
 //          grain in knobs.y and z (scene/TownBake.h GivePaint); its pattern is worked out here (paintwork.hlsli).
 // Files:   this file holds the copy of the picture (t3, t4), the occlusion map (t5), cbuffer Object, the vertex structs,
-//          the materials and the entry points (VSMain, VSTextured, VSBatched, PSSky, PSMain, PSTownNear, PSTextured, PSCutoutShadow;
+//          the materials and the entry points (VSMain, VSTextured, VSBatched, VSTownShape, PSSky, PSMain, PSTown, PSTownNear, PSTextured, PSCutoutShadow;
 //          character_pass.hlsli, included after the materials, holds those of the characters); the parts by job are
 //          included after cbuffer Object: ground.hlsli (the kinds of ground), scenelight.hlsli
 //          (the style, the shadow, the lamps), atmosphere.hlsli (the shafts, the sky on a ray, the fog, the halos) and
@@ -212,30 +212,54 @@ VSOut VSTextured(VSTexturedIn input)
     return output;
 }
 
-VSOut VSBatched(VSBatchIn input)
+// A vertex of the town in the surge of the opening (surge.hlsli SurgeRide): a boat (`ride`: StaticBatch.h Rides) is turned about the middle
+// of its waterline until its up stands on the slope of the water, then lifted, with the swell of the sea there. True for a boat.
+bool RideSurge(float2 ride, inout float3 position, inout float3 normal)
 {
-    VSOut output;
-    float3 position = input.position;
-    float3 normal = input.normal;
-    const bool boat = input.uv.x < 0.5 * SURGE_RIDES_FROM; // (StaticBatch.h Rides)
+    const bool boat = ride.x < 0.5 * SURGE_RIDES_FROM;
     if (boat && seaEnergy.z > 0.0)
     {
-        // the surge of the opening carries it (surge.hlsli SurgeRide): turned about the middle of its waterline until
-        // its up stands on the slope of the water, then lifted, with the swell of the sea there
-        const float2 middle = float2(input.uv.x - SURGE_RIDES_FROM, input.uv.y);
-        const float3 ride = SurgeRide(middle.x, middle.y, seaEnergy.z);
-        const float3 up = normalize(float3(-ride.y, 1.0, -ride.z));
+        const float2 middle = float2(ride.x - SURGE_RIDES_FROM, ride.y);
+        const float3 rise = SurgeRide(middle.x, middle.y, seaEnergy.z);
+        const float3 up = normalize(float3(-rise.y, 1.0, -rise.z));
         // (0, 1, 0) x up: v + axis x v + axis x (axis x v) / (1 + up.y) turns the one onto the other
         const float3 axis = float3(up.z, 0.0, -up.x);
         const float3 from = position - float3(middle.x, 0.0, middle.y);
         const float3 once = cross(axis, from);
         position += once + cross(axis, once) / (1.0 + up.y);
         const float swell = SeaMove(middle.x, middle.y, time, seaParams.y, seaParams.z, seaParams.w, 0.0).y;
-        position.y += ride.x + saturate(ride.x) * swell;
+        position.y += rise.x + saturate(rise.x) * swell;
         const float3 turned = cross(axis, normal);
         normal += turned + cross(axis, turned) / (1.0 + up.y);
     }
-    output.position = mul(float4(position, 1.0), viewProjection);
+    return boat;
+}
+
+// The town in a pass of depth alone, from the places of its vertices (StaticBatch.h ShapeOf). `precise` here and in VSBatched: the compiler
+// may not order the sums of one in another way than those of the other, so the depth written here is the depth VSBatched is tested with.
+struct VSShapeIn
+{
+    float3 position : POSITION;
+    float2 ride : TEXCOORD1; // the uv of a boat's vertex, 0 for all others
+};
+
+float4 VSTownShape(VSShapeIn input) : SV_Position
+{
+    float3 position = input.position;
+    float3 normal = float3(0.0, 1.0, 0.0); // asked by nobody
+    RideSurge(input.ride, position, normal);
+    precise const float4 place = mul(float4(position, 1.0), viewProjection);
+    return place;
+}
+
+VSOut VSBatched(VSBatchIn input)
+{
+    VSOut output;
+    float3 position = input.position;
+    float3 normal = input.normal;
+    const bool boat = RideSurge(input.uv, position, normal);
+    precise const float4 place = mul(float4(position, 1.0), viewProjection);
+    output.position = place;
     output.worldPosition = position;
     output.worldNormal = normal;
     // the colour and the glow of the prop state this picture draws, before or after the storm
@@ -436,7 +460,13 @@ float4 PSMain(VSOut input) : SV_Target
     return ScenePS(input, false);
 }
 
-// The squares of the town between the eye and the traveller (render/ModelsScene.cpp DrawBatch): what stands before her is seen through
+// The town, which holds no water and no halo.
+float4 PSTown(VSOut input) : SV_Target
+{
+    return ScenePS(input, true);
+}
+
+// The squares of the town between the eye and the traveller (render/ModelsTown.cpp DrawTown): what stands before her is seen through
 // (seethrough.hlsli). The share of the pixel's samples that is left goes out in alpha (alpha-to-coverage, as the leaves). The ground stays
 // whole: the camera never lies behind it.
 cbuffer Slim : register(b9)

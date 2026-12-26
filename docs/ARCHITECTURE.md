@@ -164,7 +164,10 @@ A material has two colours, one for the three states before the storm (`kIntact`
 
 The batch's triangles are sorted into squares of the ground (`SortIntoCells`, `[render] batch_cell`, 16 m), each with its range of indices and its box.
 A pass draws only the squares it can see (`render/Culling.h`): the camera's six planes, the four sides of a shadow box (its raster does not clip depth). The shadow pass also leaves out what casts away from the picture (`CasterFrustum`): what lies outside a side of the camera's view that the light does not cross on its way in, 4 m beyond it for the places that ask beside themselves. The picture stays the same; at the photo shop in the evening it saves 1.2 ms of 7.7. An object drawn one by one is tested by the ball round it (`ObjectOutside`).
-The picture draws them nearest first, so the depth test skips most hidden pixels; squares that follow each other in the buffer are one call.
+The picture draws them nearest first; squares that follow each other in the buffer are one call.
+The passes of depth alone (both slices of the shadow map, the map of the cover, the first pass of the picture) read the shape of the town (`ShapeOf`): the same triangles from a list of places, each once, without normals and colours.
+The picture lays the depth of the town down first and then works out the light where the depth is equal (`render/ModelsTown.cpp`), so the long pixel shader runs for the surface that is seen and no other. What hides the traveller is left out of the first pass, because it is seen through.
+Rejected: sorting the triangles of a square for each picture: houses that stand into one another have no order that is right for all of them.
 `test_town` proves on the real town that no triangle of a culled square can be seen from the views of `tools/perf.ps1`.
 
 ### The switch

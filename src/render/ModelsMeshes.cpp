@@ -108,17 +108,38 @@ bool Models::UploadTown(BatchMesh& mesh, float cellSize, GpuMesh& target, const 
     m_coverTarget.Reset();
     m_coverBits = 0;
     SortIntoCells(mesh, cellSize);
-    if (!m_device || !UploadBatch(mesh, target, "Models.Batch.VB", "Models.Batch.IB"))
+    target = GpuMesh{};
+    if (!m_device)
     {
         return false;
     }
+    if (mesh.indices.empty())
+    {
+        return true; // a state without props
+    }
+    const BatchShape shape = ShapeOf(mesh);
+    const std::size_t batchBytes = mesh.vertices.size() * sizeof(BatchVertex);
+    const std::size_t shapeBytes = shape.vertices.size() * sizeof(ShapeVertex);
+    HRESULT hr = CreateFixedBuffers(mesh.vertices.data(), batchBytes, mesh.indices, "Models.Batch", target.vertexBuffer, target.indexBuffer);
+    if (SUCCEEDED(hr))
+    {
+        hr = CreateFixedBuffers(shape.vertices.data(), shapeBytes, shape.indices, "Models.Shape", target.shapeVertices, target.shapeIndices);
+    }
+    if (FAILED(hr))
+    {
+        DL_LOG_ERROR("Models", "the buffers of the %s could not be made (0x%08X)", what, static_cast<unsigned>(hr));
+        target = GpuMesh{};
+        return false;
+    }
+    target.indexCount = static_cast<UINT>(mesh.indices.size());
+    target.cells = mesh.cells;
     target.slim = FindSlim(mesh);
     // the bytes on the GPU, so that a change of the town or of the vertex is judged by its memory (tools/perf.ps1)
-    const double megabytes = static_cast<double>(mesh.vertices.size() * sizeof(BatchVertex) +
-                                                 mesh.indices.size() * sizeof(std::uint32_t)) /
-                             (1024.0 * 1024.0);
-    DL_LOG_INFO("Models", "%s: %d polygons, %zu triangles, %zu vertices, %.1f MB, in %zu cells, %zu slim things", what, mesh.objects,
-                mesh.indices.size() / 3, mesh.vertices.size(), megabytes, mesh.cells.size(), target.slim.size());
+    constexpr double kMegabyte = 1024.0 * 1024.0;
+    const std::size_t indexBytes = mesh.indices.size() * sizeof(std::uint32_t);
+    DL_LOG_INFO("Models", "%s: %d polygons, %zu triangles, %zu vertices, %.1f MB, its shape %zu vertices, %.1f MB, in %zu cells, %zu slim things",
+                what, mesh.objects, mesh.indices.size() / 3, mesh.vertices.size(), static_cast<double>(batchBytes + indexBytes) / kMegabyte,
+                shape.vertices.size(), static_cast<double>(shapeBytes + indexBytes) / kMegabyte, mesh.cells.size(), target.slim.size());
     return true;
 }
 
@@ -289,39 +310,26 @@ void Models::SetShore(const ShoreMap& shore)
                             1.0f / (shore.texel * static_cast<float>(shore.nz)));
 }
 
-// One baked mesh into an immutable vertex and index buffer. An empty mesh leaves `target` empty (not an error).
-bool Models::UploadBatch(const BatchMesh& baked, GpuMesh& target, const char* vertexName, const char* indexName)
+HRESULT Models::CreateFixedBuffers(const void* vertices, std::size_t vertexBytes, const std::vector<std::uint32_t>& indices, const char* name,
+                                   ComPtr<ID3D11Buffer>& vertexBuffer, ComPtr<ID3D11Buffer>& indexBuffer)
 {
-    target = GpuMesh{};
-    if (baked.indices.empty())
-    {
-        return true;
-    }
     D3D11_BUFFER_DESC desc{};
     desc.Usage = D3D11_USAGE_IMMUTABLE;
     desc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
-    desc.ByteWidth = static_cast<UINT>(baked.vertices.size() * sizeof(BatchVertex));
+    desc.ByteWidth = static_cast<UINT>(vertexBytes);
     D3D11_SUBRESOURCE_DATA initial{};
-    initial.pSysMem = baked.vertices.data();
-    HRESULT hr = m_device->CreateBuffer(&desc, &initial, &target.vertexBuffer);
+    initial.pSysMem = vertices;
+    HRESULT hr = m_device->CreateBuffer(&desc, &initial, &vertexBuffer);
     if (SUCCEEDED(hr))
     {
         desc.BindFlags = D3D11_BIND_INDEX_BUFFER;
-        desc.ByteWidth = static_cast<UINT>(baked.indices.size() * sizeof(std::uint32_t));
-        initial.pSysMem = baked.indices.data();
-        hr = m_device->CreateBuffer(&desc, &initial, &target.indexBuffer);
+        desc.ByteWidth = static_cast<UINT>(indices.size() * sizeof(std::uint32_t));
+        initial.pSysMem = indices.data();
+        hr = m_device->CreateBuffer(&desc, &initial, &indexBuffer);
     }
-    if (FAILED(hr))
-    {
-        DL_LOG_ERROR("Models", "%s could not be made (0x%08X)", vertexName, static_cast<unsigned>(hr));
-        target = GpuMesh{};
-        return false;
-    }
-    target.indexCount = static_cast<UINT>(baked.indices.size());
-    target.cells = baked.cells;
-    SetDebugName(target.vertexBuffer.Get(), vertexName);
-    SetDebugName(target.indexBuffer.Get(), indexName);
-    return true;
+    SetDebugName(vertexBuffer.Get(), name);
+    SetDebugName(indexBuffer.Get(), name);
+    return hr;
 }
 
 } // namespace dl

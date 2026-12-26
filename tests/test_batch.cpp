@@ -6,7 +6,8 @@
 // What is checked: the vertex is 80 bytes (what the input layout of the renderer assumes); sRGB to linear at the ends
 // and in the middle and on both sides of the knee of the curve. Squares: every triangle is in exactly
 // one square, the squares follow each other in the index buffer, each box holds its triangles, a size of 0 gives one
-// square, the sort keeps the triangles of a square in order. The planes of a perspective and of an orthographic matrix
+// square, the sort keeps the triangles of a square in order. The shape holds the same triangles in the same order with each place once, and a
+// boat keeps its middle. The planes of a perspective and of an orthographic matrix
 // keep what is in front and drop what is behind, beyond the far plane or to a side; the shadow's four sides keep what
 // is nearer or farther than its box; the visible squares come nearest the eye first, or in the buffer's order without an eye; squares drawn one after the other that follow
 // each other in the buffer are one call.
@@ -120,6 +121,34 @@ void TestCells()
     dl::BatchMesh none;
     dl::SortIntoCells(none, 16.0f);
     CHECK(none.cells.empty());
+}
+
+// two triangles that share an edge, each with corners of its own as the faces of a box have, and a boat over them at the same places
+void TestShape()
+{
+    dl::BatchMesh m;
+    AddTriangle(m, 0.0f, 0.0f);
+    AddTriangle(m, 0.0f, 0.0f);
+    m.vertices[3].position[2] = -4.0f;                    // the second one goes the other way from the edge ...
+    m.vertices[4].normal[0] = 1.0f;                       // ... with a normal of its own, which its shape does not keep
+    m.vertices[4].uv[0] = 0.25f;                          // a place in the occlusion map: no boat
+    AddTriangle(m, 0.0f, 0.0f);
+    for (std::size_t i = 6; i < 9; ++i)
+    {
+        m.vertices[i].uv[0] = dl::kRidesFrom + 2.0f;
+        m.vertices[i].uv[1] = 3.0f;
+    }
+    const dl::BatchShape shape = dl::ShapeOf(m);
+    CHECK(shape.vertices.size() == 3 + 1 + 3); // a boat moves, so its corners are its own
+    CHECK(shape.indices.size() == m.indices.size());
+    for (std::size_t i = 0; i < m.indices.size(); ++i)
+    {
+        const dl::BatchVertex& from = m.vertices[m.indices[i]];
+        const dl::ShapeVertex& to = shape.vertices[shape.indices[i]];
+        CHECK(to.position[0] == from.position[0] && to.position[1] == from.position[1] && to.position[2] == from.position[2]);
+        CHECK(to.ride[0] == (i < 6 ? 0.0f : from.uv[0]) && to.ride[1] == (i < 6 ? 0.0f : from.uv[1]));
+    }
+    CHECK(dl::ShapeOf(dl::BatchMesh{}).indices.empty());
 }
 
 // a box of 24 vertices, turned by `turn` about the vertical
@@ -385,6 +414,7 @@ int main()
 {
     TestSrgb();
     TestCells();
+    TestShape();
     TestSlim();
     TestCrown();
     TestFrustum();

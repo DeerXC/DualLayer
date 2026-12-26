@@ -61,6 +61,9 @@ bool Models::BuildShaders(ShaderSet& out) const
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSMain", out.scenePS);
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSTownNear", out.townNearPS);
     ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSBatched", out.batchVS, &batchBlob);
+    ComPtr<ID3DBlob> shapeBlob;
+    ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSTownShape", out.shapeVS, &shapeBlob);
+    ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSTown", out.townPS);
     ComPtr<ID3DBlob> plantBlob;
     ok &= MakeVertexShader(m_device.Get(), kModelsShaderPath, "VSPlant", out.plantVS, &plantBlob);
     ok &= MakePixelShader(m_device.Get(), kModelsShaderPath, "PSPlant", out.plantPS);
@@ -117,6 +120,11 @@ bool Models::BuildShaders(ShaderSet& out) const
          0},
         {"COLOR", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, offsetof(BatchVertex, colorB), D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"TEXCOORD", 1, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(BatchVertex, uv), D3D11_INPUT_PER_VERTEX_DATA, 0},
+    };
+    // a vertex of the town's shape is ShapeVertex: position (12 bytes), the middle of a boat (8)
+    const D3D11_INPUT_ELEMENT_DESC shapeLayout[] = {
+        {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(ShapeVertex, position), D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"TEXCOORD", 1, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(ShapeVertex, ride), D3D11_INPUT_PER_VERTEX_DATA, 0},
     };
     // a plant takes two streams: slot 0 the corners of the prototype (PlantVertex), slot 1 the row of the plant (PlantInstance), which
     // moves on once an instance (the step rate 1), so every corner of one copy reads the same row
@@ -200,6 +208,12 @@ bool Models::BuildShaders(ShaderSet& out) const
         DL_LOG_ERROR("Models", "CreateInputLayout failed: the vertex of VSBatched and BatchVertex do not match");
         ok = false;
     }
+    if (shapeBlob && FAILED(m_device->CreateInputLayout(shapeLayout, ARRAYSIZE(shapeLayout), shapeBlob->GetBufferPointer(),
+                                                        shapeBlob->GetBufferSize(), &out.shapeLayout)))
+    {
+        DL_LOG_ERROR("Models", "CreateInputLayout failed: the vertex of VSTownShape and ShapeVertex do not match");
+        ok = false;
+    }
     return ok;
 }
 
@@ -212,6 +226,9 @@ void Models::UseShaders(ShaderSet& set)
     SetDebugName(m_shaders.sceneLayout.Get(), "Models.InputLayout");
     SetDebugName(m_shaders.batchVS.Get(), "Models.Batch.VS");
     SetDebugName(m_shaders.batchLayout.Get(), "Models.Batch.InputLayout");
+    SetDebugName(m_shaders.shapeVS.Get(), "Models.Shape.VS");
+    SetDebugName(m_shaders.shapeLayout.Get(), "Models.Shape.InputLayout");
+    SetDebugName(m_shaders.townPS.Get(), "Models.Town.PS");
     SetDebugName(m_shaders.plantVS.Get(), "Models.Plants.VS");
     SetDebugName(m_shaders.plantLayout.Get(), "Models.Plants.InputLayout");
     SetDebugName(m_shaders.plantPS.Get(), "Models.Plants.PS");

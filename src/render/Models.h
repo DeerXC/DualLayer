@@ -487,9 +487,12 @@ class Models
         Microsoft::WRL::ComPtr<ID3D11VertexShader> sceneVS;      // models.hlsl VSMain: the objects
         Microsoft::WRL::ComPtr<ID3D11PixelShader> scenePS;       // models.hlsl PSMain: the light of everything
         Microsoft::WRL::ComPtr<ID3D11PixelShader> townNearPS;    // PSTownNear: the town, seen through where it hides the traveller
+        Microsoft::WRL::ComPtr<ID3D11PixelShader> townPS;        // PSTown: the rest of the town
         Microsoft::WRL::ComPtr<ID3D11InputLayout> sceneLayout;   // MeshVertex
         Microsoft::WRL::ComPtr<ID3D11VertexShader> batchVS;      // models.hlsl VSBatched: the baked town
         Microsoft::WRL::ComPtr<ID3D11InputLayout> batchLayout;   // BatchVertex
+        Microsoft::WRL::ComPtr<ID3D11VertexShader> shapeVS;      // models.hlsl VSTownShape: the town in a pass of depth alone
+        Microsoft::WRL::ComPtr<ID3D11InputLayout> shapeLayout;   // ShapeVertex
         Microsoft::WRL::ComPtr<ID3D11VertexShader> plantVS;      // models.hlsl (plants.hlsli) VSPlant: a plant, an instance
         Microsoft::WRL::ComPtr<ID3D11InputLayout> plantLayout;   // PlantVertex and, per instance, PlantInstance
         Microsoft::WRL::ComPtr<ID3D11PixelShader> plantNearPS;   // PSPlantNear: the same beside the eye, where they fade
@@ -542,6 +545,8 @@ class Models
         Microsoft::WRL::ComPtr<ID3D11Buffer> vertexBuffer;
         Microsoft::WRL::ComPtr<ID3D11Buffer> indexBuffer;
         UINT indexCount = 0;
+        Microsoft::WRL::ComPtr<ID3D11Buffer> shapeVertices; ///< the same triangles by place alone (render/StaticBatch.h ShapeOf)
+        Microsoft::WRL::ComPtr<ID3D11Buffer> shapeIndices;
         std::vector<BatchCell> cells; ///< the squares of the ground and their ranges (render/StaticBatch.h)
         std::vector<SlimThing> slim;  ///< its posts, beams and rails (render/SlimThings.h)
     };
@@ -563,7 +568,9 @@ class Models
     };
 
     bool CreateMeshes(int segments);
-    bool UploadBatch(const BatchMesh& baked, GpuMesh& target, const char* vertexName, const char* indexName);
+    /// A vertex and an index buffer that never change; the HRESULT of the first call that fails.
+    HRESULT CreateFixedBuffers(const void* vertices, std::size_t vertexBytes, const std::vector<std::uint32_t>& indices, const char* name,
+                               Microsoft::WRL::ComPtr<ID3D11Buffer>& vertexBuffer, Microsoft::WRL::ComPtr<ID3D11Buffer>& indexBuffer);
     /// A batch of the town sorted into squares and uploaded into `target`; its size logged as `what`.
     bool UploadTown(BatchMesh& mesh, float cellSize, GpuMesh& target, const char* what);
     bool CreateGpuMesh(Shape shape, const MeshData& data);
@@ -639,17 +646,25 @@ class Models
     void SetStyleFields(FrameConstants& frame, const Picture& picture, const LightingSet& light) const;
     void SetSeaFields(FrameConstants& frame, const Picture& picture, const LightingSet& light) const;
     bool WriteFrame(ID3D11DeviceContext* context, const FrameConstants& frame);
-    void DrawBatch(ID3D11DeviceContext* context, const Picture& picture, const GpuMesh& batch, int& counter,
-                   const Frustum* frustum = nullptr, int* triangles = nullptr);
+    // ---- the static town (render/ModelsTown.cpp)
+    /// The base of the town and the props of the state that is drawn.
+    std::array<const GpuMesh*, 2> TownParts(const Picture& picture) const;
+    void DrawTown(ID3D11DeviceContext* context, const Picture& picture);
+    /// The depth of the town in `frustum` (null: all of it) into the depth target that is bound; the caller has unbound the pixel shader. Returns
+    /// the draw calls.
+    int CastTown(ID3D11DeviceContext* context, const Picture& picture, const Frustum* frustum);
+    /// The squares `order` of one part from its shape; the pipeline of the objects is bound again after it. Returns the draw calls.
+    int DrawTownShape(ID3D11DeviceContext* context, const GpuMesh& town, const std::vector<std::uint32_t>& order);
     /// Whether a square reaches between the eye of the picture and the traveller, where what hides them is seen through
     /// (shaders/seethrough.hlsli); false with no figure in the picture.
     bool SeesThrough() const
     {
         return m_seenThrough && m_contact.w > 0.0f && !m_inPhoto;
     }
-    /// The slim things of `batch` that stand before the figure, the most hiding first, into m_slimNear and the constant buffer of
-    /// townNearPS.
-    void WriteSlim(ID3D11DeviceContext* context, const Picture& picture, const std::vector<SlimThing>& slim);
+    /// The things of `slim` that stand before the figure, the most hiding first, into m_slimNear.
+    void PickSlim(const Picture& picture, const std::vector<SlimThing>& slim);
+    /// m_slimNear into the constant buffer of townNearPS.
+    void WriteSlim(ID3D11DeviceContext* context);
     /// Whether a part of one of m_slimNear can lie in the square.
     bool HoldsSlim(const BatchCell& cell) const;
     bool BeforeFigure(const Picture& picture, const BatchCell& cell) const;
@@ -687,7 +702,7 @@ class Models
     /// Back to the pipeline of the objects after a pass of materials (the passes after it expect it).
     void RestoreObjectPipeline(ID3D11DeviceContext* context, bool shadow);
     bool CreateLeafPicture(const Image& leaves);
-    /// The plants the frustum sees, all prototypes (render/ModelsPlants.cpp); `triangles`: as DrawBatch, the picture only.
+    /// The plants the frustum sees, all prototypes (render/ModelsPlants.cpp); `triangles`: adds those drawn, for the picture only.
     void DrawPlants(ID3D11DeviceContext* context, const Picture& picture, bool shadow, const Frustum& frustum, int& counter,
                     int* triangles = nullptr);
     /// The grass near the eye that the frustum sees (render/ModelsGrass.cpp), after the ground.
@@ -725,7 +740,7 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11BlendState> m_coverageBlend;     // a cut-out material: alpha-to-coverage
     Microsoft::WRL::ComPtr<ID3D11BlendState> m_waterBlend;        // blended by alpha over what is behind it
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_waterDepth; // water: tested against the depth, not written
-    Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_layerDepth; // a figure's eyes: as water, and at the same depth too
+    Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_layerDepth; // a figure's eyes, the light of the town: as water, and at the same depth too
     const scene::SceneObject* m_sea = nullptr;                    // the sea of the picture being drawn (DrawThings)
     std::vector<const scene::SceneObject*> m_halos;               // the halos of a frame (reused)
     // ---- light
