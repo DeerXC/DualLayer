@@ -384,6 +384,9 @@ class Models
     /// and its vertices and indices go to the GPU. Drawn at rest at the origin until SetSkinnedPose. Returns its
     /// number, -1 when its buffers could not be made (logged). Call it after Init, again after a lost device.
     int AddSkinnedModel(const SkinModel& model, const char* name);
+    /// Before AddSkinnedModel: reads the pictures of all of `figures` side by side and packs them (render/TextureCache.h); without it they are
+    /// read one by one and take four times the memory. After the last one an empty list frees what was read.
+    void PreparePictures(const std::vector<const SkinModel*>& figures);
 
     /// The same figure once more, to stand at another place in another pose: it shares the vertices and materials of skinned model
     /// `index` and has a face, a cloth and a pose of its own. Returns its number, -1 when its buffer could not be made (logged).

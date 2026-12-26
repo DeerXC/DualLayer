@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <fstream>
 #include <iterator>
+#include <utility>
 
 using Microsoft::WRL::ComPtr;
 
@@ -22,6 +23,32 @@ std::string MarkOfFile(const std::string& path)
 {
     std::ifstream file(path, std::ios::binary);
     return ContentMark(std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()));
+}
+
+constexpr double kLeastDecibels = 46.0;    // TUNE: cloth, skin and hair lie at 46 to 54; the irises, whose loss shows first in a close picture, below
+constexpr std::uint32_t kLeastSide = 128;  // below it a picture is not worth packing: under 64 KB
+
+/// The picture and all its mipmaps in blocks; none when it is small, when its sides are no multiple of 4 or when the blocks would show.
+std::vector<std::vector<blocks::Block>> PackLevels(const Image& image)
+{
+    std::vector<std::vector<blocks::Block>> levels;
+    if ((std::min)(image.width, image.height) < kLeastSide || image.width % 4 != 0 || image.height % 4 != 0)
+    {
+        return levels;
+    }
+    blocks::Packed first = blocks::Encode(image);
+    if (first.decibels < kLeastDecibels)
+    {
+        return levels;
+    }
+    levels.push_back(std::move(first.blocks));
+    Image level = blocks::Smaller(image, false);
+    while (levels.size() < MipCount(image.width, image.height))
+    {
+        levels.push_back(blocks::Encode(level).blocks);
+        level = blocks::Smaller(level, false);
+    }
+    return levels;
 }
 
 } // namespace
@@ -62,23 +89,23 @@ ID3D11ShaderResourceView* TextureCache::Get(const std::string& path, bool linear
     return m_entries.back().view.Get();
 }
 
-void TextureCache::Prepare(const std::vector<std::string>& paths)
+void TextureCache::Prepare(const std::vector<Wanted>& files)
 {
     m_ready.clear();
-    for (const std::string& path : paths)
+    for (const Wanted& file : files)
     {
-        const std::string key = TextureKey(path);
-        const auto isIt = [&](const auto& known) { return known.key == key; };
+        const std::string key = TextureKey(file.path);
+        const auto isIt = [&](const auto& known) { return known.key == key && known.linear == file.linear; };
         if (std::none_of(m_entries.begin(), m_entries.end(), isIt) && std::none_of(m_ready.begin(), m_ready.end(), isIt))
         {
-            m_ready.push_back({path, key, {}, {}});
+            m_ready.push_back({file.path, key, {}, file.linear, {}, {}});
         }
     }
     ParallelFor(m_ready.size(), [this](std::size_t i) { m_ready[i].mark = MarkOfFile(m_ready[i].path); });
     std::vector<Ready*> first; // one of each content
     for (Ready& ready : m_ready)
     {
-        const auto same = [&](const auto& known) { return known.mark == ready.mark; };
+        const auto same = [&](const auto& known) { return known.mark == ready.mark && known.linear == ready.linear; };
         if (!ready.mark.empty() && std::none_of(m_entries.begin(), m_entries.end(), same) &&
             std::none_of(first.begin(), first.end(), [&](const Ready* r) { return same(*r); }))
         {
@@ -89,7 +116,15 @@ void TextureCache::Prepare(const std::vector<std::string>& paths)
                 [&first](std::size_t i)
                 {
                     std::string unsaid; // Load reads a file that failed once more and says why
-                    ReadImage(first[i]->path.c_str(), first[i]->image, unsaid);
+                    Image& image = first[i]->image;
+                    if (ReadImage(first[i]->path.c_str(), image, unsaid) && !first[i]->linear)
+                    {
+                        first[i]->packed = PackLevels(image);
+                    }
+                    if (!first[i]->packed.empty())
+                    {
+                        std::vector<std::uint8_t>().swap(image.rgba); // the pictures of all the people wait here together: only the blocks do
+                    }
                 });
 }
 
@@ -116,10 +151,10 @@ ID3D11ShaderResourceView* TextureCache::White()
 ComPtr<ID3D11ShaderResourceView> TextureCache::Load(const std::string& path, const std::string& mark, bool linear) const
 {
     // by the content, not the path: Prepare decodes one file of several that are the same
-    const auto ready = std::find_if(m_ready.begin(), m_ready.end(), [&](const Ready& r) { return !r.image.Empty() && r.mark == mark; });
+    const auto ready = std::find_if(m_ready.begin(), m_ready.end(), [&](const Ready& r) { return (!r.image.Empty() || !r.packed.empty()) && r.mark == mark && r.linear == linear; });
     if (ready != m_ready.end())
     {
-        return Upload(ready->image, path.c_str(), linear);
+        return ready->packed.empty() ? Upload(ready->image, path.c_str(), linear) : UploadPacked(*ready);
     }
     Image image;
     std::string error;
@@ -168,6 +203,34 @@ ComPtr<ID3D11ShaderResourceView> TextureCache::Upload(const Image& image, const 
     context->GenerateMips(view.Get());                                                             // the rest from it
     SetDebugName(texture.Get(), name);
     DL_LOG_INFO("Textures", "%s: %u x %u, %u mips", name, image.width, image.height, desc.MipLevels);
+    return view;
+}
+
+// The blocks as an sRGB texture: every level comes from the processor, as the GPU cannot draw into blocks.
+ComPtr<ID3D11ShaderResourceView> TextureCache::UploadPacked(const Ready& ready) const
+{
+    std::vector<D3D11_SUBRESOURCE_DATA> levels;
+    for (std::size_t k = 0; k < ready.packed.size(); ++k)
+    {
+        const UINT width = (std::max)(ready.image.width >> k, 1u);
+        levels.push_back({ready.packed[k].data(), (width + 3) / 4 * static_cast<UINT>(sizeof(blocks::Block)), 0});
+    }
+    const CD3D11_TEXTURE2D_DESC desc(DXGI_FORMAT_BC7_UNORM_SRGB, ready.image.width, ready.image.height, 1, static_cast<UINT>(levels.size()),
+                                     D3D11_BIND_SHADER_RESOURCE, D3D11_USAGE_IMMUTABLE);
+    ComPtr<ID3D11Texture2D> texture;
+    ComPtr<ID3D11ShaderResourceView> view;
+    HRESULT hr = m_device ? m_device->CreateTexture2D(&desc, levels.data(), &texture) : E_POINTER;
+    if (SUCCEEDED(hr))
+    {
+        hr = m_device->CreateShaderResourceView(texture.Get(), nullptr, &view);
+    }
+    if (FAILED(hr))
+    {
+        DL_LOG_ERROR("Textures", "%s (%u x %u) could not be made (0x%08X)", ready.path.c_str(), desc.Width, desc.Height, static_cast<unsigned>(hr));
+        return nullptr;
+    }
+    SetDebugName(texture.Get(), ready.path.c_str());
+    DL_LOG_INFO("Textures", "%s: %u x %u in blocks, %u mips", ready.path.c_str(), desc.Width, desc.Height, desc.MipLevels);
     return view;
 }
 

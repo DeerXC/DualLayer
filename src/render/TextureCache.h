@@ -7,18 +7,22 @@
 //          A texture of numbers (a normal map, a mask) is asked for as linear: R8G8B8A8_UNORM, read as stored.
 // Mips:    a full chain, made on the GPU from the first level (GenerateMips). On an _SRGB texture the hardware averages
 //          in linear light and writes sRGB again, so a small level keeps the brightness of the big one.
+// Packed:  the colour pictures of a figure go to the GPU in blocks (render/BlockColour.h), a quarter of the memory. WHY at load and not into files
+//          baked beside the PNGs: it takes less time than decoding the PNG, on the same threads, and a second kind of file would
+//          have to be kept in step with the pictures. A picture that loses too much stays as it is, and so do numbers and small pictures.
 // Lost device: the cache belongs to Models and dies with the device; the new Models reads the files again (they are
 //          on disk), so no picture is kept on the CPU.
 // Shared:  files of the same bytes share one texture (TextureKey.h ContentMark). WHY: the people come from one program and
 //          repeat its eyes, teeth and bodies: 77 pictures in the 199 files of eight people.
 // Owns:    the views of the textures (and through them the textures).
-// Prepare: the pictures of a whole figure are read and decoded on several threads before they are asked for one by one. Decoding
-//          a PNG takes far longer than its upload, and no picture waits for another. The decoded pixels are kept only until the
-//          next Prepare (an empty one frees them): a figure's take about 100 MB, those of all the people together over a gigabyte.
+// Prepare: the pictures of all the people are read, decoded and packed on several threads before they are asked for one by one. Decoding
+//          a PNG takes far longer than its upload, and no picture waits for another. WHY all the people at once: with one figure at a time each
+//          waits for its largest picture, and most threads for that one. What was made is kept until the next Prepare (an empty one frees it).
 // Threading: main thread only (it uploads through the immediate context); Prepare starts threads of its own and waits for them.
 #include <d3d11.h>
 #include <wrl/client.h>
 
+#include "render/BlockColour.h"
 #include "render/Image.h"
 
 #include <string>
@@ -38,9 +42,15 @@ class TextureCache
     /// outline), so the sampler must not turn them from sRGB; the same file asked for both ways is read twice.
     ID3D11ShaderResourceView* Get(const std::string& path, bool linear = false);
 
-    /// Reads and decodes the files `paths` side by side, for the calls of Get that follow. Files that are missing, that the cache
+    /// A picture that Get will be asked for.
+    struct Wanted
+    {
+        std::string path;
+        bool linear = false; ///< as Get's
+    };
+    /// Reads, decodes and packs the files side by side, for the calls of Get that follow. Files that are missing, that the cache
     /// has already or that hold the same bytes as another are not decoded; Get says what is wrong with a missing one, as without this.
-    void Prepare(const std::vector<std::string>& paths);
+    void Prepare(const std::vector<Wanted>& files);
 
     /// The file has been written anew: the next Get reads it again.
     void Forget(const std::string& path);
@@ -62,10 +72,13 @@ class TextureCache
         std::string path;
         std::string key;
         std::string mark; // empty: the file could not be read
-        Image image;      // empty: not decoded, Load reads it
+        bool linear = false;
+        Image image;                                // no pixels: not decoded, or packed
+        std::vector<std::vector<blocks::Block>> packed; // [level]: the picture and its mipmaps in blocks; empty: goes up as it is
     };
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> Load(const std::string& path, const std::string& mark, bool linear) const;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> Upload(const Image& image, const char* name, bool linear) const;
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> UploadPacked(const Ready& ready) const;
 
     Microsoft::WRL::ComPtr<ID3D11Device> m_device;
     // WHY a vector and not a map: a scene has a handful of textures; a linear search over a few keys is as fast and

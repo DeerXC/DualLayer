@@ -68,6 +68,7 @@ $tests = @(
     @{ Name = "core";      Sources = @("tests\test_core.cpp", "src\core\Config.cpp", "src\core\Log.cpp", "src\core\Assert.cpp"); Flags = @("/WX") },
     @{ Name = "camera";    Sources = @("tests\test_camera.cpp", "src\scene\Camera.cpp");                                      Flags = @("/WX") },
     @{ Name = "mesh";      Sources = @("tests\test_mesh.cpp", "src\render\MeshData.cpp");                                     Flags = @() },
+    @{ Name = "blocks";    Sources = @("tests\test_blocks.cpp", "src\render\BlockColour.cpp");    Flags = @("/WX") },
     @{ Name = "material";  Sources = @("tests\test_material.cpp", "src\render\Material.cpp", "src\core\Config.cpp");    Flags = @("/WX") },
     @{ Name = "skin";      Sources = @("tests\test_skin.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX") },
     @{ Name = "clip";      Sources = @("tests\test_clip.cpp", "src\render\SkinClip.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX") },

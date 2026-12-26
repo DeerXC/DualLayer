@@ -536,6 +536,7 @@ void Gpu::LoadTestFigure()
             DL_LOG_WARN("Gpu", "--skin-prop: %s", skinError.c_str());
         }
     }
+    models.PreparePictures({&skinFigure});
     skinFigureIndex = models.AddSkinnedModel(skinFigure, "Models.Skinned.TestFigure");
     const float forward[2] = {std::sin(town.spawnYaw), std::cos(town.spawnYaw)}; // x, z
     const float right[2] = {forward[1], -forward[0]};
@@ -599,6 +600,7 @@ void Gpu::LoadTraveller(const Config& config)
         DL_LOG_INFO("Gpu", "traveller's skirt stays on springs: %s", skirtError.c_str());
     }
     RemoveSprings(playerSkin, "Bust"); // the body has no swing of its own; what follows it is hair and cloth
+    models.PreparePictures({&playerSkin});
     playerSkinIndex = models.AddSkinnedModel(playerSkin, "Models.Skinned.Traveller");
     models.SetSkinnedOutline(playerSkinIndex, playerOutlined);
     playerCameraPart = FindPart(playerSkin, FindJoint(playerSkin, "camera"));

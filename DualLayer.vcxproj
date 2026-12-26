@@ -86,6 +86,7 @@
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\app\AppConfig.cpp" />
     <ClCompile Include="src\sound\Sound.cpp" />
+    <ClCompile Include="src\render\BlockColour.cpp" />
     <ClCompile Include="src\render\PhotoTargets.cpp" />
     <ClCompile Include="src\app\AnimalFigures.cpp" />
     <ClCompile Include="src\app\WashingFigures.cpp" />
@@ -176,6 +177,7 @@
     <ClInclude Include="src\core\Log.h" />
     <ClInclude Include="src\core\Text.h" />
     <ClInclude Include="src\core\Window.h" />
+    <ClInclude Include="src\render\BlockColour.h" />
     <ClInclude Include="src\render\Device.h" />
     <ClInclude Include="src\render\GpuDebug.h" />
     <ClInclude Include="src\render\GpuTimer.h" />

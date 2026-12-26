@@ -794,6 +794,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Hair and clothes of the people 4 to 6 times faster to swing, and the skirt a fifth: the harbour's evening takes 2.3 ms of the CPU, from 5.5 (`render/SpringBones.cpp`, `render/Skirt.cpp`).
 - What may hide the traveller lays its depth down first too, with the hole cut in the depth: the town at the first house takes 2.1 ms, from 3.8 (`render/ModelsTown.cpp`).
 - Developer views named by moment: `--moment evening|noon|night` for `--layer A|B|N`, the prop state in the title bar (2026-12-27, BUILD)
+- The colour pictures of the people packed in BC7 blocks as they load, those of all of them side by side (2026-12-27, ARCHITECTURE Colour textures)
 
 ## m1-models (done, 2026-11-17)
 

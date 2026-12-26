@@ -181,6 +181,12 @@ void Cast::Init(Models& models, const std::vector<cast::Member>& members)
         hands.Of(member.name, at->things);
     }
     ParallelFor(files.size(), [&files](std::size_t i) { ReadFiles(files[i]); });
+    std::vector<const SkinModel*> figures;
+    for (const Files& read : files)
+    {
+        figures.push_back(&read.model);
+    }
+    models.PreparePictures(figures);
     unsigned seed = 11; // the figures do not blink together
     for (const cast::Member& member : members)
     {
@@ -242,6 +248,7 @@ void Cast::Init(Models& models, const std::vector<cast::Member>& members)
         DL_LOG_INFO("Cast", "%s: %s, %zu vertices, %zu clips, %s", member.name.c_str(), member.file.c_str(), actor.model.vertices.size(),
                     actor.clips.size(), actor.skirt.vertexCount > 0 ? "a skirt over the legs" : "no skirt of its own");
     }
+    models.PreparePictures({}); // the GPU has them
 }
 
 Cast::Actor* Cast::Find(const std::string& name)
