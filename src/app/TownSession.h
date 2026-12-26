@@ -30,7 +30,7 @@
 // Played:   --play (app/Script.h): the window stays hidden, time goes in fixed steps, the keys come from the script and
 //           its reports of the state go to a file (tools/check.py).
 // Threading: main thread only. The object is not copied or moved: the solids hold pointers into it.
-// Files:    TownSession.cpp (the start, the loop, the keys, the camera, the body), TownSessionMap.cpp
+// Files:    TownSession.cpp (the start, the loop, the camera, the body), TownSessionInput.cpp (the keys, the mouse, the played run), TownSessionMap.cpp
 //           (the map and the notebook), TownSessionMenu.cpp (the start of a game, the title and the pause), TownSessionScene.cpp (the camera, the photos and the moments), TownSessionDraw.cpp (the draw table, the render, the title bar),
 //           TownSessionBeats.cpp (the scenes that play by themselves), TownSessionOpening.cpp, TownSessionEnding.cpp, TownSessionPhotos.cpp (the photos as
 //           drawn), TownSessionSight.cpp (Sora's sight), TownSessionSound.cpp, TownSessionTalk.cpp; the free rules of the town in app/TownRules.h.

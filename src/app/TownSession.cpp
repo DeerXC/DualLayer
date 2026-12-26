@@ -1,4 +1,4 @@
-// TownSession.cpp - TownSession (app/TownSession.h): the start, the frame loop, the keys, the camera and the body.
+// TownSession.cpp - TownSession (app/TownSession.h): the start, the frame loop, the camera and the body.
 // app/TownSession.h says what the other files hold.
 #include "app/TownSession.h"
 
@@ -17,8 +17,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <fstream>
-#include <share.h>
 
 namespace dl
 {
@@ -30,7 +28,6 @@ constexpr double kShotStepSeconds = 1.0 / 60.0; // UNITS: seconds; --shot advanc
 constexpr double kLongestFrame = 0.1;           // UNITS: seconds; a frame that took longer counts as this (NextFrameSeconds)
 constexpr int kMaxRecoveries = 5;                   // after this many lost devices in one session the program gives up
 constexpr char kChurchBoard[] = "church board";         // the thing of the map whose names she copies (DESIGN 10.6)
-constexpr float kDefaultMouseSensitivity = 0.0022f; // UNITS: radians per count of the mouse. TUNE: [mouse] sensitivity
 constexpr float kDefaultLandDip =
     // UNITS: metres of dip per metre of the fall (the highest point of the flight to the floor). TUNE: [camera]
     // land_dip, 0 = off
@@ -282,153 +279,6 @@ TownSession::~TownSession()
     }
 }
 
-bool TownSession::SetPlay(std::vector<script::Step> steps, const std::string& outPath, bool append)
-{
-    m_playOut = _fsopen(outPath.c_str(), append ? "ab" : "wb", _SH_DENYWR); // as the log (core/Log.cpp): others read it while the game runs
-    if (m_playOut == nullptr)
-    {
-        return false;
-    }
-    m_run.Set(std::move(steps));
-    m_enterSeconds = menuscreen::kEnterSeconds; // its pictures are of the game from the first frame
-    input::SetPlayed();
-    SetSoundVolumes(); // silent from here on
-    return true;
-}
-
-void TownSession::SkipPlay(int frame)
-{
-    m_run.SkipTo(frame);
-}
-
-void TownSession::PlayInput()
-{
-    while (const script::Step* due = m_run.NextInput())
-    {
-        const script::Step& step = *due;
-        switch (step.kind)
-        {
-        case script::Step::Kind::Down:
-        case script::Step::Kind::Up:
-            input::SetPlayedKey(step.key, step.kind == script::Step::Kind::Down);
-            if (step.key == VK_ESCAPE && step.kind == script::Step::Kind::Down)
-            {
-                m_window.PlayEscape(); // the window has a part of its own in it (the mouse, the close)
-            }
-            break;
-        case script::Step::Kind::Look:
-            m_window.PlayMove(step.width, step.height);
-            break;
-        case script::Step::Kind::Wheel:
-            m_window.PlayWheel(step.width);
-            break;
-        case script::Step::Kind::Click:
-            m_window.PlayClick(step.width, step.height);
-            break;
-        case script::Step::Kind::Resize:
-            m_window.ResizeClient(step.width, step.height); // WM_SIZE now: the resize of this frame (ConsumeResized)
-            break;
-        case script::Step::Kind::Put:
-            PutBody({{step.place[0], step.place[1], step.place[2]}, step.place[3], step.place[4]});
-            break;
-        case script::Step::Kind::Walk:
-            StartWalk(step.label);
-            break;
-        case script::Step::Kind::Deed:
-        {
-            const Deed asked = static_cast<Deed>(static_cast<int>(step.place[0]));
-            if (asked != Deed::None && asked != m_playedDeed) // the same goes on from where it is, and what is let go stands there
-            {
-                m_playedDrive = 0.0f;
-            }
-            m_playedDeed = asked;
-            m_playedLoops = step.place[1];
-            break;
-        }
-        case script::Step::Kind::Eye:
-            m_film.Start({m_camera.Position(), m_camera.Yaw(), m_camera.Pitch()},
-                         LookAt({step.place[0], step.place[1], step.place[2]}, {step.place[3], step.place[4], step.place[5]}), step.place[6]);
-            break;
-        case script::Step::Kind::Trace:
-            if (m_traceOut == nullptr && (fopen_s(&m_traceOut, step.label.c_str(), "wb") != 0 || m_traceOut == nullptr))
-            {
-                m_traceOut = nullptr;
-                DL_LOG_ERROR("Main", "--play: %s could not be written", step.label.c_str());
-            }
-            break;
-        case script::Step::Kind::Close:
-            // WHY not under a shot or a measure: the window is shared by every shot of --shots, and a closed one ends
-            // the run before the next shot is written; the shot's own frame ends this session (Run)
-            if (m_shotPath.empty() && m_measureSeconds <= 0.0)
-            {
-                m_window.Close(); // the next PumpMessages ends the loop, as the close button does
-            }
-            break;
-        case script::Step::Kind::Overlay: // a state of the run (PlayedRun::Overlay)
-        case script::Step::Kind::Report:
-        case script::Step::Kind::Picture: // both once the frame is drawn (PlayReports, Render)
-            break;
-        }
-    }
-    PlayWalk();
-}
-
-void TownSession::StartWalk(const std::string& file)
-{
-    std::vector<Vec3> way;
-    std::ifstream in(file);
-    Vec3 p{};
-    std::string how; // each line as `test_route night` prints it: how the cell was reached, then where it is
-    while (in >> how >> p.x >> p.y >> p.z)
-    {
-        way.push_back(p);
-    }
-    if (!m_guided.Start(std::move(way), m_run.Frame()))
-    {
-        DL_LOG_ERROR("Main", "--play: no points to walk in %s", file.c_str());
-        return;
-    }
-    DL_LOG_INFO("Main", "--play: walks %s", file.c_str()); // tools/playthrough.py names the way on which she is held up
-    input::SetPlayedKey('W', true);
-}
-
-void TownSession::PlayWalk()
-{
-    using State = script::GuidedWalk::State;
-    const Vec3 feet = m_player.Feet();
-    const std::size_t points = m_guided.Points();
-    const script::GuidedWalk::Step step = m_guided.Update(feet, m_run.Frame());
-    switch (step.state)
-    {
-    case State::None:
-        return;
-    case State::On:
-        m_camera.SetPose(m_camera.Position(), step.yaw, m_camera.Pitch());
-        m_followPose.yaw = step.yaw; // under a framed shot the keys follow the view beneath it (LookWithMouse)
-        return;
-    case State::There:
-        DL_LOG_INFO("Main", "--play: walked there in %d frames", step.frames);
-        break;
-    case State::Held:
-        DL_LOG_WARN("Main", "--play: she stands still at %.2f %.2f %.2f, before point %zu of %zu", feet.x, feet.y, feet.z, step.point, points);
-        break;
-    }
-    input::SetPlayedKey('W', false);
-}
-
-void TownSession::PlayReports(const Frame& frame)
-{
-    while (const script::Step* step = m_run.NextReport())
-    {
-        const std::wstring state = StateText(frame, L"fixed step", L"");
-        std::string utf8(static_cast<std::size_t>(WideCharToMultiByte(CP_UTF8, 0, state.c_str(), -1, nullptr, 0, nullptr, nullptr)), '\0');
-        WideCharToMultiByte(CP_UTF8, 0, state.c_str(), -1, utf8.data(), static_cast<int>(utf8.size()), nullptr, nullptr);
-        std::fprintf(m_playOut, "%d %s | %s\n", m_run.Frame(), step->label.c_str(), utf8.c_str());
-        std::fflush(m_playOut); // a run that crashes later still leaves what it saw
-        DL_LOG_INFO("Main", "--play: report %s", step->label.c_str()); // tools/playthrough.py cuts the log of a long run by it
-    }
-}
-
 void TownSession::SetMeasure(double seconds)
 {
     m_measureSeconds = std::max(0.5, seconds);
@@ -520,114 +370,6 @@ double TownSession::NextFrameSeconds()
 bool TownSession::Orbiting() const
 {
     return m_walk && m_collide && !m_fromEye && m_config.GetBool("player", "third_person", true);
-}
-
-void TownSession::LookWithMouse(float notches, float dt)
-{
-    constexpr float kMouseStill = 0.15f; // UNITS: seconds the hand has rested since a shot began, before a turn breaks the shot off
-    if (m_film.Active()) // the player's own view goes on under the film's, so she walks and raises the camera as she would without it
-    {
-        const CameraPose& own = m_film.Under();
-        m_camera.SetPose(own.eye, own.yaw, own.pitch);
-    }
-    if (m_finderWarm > 0.0f) // the player turns the own aim, not the settled view: turning away leaves the match
-    {
-        m_camera.SetPose(m_aimPose.eye, m_aimPose.yaw, m_aimPose.pitch);
-    }
-    const bool framed = m_shot.Active();
-    if (framed) // under a framed shot the mouse turns the player's own view, and any turn hands that view back at once
-    {
-        m_camera.SetPose(m_followPose.eye, m_followPose.yaw, m_followPose.pitch);
-    }
-    // the wheel moves the follow camera nearer or farther (scene/FollowCamera.h Zoom); it is not a turn, so a framed
-    // shot keeps going
-    if (notches != 0.0f)
-    {
-        m_viewDistance = follow::Zoom(FollowSettingsFrom(m_config), m_viewDistance, notches);
-    }
-    long mouseDx = 0;
-    long mouseDy = 0;
-    m_window.ConsumeMouseDelta(mouseDx, mouseDy);
-    if (mouseDx == 0 && mouseDy == 0)
-    {
-        m_mouseStill += dt;
-        return;
-    }
-    if (framed && (m_beat.Locked() || m_passage.Climbs()))
-    {
-        return; // she cannot walk: the scene has the view too, and a hand resting on the mouse does not end it
-    }
-    if (framed)
-    {
-        if (m_mouseStill < kMouseStill)
-        {
-            m_mouseStill = 0.0f;
-            return; // the hand was turning as the shot began: it has not seen it yet
-        }
-        m_shot.Release();
-    }
-    m_talkView.HandBack(); // the view is the player's from the first turn on
-    const float sensitivity =
-        std::clamp(m_config.GetFloat("mouse", "sensitivity", kDefaultMouseSensitivity), 0.0002f, 0.02f);
-    const float invert = m_config.GetBool("mouse", "invert_y", false) ? -1.0f : 1.0f;
-    m_camera.SetPose(m_camera.Position(), m_camera.Yaw() + static_cast<float>(mouseDx) * sensitivity,
-                     m_camera.Pitch() - invert * static_cast<float>(mouseDy) * sensitivity);
-}
-
-void TownSession::ReadKeys(Frame& frame)
-{
-    const bool focused = frame.focused;
-    frame.keys = focused ? input::ReadCameraKeys() : CameraInput{};
-    // WHY not in the story: F lies beside E, and one slip took walking, talks and E away with no word on the screen
-    const bool workshop = focused && !m_story;
-    if (input::PressedOnce('Z', m_wireDown, workshop))
-    {
-        m_gpu.models.ToggleWireframe();
-    }
-    if (input::PressedOnce('X', m_detailDown, workshop))
-    {
-        m_gpu.models.CycleDetail();
-    }
-    if (input::PressedOnce(VK_F8, m_layerDown, workshop))
-    {
-        m_gpu.models.ToggleLayer();
-    }
-    if (input::PressedOnce('N', m_collideDown, workshop))
-    {
-        m_collide = !m_collide;
-        DL_LOG_INFO("Main", "collision %s", m_collide ? "on" : "off");
-    }
-    if (input::PressedOnce('F', m_walkDown, workshop))
-    {
-        m_walk = !m_walk;
-        DL_LOG_INFO("Main", "movement: %s", m_walk ? "walk" : "fly");
-    }
-    frame.turnOverPressed = input::PressedOnce(VK_SPACE, m_turnOverDown, focused);
-    if (input::PressedOnce(VK_CONTROL, m_strollDown, focused))
-    {
-        m_stroll = !m_stroll; // Ctrl: walk or jog, until pressed again (Shift still sprints)
-        DL_LOG_INFO("Main", "pace: %s", m_stroll ? "walk" : "jog");
-    }
-    frame.usePressed = input::PressedOnce('E', m_useDown, focused); // walking: a thing; in the map: a marker
-    frame.resetPressed = input::PressedOnce('R', m_resetDown, focused);
-    if (input::PressedOnce('L', m_lightDown, workshop))
-    {
-        // everything, no shadows, no lamps, only the shadow, only the lamps, the plain light (no style)
-        m_lightView = (m_lightView + 1) % Models::kDebugViewCount;
-        m_gpu.models.SetDebugView(m_lightView);
-        DL_LOG_INFO("Main", "light: %s", kLightViewNames[m_lightView]);
-    }
-    // the buttons of the mouse count while the game has the mouse; the click that hands it over is not a shutter
-    const bool mouse = m_run.Active() || m_mouseReady;
-    const bool shutter = input::PressedOnce(VK_LBUTTON, m_shutterDown, focused); // read always: it remembers the button
-    frame.raiseHeld = focused && mouse && input::IsDown(VK_RBUTTON);
-    frame.shutterPressed = shutter && mouse;
-    frame.returnHeld = focused && input::IsDown(VK_TAB);
-    frame.useHeld = focused && input::IsDown('E');
-    m_mouseReady = m_window.MouseCaptured();
-    frame.walking = m_walk && m_collide;
-    frame.thirdPerson = !m_fromEye && m_config.GetBool("player", "third_person", true);
-    frame.orbit = Orbiting();
 }
 
 void TownSession::UpdateCamera(const Frame& frame)
