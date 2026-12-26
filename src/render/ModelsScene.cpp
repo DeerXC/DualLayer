@@ -553,6 +553,8 @@ void Models::WriteLamps(ID3D11DeviceContext* context, const Picture& picture)
     std::memcpy(constants.light, m_lighting.lampLight, sizeof(m_lighting.lampLight));
     constants.light[3] = LightingOf(picture.scenery).skySide;
     constants.sail[0] = SailLightOf(picture.scenery);
+    std::memcpy(constants.sail + 1, &m_sailMiddle, sizeof(m_sailMiddle));
+    std::memcpy(constants.sailAcross, &m_sailAcross, sizeof(m_sailAcross));
     std::memcpy(constants.pos, lamps.pos, sizeof(constants.pos));
     std::memcpy(constants.tint, lamps.color, sizeof(constants.tint));
     D3D11_MAPPED_SUBRESOURCE mapped{};

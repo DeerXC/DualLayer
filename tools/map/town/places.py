@@ -5,6 +5,7 @@ import math
 import numpy as np
 
 from island import lots, spec, terrain as T, ways as Wy
+from island.parts import stage
 
 
 # named places of the plan that the game, the map and the tests look for; each renames the place of the net within 1.2 m of it, or is added
@@ -27,6 +28,7 @@ def named_places(t):
             ("warehouse lane", *on("lowlane", 24.0, -9.6)), ("pier end", px, py, spec.QUAY_Z),
             ("the sea gate", *spec.GATE_STAND, spec.QUAY_Z), ("the lock keeper's hut", spec.HUT["c"][0] + spec.HUT["w"] / 2 + 0.6, spec.HUT["c"][1], 1.6),
             ("the market hall", *on("hallin", 15.0, 0.8)), ("the lighthouse door", *on("lighthouseroad", *spec.LIGHTHOUSE_DOOR)), ("the church", *on("church_in", -45.0, 4.0)),
+            *((name, *at) for name, at in zip(("the lit sail", "the lit sail's side", "the lit sail's top"), stage.lit_place())),
             ("the north landing", *on("cliffpath_n", 4.0, 49.5)), ("keeper bench night", bx, by, on("northup", bx, by)[2])]
 
 

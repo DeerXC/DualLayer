@@ -185,6 +185,12 @@ class Models
     {
         m_sailLight = share > 0.0f ? (share < 1.0f ? share : 1.0f) : 0.0f; // (a NaN is 0)
     }
+    /// The lit place of that sail, which the water mirrors as one broad light (shaders/water.hlsli SailImage): its middle and the middle of its side and of its top (world).
+    void SetSailPlace(const DirectX::XMFLOAT3& middle, const DirectX::XMFLOAT3& side, const DirectX::XMFLOAT3& top)
+    {
+        m_sailMiddle = middle;
+        m_sailAcross = {side.x - middle.x, 0.0f, side.z - middle.z, top.y - middle.y};
+    }
     /// That share for a picture of `scenery`: 0 but on the festival night with the sail up.
     float SailLightOf(const scene::Scenery& scenery) const
     {
@@ -741,6 +747,8 @@ class Models
     bool m_mended = false; ///< the night of a mended aerial (SetMended)
     scene::Sail m_sail = scene::Sail::Half;           // SetSail
     float m_sailLight = 0.0f;                         // SetSailLight
+    DirectX::XMFLOAT3 m_sailMiddle{};                 // SetSailPlace
+    DirectX::XMFLOAT4 m_sailAcross{};                 // xyz to the side, w to the top
     // ---- the plants (render/Plants.h, ModelsPlants.cpp)
     struct GpuPlants ///< a prototype and its plants
     {

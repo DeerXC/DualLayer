@@ -213,6 +213,15 @@ def shine(u, w):
     return light * (1 - 0.55 * math.exp(-((u + 0.05 * (1 - w) - su) / narrow) ** 2))
 
 
+def lit_place():
+    """The bright place of the hoisted sail, which the water mirrors: its middle, the middle of its side and of its top (x, y, z)."""
+    pu, pw, wide, high, _rim = S["pool"]
+    low, top = 1.0, max(pw - high, 0.0)
+    middle = sail_point(pu, 0.5 * (low + top))
+    side = sail_point(pu + 0.75 * wide, 0.5 * (low + top))
+    return [middle, side, sail_point(pu, top)]
+
+
 def lit_sail():
     """The sail with the lamps behind it, in SAIL_STEPS tones, a light each."""
     steps = {}

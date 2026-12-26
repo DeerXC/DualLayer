@@ -417,7 +417,8 @@ float SeaStrokeNoise(float u, float w, float t, float size)
 // a cell of theirs would be under SEA_STROKE_PIXELS high (a pixel is `foot` w metres along the view) they are twice as large, and so on, the
 // two nearest sizes mixed as the grain's: a stroke is a few pixels high near and far.
 // A light broken by them is a row of dashes and not one blot.
-float SeaStrokes(float x, float z, float t, float4 foot)
+// `more`: how far the cut is lowered, so the strokes stand closer: a broad light fills more of them than a lamp (shaders/water.hlsli SailImage).
+float SeaStrokesMore(float x, float z, float t, float4 foot, float more)
 {
     const float over = smoothstep(0.25f, 0.75f, foot.x * foot.x); // 0 looking along z, 1 along x
     const float level = max(log2(max(foot.w, 1.0e-5f) * SEA_STROKE_PIXELS / SEA_STROKE_WIDE), SEA_STROKE_FINEST);
@@ -428,7 +429,12 @@ float SeaStrokes(float x, float z, float t, float4 foot)
     {
         n = lerp(n, lerp(SeaStrokeNoise(x, z, t, 2.0f * low), SeaStrokeNoise(z, x, t, 2.0f * low), over), part);
     }
-    return smoothstep(SEA_STROKE_CUT - SEA_STROKE_EDGE, SEA_STROKE_CUT + SEA_STROKE_EDGE, n);
+    return smoothstep(SEA_STROKE_CUT - more - SEA_STROKE_EDGE, SEA_STROKE_CUT - more + SEA_STROKE_EDGE, n);
+}
+
+float SeaStrokes(float x, float z, float t, float4 foot)
+{
+    return SeaStrokesMore(x, z, t, foot, 0.0f);
 }
 
 // ---- The broken water of the storm night's open sea (DESIGN 6.6): crests that have just tipped over, pale grey, gathered in clusters where

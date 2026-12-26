@@ -752,6 +752,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Stairs: Nagi stops on a flight without beginning the same step again in every frame, and her feet are the clip's after a link or a respawn (2026-12-27, `render/FootIk.h` Rest).
 - Map: the numbers of the photos no longer lie on each other or on the names of places (2026-12-27, `render/MapView.h` MapLabels).
 - At noon Nagi says a word at the father's bench; a draft for the author to correct (2026-12-27, DESIGN 10.1, `data/passing.tsv`).
+- The water before the stage mirrors the lit sail as one broad light, broken into strokes (2026-12-27, DESIGN 8.9, `shaders/water.hlsli` SailImage).
 - The stage's sail is sewn of widths with seams, bands and patches, its boats are planked, and the public has round bodies (2026-12-27, DESIGN 8.9, `parts/stage.py`).
 - The festival's stage floats before the quay: two workboats, a floor, the old sail in three looks with a light of its own, the public in boats; blockout (2026-12-26, DESIGN 8.9, `parts/stage.py`).
 - The night of the festival sinks with the lights of the island (2026-12-26, DESIGN 8.9, `out_dim`).

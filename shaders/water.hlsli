@@ -132,6 +132,45 @@ float4 MarchReflection(float3 p, float3 r)
 #define SEA_TOWN_RIPPLES 0.3 // the part of the ripples' tilt the town's image in the sea takes (MarchReflection)
 #define SEA_TOWN_FOOT 2.0 // ... of the ripples a footprint this many times the pixel's draws: a shorter one breaks a lantern into crumbs of a pixel or two
 #define WATER_LAMP_BRIGHT 1.5      // a lamp's image at water_lamps 1, a part of the lamp's own light (its tint) per step
+#define WATER_SAIL_BRIGHT 0.9      // the image of the lit sail at water_lamps 1 and its lamps whole, per step
+#define WATER_SAIL_SHEEN 0.10      // the part of it that lies between the strokes
+#define WATER_SAIL_CLOSE 0.16      // how much closer its strokes stand in its middle than a lamp's (seawaves.hlsli SeaStrokesMore)
+#define WATER_SAIL_FAR 45.0        // UNITS: metres from the cloth: its image is gone
+#define WATER_SAIL_COLOUR float3(1.0, 0.48, 0.13) // linear: the ochre cloth with the lamp behind it (tools/map/island/parts/stage.py CLOTH, made as bright as a light)
+// The image of the lit sail of the festival's stage in the water at p, one broad light: the mirror ray meets the plane of the cloth, its place there is held inside the
+// lit rectangle, and that point is mirrored as a lamp is (the representative point of an area light). So the image is as wide as the cloth; it breaks into the strokes of a
+// lamp's, close in its middle and thinner toward the rim of the light. `rest`, `foot`: as for WaterLights.
+float SailImage(float3 p, float3 n, float3 v, float2 variance, float soft, float2 rest, float4 foot)
+{
+    const float wide = length(sailAcross.xz);
+    if (sailLight.x <= 0.0 || sailAcross.w <= 0.0 || wide <= 0.0)
+    {
+        return 0.0;
+    }
+    const float3 along = float3(sailAcross.x, 0.0, sailAcross.z) / wide;
+    const float3 facing = float3(-along.z, 0.0, along.x);
+    const float3 middle = sailLight.yzw - p;
+    const float3 ray = reflect(-v, n);
+    const float toward = dot(ray, facing);
+    const float away = dot(middle, facing);
+    // where the ray goes away from the cloth or runs along it, the point nearest to p takes its place
+    const float3 hit = toward * away > 1.0e-3 ? ray * (away / toward) : middle - facing * away;
+    const float3 off = hit - middle;
+    const float2 place = clamp(float2(dot(off, along) / wide, off.y / sailAcross.w), -1.0, 1.0);
+    const float3 at = middle + along * (place.x * wide) + float3(0.0, place.y * sailAcross.w, 0.0);
+    const float metres = length(at);
+    const float glass = WATER_LAMP_GLASS / metres;
+    const float spread = 0.125 * glass * glass;
+    const float image = sailLight.x * saturate(1.0 - metres / WATER_SAIL_FAR) * WaterImage(n, v, at / metres, variance + float2(spread, spread), soft);
+    if (image <= 0.0)
+    {
+        return 0.0;
+    }
+    const float lit = exp(-1.4 * dot(place, place)); // the light of the cloth there, 1 in its middle
+    const float strokes = SeaStrokesMore(rest.x, rest.y, time, foot, WATER_SAIL_CLOSE * lit);
+    return image * lerp(WATER_SAIL_SHEEN * lit, 0.4 + 0.6 * lit, strokes);
+}
+
 // The lights the water at p mirrors (reflect.hlsli WaterSpecular, DESIGN 6.6): the sun or the moon and the lit lamps,
 // each in the same microfacet lobe of the slope variance `variance` along and across the view (the sun's disc and a lamp's glass
 // widen it a little, alike on both axes), painted in GlintSteps; a lamp's image only in the strokes of the sea (seawaves.hlsli
@@ -168,7 +207,7 @@ float3 WaterLights(float3 p, float3 n, float3 v, float3 l, float2 variance, floa
         {
             lamps *= SeaStrokes(rest.x, rest.y, time, foot);
         }
-        glow += lamps * (WATER_LAMP_BRIGHT * waterGlow.y);
+        glow += (lamps * WATER_LAMP_BRIGHT + WATER_SAIL_COLOUR * (WATER_SAIL_BRIGHT * SailImage(p, n, v, variance, soft, rest, foot))) * waterGlow.y;
     }
     return glow;
 }

@@ -438,6 +438,16 @@ class StageTest(unittest.TestCase):
                 self.assertFalse(hull.intersects(Polygon([(6, -34), (12, -34), (12, -29), (6, -29)])))
                 self.assertTrue(all(y < terrain.quay_face(x) - harbour.coping_front() - 0.1 for x, y in hull.exterior.coords))
 
+    def test_the_lit_place_lies_on_the_cloth(self):
+        """The three places the water mirrors the sail from: the side level with the middle, the top over it, all within 0.6 m of the plane of the cloth."""
+        middle, side, top = (np.array(p) for p in stage.lit_place())
+        self.assertGreater(top[2] - middle[2], 0.8)
+        self.assertGreater(math.dist(side[:2], middle[:2]), 1.0)
+        for u, w in ((0.3, 0.6), (0.5, 0.9), (0.7, 0.7)):
+            p = np.array(stage.sail_point(u, w)) - middle
+            along = (side - middle)[:2] / math.dist(side[:2], middle[:2])
+            self.assertLess(abs(p[0] * along[1] - p[1] * along[0]), 0.6)
+
     def test_the_public_sits_and_looks_at_the_singer(self):
         """Two on a thwart, 0.55 m of width each and 0.6 m free before their thwart; each bow points to the singer within 25 degrees and no two alike; the feet are inside the hull."""
         p, singer = spec.STAGE_PUBLIC, stage.on_stage(*spec.STAGE["singer"], spec.STAGE["deck"])

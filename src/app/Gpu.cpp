@@ -449,6 +449,13 @@ bool Gpu::BakeTown(const Config& config)
 {
     const std::vector<PointLight> lamps = town::TownLamps(town);
     models.SetStaticLamps(lamps); // the street lamps of the town: the renderer chooses the nearest ones every frame
+    // the lit cloth of the stage, mirrored by the water as one broad light (docs/DESIGN.md 8.9)
+    const auto place = [this](const char* name)
+    {
+        const auto at = std::find_if(town.places.begin(), town.places.end(), [name](const town::Place& p) { return p.name == name; });
+        return at != town.places.end() ? DirectX::XMFLOAT3{at->at.x, at->at.y, at->at.z} : DirectX::XMFLOAT3{};
+    };
+    models.SetSailPlace(place("the lit sail"), place("the lit sail's side"), place("the lit sail's top"));
     // a batch of the town with the moment each of its lights goes out in it (docs/DESIGN.md 5.1, beat 4)
     const auto bake = [this, &lamps](int state)
     {
