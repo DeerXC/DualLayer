@@ -227,6 +227,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
     }
     m_gpu.cast.Place(m_gpu.models, people, herEyes, m_gpu.models.Switching() ? ~0u : 1u << m_gpu.models.Target().state, frame.dt);
     m_gpu.animals.Place(m_gpu.models, frame.still ? 0.0f : frame.dt, feet, m_camera.Position(), shown);
+    m_gpu.smoke.Place(m_gpu.models, frame.still ? 0.0f : frame.dt, shown);
     m_gpu.washing.Place(m_gpu.models, frame.still ? 0.0f : frame.dt, m_camera.Position(), shown);
     SoakFigures(feet, frame.still ? 0.0f : frame.dt);
     m_gpu.cast.ClearView(m_gpu.models, m_camera.Position(), m_shot.Turns() ? m_shot.At() : herEyes,

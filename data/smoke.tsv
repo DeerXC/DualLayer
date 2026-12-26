@@ -1,0 +1,6 @@
+# smoke.tsv - the smoke over the chimneys of those who are at home (docs/DESIGN.md 6.5); read by src/scene/Smoke.h. One tab between the columns:
+#   moments night, noon, evening: those the fire burns in
+#   at      x y z in metres, the game's axes (y up): the top of the chimney
+#   size    of the smoke, 1: puffs of 1 m
+# the house beside the net-loft passage, sky behind it from the whole quay; the next one to the west would smoke before the church tower
+noon evening	-11.42 17.0 -16.73	1.4

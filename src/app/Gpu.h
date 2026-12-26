@@ -8,6 +8,7 @@
 #include "core/Config.h"
 #include "core/Window.h"
 #include "app/AnimalFigures.h"
+#include "app/SmokeFigures.h"
 #include "app/WashingFigures.h"
 #include "app/Cast.h"
 #include "render/Device.h"
@@ -103,6 +104,7 @@ struct Gpu
     Cast cast;                    ///< the other people, those of data/cast.tsv whose model is there (app/Cast.h)
     AnimalFigures animals;        ///< the cats and gulls (app/AnimalFigures.h)
     WashingFigures washing;       ///< the washing on the lines (app/WashingFigures.h)
+    SmokeFigures smoke;           ///< the smoke of the chimneys (app/SmokeFigures.h)
     std::vector<float> faceMoves; ///< the sum of a face's moves, made again when it changes (ShowFace)
 
     /// --skin-test: the test figure sways (SwayPose) at `seconds` of the game's clock; a --skin-file character stands
