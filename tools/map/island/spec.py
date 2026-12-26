@@ -58,8 +58,8 @@ PROCIDA = dict(kinds=('house', 'warehouse'),
                               join=1.0,        # a gap of no more than this between two buildings of the row, with no lane in it, is closed by a shared wall
                               recess=1.2, shade=0.55),     # a shared wall between hand-made fronts stands this far behind them, this dark: the joint stays a line of shadow
                shutters=[(0.20, 0.45, 0.35), (0.20, 0.38, 0.60), (0.16, 0.50, 0.52), (0.55, 0.22, 0.18)])
-FALLEN_HOUSE = dict(over=0.4, eave=4.5, rise=1.6, eave_over=0.3, stump=0.45, stumps=(1.0, 1.5))   # the fallen house across a way (edges.fallen_house):
-# the footprint wider than the way, its eave over the higher end, the roof's rise and overhang; in B the stumps of its walls (their thickness, their two heights)
+FALLEN_HOUSE = dict(over=0.4, eave=4.5, rise=1.6, eave_over=0.3, stumps=(1.0, 1.5))   # the fallen house across a way (edges.fallen_house):
+# the footprint wider than the way, its eave over the higher end, the roof's rise and overhang; after the storm the stumps of its walls (their two heights)
 TIE = 0.2                 # UNITS: metres: the side of a tie beam (the hall's, the cottage's)
 CHURCH = dict(c=(-46.5, 5.0), w=15.0, d=8.0, wall=0.5)     # UNITS: metres; `wall`: the thickness of its walls (houses.church_shell)
 CHURCH_DOOR = (3.0, 5.0, 3.4)        # the door of the church in its east wall: from y to y, its height
@@ -633,7 +633,6 @@ PIER_LEN = 12.5                                         # the pier is 12.5 m: it
 # degrees (DESIGN 6.12), (d / 2 + eave) tan 40 high, its ridge (w - d) / 2 each way. Windows (u or v of the
 # middle, width; sill and top over the floor): two in the south wall, one in the east wall by the door, toward the pier (DESIGN 10.6). In the room, blocks
 # that stop the body (u0, u1, v0, v1, top): his bed and his cupboard along the west wall, the stove in the north-east corner, his chest under a south window; the table is a prop (finds 'hut supper').
-# B: outside, the storm's line is the harbour's (ART harbour storm); inside it is `room` tide.
 HUT = dict(c=(SEA_GATE_X, -23.0), w=5.0, d=4.4, floor=1.6, wall=0.4, wall_h=3.0, plinth=0.5, step=dict(out=0.9, rise=0.3, pad=0.1, ramp=0.5),
            door=(1.6, 2.8), door_h=2.2, lamp=(2.2, 0.6, 2.3), rise=2.2, ridge=0.3, eave=0.4,
            windows=dict(south=((-1.2, 0.8), (1.0, 0.8)), east=((0.9, 0.6),)), sill=1.0, win_top=2.1,
@@ -642,9 +641,8 @@ HUT = dict(c=(SEA_GATE_X, -23.0), w=5.0, d=4.4, floor=1.6, wall=0.4, wall_h=3.0,
            # short of the high shelf; his sea chest under the south-east window
            cupboard=(-2.1, -1.55, 2.45, 3.4, 2.0), chest=(0.5, 1.7, 0.4, 0.9, 0.5),
            # What the room of the hut holds besides its solids, in the frame of the hut (heights over its floor; art/harbour/hut.py draws it): the middle of his table (a prop
-           # of the finds), the high shelf on the north wall (u of its middle, its top, its size along u and v; drawn only), the line the storm's sea left inside in B (`tide`
-           # over the floor)
-           room=dict(table=(0.4, 2.2), shelf=-1.0, shelf_h=1.4, shelf_size=(1.6, 0.5), tide=1.0),
+           # of the finds), the high shelf on the north wall (u of its middle, its top, its size along u and v; drawn only)
+           room=dict(table=(0.4, 2.2), shelf=-1.0, shelf_h=1.4, shelf_size=(1.6, 0.5)),
            # the fish shop before the east wall (parts/fish_shop.py; v along the wall, `out` from its face, heights over the quay): the awning from v to v on one wooden pole
            # (its height at the wall and at its front), the bench of ice under the window (v, v, out from, to, high: it stops the body, and ends short of the steps, since a body
            # goes up them from the quay side), and the wooden fish that hangs over the
@@ -659,7 +657,7 @@ GATE_Y = (-39.6, -30.6)                                  # the two piers of the 
 SEA_GATE = dict(pier=dict(half=1.2, base=-0.6, top=7.0, batter=1.2), cap=dict(over=0.25, t=0.4),
                 truss=dict(z=(8.2, 9.6), x=0.6, chord=0.14), pulley=dict(y=2.0, z=10.1, r=0.5),
                 portcullis=dict(half=0.15, gap=0.1, z=(-0.6, 5.0)),
-                weight=dict(half=(0.35, 0.25, 0.6), top=6.6), age=dict(b="rusted"))
+                weight=dict(half=(0.35, 0.25, 0.6), top=6.6))
 
 # --- overlooks (DESIGN 7.6): where to look for the place, what it must show, where it faces
 # mode 'line': along y at the ground's height; 'quayline': along the quay face at a fixed z; 'way': along a way

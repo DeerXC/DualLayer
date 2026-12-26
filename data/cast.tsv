@@ -1,4 +1,4 @@
-# cast.tsv - the models of the people (docs/DESIGN.md 12.2); read by src/scene/CastList.h. One tab between the columns:
+# cast.tsv - the models of the people (docs/DESIGN.md 6.7); read by src/scene/CastList.h. One tab between the columns:
 #   name  a figure's name as data/people.tsv, data/stands.tsv, data/opening.tsv and data/ending.tsv have it
 #   file  its model as cooked by tools/skin/cook.py; its clips are the .dla beside it: idle, and talk, sit, crouch, walk where it has them
 #   face  how much a line shows on it: quiet or open (src/scene/Talk.h ExpressionOf)

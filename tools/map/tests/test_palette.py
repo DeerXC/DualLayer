@@ -4,7 +4,6 @@ python -m unittest discover -s tools/map/tests
 The town file the game loads (data/town.dlt, python tools/dlmap.py build) holds the palette: a material keeps its own hue within the chroma of its moment, what
 shines is the one warm accent.
 """
-import math
 import os
 import sys
 import unittest

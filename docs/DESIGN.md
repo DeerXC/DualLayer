@@ -1129,7 +1129,7 @@ Rejected: a barrel that is pushed, because the way up has treads and a pushed th
 
 ### 8.7 The budget and cuts
 
-The cost, in days of one person, roughly:
+The cost, in days of one person, as estimated on 2026-12-17; what was built since is in the sections themselves (the crowd: 6.7):
 
 | Part | Content | Days |
 |---|---|---|

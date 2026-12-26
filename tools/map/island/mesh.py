@@ -1,6 +1,6 @@
 """Triangle soup of the island: one list of triangles each with a colour, an emission, a role (what it is made of) and whether the body can stand on it; the palette.
 
-Colours are those of A; B is derived from them by the exporter (docs/CONVENTIONS.md: one palette with B derived from A).
+Colours are those before the storm; the exporter derives those after it from them (docs/ARCHITECTURE.md).
 """
 import math
 from contextlib import contextmanager

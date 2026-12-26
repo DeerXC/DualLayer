@@ -1,5 +1,5 @@
 """The materials of the town file: a role and a colour make one; the colour is fitted to the palette of each moment (island/palette.py, docs/DESIGN.md 6.2), and B is
-fitted from the colour of A unless a thing has a colour of its own in B (docs/CONVENTIONS.md: one palette, B derived).
+fitted from the colour of A unless a thing has a colour of its own in B.
 """
 import math
 
