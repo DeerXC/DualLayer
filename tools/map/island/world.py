@@ -1,5 +1,6 @@
 """The island as a world (the carved ground, the ways, the buildings, the overlooks) and, from it, the things standing on it."""
 import math
+from contextlib import nullcontext
 from dataclasses import dataclass
 
 import numpy as np
@@ -11,7 +12,8 @@ from shapely.ops import unary_union
 
 from .geo import place, seeded
 from . import drawn, finds, form, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import aerial, boulders, chalk, church, cliffs, cutwalls, edges, fair, favours, fish_shop, floors, harbour, home, houses, landmarks, lighthouse, planting, procida, q2, q4, rockskin, roofs, scenes, sea_watch, terraces, tubs
+from .parts import aerial, beacon, boulders, chalk, church, cliffs, cutwalls, edges, fair, favours, fish_shop, floors, harbour, home, houses, landmarks, lighthouse, planting, procida, q2, q4, rockskin, roofs, scenes, sea_watch, terraces, tubs
+from .solids import beacon as solid_beacon
 from .solids.rooms import entered_rooms
 
 
@@ -38,12 +40,12 @@ def build_world():
     carve.fill_behind(t, blds)                         # the slots between the back wall of a building and the bank behind it
     t['footprint'] = contains_xy(unary_union([b['poly'] for b in blds]), T.GX, T.GY)   # the cells under a house: the relief and the beds keep off them
     t['detail'] = T.detail(t, in_art_ground)                                    # the relief under the skeleton's scale, off the ways and houses (DESIGN 7.13)
-    lx, ly = spec.LIGHTHOUSE
-    pad = Point(lx, ly).buffer(spec.LIGHT['pad_r'])                         # the crag is cut level inside the terrace wall of the tower (spec.LIGHT); the road below it keeps its ground
+    pad = Polygon(solid_beacon.court_plan())                                       # the crag is cut level for the court before the lighthouse's door (spec.BEACON); the road below it keeps its ground
     before = t['Hc'].copy()
     T.flatten_poly(t, pad, spec.LIGHT['floor'], L.LEVEL['lighthouse_ease'], keep=t['kept'])
     outside = ~contains_xy(pad, T.GX, T.GY)                                  # past the wall the ground is only cut down to the floor, never filled: the wall is the edge
     t['Hc'][:] = np.where(outside, np.minimum(t['Hc'], before), t['Hc'])
+    under_the_shaft(t)
     court = spec.HALL_UPPER['stair']                                          # the court before the door of the upper hall, level with its floor
     side = L.LEVEL['court_side']
     T.flatten_poly(t, sbox(court[0] - side, spec.HALL['c'][1] + spec.HALL['d'] / 2, court[0] + side, court[2] - L.LEVEL['court_short']), spec.HALL_UPPER['floor'],
@@ -55,11 +57,9 @@ def build_world():
     lookout_shelves(t)
     stair_shelf(t)
     t['hole'] = q4.cellar_holes(t)                                            # what the cellar under the mound cuts out of the ground
-    drum = bare_drum(t)
     t['cut_walls'] = cutwalls.hold(t)                                         # the walls that hold the banks beside the ways, the ground fitted to them (DESIGN 7.13)
     t['terrace_walls'] = terraces.plan(t, blds)                               # the walls of the terraces on their steps (DESIGN 7.13), and the ground's vertices
     t['slide'] = carve.way_slide(t, terraces.slide(t, t['terrace_walls'] + t['cut_walls']))         # pulled into them, and to the edges of the ways (ground.triangles)
-    t['slide'] = tuple(np.where(drum[0], to, off) for to, off in zip(drum[1:], t['slide']))
     T.cut_terraces(t)
     t['floors'] = floors.lay_floors(t, blds)                                     # the flags and the grass of the courts (land.COURT_FLOORS)
     t['cliffs'] = cliffs.faces(t, blds)                                         # the cliffs as rock faces of their own, not cells of the drawn ground (DESIGN 7.13)
@@ -67,24 +67,24 @@ def build_world():
     t['finds'] = finds.placed(t, blds)                                        # the table of finds, each at the height of what holds it (DESIGN 7.10)
     room = rockskin.Clearance(t, blds)
     t['rock'] = rockskin.rock_of(t, room)                                       # the rock over the steep ground, clear of the finds (DESIGN 7.13)
-    t['boulders'] = boulders.places(t, ground.kinds(t), room.everywhere())          # stones fallen at the foot of the rock (DESIGN 7.13), none on the tower's round
-    t['boulders'] = [b for b in t['boulders'] if not lighthouse.on_round(b[:3], b[3])[0]]
+    t['boulders'] = boulders.places(t, ground.kinds(t), room.everywhere())          # stones fallen at the foot of the rock (DESIGN 7.13), none in what the lighthouse takes
+    t['boulders'] = [b for b in t['boulders'] if beacon.taken().distance(Point(b[:2])) > b[3]]
     t['plants'] = planting.grow(t, blds)                                      # what grows in the room that is left (DESIGN 6.13)
     return t, blds
 
 
-def bare_drum(t):
-    """The crag round the terrace wall of the tower (spec.LIGHT) cut down to the ways that pass under it (land.LEVEL drum_*): a sheer skin of the hill was left before the wall and hid
-    it. (the points of the grid at the step, their moves in x and in y): the step is pulled inside the wall."""
-    (x, y), r_wall, c = spec.LIGHTHOUSE, spec.LIGHT['pad_r'], L.LEVEL
-    r = np.maximum(np.hypot(T.GX - x, T.GY - y), 1e-9)
-    away, near = distance_transform_edt(~t['lane'], return_indices=True)
-    way = t['Hc'][tuple(near)]
-    cut = (r >= r_wall) & (r < r_wall + c['drum_reach']) & (away * T.RES < c['drum_way']) & ~t['kept'] & (way < spec.LIGHT['floor'] - c['drum_high'])
-    t['Hc'][cut] = np.minimum(t['Hc'], way)[cut]
-    pull = cut & (r < r_wall + 1.5 * T.RES)
-    to = (r_wall - 0.1) / r - 1.0
-    return pull, (T.GX - x) * to, (T.GY - y) * to
+def under_the_shaft(t):
+    """The crag cut down round the lighthouse where the court is not: against the bare shaft in the north and west, and to the floors of the arches of its stair (solids/beacon.py ground_top).
+    Only cut, never filled; the ways keep their ground. Inside the wall it is the floor of the ground room."""
+    B = spec.BEACON
+    dx, dy = T.GX - spec.LIGHTHOUSE[0], T.GY - spec.LIGHTHOUSE[1]
+    turn = np.degrees(np.arctan2(dy, dx)) % 360.0
+    r = np.hypot(dx, dy)
+    room = r <= spec.LIGHT['r0'] - spec.LIGHT['wall'] - 0.1
+    t['Hc'][room] = np.minimum(t['Hc'][room], spec.LIGHT['floor'])
+    near = ~room & (r <= B['reach']) & (turn > B['skirt'][0][0]) & (turn < B['stair']['top'] - 2.0) & ~t['kept']
+    j, i = np.nonzero(near)
+    t['Hc'][j, i] = np.minimum(t['Hc'][j, i], [solid_beacon.ground_top(d) for d in turn[j, i]])
 
 
 def clear_fronts(t, blds):
@@ -263,9 +263,9 @@ def objects(t, blds, sh, art=None):
     fair.fair_things(m)
     with m.collider():
         landmarks.market_hall(m, np.random.default_rng(4), t)
-    lighthouse.round_base(m)
-    with m.collider():
-        lighthouse.shell(m); lighthouse.lower_rooms(m); lighthouse.lamp_room(m)
+    with nullcontext() if 'lighthouse' in spec.BLOCKOUT else m.collider():      # until its art is made on the new plan, the tower is drawn as the generator lays it
+        lighthouse.shell(m); lighthouse.shaft_openings(m); lighthouse.lower_rooms(m); lighthouse.lamp_room(m); beacon.outside(m)
+    beacon.shoulder(m)
     with m.collider():
         q4.cottage(m)
     home.standing(m)

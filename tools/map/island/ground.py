@@ -30,6 +30,8 @@ def way_masks(t):
     """Cells under a stair and cells under paving, from the ways of the plan (and the squares)."""
     paved = np.zeros(t['Hc'].shape, bool); stairm = np.zeros(t['Hc'].shape, bool)
     for w in t['ways']:
+        if w.get('aloft'):
+            continue
         ls = LineString(w['p']).buffer(w['w'] / 2 + 0.15)
         win = T.window(ls.bounds)
         (stairm if w['kind'] == 'stair' else paved)[win] |= contains_xy(ls, T.GX[win], T.GY[win])
@@ -84,7 +86,7 @@ def kinds(t):
         win = (slice(max(0, int((miny - T.Y0) / s)), max(0, int((maxy - T.Y0) / s) + 2)), slice(max(0, int((minx - T.X0) / s)), max(0, int((maxx - T.X0) / s) + 2)))
         k[win][contains_xy(shape, XF[win], YF[win])] = KIND[kind]
 
-    ways = t['ways']
+    ways = [w for w in t['ways'] if not w.get('aloft')]
     missing = set(g['earth'] + g['lanes']) - {w['id'] for w in ways}
     if missing:
         raise ValueError('land.GROUND names ways that are not in the plan: %s' % sorted(missing))

@@ -116,7 +116,7 @@ def way_distance(skip=()):
     `skip` left out."""
     from . import ways as Wy
     pts = []
-    for line in [d['pts'] for d in Wy.ways() if d['id'] not in skip] + L.HOLDS:
+    for line in [d['pts'] for d in Wy.ways() if d['id'] not in skip and not d.get('aloft')] + L.HOLDS:
         p = np.asarray(line, float)
         n = max(2, int(np.ceil(np.hypot(*np.diff(p, axis=0).T).sum() / 0.5)))
         s_ = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]

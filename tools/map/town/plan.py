@@ -7,7 +7,7 @@ import numpy as np
 import dlt
 from island import terrain as T
 
-FLOOR_WAYS = ("pier", "slip", "shedroof", "church_in", "hallin")      # the ways whose floor is a solid (a deck, a roof, a room): they are streets on the plan, though a solid is a building
+FLOOR_WAYS = ("pier", "slip", "shedroof", "church_in", "hallin", "beaconstair")      # the ways whose floor is a solid (a deck, a roof, a room): they are streets on the plan, though a solid is a building
 
 
 def plan_of(t, V, kinds, rock, cell=1.0, box=(-80.0, -70.0, 80.0, 60.0)):

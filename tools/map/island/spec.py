@@ -292,7 +292,7 @@ CHURCH_BOARD = dict(c=(-37.82, 2.28), turn=102.0, w=1.16, low=0.82, high=1.77, t
 # --- the lighthouse (docs/DESIGN.md 5.4, 7.13): a ground room behind the door, the keeper's room under the lamp room, a gallery outside it. Nothing is built between the ground
 # room and the keeper's: that climb is a fade. UNITS: metres, heights over the floor of the ground room, `floor`; `top` the floor of the lamp room, `ground` the ceiling of the ground
 # room, `room` the floor and the ceiling of the keeper's room, `slab` the thickness of the three floors; `climb` how far before the rungs her feet stand at the ladder; `log` the place of the keeper's log in the lamp room: from the axis, degrees round it
-LIGHT = dict(floor=40.0, r0=4.2, wall=0.6, top=18.4, ground=3.4, room=(14.8, 18.0), slab=0.4, climb=0.40, door_deg=0.0, gallery_r=3.7, pad_r=5.0, base=(5.15, 21.0), log=(1.9, 215.0))
+LIGHT = dict(floor=40.0, r0=4.2, wall=0.6, top=18.4, ground=3.4, room=(14.8, 18.0), slab=0.4, climb=0.40, door_deg=0.0, gallery_r=3.7, foot=((-21.0, 4.70), (-12.0, 4.62), (-9.0, 4.58), (-4.0, 4.46)), log=(1.9, 215.0))
 # The keeper's room and the way up from it. UNITS: metres from the tower's axis (east, north). A ladder stands upright, its rungs run north and south: `x` the plane of its rungs, whose
 # climber looks east; `y` its middle, `stile` from there to the middle of each stile, `thick` a stile, `rung` from one rung to the next, `over` how far the stiles go on over the upper floor,
 # `free` what stays empty round a stile for her hands. The hatch lies before the rungs (x0, x1, y0, y1), and the climber steps off between the stiles onto the floor behind them. `up`: the ladder of the ground room, before a trap that stays shut.
@@ -313,8 +313,45 @@ LAMP = dict(r=0.50, high=1.20, hole=0.16, lens=(0.42, 1.24, 2.26), crank=dict(at
 # axis, degrees round it from the east), between the place where the night's story starts and the spot of N1; long, deep, high
 TIN_BOX = dict(at=(2.52, -68.0), size=(0.34, 0.25, 0.12))
 LIGHT_TOP = LIGHT['floor'] + LIGHT['top']               # the floor of the lamp room, 18.4 m over the door
-# the tower stands on a walled round terrace, `pad_r` m across at the floor, its wall battered out to base[0] m at base[1] m under the floor (DESIGN 7.13):
-# the road passes 1 m from the tower's foot and 18 m under it, and a pad cut level in the crag stood there as a bare drum of rock
+# The outside of the lighthouse (DESIGN 7.13; island/solids/beacon.py). Under the floor the white shaft goes on as LIGHT `foot`: (height over the floor, radius), never wider than the round
+# terrace wall that stood there, since the lighthouse road passes 0.2 m from it and 16 to 20 m under the door. UNITS: metres from the axis and over the floor; degrees round the axis from
+# the east, counter-clockwise.
+# `court`: the level court before the door, (degrees, how far it goes), from the head of the stair round the east; `walls`: the parts of its edge with a wall and a parapet (from, to, its foot), open between, where
+# the road comes in; `bench`: from, to (degrees), how deep, how high.
+# `stair`: down round the west side on arches, `r` its outer face, `inner` the inner side of its parapet, `bed` how far it goes into the shaft; the flight goes from `top` down to `foot` (degrees), the landing on to `end`; its floor
+# goes on `over` degrees level into the court, over the edge of the ground's cells there;
+# `low` over the floor; `steps` risers; `parapet`: the head of its wall and of its coping, `sill` how much lower they are on the landing, where she looks at the sea; `wide`: how much farther out the end of the landing goes (degrees, metres). `walk`: the middle and the width of the way on it (ways.py `beaconstair`).
+# `arches`: (degrees, half a width) under the landing and the flight; `crown`: how far the stones over an arch keep under the walk, and the depth of its ring.
+# `feet`: (from, to, in degrees, the height its foot stands at) of each pier; a foot is `steps` of `high`, each `wider` than the one over it.
+# `rock`: the shoulder of rock that bears the piers: (degrees, its foot, the radius there, the height it leans out from, its radius and its height at the top). It leans out over the
+# road only from 3 m over it.
+# `front`: the same rock on before the cottage, in place of the crag of the market's art for as long as the tower is a blockout: along the lane (x, the y of its foot, the y of its top), `front_z` the
+# heights over the sea of its foot, its middle and its top, `front_side` how far north its east end goes.
+# `windows`: those of the shaft in the blockout (degrees, half a width, sill, spring), the two upper ones on the windows of the keeper's room.
+# `skirt`: the highest ground against the shaft where the stair is not (degrees, height); `reach`: how far out the ground is held under it; `store`: the shut door of the oil store on the
+# landing (degrees, half a width, how high its head springs)
+# `portal`: the stone arch round the door: half its opening, the height it springs from, the depth of its ring, how far it stands out of the wall, the bars of the fanlight;
+# `plinth`: the plain course at the foot of the shaft: its two parts beside the door (from, to), how far out, how high
+BEACON = dict(court=((318.0, 6.2), (340.0, 6.2), (344.0, 5.0), (375.0, 5.0), (398.0, 7.4), (410.0, 7.3), (420.0, 6.9), (430.0, 6.45), (444.0, 6.0)), walls=((318.0, 340.0, -9.0), (398.0, 444.0, -5.5)),
+              wall=dict(thick=0.36, high=0.75, cap=0.12), bench=(27.0, 54.0, 0.56, 0.47),
+              stair=dict(r=5.95, inner=5.72, bed=4.0, top=318.0, foot=226.0, end=174.0, over=8.0, low=-5.1, steps=30, parapet=(0.93, 1.07), sill=0.12, wide=((174.0, 0.35), (182.0, 0.35), (192.0, 0.0))), walk=(5.13, 1.1),
+              arches=((211.0, 1.24), (241.33, 1.20), (272.0, 1.20), (302.67, 1.20)), crown=(0.12, 0.28),
+              feet=((174.0, 199.06, -12.0), (222.94, 229.77, -12.0), (252.89, 260.44, -11.4), (283.56, 291.11, -9.7), (314.23, 318.0, -8.0)), foot=dict(steps=3, high=0.35, wider=0.08),
+              rock=((166.0, -14.9, 5.6, -10.5, 6.0, -5.3), (176.0, -15.4, 6.0, -10.5, 6.55, -7.0), (185.0, -16.2, 5.6, -11.3, 6.45, -8.8), (191.0, -17.0, 5.20, -12.7, 6.20, -12.0),
+                    (197.0, -17.4, 5.20, -12.9, 6.35, -12.0), (211.0, -18.1, 5.15, -13.4, 5.90, -11.7), (226.0, -19.1, 5.15, -14.0, 6.35, -12.0), (241.0, -20.0, 5.25, -14.6, 5.90, -11.1),
+                    (256.5, -21.1, 5.85, -15.4, 6.35, -11.4), (268.0, -21.8, 6.28, -18.0, 6.05, -9.5), (276.0, -21.9, 7.08, -20.6, 6.20, -9.4), (284.0, -22.5, 7.75, -21.3, 6.50, -9.4),
+                    (292.0, -23.0, 8.50, -21.5, 6.90, -8.4), (300.0, -23.4, 9.30, -21.0, 7.50, -7.7), (304.0, -23.8, 10.0, -22.5, 7.90, -7.7), (309.0, -24.3, 10.6, -22.8, 9.30, -7.7)),
+              front=((2.2, 5.6, 5.85), (4.8, 5.85, 5.9), (6.6, 6.2, 6.0), (8.9, 6.6, 6.15)), front_z=(14.7, 24.0, 34.6), front_side=9.5,
+              skirt=((84.0, 0.0), (100.0, -1.4), (134.0, -4.4), (176.0, -5.8), (194.0, -10.0)), reach=9.0, plinth=((12.0, 84.0), (320.0, 348.0), 0.14, 0.36), store=(215.0, 0.50, 1.62),
+              portal=dict(half=0.73, spring=2.4, ring=0.34, out=0.20, rays=5), windows=((260.0, 0.36, 15.75, 16.45), (160.0, 0.36, 15.75, 16.45), (260.0, 0.37, 6.6, 7.5), (215.0, 0.37, 5.0, 5.9), (22.0, 0.37, 6.6, 7.5)))
+# the lantern over the lamp room: the glass on its place (radius), the low iron parapet, the head of its two doors, the ceiling; the copper roof as (share of its foot's radius `eave`, share of
+# it over its foot); the ring of small arches that bears the gallery: how many, the radius of its face, half an opening, heights over the lamp room's floor (the corbels' foot, the spring, the top)
+LANTERN = dict(r=2.35, sill=0.8, door=2.4, head=5.05, eave=2.59,
+               dome=((1.0, 0.0), (0.94, 0.05), (0.88, 0.14), (0.83, 0.27), (0.775, 0.42), (0.695, 0.57), (0.59, 0.70), (0.465, 0.81), (0.345, 0.89), (0.25, 0.97), (0.19, 1.06)),
+               ring=dict(n=24, r=3.66, half=0.35, foot=-1.80, spring=-1.27, top=-0.54, lip=3.93))
+# the pieces of hand-made art that wait at the blockout's gate (docs/BUILD.md, Making a piece of the harbour): the generator's solids are drawn in their place, and of the baked piece only the
+# glass within these metres of an axis (x, y) stays: the great lens, which the lamp's light is laid on (src/scene/Lamps.h)
+BLOCKOUT = dict(lighthouse=(LIGHTHOUSE, 1.0))
 
 # --- the keeper's cottage (the child's room) and the bell stair with the cellar under it (8.11)
 COTTAGE_PAD = 34.8           # 3 m higher with the summit (DESIGN 7.13): 4 m hid the lighthouse from the hall lane
@@ -540,12 +577,12 @@ CHALK = dict(at=(('cat', 'hut', -24.4, -21.65, 1.17, False), ('lighthouse', 'ana
              dry=dict(names=('lighthouse',), missed=0.16, lime=0.30, drift=0.006))                      # the stick skips on rough plaster: the share of pieces it misses, how much of the wall is left in its colour, how far a line wanders (m)
 # the lantern at the lighthouse door, the first thing the player changes (docs/DESIGN.md 10.6; parts/favours.py): its own width and height up to the top of its ring, as the clips of her hands
 # have it (data/motion/player.toml, take_lamp and hang); the stone it stands on in the open south of the door (x, y), its radius and height (over the 0.45 the body steps up);
-# the hood over the door: its half sizes along x and y, how far its middle is before the tower's axis and how high over the floor; the hook beside the door, under the hood's north end,
+# the hood over the arch of the door (BEACON portal): its half sizes along x and y, how far its middle is before the tower's axis and how high over the floor; the hook beside the door, under the hood's north end,
 # and how high over the floor its ring hangs: 1.55 over her feet, as the ground before the door is 0.06 lower there; where she stands to hang it, facing the wall: 0.08 to the left of the hook and 0.43 before it, 0.03 more than the clip reaches,
 # as her fingers come down along the lantern when they let go and went 0.02 into its lid. UNITS: metres
 # arm: how far over the ring the iron arm goes to the wall, clear of her fist
 # solid: the half width of what stops the body at the stone and at the lantern: her body (0.35) then stands as near as the clips reach (0.41 from the hook, 0.43 from the lantern on its stone)
-DOOR_LANTERN = dict(wide=0.2, tall=0.4, at=(0.5, 12.3), r=0.17, high=0.46, hood=(0.55, 1.2, 0.06), hood_at=(4.5, 2.95), hook=(0.40, 15.0, 1.49), arm=0.17, stand=(0.83, 14.92), solid=0.05)
+DOOR_LANTERN = dict(wide=0.2, tall=0.4, at=(0.5, 12.3), r=0.17, high=0.46, hood=(0.55, 1.2, 0.06), hood_at=(4.5, 3.66), hook=(0.40, 15.0, 1.49), arm=0.17, stand=(0.83, 14.92), solid=0.05)
 # the candles before the porch of the church, one of the favours (parts/favours.py): where the two blocks with a dish stand under the open sky, their half width and height; and
 # where the lamps under glass wait, in the porch beside its front piers
 DOOR_CANDLES = dict(at=((-35.55, 2.0), (-35.55, 5.2)), half=0.2, high=0.42, lamps=((-36.85, 2.4), (-36.85, 5.2)))
@@ -717,6 +754,7 @@ REWARD = {
     'orchardsteps': 'the top terrace of the orchard: the east cove and the sea (a view)',
     'halllane': 'the end of the hall lane: a gate into the gardens and a view down the warehouse lane (a story)',
     'bellstair': "the foot of the bell stair: the crates of the fair in the cellar (a story)",
+    'beaconstair': 'the landing under the lighthouse: the sea, the harbour far below and the shut door of the oil store (a view)',
     'keeperpath': "Nagi's home: the board of keys and Sora's drawing on the wall (clues of the family, 8.11)",
     'church_in': 'the nave: the pews and the altar (a story)',
 }
@@ -735,5 +773,5 @@ def hall_bounds():
 # the floors that a find of the table names with `on` (finds.settle, DESIGN 7.10): the ones that are not the floor of the plan under its place
 FLOORS = dict(mole=MOLE_TOP, square=SQUARE_Z, office_upper=QUAY_Z + OFFICE['sill'], crate=CRATES[0]['top'],
               hall_upper=HALL_UPPER['floor'],
-              belfry=TOWER['belfry'][0], lamp_room=LIGHT_TOP, keeper_room=LIGHT['floor'] + LIGHT['room'][0],
+              belfry=TOWER['belfry'][0], lamp_room=LIGHT_TOP, keeper_room=LIGHT['floor'] + LIGHT['room'][0], beacon_landing=LIGHT['floor'] + BEACON['stair']['low'],
               **{f'orchard{k + 1}': o['top'] for k, o in enumerate(ORCHARD)})

@@ -8,6 +8,7 @@ A way is a dict: id, kind, width, its line (points of the plan), its name in the
     flat      a level way (a quay, a square, a roof); nocarve: it is not cut into the ground (a deck, a roof, a room); plaza: a square, not a corridor
     landing   a stair's level part (from s to s along it): its climb is spread over the rest
     turns     True: a stair has a landing at each of its sharp turns too, as long as its two flights overlap there (carve.turn_landings)
+    aloft     a stair on a solid of its own, over ground that is not its own (a rock, another way): that ground is neither cut nor painted for it, and its treads are its solid's
     closed    a way that the island does not walk: a house or a net stands across it (edges.BLOCK); its ground is cut as a way's and it is no way of the
               net, of the town file's streets or of the map
     states    the prop states the way is open in (a mask of tools/map/dlt.py, `states(w)`): all four when it names none
@@ -23,6 +24,7 @@ from shapely.geometry import LineString, Point, box
 import dlt
 
 from . import land as L, terrain as T, spec
+from .solids import beacon
 from .spec import QUAY_Z, SQUARE_Z, CHURCH_Z, SHEDROOF_Z
 
 yf = T.quay_face
@@ -108,6 +110,8 @@ def ways():
         # --- the summit (DESIGN 7.13): the road one bend round the east of the raised summit, on the skeleton; the keeper's path leaves its east leg and runs down outside it to the cottage
         W('lighthouseroad', 'ramp', 2.6, [(6.0, 4.6), (-3, 6.5), (-11, 11), (-12, 18), (-6, 23), (2, 23.5), (8.5, 19.5), (7.0, 16.5), (spec.LIGHTHOUSE_DOOR[0] + 1.6, 14.2), spec.LIGHTHOUSE_DOOR], on('halllane'), spec.LIGHT['floor'], 'the lighthouse road',
           heights=[(8.0, 18.6, 38.7), (7.4, 17.1, 39.0), (3.8, 14.4, 39.0)]),
+        W('beaconstair', 'stair', spec.BEACON['walk'][1], beacon.walk(), spec.LIGHT['floor'], spec.LIGHT['floor'] + spec.BEACON['stair']['low'], 'the stair of the oil store',
+          js=['lighthouseroad'], landing=beacon.level_part(), nocarve=True, aloft=True),
         W('keeperpath', 'stair', 2.0, [(9.0, 18.0), (9.6, 14.5), (8.0, 12.2), (5.5, 11.6)], on('lighthouseroad'), spec.COTTAGE_PAD, "the keeper's path to the cottage"),
         # --- the olive terraces and the north lanes: houses on the seaward side, gardens and walls on the hill side
         W('olive', 'path', 1.8, [(37.6, 7.0), (43.5, 9.0), (47, 14), (43, 18), (37.6, 20.0)], L.COURTS['east']['z'], None, 'the olive terraces', js=['eastcourt']),
@@ -132,7 +136,7 @@ def ways():
     return out
 
 
-KEEP_OUT_BUT = {'hall': ('hallin',), 'crag': ('lighthouseroad',), 'church': ('church_in',), 'cottage': ()}
+KEEP_OUT_BUT = {'hall': ('hallin',), 'crag': ('lighthouseroad', 'beaconstair'), 'church': ('church_in',), 'cottage': ()}
 
 
 def keep_out():

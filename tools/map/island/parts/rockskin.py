@@ -28,6 +28,7 @@ from shapely.geometry import LineString
 from skimage.measure import find_contours
 
 from .. import land as L, spec, terrain as T
+from . import beacon
 from .beds import at_grid
 
 
@@ -439,6 +440,8 @@ class Clearance:
         for w in t['ways']:
             for i in range(len(w['p']) - 1):
                 keep_off(LineString(w['p'][i:i + 2]).buffer(w['w'] / 2), min(w['z'][i:i + 2]), c['way'])
+        for shape, level in beacon.stands():
+            keep_off(shape, level, c['house'])
         way = t['lane'] | t['quay']
         storey = ((H - self.low) / self.step).astype(int)
         for k in np.unique(storey[way]):
@@ -448,7 +451,7 @@ class Clearance:
             before = line.buffer(-pc['front'], single_sided=True)
             keep(float(np.min(pc['low'])), np.minimum(shapely.distance(line, points) - c['wall'], shapely.distance(before, points) - 0.2))
         kept = [(f.xy, c['find']) for f in t['finds']] + [(o['xy'], c['seat']) for o in t['overlooks'].values()] + [(at, c['seat']) for at in L.LOOKOUT['at'].values()]
-        kept += [((x, y), c['plant']) for _kind, x, y, _size in L.PLANTS['placed']] + [(spec.LIGHTHOUSE, spec.LIGHT['r0'] + c['house'])]
+        kept += [((x, y), c['plant']) for _kind, x, y, _size in L.PLANTS['placed']]
         for (x, y, *_z), r in kept:
             keep(ground(x, y) - c['root'], np.hypot(T.GX - x, T.GY - y) - r)
         x, y = T.GX, T.GY

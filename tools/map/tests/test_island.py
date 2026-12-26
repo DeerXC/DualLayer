@@ -20,7 +20,7 @@ import dlt  # noqa: E402
 import town  # noqa: E402
 from island import checks, finds, ground, land, lots, net, sight, spec, terrain, ways, world  # noqa: E402
 from island.mesh import Mesh  # noqa: E402
-from island.parts import beds, church, edges, houses, lighthouse, planting, rockskin, scenes, terraces, tubs  # noqa: E402
+from island.parts import beacon, beds, church, edges, houses, lighthouse, planting, rockskin, scenes, terraces, tubs  # noqa: E402
 from town import plants  # noqa: E402
 
 
@@ -201,10 +201,10 @@ class IslandTest(unittest.TestCase):
             self.assertGreater(p.z + land.FLOWERS["kinds"][p.kind]["base"] * p.size, lower - 0.1, p)
             self.assertTrue(f["clear"] < ways.distance(Point(p.x + 0.3 * out[0], p.y + 0.3 * out[1])) < f["way"], p)
 
-    def test_no_boulder_stands_on_the_round_of_the_tower(self):
+    def test_no_boulder_stands_in_the_lighthouse(self):
         """DESIGN 7.13: a boulder stood on the first steps of the lighthouse's stair."""
         for px, py, _z, r, _seed in self.t["boulders"]:
-            self.assertGreaterEqual(math.hypot(px - spec.LIGHTHOUSE[0], py - spec.LIGHTHOUSE[1]), spec.LIGHT["pad_r"] + r)
+            self.assertGreaterEqual(beacon.taken().distance(Point(px, py)), r)
 
     def test_trees_and_stones_stand_on_the_ground_under_all_of_their_foot(self):
         """No plant, boulder or stone of a path hangs over its low side or stands on ground steeper than land.STEEP; every plant by hand found its place."""

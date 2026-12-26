@@ -147,6 +147,7 @@ def church():
 def summit():
     """The lighthouse, the keeper's cottage and the bell stair (Q4, the finale), and the north lanes: the density of 7.12 for the last districts."""
     from .parts import lighthouse
+    from .solids import beacon
     f = []
     a = f.append
     d = 'summit'
@@ -160,6 +161,8 @@ def summit():
     a(F('keeper log', 'clue', lx, ly, 'B', "Teru's log, the last line: he went down to look for Sora (8.11)", 'Q4', on='lamp_room', district=d))
     a(F('great lamp', 'landmark', lxx, lyy, 'AB', 'the great lamp on its stand', on='lamp_room', over=round(sum(spec.LAMP['lens'][1:]) / 2, 2), district=d))
     a(F('gallery view', 'view', lxx + 3.0, lyy, 'AB', 'the gallery of the lighthouse: the whole island and the sea round it (the finale is seen from here)', on='lamp_room', district=d))
+    sx, sy = beacon.tower_at(spec.BEACON['walk'][0], spec.BEACON['stair']['end'] + 12.0, 0.0)[:2]
+    a(F('beacon landing', 'view', sx, sy, 'AB', 'the landing before the oil store: the sea in the west, the road, the lanes and the harbour far below', on='beacon_landing', district=d))
     a(F('cottage table', 'story', 6.3, 9.0, 'A', 'a table in the cottage: two bowls, one barely touched', prop='table_supper', plates=2, district=d))   # 1 m clear of the north wall and the door's line
     # --- the north lanes: houses on the sea side, gardens and walls on the hill side, a well court, the lamps of those who stayed
     d = 'lanes'

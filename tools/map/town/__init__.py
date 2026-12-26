@@ -16,7 +16,7 @@ import dlt
 import moved
 from island import ground as G, land as L, mesh as M, palette as P, rules, spec, terrain as T, world
 from island.geo import spline
-from island.parts import aerial, beds, blocks, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, looks, planting, q2, radio_room, scenes, sea_watch, stage, studio, wreck
+from island.parts import aerial, beacon, beds, blocks, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, looks, planting, q2, radio_room, scenes, sea_watch, stage, studio, wreck
 
 from . import art, dds, png
 from .tufts import grass_of
@@ -238,7 +238,7 @@ def make_town(record=None):
     ov, oc, _oe, _ok, _os, orole, osolid = objects
     soup.add(ov, mats.many(orole, oc), np.select([osolid == M.COLLIDER, osolid == 1], [dlt.COLLIDER, dlt.SOLID], dlt.OVERLAY))
     soup.add(rock_v, mats.many([M.ROLE_ID["rock"]], [M.P["rock"]])[0], dlt.COLLIDER)     # the rocks: they stop the body and the camera
-    soup.add(footings(t, sh.plan), ground, dlt.FOOTING)
+    soup.add(np.concatenate([footings(t, sh.plan), beacon.stair_feet()]), ground, dlt.FOOTING)
     sea(mats, soup)
     soup.add(np.concatenate([drawn, walls]), ground, dlt.TERRAIN)
     art_ground(soup, ground, flights)                                  # the ground that is art, through the shader of the terrain (DESIGN 7.13)
@@ -322,8 +322,19 @@ def art_ground(soup, ground, flights):
 
 @functools.lru_cache(maxsize=1)
 def art_pieces():
-    """The baked pieces of every area of spec.ART (art.baked), read once."""
-    return [p for area in spec.ART.values() for p in art.baked(ROOT / area["baked"])]
+    """The baked pieces of every area of spec.ART (art.baked), read once; of those that the generator draws for now, the glass that stays (spec.BLOCKOUT)."""
+    out = []
+    for area in spec.ART.values():
+        for name, meshes, ao in art.baked(ROOT / area["baked"]):
+            if name in spec.BLOCKOUT:
+                at, r = spec.BLOCKOUT[name]
+                meshes = [m for m in meshes if m.role == M.ROLE_ID["glass"] and np.hypot(*(m.positions[:, :2] - at).T).max() < r]
+                ao = ao if any(m.mapped for m in meshes) else None
+            if name == "rock" and spec.BLOCKOUT:                                     # the crag round the tower waits too (parts/beacon.py calm)
+                mids = [m.positions[m.indices].mean(axis=1) for m in meshes]
+                meshes = [m._replace(indices=m.indices[~shapely.contains_xy(beacon.calm(), p[:, 0], p[:, 1])]) for m, p in zip(meshes, mids)]
+            out.append((name, meshes, ao))
+    return out
 
 
 def art_marks():

@@ -143,7 +143,7 @@ def plan_stairs_walls(t, blds):
     shrines = [f.xy for f in t.get('finds', ()) if f.prop == 'shrine']
     out = []
     for w in ways:                 # stairs: one solid each (blocks.stair_solid), narrowed where a house is near; the cheek walls beside it
-        if w['kind'] != 'stair':
+        if w['kind'] != 'stair' or w.get('aloft'):
             continue
         p, z = w['p'], w['z']
         d = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]

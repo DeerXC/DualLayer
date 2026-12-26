@@ -12,7 +12,7 @@ from shapely.ops import unary_union
 
 from .. import ground as G, land as L, sight, spec, terrain as T
 from ..geo import seeded
-from . import houses as houses_, terraces, tubs
+from . import beacon, houses as houses_, terraces, tubs
 
 
 class Plant(NamedTuple):
@@ -79,7 +79,7 @@ class Room:
         half = 0.5 * T.RES                                      # (a plant stands up to half a cell off its point)
         rock = np.max([t['rock'].height(T.GX + i, T.GY + j) for i in (-half, 0.0, half) for j in (-half, 0.0, half)], axis=0)
         self.soil = t['land'] & ~t['lane'] & ~t['hole'] & (rock < t['Hc'] + 0.05)
-        self.walls = unary_union([b['poly'] for b in blds])
+        self.walls = unary_union([b['poly'] for b in blds] + [beacon.taken()])
         self.ways = unary_union([LineString(w['p']).buffer(w['w'] / 2) for w in t['ways']])
         self.open = unary_union([Point(*spec.CHURCH_SQUARE).buffer(p['square']), Point(*spec.LIGHTHOUSE).buffer(p['lighthouse'])]
                                 + [Point(*o['xy']).buffer(p['bench']) for o in t['overlooks'].values()] + [Point(*at).buffer(p['bench']) for at in L.LOOKOUT['at'].values()])

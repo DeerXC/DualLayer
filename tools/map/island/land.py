@@ -479,8 +479,7 @@ PAVED = dict(square=(3.5, -9.2, 26.5, -3.2), church=((-33.0, 4.0), 7.5))
 # door (`side` m each side of its stair, to `short` m before the stair's top); the orchard's terraces cut `under` m under their tops; the square carried on to the end wall of the
 # west house of the stall stair (x0, y0, x1, y1), whose store stands on it: the rock between them buried its door and its lantern; the quay carried on before the
 # door of the lock keeper's hut (x0, y0, x1, y1), where the foot of the hill lay on its step and against the wall
-# `drum_*`: the hill round the terrace wall of the tower is cut down to a way within `way` m, up to `reach` m from the wall, where that way lies `high` m under the floor (world.bare_drum)
-LEVEL = dict(lighthouse_ease=2.0, drum_reach=2.2, drum_way=2.6, drum_high=6.0, court_side=1.6, court_short=0.3, court_ease=0.8, orchard_under=1.2, orchard_ease=0.5, stall_front=(22.4, -4.1, 26.6, -2.4), stall_ease=0.3,
+LEVEL = dict(lighthouse_ease=2.0, court_side=1.6, court_short=0.3, court_ease=0.8, orchard_under=1.2, orchard_ease=0.5, stall_front=(22.4, -4.1, 26.6, -2.4), stall_ease=0.3,
              hut_front=(-24.6, -25.4, -21.8, -21.4), hut_ease=1.8)
 # the lookouts whose bench has no level ground of its own: the middle of the bench (x, y) of each overlook, off its way; a shelf of `size` m (along the bench, across it) is made
 # level there at the height of the way beside it, eased back over `ease` m (world.lookout_shelves)

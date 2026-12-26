@@ -11,44 +11,43 @@ import numpy as np
 
 from .. import spec
 from ..mesh import P
+from . import beacon
+from .beacon import TEAL
 from .blocks import tone
 from .looks import CUBE, CYLINDER, INK, PAPER
 
-STONE = (0.58, 0.56, 0.52)   # grey weathered stone: a white tower glowed against the night sky (DESIGN 6.3)
-BAND = (0.78, 0.40, 0.30)
+STONE = (0.80, 0.72, 0.60)   # the warm dressed stone of the frames, the gallery and the stair
+LIME = (0.92, 0.89, 0.82)    # the white lime of the shaft
+DARK = (0.36, 0.31, 0.27)    # the bare stone of the shaft behind the arches, which lies in their shade
 N = 18                       # sides of the tower (one side is the door: 1.46 m)
+FINE = 4                     # how many each of them is cut into outside
 
 
 def radius(z):
-    """The outer radius at a height z over the floor of the ground room (4.2 m at the foot, 3.0 m at the lamp room)."""
+    """The outer radius at a height z over the floor of the ground room (4.2 m at the floor, 3.0 m at the lamp room, wider down into the crag)."""
     L = spec.LIGHT
-    return float(np.interp(z, [-1.0, 3.0, 9.0, 11.0, L['top']], [L['r0'], 3.9, 3.4, 3.3, 3.0]))
-
-
-def on_round(p, r=0.0):
-    """Whether something of radius `r` at each of the points `p` (n, 3) stands on the tower's round, its terrace from
-    the axis to the coping, at the height of the floor or over it. The tower is no house of the plan, so what is
-    scattered on the ground (boulders, the rocks of the crag, grass) does not know it and grew through its floor and its wall."""
-    p = np.asarray(p, float).reshape(-1, 3)
-    x, y = spec.LIGHTHOUSE
-    L = spec.LIGHT
-    return (np.hypot(p[:, 0] - x, p[:, 1] - y) < L['pad_r'] + r) & (p[:, 2] + r > L['floor'] - 0.02)
+    low = L['foot']
+    return float(np.interp(z, [*(h for h, _ in low), -1.0, 3.0, 9.0, 11.0, L['top']], [*(r for _, r in low), L['r0'], 3.9, 3.4, 3.3, 3.0]))
 
 
 def levels():
-    return [-1.0, 0.0, 2.4, 3.0, 9.0, 11.0, 13.0, 16.0, spec.LIGHT['top']]
+    return [*(h for h, _ in spec.LIGHT['foot']), -1.0, 0.0, 2.4, 3.0, 9.0, 11.0, 13.0, 16.0, spec.LIGHT['top']]
 
 
-def round_base(mesh):
-    """The wall of the round terrace that the tower stands on (spec.LIGHT base), battered dry stone: drawn here, since the art of the tower (art/summit) begins at the floor."""
-    L, (x, y) = spec.LIGHT, spec.LIGHTHOUSE
-    out, drop = L['base']
-    with mesh.part('masonry', True):
-        mesh.cyl((x, y), out, L['pad_r'], L['floor'] - drop, L['floor'] - 0.35, tone(STONE, 0.8), n=28, cap=False)
+def face_triangles(a, b, c, d):
+    """The triangles of a four-sided face; a side of no length gives none."""
+    return [t for t in ((a, b, c), (a, c, d)) if min(math.dist(t[k], t[k - 1]) for k in range(3)) > 1e-4]
+
+
+def shaft_side(p, b0, b1, za, zb):
+    """A strip of the shaft's outside between two angles and two heights, `p` its points: the triangles of its lower part, which is bare stone under the walk of the stair (V3: dark behind
+    the arches; white there read as sky), and the height at each angle where that part ends."""
+    m0, m1 = (min(zb, max(za, beacon.S.line(math.degrees(b) % 360.0) - spec.LIGHT['floor'] - 0.12)) if 60.0 < math.degrees(b) % 360.0 < 340.0 else min(zb, max(za, 0.0)) for b in (b0, b1))
+    return face_triangles(p(radius(za), b0, za), p(radius(za), b1, za), p(radius(m1), b1, m1), p(radius(m0), b0, m0)), m0, m1
 
 
 def shell(mesh):
-    """The tower: outer wall, inner wall, the door, the red band; solid."""
+    """The tower: outer wall, inner wall, the door; solid. Outside it is cut finer than inside (FINE to a side): seen from the stair, a side of 1.4 m read as a prism."""
     L = spec.LIGHT
     x, y = spec.LIGHTHOUSE
     f = L['floor']
@@ -63,12 +62,20 @@ def shell(mesh):
                     continue
                 ro0, ro1 = radius(za), radius(zb)
                 ri0, ri1 = ro0 - L['wall'], ro1 - L['wall']
-                col = BAND if 9.0 <= za < 11.0 else STONE
                 p = lambda r, a, z: (x + r * math.cos(a), y + r * math.sin(a), f + z)
-                mesh.quad(p(ro0, a0, za), p(ro0, a1, za), p(ro1, a1, zb), p(ro1, a0, zb), col, 0, 0.7)            # outside
-                mesh.quad(p(ri0, a1, za), p(ri0, a0, za), p(ri1, a0, zb), p(ri1, a1, zb), tone(col, 0.9), 0, 0.8)  # inside
-                if k == 0:
-                    mesh.quad(p(ri0, a0, za), p(ri0, a1, za), p(ro0, a1, za), p(ro0, a0, za), STONE, 0, 0.8)       # the foot (under the floor)
+                for j in range(FINE):
+                    b0, b1 = a0 + (a1 - a0) * j / FINE, a0 + (a1 - a0) * (j + 1) / FINE
+                    lower, m0, m1 = shaft_side(p, b0, b1, za, zb)                                                # outside: stone up to the walk of the stair, white over it
+                    for corners in lower:
+                        with mesh.part('masonry'):
+                            mesh.tri(*corners, DARK, 0, 0.8)
+                    for corners in face_triangles(p(radius(m0), b0, m0), p(radius(m1), b1, m1), p(ro1, b1, zb), p(ro1, b0, zb)):
+                        mesh.tri(*corners, LIME, 0, 0.7)
+                if za < -1.0:                                                                                      # (in the crag there is no room)
+                    continue
+                mesh.quad(p(ri0, a1, za), p(ri0, a0, za), p(ri1, a0, zb), p(ri1, a1, zb), tone(LIME, 0.9), 0, 0.8)  # inside
+                if za == -1.0:
+                    mesh.quad(p(ri0, a0, za), p(ri0, a1, za), p(ro0, a1, za), p(ro0, a0, za), STONE, 0, 0.8)       # the wall's lower end, under the floor
         # the door: a lintel over it, and the reveals (the faces of the wall at its sides)
         a0, a1 = 2 * math.pi * door_i / N - math.pi / N, 2 * math.pi * (door_i + 1) / N - math.pi / N
         ro, ri = radius(2.4), radius(2.4) - L['wall']
@@ -78,8 +85,28 @@ def shell(mesh):
         for a in (a0, a1):
             mesh.quad((x + ri * math.cos(a), y + ri * math.sin(a), f), (x + ro * math.cos(a), y + ro * math.sin(a), f),
                       (x + ro * math.cos(a), y + ro * math.sin(a), f + 2.4), (x + ri * math.cos(a), y + ri * math.sin(a), f + 2.4), STONE, 0, 0.8)
-        mesh.cyl((x, y), L['r0'] + 0.5, L['r0'] + 0.3, f - 3.0, f - 1.0, tone(STONE, 0.8), n=20, k=0.8)                                  # the foot of the rock
-        mesh.cyl((x, y), L['pad_r'] + 0.06, L['pad_r'] + 0.06, f - 0.35, f - 0.02, tone(STONE, 1.05), n=28, k=0.7, cap=False, skip=(27, 0))   # open before the door (door_deg): the slope to it rises to the floor through here, and the coping stood 7 cm out of it, an edge without a top that stopped the body
+
+
+def shaft_openings(mesh):
+    """The door of the oil store on the landing (shut), and the windows: drawn on the shaft, a pane or planks and a frame of stone round them."""
+    B = spec.BEACON
+    a, half, spring = B['store']
+    low = B['stair']['low']
+    rows = [(a, half, low, low + spring, TEAL)] + [(*w, P['glass']) for w in B['windows']]
+    for deg, w, sill, spring, col in rows:
+        def on(u, z, out):
+            r = radius(z)
+            return beacon.S.tower_at(r + out, deg + math.degrees(u / r), spec.LIGHT['floor'] + z)
+        turn = [math.pi * k / 8 for k in range(9)]
+        line = [(w, sill)] + [(w * math.cos(t), spring + w * math.sin(t)) for t in turn] + [(-w, sill)]
+        wide = [(w + 0.24, sill)] + [((w + 0.24) * math.cos(t), spring + (w + 0.24) * math.sin(t)) for t in turn] + [(-w - 0.24, sill)]
+        with mesh.part('wood' if col is TEAL else 'glass', False):
+            for p, q in zip(line, line[1:]):
+                mesh.tri(on(0.0, sill, 0.05), on(*p, 0.05), on(*q, 0.05), col, 0, 0.6)
+        with mesh.part('stone', False):
+            for p, q, r, s in zip(line, wide, wide[1:], line[1:]):
+                mesh.quad(on(*p, 0.09), on(*q, 0.09), on(*r, 0.09), on(*s, 0.09), STONE, 0, 0.8)
+                mesh.quad(on(*q, 0.0), on(*r, 0.0), on(*r, 0.09), on(*q, 0.09), STONE, 0, 0.8)
 
 
 def strips(r, holes=(), cuts=None):
@@ -147,6 +174,8 @@ def lower_rooms(mesh):
     L, K = spec.LIGHT, spec.KEEPER
     f = L['floor']
     low, high = (f + z for z in L['room'])
+    with mesh.part('stone'):                                                                                 # the edge of the ground room's floor: the crag under it is cut away outside the wall (world.under_the_shaft)
+        ring(mesh, *spec.LIGHTHOUSE, L['r0'] - L['wall'] - 0.9, radius(0.0) - 0.08, f - 0.4, f + 0.01, STONE, STONE)
     with mesh.part('wood'):
         round_floor(mesh, f + L['ground'] + L['slab'], radius(L['ground']) - L['wall'])
         ladder(mesh, K['up'], f, f + L['ground'])
@@ -176,7 +205,7 @@ def rise():
 
 
 def lamp_room(mesh):
-    """The floor of the lamp room with the hatch in it, the glass wall and its door, the gallery and its rail, the great lamp on its stand, the roof."""
+    """The floor of the lamp room with the hatch in it, the gallery and its rail, the lantern (parts/beacon.py) and the great lamp on its stand."""
     L = spec.LIGHT
     x, y = spec.LIGHTHOUSE
     top = spec.LIGHT_TOP
@@ -186,31 +215,26 @@ def lamp_room(mesh):
     gr = L['gallery_r']
     with mesh.part('stone'):
         ring(mesh, x, y, r_in - 0.02, gr, top - 0.4, top, tone(STONE, 0.9), tone(STONE, 1.0))        # the head of the wall and the gallery: one ring slab from the floor of the lamp room out to the rail
-    with mesh.part('iron'):                                                                                  # the rail of the gallery: a thin wall 1.0 m high
+    with mesh.part('iron'), mesh.collider():                                                                 # the rail of the gallery: a thin wall 1.0 m high to the body, bars to the eye
         mesh.cyl((x, y), gr - 0.05, gr - 0.05, top, top + 1.0, P['dark'], n=24, k=0.4, cap=False)
     with mesh.part('iron', False):                                                                           # its posts, drawn
-        for k in range(24):
-            a = 2 * math.pi * k / 24
-            mesh.box((x + (gr - 0.1) * math.cos(a), y + (gr - 0.1) * math.sin(a), top + 0.5), (0.08, 0.08, 1.0), 0.0, P['dark'])
-    with mesh.part('glass'):                                                                                 # the glass wall of the lamp room, with a door on the east and one on the west
-        rg = 2.35
-        for k in range(18):
-            a0, a1 = 2 * math.pi * k / 18, 2 * math.pi * (k + 1) / 18
-            if k in (0, 17, 8, 9):
-                continue                                                                                     # a door: two sides open, 0.8 m. 
-            q = lambda a, z: (x + rg * math.cos(a), y + rg * math.sin(a), z)
-            mesh.quad(q(a0, top), q(a1, top), q(a1, top + 2.4), q(a0, top + 2.4), P['glass'], 0, 0.2, 0.3)
-    with mesh.part('iron', False):                                                                           # the frame of the glass: bars, drawn
-        for k in range(18):
-            a = 2 * math.pi * k / 18 + math.pi / 18
-            mesh.box((x + 2.35 * math.cos(a), y + 2.35 * math.sin(a), top + 1.2), (0.1, 0.1, 2.4), 0.0, P['dark'])
-    with mesh.part('iron'):
-        mesh.cyl((x, y), 2.6, 2.6, top + 2.4, top + 2.6, P['dark'], n=24, k=0.4)
-    with mesh.part('roof'):
-        mesh.cone((x, y), 2.0, top + 2.6, top + 4.8, P['slate'], n=24, k=0.6)       # steep enough (48 degrees) that its tip is seen from the harbour below: the test of the first frame
+        for k in range(48):
+            a = 2 * math.pi * k / 48
+            wide = 0.08 if k % 4 == 0 else 0.03
+            mesh.box((x + (gr - 0.1) * math.cos(a), y + (gr - 0.1) * math.sin(a), top + 0.5), (wide, wide, 1.0), a, P['dark'])
+        for z in (0.12, 1.0):
+            mesh.cyl((x, y), gr - 0.05, gr - 0.05, top + z - 0.04, top + z, P['dark'], n=48, k=0.4, cap=False)
+            mesh.cyl((x, y), gr - 0.05, gr - 0.13, top + z, top + z, P['dark'], n=48, k=0.4, cap=False)
+    beacon.lantern_house(mesh)
     G = spec.LAMP                                                                                            # the great lamp: a lens on an open stand, dark: the finale lights it. A body meets it as one drum
+    with mesh.part('iron', False):                                                                           # the frame that holds the rings of the lens
+        for k in range(6):
+            lens = [beacon.S.tower_at(G['lens'][0] + 0.01, 60.0 * k, top + z) for z in G['lens'][1:]]
+            mesh.tube(*lens, 0.02, 0.02, P['dark'], n=4)
     with mesh.part('iron'):
-        mesh.cyl((x, y), G['r'], G['r'], top, top + G['lens'][2], P['dark'], n=14)
+        with mesh.collider():
+            mesh.cyl((x, y), G['r'], G['r'], top, top + G['lens'][2], P['dark'], n=14)
+        mesh.cyl((x, y), G['r'], G['r'], top, top + G['lens'][1] + 0.02, P['dark'], n=14)                         # drawn up to the foot of the lens, which stands in it
         x0, _x1, y0, y1, _foot, _head = G['case']
         upright(mesh, x0, -G['r'] + 0.05, y0, y1, top, top + G['hold'][1] + 0.05, P['dark'])                     # the housing of the clockwork and its axle (the crank itself turns: data/clockwork.tsv)
         hole_rail(mesh, hatch(), hatch()[0], top)                                                                 # open at the ladder

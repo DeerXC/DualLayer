@@ -18,6 +18,7 @@ from shapely.ops import unary_union
 
 from .. import ground as G, land as L, spec, terrain as T
 from ..geo import seeded
+from . import beacon
 
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])     # each prefix of the order is spread evenly over the 4 x 4 places
 
@@ -92,7 +93,7 @@ def kept_clear(t, blds, doors):
             n, a = np.array(b['front']), np.array(b['t']) * b['w'] / 2
             m = np.array(b['c']) + n * b['d'] / 2
             before.append(Polygon([m - a, m + a, m + a + n * g['front'], m - a + n * g['front']]))
-    tower = Point(*spec.LIGHTHOUSE).buffer(spec.LIGHT['r0'] + g['house'])
+    tower = beacon.taken().buffer(g['house'])
     shape = unary_union(earth + hard + houses + before + [tower] + [Point(*f.xy).buffer(g['find']) for f in t['finds']])
     shapely.prepare(shape)
     return shape
