@@ -171,7 +171,7 @@ What a picture shows is a `Scenery` (`scene/Scenery.h`): a prop state and a set 
 `Models::GoTo` goes from the scenery on the screen (`OnScreen`) to any other (`Target`), by a ripple or by a cut with 0 seconds; a second change is refused while a ripple runs (`LayerRipple` times it).
 The body meets the solids of the scenery it goes to (`Target().state`) from the first frame of the change; a place to return to is one where it stands in all four states.
 Rejected: a ripple that turns round, because the scenery asked for next need not be the one it came from.
-During a ripple both sceneries are drawn into two off-screen pictures with their own depth and samples, and one full-screen triangle (`shaders/ripple.hlsl`) picks each pixel from one or the other and draws the glowing ring.
+During a ripple both sceneries are drawn into two off-screen pictures with their own depth and samples, and one full-screen triangle (`shaders/ripple.hlsl`) picks each pixel from one or the other and draws the glowing ring, or on the way into a photo the white edge of the print.
 Before each picture a mask (`MaskPS`) puts the near plane into its depth where that picture is not seen, past a margin for the ring's soft edge and bend.
 The depth test then turns those pixels away before they are shaded, and the sky is drawn only where the mask leaves it, so each moment is shaded on its own side only.
 The two pictures are made with the frame's own picture, and again when the window size changes.

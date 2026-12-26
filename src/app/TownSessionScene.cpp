@@ -173,7 +173,9 @@ void TownSession::PlayScene(Frame& frame)
         m_beat = {}; // the last words were about the moment she leaves
     }
     m_leadLeft = out.to != day::Moment::Night ? 0.0f : m_leadLeft; // and so was her aim; what the way back took from her hands is said there
-    m_gpu.models.GoTo(scene::SceneryOf(out.to), m_gpu.models.RippleSeconds()); // no switch runs: `allowed` asks for it
+    // no switch runs: `allowed` asks for it. In through the print in the viewfinder, back out by the circle round her
+    m_gpu.models.GoTo(scene::SceneryOf(out.to), m_gpu.models.RippleSeconds(),
+                      out.to != day::Moment::Night ? LayerRipple::Shape::Print : LayerRipple::Shape::Round);
     if (out.place)
     {
         PutBody(out.at);
@@ -569,6 +571,7 @@ void TownSession::PutBody(const ScenePlay::Place& at)
     m_player.Place({at.feet.x, at.feet.y + m_player.GetSettings().eyeHeight, at.feet.z});
     m_camera.SetPose(m_player.Eye(), at.yaw, at.pitch);
     m_eyeFollow.Reset(m_player.Eye().y);
+    m_groundFollow.Reset(m_player.Eye().x, m_player.Eye().z);
     m_avatarYaw = at.yaw;
     m_wayBack.Begin(at.feet);
     m_landDip = 0.0f;

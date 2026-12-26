@@ -143,6 +143,28 @@ void TestMonotonic()
     CHECK(last > 0.99f);                              // it was almost fully open before it finished
 }
 
+/// The way into a photo: the print stands, then comes nearer, ever faster, and is the whole picture at the end.
+void TestPrint()
+{
+    dl::LayerRipple r;
+    CHECK(r.GoTo(SceneryOf(Moment::Noon), 1.0f, dl::LayerRipple::Shape::Print));
+    r.Update(0.2f);
+    CHECK(r.Opens() == dl::LayerRipple::Shape::Print && Near(r.Opened(), 0.0f));
+    float last = 0.0f;
+    float step = 0.0f;
+    for (int i = 0; i < 70; ++i)
+    {
+        r.Update(0.01f);
+        CHECK(r.Opened() - last >= step - 1e-4f);
+        step = r.Opened() - last;
+        last = r.Opened();
+    }
+    CHECK(last > 0.6f && last < 1.0f);
+    r.Update(0.2f);
+    CHECK(!r.Active() && r.OnScreen() == SceneryOf(Moment::Noon));
+    CHECK(r.GoTo(SceneryOf(Moment::Night), 1.0f) && r.Opens() == dl::LayerRipple::Shape::Round); // the way back is the circle
+}
+
 void TestHold()
 {
     // --perf and --shots: the circle stands where it was put, both sceneries on the screen, and time does not move it
@@ -179,6 +201,7 @@ int main()
     TestRefusal();
     TestMonotonic();
     TestHold();
+    TestPrint();
     TestFarthestCorner();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

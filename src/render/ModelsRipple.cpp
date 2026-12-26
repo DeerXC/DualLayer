@@ -1,6 +1,8 @@
 // ModelsRipple.cpp - the switch: two off-screen pictures and the circle between them (render/LayerRipple.h).
 #include "render/ModelsInternal.h"
+#include "render/ViewfinderPass.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstring>
@@ -87,6 +89,19 @@ RippleConstants Models::RippleOfFrame(const D3D11_VIEWPORT& viewport) const
     // what the composite reads of a picture past the circle's edge: its soft edge (ripple.hlsl, a fifth of the ring), the
     // bend at the ring (at most `distortion`, in screen heights) and two texels of the linear sampler
     ripple.mask[1] = m_rippleWidth * 0.2f + m_rippleDistortion + 2.0f / viewport.Height;
+    if (m_ripple.Opens() == LayerRipple::Shape::Print)
+    {
+        // from the square of the viewfinder to the square that covers the screen; the paper round it is a part of the square's size,
+        // so it grows with it as a thing that comes nearer does
+        const float from = 0.5f * kFinderShare;
+        const float to = 0.5f * (std::max)(aspect, 1.0f);
+        ripple.center = XMFLOAT2(0.5f, 0.5f);
+        ripple.radius = from + (to - from) * m_ripple.Opened();
+        ripple.ringWidth = kPrintEdge * ripple.radius;
+        ripple.distortion = 0.0f;
+        ripple.mask[1] = 2.0f / viewport.Height;
+        ripple.print = 1.0f;
+    }
     return ripple;
 }
 

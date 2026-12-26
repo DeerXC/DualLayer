@@ -255,7 +255,8 @@ class Models
     void CycleDetail();
     /// Shows `target` in place of the scenery on the screen: a circle opens over it for `seconds` ([ripple] seconds:
     /// RippleSeconds), 0 is a cut. False, and nothing changes, while a ripple runs. Any pair is allowed.
-    bool GoTo(const scene::Scenery& target, float seconds);
+    /// `shape`: Print for the way into a photo.
+    bool GoTo(const scene::Scenery& target, float seconds, LayerRipple::Shape shape = LayerRipple::Shape::Round);
     /// The time of a ripple from the config ([ripple] seconds).
     float RippleSeconds() const
     {

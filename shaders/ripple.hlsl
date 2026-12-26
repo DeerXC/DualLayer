@@ -1,4 +1,5 @@
-// ripple.hlsl - puts the pictures of two sceneries together: one outside a circle, one inside it.
+// ripple.hlsl - puts the pictures of two sceneries together: one outside a circle, one inside it; or outside and inside the
+//          square of a print (render/LayerRipple.h).
 // Slots:   t0 = the picture OUTSIDE the circle, t1 = the picture INSIDE it, s0 = linear sampler, b0 = Ripple.
 // Colour:  the pictures are float pictures before the grade (linear, alpha the moment whose grade a pixel takes), and so is
 //          the picture this writes; the last pass grades it (shaders/post.hlsl). No gamma curve here (docs/CONVENTIONS.md).
@@ -8,6 +9,8 @@
 Texture2D outerImage : register(t0);
 Texture2D innerImage : register(t1);
 SamplerState linearClamp : register(s0);
+
+#define PRINT_LIGHT 0.8f // the paper's light before the grade. TUNE by eye: white, and not glowing
 
 cbuffer Ripple : register(b0)
 {
@@ -19,8 +22,14 @@ cbuffer Ripple : register(b0)
     float2 mask;      // the mask (MaskPS): x +1 keeps the outside of the circle, -1 the inside; y the margin kept
                       // past the edge, in screen heights (the soft edge, the bend at the ring and a texel)
     float3 glowColor; // linear colour that is added at the ring
-    float pad1;
+    float print;      // 1: a square print with a white edge `ringWidth` wide; 0: the circle
 };
+
+// How far `d` (screen heights from the centre) lies out: the circle's measure, or the square's, whose lines of one distance are squares.
+float Out(float2 d)
+{
+    return print > 0.5 ? max(abs(d.x), abs(d.y)) : length(d);
+}
 
 struct VSOut
 {
@@ -43,7 +52,7 @@ VSOut VSMain(uint id : SV_VertexID)
 void MaskPS(VSOut input)
 {
     const float2 offset = input.uv - center;
-    const float dist = length(float2(offset.x * aspect, offset.y));
+    const float dist = Out(float2(offset.x * aspect, offset.y));
     if (mask.x * (dist - radius) + mask.y > 0.0)
     {
         discard; // this picture is seen here (or near enough to be read by the ring): its depth stays clear
@@ -55,6 +64,19 @@ float4 PSMain(VSOut input) : SV_Target
     // the distance from the centre, measured in screen-height units
     const float2 offset = input.uv - center;
     const float2 d = float2(offset.x * aspect, offset.y);
+    if (print > 0.5)
+    {
+        const float apart = Out(d);
+        const float texel = fwidth(apart);
+        const float4 inner = innerImage.Sample(linearClamp, input.uv);
+        const float4 outer = outerImage.Sample(linearClamp, input.uv);
+        // the paper is lit as the moment in the picture is graded (alpha 1), and the print keeps some light off what lies behind it
+        const float4 paper = float4(0.92, 0.89, 0.82, 1.0) * float4(PRINT_LIGHT.xxx, 1.0);
+        const float past = (apart - radius - ringWidth) / max(ringWidth, 1.0e-4);
+        const float4 behind = float4(outer.rgb * lerp(0.55, 1.0, saturate(past)), outer.a);
+        const float4 edged = lerp(paper, behind, smoothstep(radius + ringWidth - texel, radius + ringWidth + texel, apart));
+        return lerp(inner, edged, smoothstep(radius - texel, radius + texel, apart));
+    }
     const float dist = max(length(d), 1.0e-5);
     const float2 dir = d / dist;
 

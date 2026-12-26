@@ -642,9 +642,9 @@ void Models::ToggleWireframe()
     m_wireframe = !m_wireframe;
 }
 
-bool Models::GoTo(const scene::Scenery& target, float seconds)
+bool Models::GoTo(const scene::Scenery& target, float seconds, LayerRipple::Shape shape)
 {
-    if (!m_ripple.GoTo(target, seconds))
+    if (!m_ripple.GoTo(target, seconds, shape))
     {
         return false;
     }

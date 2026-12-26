@@ -3,6 +3,8 @@
 //            about Direct3D, so it is tested without a window; Models turns the numbers into pixels.
 // Rules:     idle      = the whole screen shows one scenery: OnScreen and Target are the same.
 //            GoTo      = the circle opens and shows the Target inside, OnScreen outside. With 0 seconds: a cut.
+//            Two shapes: Round, the circle, for the way back; Print, for the way into a photo: the square of the viewfinder stands for
+//                        a moment as a print with its white edge, then comes nearer until it is the whole picture.
 //            One change at a time: a GoTo while a ripple runs is refused, so a circle never changes what it shows.
 //            When the circle has covered the whole screen, the target is the scenery on the screen.
 // Rejected:  a circle that turns round and closes again (it made sense while there were two moments and one key): with any
@@ -21,14 +23,22 @@ namespace dl
 class LayerRipple
 {
   public:
+    enum class Shape
+    {
+        Round,
+        Print
+    };
+    static constexpr float kStands = 0.22f; ///< the part of the time in which the print only stands there. TUNE: 0.1 .. 0.35
+
     /// Goes to `target` in `seconds`; 0 (or less) is a cut. False, and nothing changes, while a ripple runs.
-    bool GoTo(const scene::Scenery& target, float seconds)
+    bool GoTo(const scene::Scenery& target, float seconds, Shape shape = Shape::Round)
     {
         if (m_moving)
         {
             return false;
         }
         m_target = target;
+        m_shape = shape;
         if (m_onScreen == target || !(seconds > 0.0f)) // (a NaN is a cut)
         {
             m_onScreen = target;
@@ -45,6 +55,7 @@ class LayerRipple
     void Hold(const scene::Scenery& target, float progress)
     {
         m_target = target;
+        m_shape = Shape::Round;
         m_seconds = 0.0f;
         m_progress = std::clamp(progress, 0.0f, 1.0f);
         m_moving = true;
@@ -83,10 +94,20 @@ class LayerRipple
         return m_target;
     }
 
-    /// How far the circle has opened, 0 .. 1, with an easing that is fast at the start and slow at the end (like a
-    /// wave).
+    Shape Opens() const
+    {
+        return m_shape;
+    }
+
+    /// How far it has opened, 0 .. 1. The circle is fast at the start and slow at the end, like a wave; the print is slow at the
+    /// start and fast at the end, like a thing one walks up to and through.
     float Opened() const
     {
+        if (m_shape == Shape::Print)
+        {
+            const float gone = std::clamp((m_progress - kStands) / (1.0f - kStands), 0.0f, 1.0f);
+            return gone * gone;
+        }
         const float rest = 1.0f - std::clamp(m_progress, 0.0f, 1.0f);
         return 1.0f - rest * rest * rest;
     }
@@ -94,6 +115,7 @@ class LayerRipple
   private:
     scene::Scenery m_onScreen;
     scene::Scenery m_target;
+    Shape m_shape = Shape::Round;
     float m_seconds = 0.0f;  // UNITS: seconds for the circle to open completely; 0 while it is held
     float m_progress = 0.0f; // 0 .. 1: the part of those seconds that has passed
     bool m_moving = false;
