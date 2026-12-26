@@ -301,3 +301,7 @@ pass_boats	14		shot	harbour_again
 pass_boats	14	time:1	line		nagi	smile	十、十一、十二。……全部、いる
 pass_teru	14		line		teru	sorrow	ソラー！　……返事をしてくれ
 pass_stair	14		line		nagi		ここで、みんな……。今度は、落ちない
+pass_bench	14		line		nagi	sorrow	父さんのベンチ……ここまで、飛ばされて
+pass_tobi	14		line		tobi		いち、に、さん、し……
+pass_tobi	14	time:2	sound	thunder			
+pass_tobi	14	time:1	line		tobi		鳴った！　さっきより、遠いよ

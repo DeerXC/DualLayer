@@ -8,6 +8,10 @@
 
 # the upper north lane, from the lighthouse to the church: Sora's chalk mother on the wall of the bell house
 pass_mum	night !sora	-36.3 24.8 14	2.5
+# the father's bench, blown down in the storm night from the timber stair to the lane
+pass_bench	night !sea_watch	-17.6 20.2 34.1	2.5
+# the same bend of the lane once the sea watch is back: Tobi counts from his house below it
+pass_tobi	night sea_watch !sora	-17.6 20.2 34.1	2.5
 # the bend of the slope road over the harbour, where the opening showed its lights: the same view
 pass_no_boats	night !aerial	-11 25.7 15.5	6.5
 pass_boats	night aerial !sora	-11 25.7 15.5	6.5
