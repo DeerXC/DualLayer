@@ -3,27 +3,27 @@
 60 report title
 120 tap E
 1590 report quay
-1690 walk build/check/way_pier.txt
-1940 report stage
+1760 walk build/check/way_pier.txt
+2010 report stage
 # E: Suzu says who has waited
-1990 tap E
-2640 walk build/check/way_market.txt
-3240 report lintel
-3590 walk build/check/way_house.txt
-5490 report house
+2060 tap E
+2790 walk build/check/way_market.txt
+3390 report lintel
+3810 walk build/check/way_house.txt
+5710 report house
 # the box on the bed
-5650 put 4.7 34.8 7.9 4.4 -0.3
-5690 report bed
-5840 tap E
-5940 report carried
-6090 walk build/check/way_down.txt
-7030 walk build/check/way_storm.txt
-8500 report surge
-8700 walk build/check/way_foot.txt
-9000 report fallen
-9450 walk build/check/way_up.txt
-11760 report gallery
-11820 put -2.14 58.4 11.34 2.705 -0.689
-11860 tap E
-12170 report box
-12200 close
+5870 put 4.7 34.8 7.9 4.4 -0.3
+5910 report bed
+6060 tap E
+6160 report carried
+6310 walk build/check/way_down.txt
+7250 walk build/check/way_storm.txt
+8720 report surge
+8920 walk build/check/way_foot.txt
+9220 report fallen
+9670 walk build/check/way_up.txt
+11980 report gallery
+12040 put -2.14 58.4 11.34 2.705 -0.689
+12080 tap E
+12590 report box
+12620 close

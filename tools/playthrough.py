@@ -56,8 +56,8 @@ PARTS = [
          log=[("the opening is over", 1, None), ("the tin box is open", 1, None), ("story: a new game, from the opening", 1, None)],
          reports=[("title", r"\| title"), ("quay", "opening 1"), ("stage", "opening 2"), ("lintel", "opening 3"), ("house", "opening 4"),
                   ("carried", "opening 4"), ("surge", "opening 5"), ("fallen", "opening 6"), ("box", "moment night")]),
-    # before 700 the script opens the tin box, as it starts without the opening
-    Part("aerial", "play_aerial", "the aerial's thread, start to end", 700, alone=("--story", "--start", "-2.14", "58.4", "11.34", "2.705", "-0.689"),
+    # before 900 the script opens the tin box, as it starts without the opening
+    Part("aerial", "play_aerial", "the aerial's thread, start to end", 900, alone=("--story", "--start", "-2.14", "58.4", "11.34", "2.705", "-0.689"),
          save=dict(flags="aerial names_copied", facts="shelter_radio radio_noise aerial_bent bunting_tied aerial_askew kochi_noise", photos="N1 E2 N2",
                    moved="door_lantern:noon:eaves"),   # hung by her own hands, in the first noon
          # the photos (docs/DESIGN.md 12.1): drawn as she reads the board, and again in the night after the line was tied elsewhere at noon

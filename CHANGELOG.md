@@ -761,6 +761,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The festival's stage floats before the quay: two workboats, a floor, the old sail in three looks with a light of its own, the public in boats; blockout (2026-12-26, DESIGN 8.9, `parts/stage.py`).
 - The night of the festival sinks with the lights of the island (2026-12-26, DESIGN 8.9, `out_dim`).
 - Nagi is seen in the pictures of the finale and the ending that are framed with her: at the studio's door and in the darkroom she was missing (2026-12-27, DESIGN 3.8, `FramedShot::KeepHer`).
+- No line of a scene goes before it can be read: nine waits of `data/beats.tsv` are longer, and `tests/test_beats.cpp` checks each line against `text::ReadSeconds` (2026-12-27).
 
 ## m1-models (done, 2026-11-17)
 

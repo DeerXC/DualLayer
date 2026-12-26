@@ -19,6 +19,7 @@
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "core/Text.h"
 #include "render/Font12.h"
 #include "scene/Beats.h"
 
@@ -221,6 +222,37 @@ void TestRun()
     CHECK(got.size() == 1 && got[0]->act == Act::FadeIn && got[0]->fade == 0.5f);
 }
 
+/// Every line stays as long as it takes to read before the next one, a card or the black takes its place. A wait for the player ends the count.
+void CheckReadable(const Beats& b)
+{
+    for (const dl::beats::Sequence& s : b.Sequences())
+    {
+        const Step* line = nullptr;
+        float shown = 0.0f;
+        for (const Step& step : s.steps)
+        {
+            shown += step.wait == Wait::Time ? step.seconds : 0.0f;
+            if (step.wait == Wait::Place || step.wait == Wait::Key)
+            {
+                line = nullptr;
+            }
+            if (step.act != Act::Line && step.act != Act::Card && step.act != Act::FadeOut)
+            {
+                continue;
+            }
+            const bool read = line == nullptr || shown > dl::text::ReadSeconds(line->line) - 0.01f;
+            CHECK(read);
+            if (!read)
+            {
+                std::printf("  %s, row %d: %.1f s for a line of %.1f\n", s.name.c_str(), line->row, static_cast<double>(shown),
+                            static_cast<double>(dl::text::ReadSeconds(line->line)));
+            }
+            line = step.act == Act::Line ? &step : nullptr;
+            shown = 0.0f;
+        }
+    }
+}
+
 void TestData()
 {
     dl::talk::Talks people;
@@ -232,6 +264,7 @@ void TestData()
     {
         std::printf("  %s\n", error.c_str());
     }
+    CheckReadable(b);
     const dl::beats::Sequence* opening = b.Find("opening");
     const dl::beats::Sequence* ending = b.Find("ending");
     CHECK(opening != nullptr && ending != nullptr);
