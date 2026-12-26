@@ -81,7 +81,8 @@ inline bool Parse(const std::string& table, std::vector<Chimney>& out, std::stri
 /// The puff `i` of a chimney at the second `t`.
 inline Puff PuffAt(float t, int i)
 {
-    const float lives = t / kLife + static_cast<float>(i) / kPuffs;
+    // the spacing is uneven, and the first puff is never far from the rim
+    const float lives = t / kLife + (static_cast<float>(i) + 0.3f * std::sin(7.7f * static_cast<float>(i))) / kPuffs;
     const float age = lives - std::floor(lives);
     const float draw = std::sin(12.9f * static_cast<float>(i) + 4.1f * std::floor(lives)); // -1 .. 1, another one in each life
     Puff puff;
@@ -90,7 +91,7 @@ inline Puff PuffAt(float t, int i)
     puff.from = {away * std::sin(kHeading) + aside * std::cos(kHeading), kRises * (1.0f + 0.1f * draw) * std::pow(age, 0.8f), away * std::cos(kHeading) - aside * std::sin(kHeading)};
     const float grown = 0.36f + 0.64f * std::sqrt(age);
     const float gone = age < 0.5f ? 1.0f : 1.0f - (age - 0.5f) / 0.5f;
-    puff.wide = kLargest * grown * std::sqrt(gone) * std::fmin(1.0f, age / 0.04f) * (1.0f + 0.18f * draw);
+    puff.wide = kLargest * grown * std::sqrt(gone) * std::fmin(1.0f, age / 0.04f) * (1.0f + 0.25f * draw);
     puff.turn = 1.2f * age + 3.0f * draw;
     return puff;
 }
