@@ -17,7 +17,7 @@
 //   5. the album: the ten photos in order, entered or not, the backs given; the page the notebook opens at
 //   6. the layout at 1280 x 720 and 1920 x 1080: the paper and the tabs inside the window, the title and the content
 //      inside the paper; the whole list of data/lost.tsv on its page, no row over another or out of its column, a
-//      heading never last in a column; the help row between the title and the facts, on that page only, a long line
+//      heading beside its first name; the help row between the title and the facts, on that page only, a long line
 //      wrapped inside the paper with the facts below it; a dozen two-row facts fit, and one fact longer than a
 //      column among them is hidden alone (and counted with the lines after a full last column); a hundred run on over
 //      sheets,
@@ -370,7 +370,7 @@ void CheckRows(const Layout& l)
     CHECK(inside && apart);
 }
 
-/// Every heading of the list has its first name under it in the same column.
+/// Every heading of the list has its first name beside it.
 bool HeadingsLead(const Layout& l, const Shown& shown)
 {
     bool lead = true;
@@ -378,7 +378,7 @@ bool HeadingsLead(const Layout& l, const Shown& shown)
     {
         if (shown.list[l.rows[i].line].heading)
         {
-            lead = lead && i + 1 < l.rows.size() && l.rows[i + 1].box.y > l.rows[i].box.y;
+            lead = lead && i + 1 < l.rows.size() && l.rows[i + 1].box.y == l.rows[i].box.y && l.rows[i + 1].box.x > l.rows[i].box.Right();
         }
     }
     return lead;
@@ -403,7 +403,8 @@ void TestLayout(const Pages& loaded)
         CHECK(list.hidden == 0 && list.rows.size() == 26);
         CheckRows(list);
         CHECK(HeadingsLead(list, p.Current()));
-        // a heading every k lines: one of them falls where a column ends, and moves on to the next
+        CHECK(list.listScale > list.lineScale);
+        // a heading every k lines
         for (std::size_t k = 2; k <= 6; ++k)
         {
             Shown made;
@@ -608,9 +609,9 @@ void TestListFits(const Pages& loaded)
                                 settings.columns, settings.height, l.rows.size(), l.hidden);
                 }
                 fits = fits && all && HeadingsLead(l, shown);
-                for (std::size_t i = 0; h == 900.0f && i + 1 < l.rows.size(); ++i) // high enough: no group is split
+                for (std::size_t i = 0; i + 1 < l.rows.size(); ++i) // a group's rows run down the sheet, none beside another group
                 {
-                    whole = whole && (shown.list[l.rows[i + 1].line].heading || l.rows[i + 1].box.y > l.rows[i].box.y);
+                    whole = whole && (shown.list[l.rows[i + 1].line].heading ? l.rows[i + 1].box.y > l.rows[i].box.y : l.rows[i + 1].box.y >= l.rows[i].box.y);
                 }
                 CheckRows(l);
             }
@@ -795,7 +796,8 @@ void TestDraw(const Pages& loaded)
         // a stale layout: arranged before the page lost lines, it draws only the lines still there
         Shown shorter = lost;
         shorter.list.resize(2); // the boats and their first name
-        CHECK(Same(Drawn(l, shorter, 0.0f, -1), Drawn(Arrange(w, h, settings, shorter), shorter, 0.0f, -1)));
+        // as many letters as on a sheet of its own, whose letters are larger
+        CHECK(Drawn(l, shorter, 0.0f, -1).size() == Drawn(Arrange(w, h, settings, shorter), shorter, 0.0f, -1).size());
         Shown fewer = ManyFacts(12);
         const Layout twelve = Arrange(w, h, settings, fewer);
         fewer.facts.resize(1);

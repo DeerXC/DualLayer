@@ -5,12 +5,12 @@
 //          The font pixel is a whole number of screen pixels a dot, one for each full 360 rows (2 from 720 rows, 3
 //          from 1080), but a smooth letter is never lower than 16 pixels (render/OverlayBatch.h). Between those heights the
 //          paper grows and the text stays, so the whole list fits. Under 720 rows the smooth letters are large for
-//          the paper: their rows stand closer, and in the lowest windows (from 360 rows) the list takes a column more.
+//          the paper: their rows stand closer.
 //          The subtitle's pixel (render/Subtitle.h) is rounded to the nearest instead, so from 900 to 1079 rows the
 //          page's text is a size smaller than the subtitle's (2 against 3).
-// List:    the lines run down a column and on into the next (columns in [notebook]); a heading never ends a column, it
-//          moves on with its first name. The names stand two cells in from their heading. A saved name keeps its
-//          place: Fading draws it fainter over fade_seconds, Saved draws nothing.
+// List:    one row of names beside each heading, more rows where they do not fit the width, in the largest letters with which the
+//          whole list is on its sheet (Roll). A saved name keeps its place and its letters; a red ring is drawn round it
+//          over fade_seconds the first time the list is shown with it, and stands from then on.
 // Knows:   the line of help when stuck (DESIGN 10.9) between the title and the facts, wrapped to the paper's width;
 //          one row is kept when help has no line, so that the facts move only when the line grows past a row (help
 //          changes only on progress, never while the notebook is open); each fact wrapped to its column, its rows
@@ -54,7 +54,7 @@ struct NotebookSettings
     float height = 0.86f;      ///< 0.8 .. 1: the paper's height, of the window's
     float aspect = 1.4f;       ///< 0.8 .. 2: the paper's width over its height (narrower when the window is)
     float fadeSeconds = 1.5f;  ///< 0.2 .. 10: how long a saved name takes to fade
-    int columns = 2;           ///< 2 .. 4: the columns of the list and of the facts
+    int columns = 2;           ///< 2 .. 4: the columns of the facts
 };
 
 inline float SettingClamp(float v, float lo, float hi, float fallback)
@@ -66,8 +66,7 @@ inline NotebookSettings Sanitize(const NotebookSettings& in)
 {
     const NotebookSettings d{};
     NotebookSettings s;
-    // WHY 0.8 and 2 columns at least: the list of data/lost.tsv (26 lines) has one sheet and must fit it whole; one
-    // column, or two on a paper under 0.8 of the window, hid its last lines (tests/test_pages.cpp TestListFits).
+    // WHY 0.8 at least: the list of data/lost.tsv has one sheet and must fit it whole (tests/test_pages.cpp TestListFits)
     s.height = SettingClamp(in.height, 0.8f, 1.0f, d.height);
     s.aspect = SettingClamp(in.aspect, 0.8f, 2.0f, d.aspect);
     s.fadeSeconds = SettingClamp(in.fadeSeconds, 0.2f, 10.0f, d.fadeSeconds);
@@ -113,6 +112,7 @@ struct Layout
     float height = 0.0f;
     float lineScale = 1.0f;  ///< OverlayBatch's scale of the title, the tabs, the names, the facts and the photos' numbers
     float smallScale = 1.0f; ///< of the photos' backs
+    float listScale = 1.0f;  ///< of the list, as large as its sheet allows
     float rowHeight = 0.0f;  ///< from one row's top to the next one's
     float columnWidth = 0.0f;
     Box page;
@@ -221,6 +221,53 @@ inline std::size_t CellsIn(float width, float scale)
     return static_cast<std::size_t>(std::max(4.0f, std::floor(width / OverlayBatch::CellWidth(scale))));
 }
 
+/// Lays the list: each heading at the left edge, its names in rows beside it, `row` and `gap` (between two groups) in letters.
+/// False when a line did not fit; those are counted in `hidden`.
+/// WHY not one name under the other: the names stood in the letters of the facts, half of the paper stayed empty, and players passed over the page.
+inline bool Roll(Layout& l, const std::vector<pages::ListLine>& list, float scale, float row, float gap)
+{
+    const float letter = OverlayBatch::TextHeight(scale);
+    float headings = 0.0f;
+    float names = 0.0f;
+    for (const pages::ListLine& line : list)
+    {
+        float& widest = line.heading ? headings : names;
+        widest = std::max(widest, OverlayBatch::TextWidth(line.heading ? text::Say(line.text.c_str()) : line.text.c_str(), scale));
+    }
+    const float left = headings + 1.2f * letter;
+    const float cell = names + 1.1f * letter; // room for the rings of two neighbours
+    const int across = std::max(1, static_cast<int>(std::floor((l.content.w - left + 0.6f * letter) / cell)));
+    l.rows.clear();
+    l.hidden = 0;
+    l.listScale = scale;
+    l.columnWidth = l.content.w;
+    float y = l.content.y;
+    int in = 0; // the names of this group so far
+    for (std::size_t i = 0; i < list.size(); ++i)
+    {
+        const bool heading = list[i].heading;
+        if (heading)
+        {
+            y += i > 0 ? std::round((row + gap) * letter) : 0.0f;
+            in = 0;
+        }
+        else if (in > 0 && in % across == 0)
+        {
+            y += std::round(row * letter);
+        }
+        const std::string word = heading ? text::Say(list[i].text.c_str()) : list[i].text;
+        const float x = heading ? l.content.x : std::round(l.content.x + left + static_cast<float>(in++ % across) * cell);
+        const Box box{x, y, OverlayBatch::TextWidth(word.c_str(), scale), letter};
+        if (box.Bottom() > l.content.Bottom() || box.Right() > l.content.Right())
+        {
+            ++l.hidden;
+            continue;
+        }
+        l.rows.push_back({box, word, i, true});
+    }
+    return l.hidden == 0;
+}
+
 } // namespace detail
 
 /// The boxes of `shown` in a window of `width` x `height`; `help` the line over the page (empty: none): on the list what she is
@@ -287,47 +334,15 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
     }
     else if (shown.page == pages::Page::List)
     {
-        std::vector<std::vector<std::string>> rows;
-        std::vector<int> headingOnly; // a heading with its first name
-        std::vector<int> group;       // with all of its names
-        for (std::size_t i = 0; i < shown.list.size(); ++i)
+        // the largest letters with which the whole list is on its sheet
+        for (float size = std::round(1.7f * pixel); size > pixel; size -= 1.0f)
         {
-            const pages::ListLine& line = shown.list[i];
-            rows.push_back({line.heading ? text::Say(line.text.c_str()) : line.text});
-            std::size_t end = i + 1;
-            while (end < shown.list.size() && !shown.list[end].heading)
+            if (detail::Roll(l, shown.list, subtitle::ScaleFor(size), 1.5f, 0.35f))
             {
-                ++end;
-            }
-            const int names = line.heading ? static_cast<int>(end - i) - 1 : 0;
-            headingOnly.push_back(std::min(names, 1));
-            group.push_back(names);
-        }
-        const auto place = [&](int columns, const std::vector<int>& with)
-        {
-            l.rows.clear();
-            l.hidden = 0;
-            l.sheets = 1;
-            l.columnWidth = detail::ColumnWidth(l, columns);
-            detail::Flow(l, columns, rows, with, 0.0f, false, 0);
-        };
-        // a group stays in one column where the whole list then still fits its sheet (not in a low window)
-        place(s.columns, group);
-        if (l.hidden > 0)
-        {
-            place(s.columns, headingOnly);
-        }
-        if (l.hidden > 0) // smooth letters in the lowest windows
-        {
-            place(s.columns + 1, headingOnly);
-        }
-        for (Placed& p : l.rows) // the names two cells in from their heading
-        {
-            if (!shown.list[p.line].heading)
-            {
-                p.box.x += 2.0f * cell;
+                return l;
             }
         }
+        detail::Roll(l, shown.list, l.lineScale, 1.35f, 0.0f);
     }
     else if (shown.page == pages::Page::Knows)
     {
@@ -336,7 +351,11 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
         std::vector<int> with;
         for (const pages::FactLine& f : shown.facts)
         {
-            rows.push_back(WrapText(f.text, cells));
+            rows.push_back(subtitle::WrapEven(f.text, cells)); // even rows: no single letter is left on the last one
+            if (f.heading && rows.size() > 1)
+            {
+                rows.back().insert(rows.back().begin(), std::string()); // a part stands apart from the one before
+            }
             with.push_back(f.heading ? 1 : 0); // a heading stays with its first line
         }
         detail::Flow(l, s.columns, rows, with, 2.0f * cell, true, shown.sheet);
@@ -562,13 +581,13 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& 
             }
             const pages::ListLine& line = shown.list[p.line];
             const float saved = line.heading || line.ink == pages::Ink::Lost ? 0.0f : line.ink == pages::Ink::Fading ? faded : 1.0f;
-            batch.AddText(p.box.x, p.box.y, layout.lineScale, p.text.c_str(), Pencil(line.heading ? 1.0f : 0.85f));
+            batch.AddText(p.box.x, p.box.y, layout.listScale, p.text.c_str(), Pencil(line.heading ? 0.75f : 1.0f));
             if (saved > 0.0f) // a red ring round who came home, as on the strip of render/SavedNames.h, and the name still there to be read
             {
-                const float own = OverlayBatch::TextWidth(p.text.c_str(), layout.lineScale);
-                const float letter = OverlayBatch::TextHeight(layout.lineScale);
+                const float own = OverlayBatch::TextWidth(p.text.c_str(), layout.listScale);
+                const float letter = OverlayBatch::TextHeight(layout.listScale);
                 DrawRing(batch, p.box.x + 0.5f * own, p.box.y + 0.5f * letter, own + 0.9f * letter, 1.16f * letter, saved,
-                         std::max(1.0f, 0.8f * subtitle::DotSize(layout.lineScale)), 1.0f);
+                         std::max(1.0f, 0.8f * subtitle::DotSize(layout.listScale)), 1.0f);
             }
         }
     }
@@ -584,6 +603,10 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& 
             }
             if (shown.facts[p.line].heading) // underlined across its column
             {
+                if (p.text.empty())
+                {
+                    continue; // the space over it
+                }
                 const float rule = std::max(1.0f, 0.5f * subtitle::DotSize(layout.lineScale));
                 batch.AddText(p.box.x, p.box.y, layout.lineScale, p.text.c_str(), Pencil(1.0f));
                 batch.AddRect(p.box.x, std::round(p.box.Bottom() + rule), layout.columnWidth, rule, Pencil(0.35f));
@@ -595,7 +618,7 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& 
                               dot, Pencil(1.0f));
             }
             const bool struck = shown.facts[p.line].struck;
-            batch.AddText(p.box.x, p.box.y, layout.lineScale, p.text.c_str(), Pencil(struck ? 0.5f : 0.9f));
+            batch.AddText(p.box.x, p.box.y, layout.lineScale, p.text.c_str(), Pencil(struck ? 0.62f : 0.9f));
             if (struck)
             {
                 const float stroke = std::max(1.0f, subtitle::DotSize(layout.lineScale));

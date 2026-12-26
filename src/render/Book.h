@@ -295,9 +295,9 @@ class Book
             // the keys, under the paper: at the church's board the notebook opens by itself, before any key of it was told
             const char* keys = text::Say("A D PAGE   Q CLOSE");
             const float below = m_height - layout.page.Bottom();
-            const float x = std::round(layout.page.x + 0.5f * (layout.page.w - OverlayBatch::TextWidth(keys, layout.smallScale)));
-            const float y = std::round(layout.page.Bottom() + std::max(0.0f, 0.5f * (below - OverlayBatch::TextHeight(layout.smallScale))));
-            batch.AddText(x, y + rise, layout.smallScale, keys, {1.0f, 0.97f, 0.90f, 0.75f});
+            const float x = std::round(layout.page.x + 0.5f * (layout.page.w - OverlayBatch::TextWidth(keys, layout.lineScale)));
+            const float y = std::round(layout.page.Bottom() + std::max(0.0f, 0.5f * (below - OverlayBatch::TextHeight(layout.lineScale))));
+            batch.AddText(x, y + rise, layout.lineScale, keys, {1.0f, 0.97f, 0.90f, 0.75f});
             return;
         }
         if (m_savedFor > 0.0f)

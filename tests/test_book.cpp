@@ -150,7 +150,7 @@ void TestIcon()
         const auto& facts = b.Pages().Current().facts;
         return std::count_if(facts.begin(), facts.end(), [](const auto& f) { return f.dot; });
     };
-    CHECK(dots() == 3 && b.Pages().Current().facts.front().struck);
+    CHECK(dots() == 3 && b.Pages().Current().facts.back().struck);
     b.OpenAt(Page::Knows, day);
     CHECK(dots() == 0);
 }
