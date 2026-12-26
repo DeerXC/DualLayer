@@ -9,26 +9,27 @@ lift = 0.010
 aside = 9.0
 
 [wear]                              # tools/skin/wear.py: the short jacket and the plain top in it
-file = "build/art/nagi/fit6/wear.npz"
+file = "build/art/nagi/fit7/wear.npz"
 parts = ["jacket", "top"]
 off = ["Tops"]
 like = "Bottoms"
-colours = [[80, 94, 117], [71, 84, 106], [166, 181, 203], [188, 193, 200], [38, 40, 48]]     # cloth, folded edges, the lapel, the zip, the top
+colours = [[80, 94, 117], [71, 84, 106], [166, 181, 203], [188, 193, 200], [50, 53, 62]]     # cloth, folded edges, the lapel, the zip, the top
 shade = [0.56, 0.56, 0.66]
 
 [camera]                            # the strap narrow, so the pale lapel shows on both sides of it, and a dull brown: red over the navy was too loud
 slim = 0.68
+shoulder = [-0.072, 1.36]
 
 [camera.colours]
 strap = [[104, 84, 72], [72, 56, 58]]
 edge = [[84, 67, 58], [58, 46, 48]]
-pad = [[52, 58, 72], [32, 36, 50]]
+pad = [[92, 74, 64], [64, 50, 52]]
 
 [[take_in]]                         # the shorts stood 3 to 4.5 cm off the thigh before and behind and made her broad: a size smaller over the legs
 cloth = "Bottoms"
 axis = 0.085
 hides = [0.795, 1.06]
-at = [[0.70, 0.93, 0.92], [0.80, 0.92, 0.89], [0.88, 0.92, 0.88], [0.96, 0.95, 0.94], [1.03, 1.0, 1.0]]
+at = [[0.70, 0.90, 0.92], [0.80, 0.90, 0.89], [0.88, 0.92, 0.88], [0.96, 0.95, 0.94], [1.03, 1.0, 1.0]]
 
 [_Hair_00_HAIR]                     # the author's own hair and its colour
 factor = [1.0, 1.0, 1.0, 1.0]

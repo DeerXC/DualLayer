@@ -363,14 +363,14 @@ def led(ring, goal, corners, middle):
     return np.concatenate((line + share * (on - line), ring[1:]))
 
 
-def strap(cooked, images, slim=1.0):
+def strap(cooked, images, slim=1.0, shoulder=SHOULDER):
     """The strap's mesh, its vertices' joints and weights (a column more than the figure has joints: the camera's), and
     the camera's place: its joint, its axes as rows, and the joint of the body it hangs on. `slim`: the share of its width and its
-    pad's that is left."""
+    pad's that is left; `shoulder`: another place than SHOULDER."""
     broad = slim * WIDTH
     tri, kept, _ = torso(cooked, images)
     corners = cooked["positions"][tri].astype(float)
-    top, low = np.array((*SHOULDER, 0.0)), np.array((*HIP, 0.0))
+    top, low = np.array((*shoulder, 0.0)), np.array((*HIP, 0.0))
     middle, along = (top + low) / 2, unit(top - low)
     ring = lie(corners, middle, along, np.cross(AHEAD, along))
     used = np.unique(tri)
@@ -478,7 +478,7 @@ def strap(cooked, images, slim=1.0):
         ribbon(place(start), place(stop), TAB_WIDTH / 2 + 0.0025, THICK + 0.0036, "clip", "clip", -0.0008)
         ribbon(place((start + stop) / 2 - 0.004), place((start + stop) / 2 + 0.004), 0.0035, 0.0010, "strap", "edge", THICK + 0.0028)
     front = np.nonzero(line[:, 2] > middle[2])[0]
-    slide = front[np.argmin(np.abs(line[front][:, 1] - (SHOULDER[1] - BUCKLE)))]
+    slide = front[np.argmin(np.abs(line[front][:, 1] - (shoulder[1] - BUCKLE)))]
     bars(slide, broad + 0.007, 0.020, 0.0032, "metal", THICK + 0.0020, True)
     # the loose end: down from the slide, off the strap a little more the further it is
     down = 1 if line[min(slide + 3, len(line) - 1), 1] < line[slide, 1] else -1
@@ -502,16 +502,16 @@ def quantized(w):
     return ids.astype(np.uint8), b.astype(np.uint8)
 
 
-def add(cooked, images, colours=None, slim=1.0):
+def add(cooked, images, colours=None, slim=1.0, shoulder=SHOULDER):
     """Adds the strap and the camera to the cooked character: a joint with its spring, a part, a material, two images. `colours`: other
-    values than COLOURS for some of its names; `slim` as in `strap`."""
+    values than COLOURS for some of its names; `slim` and `shoulder` as in `strap`."""
     unknown = set(colours or {}) - set(COLOURS)
     if unknown:
         raise ValueError("[camera]: no such colour: " + ", ".join(sorted(unknown)))
     colours = {**COLOURS, **(colours or {})}
     import cook
     names = [j["name"] for j in cooked["joints"]]
-    band, w, (pivot, turn, bearer) = strap(cooked, images, slim)
+    band, w, (pivot, turn, bearer) = strap(cooked, images, slim, shoulder)
     rest = cook.bind_globals(cooked["joints"])
     world = np.eye(4)
     world[:3, :3] = turn
