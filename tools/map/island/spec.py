@@ -480,14 +480,14 @@ SUZU_BAG = dict(on='form2', end=0.35, size=(0.34, 0.17, 0.20), canvas=(0.62, 0.7
 # `rail`: the lanterns along the inner boat (from s to s, how many). `line`: the lanterns from the peak to the first of the `posts` on the quay (x, y, height), (how many, sag), and from post to post.
 # `benches` on the quay (x, y of the middle, the way they look in degrees from east), `bench`: how long, how deep, the height of the seat, the thickness of its board (its under edge at the ends is the grip of two hands), how far
 # its legs stand from the ends; `board`: who sings and when (x, y, the way it looks); `tools`: the box on the floor (s, n); `cable`: from the quay to the lamps behind the sail (s, n, z over the floor or the quay);
-# `ladder`: at the first post: its foot (x, y), its height on the post; `crowd`: who stands on the quay while she sings: the rows (m behind the edge), from x to x, m apart, the gap at the gangway (x to x).
+# `ladder`: at the first post: its foot (x, y), its height on the post; `crowd`: who stands on the quay while she sings: the rows (m behind the edge), from x to x, m apart, the gap at the gangway (x to x), how far they keep from the people of data/opening.tsv who watch.
 # `singer`: her feet (s, n) and `listener`: 2.5 m from her on the floor; `players`: feet (s, n), the way they look (degrees from n toward s), the seat; `lamps`: (s, n, z, range, strength, the states it is dark in)
 STAGE = dict(c=(-2.2, -32.5), turn=40.0, deck=1.42, plank=0.05, floor=(-2.9, 2.9, -1.7, 1.2, 13),
              boats=((0.0, -3.35, 9.4, 2.9, 2.3, 0.75, (0.93, 0.88, 0.76), (0.18, 0.34, 0.28)), (0.0, 0.0, 9.0, 2.9, 2.3, 0.85, (0.70, 0.24, 0.18), (0.88, 0.82, 0.70))),
              gangway=((6.2, -0.25), 2.75, 0.95), mast=(-1.75, -3.35, 8.7, 0.12), yard=((-3.9, -2.95, 5.3), (3.9, -2.95, 9.3)), foot=((-3.55, -1.95, 1.86), (3.75, -2.0, 1.72)), belly=0.74, half=(3.0, 5.7, 0.12), down=(2.15, 2.45, 0.21, 0.35),
              pool=(0.51, 0.82, 0.36, 0.62, 0.36), shade=(0.24, 0.022), rail=(-4.0, 4.0, 10), line=(11, 0.7), posts=((-9.5, -26.9, 3.5), (-16.2, -27.3, 3.3)), between=(7, 0.32),
              benches=((-1.2, -26.0, 256.0), (2.4, -25.7, 240.0), (-4.2, -24.9, 262.0)), bench=(2.0, 0.34, 0.40, 0.04, 0.16), board=(-3.7, -26.75, 35.0), tools=(2.45, 0.75),
-             cable=((8.0, -1.6), (5.7, -0.95), (2.9, -0.95), (2.2, -1.45), (0.1, -1.5)), ladder=((-8.75, -26.35), 2.9), crowd=((0.55, 1.35), -14.0, 5.6, 0.85, (-7.1, -5.1)),
+             cable=((8.0, -1.6), (5.7, -0.95), (2.9, -0.95), (2.2, -1.45), (0.1, -1.5)), ladder=((-8.75, -26.35), 2.9), crowd=((0.55, 1.35), -14.0, 5.6, 0.85, (-7.1, -5.1), 1.3),
              singer=(-0.35, -0.55), listener=(2.15, -0.45), players=((-2.25, -0.45, 14.0, 'guitar'), (-1.55, -1.0, 10.0, 'drum'), (1.35, -1.15, -14.0, 'accordion')),
              lamps=((0.05, -1.35, 2.75, 15.0, 15.0, ('noon', 'evening', 'storm')), (-0.1, 1.6, 2.7, 7.0, 5.0, ('noon', 'evening', 'storm'))))
 # the cloth of the sail: sewn of `cloths` widths, a `seam` (a share of the yard) between two; bands `reef` m wide at these parts of its height; the `patches` (u, w, half their size along both); what of the light

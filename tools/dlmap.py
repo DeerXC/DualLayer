@@ -37,6 +37,7 @@ sys.path.insert(0, MAP)
 
 import lint as lint_  # noqa: E402
 
+OPENING = os.path.join(REPO, "data", "opening.tsv")
 NOT_THE_TOWN = ("lint.py", "checks.py", "sense.py", "area.py", "moved.py")   # files of the tool that do not change what the town is (the preview folder is not hashed at all)
 
 
@@ -48,6 +49,8 @@ def source_hash():
         for name in sorted(f for f in os.listdir(os.path.join(MAP, folder)) if f.endswith(".py") and f not in NOT_THE_TOWN):
             h.update((folder.replace(os.sep, "/") + "/" + name).encode())
             h.update(open(os.path.join(MAP, folder, name), "rb").read().replace(b"\r\n", b"\n"))
+    with open(OPENING, encoding="utf-8") as f:                   # the still crowd before the stage leaves the places of the audience free (island/parts/stage.py crowd)
+        h.update("".join(line.rstrip() + "\n" for line in f if line.rstrip().endswith("\taudience")).encode())
     art = os.path.join(REPO, "art")                              # the hand-made art the town cooks (spec.ART): the .glb and occlusion map of each piece, binary
     for top, dirs, files in sorted(os.walk(art)) if os.path.isdir(art) else ():
         dirs.sort()

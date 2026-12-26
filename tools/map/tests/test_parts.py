@@ -438,6 +438,23 @@ class StageTest(unittest.TestCase):
                 self.assertFalse(hull.intersects(Polygon([(6, -34), (12, -34), (12, -29), (6, -29)])))
                 self.assertTrue(all(y < terrain.quay_face(x) - harbour.coping_front() - 0.1 for x, y in hull.exterior.coords))
 
+    def test_the_audience_stands_on_the_quay(self):
+        """The people of data/opening.tsv who watch stand on the quay behind its edge, a step from each other, off the gangway and out of the benches; twelve, no two of one face."""
+        feet = stage.audience()
+        names = [line.split("\t")[1] for line in stage.OPENING.read_text(encoding="utf-8").splitlines() if line.endswith("\taudience")]
+        self.assertEqual((len(feet), len(set(names))), (12, 12))
+        a, b, wide = stage.boarding()
+        way = LineString([a[:2], b[:2]]).buffer(0.5 * wide)
+        long, deep = spec.STAGE["bench"][:2]
+        seats = [LineString([(x - 0.5 * long * math.sin(math.radians(w)), y + 0.5 * long * math.cos(math.radians(w))),
+                             (x + 0.5 * long * math.sin(math.radians(w)), y - 0.5 * long * math.cos(math.radians(w)))]).buffer(0.5 * deep) for x, y, w in spec.STAGE["benches"]]
+        for i, (x, y) in enumerate(feet):
+            with self.subTest(name=names[i]):
+                self.assertGreater(y, terrain.quay_face(x) - harbour.coping_front() + 0.25)
+                self.assertTrue(all(math.dist((x, y), other) > 0.7 for other in feet[:i]))
+                self.assertGreater(way.distance(Point(x, y)), 0.3)
+                self.assertTrue(all(seat.distance(Point(x, y)) > 0.15 for seat in seats))
+
     def test_the_lit_place_lies_on_the_cloth(self):
         """The three places the water mirrors the sail from: the side level with the middle, the top over it, all within 0.6 m of the plane of the cloth."""
         middle, side, top = (np.array(p) for p in stage.lit_place())

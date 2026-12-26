@@ -8,6 +8,7 @@ The boats, the floor and the gangway stand in every state before the storm; the 
 The stage's own frame: s along the two boats toward the quay, n toward the public, z over the water.
 """
 import math
+from pathlib import Path
 
 import numpy as np
 
@@ -18,6 +19,7 @@ from .blocks import tone
 from .boats import FLOOR, SECTION, STATIONS, hull_section, lofted_hull, raked, rope
 from .wreck import set_down, turned
 
+OPENING = Path(__file__).resolve().parents[4] / "data" / "opening.tsv"
 S, PUBLIC, STORM = spec.STAGE, spec.STAGE_PUBLIC, spec.STAGE_STORM
 TURN = math.radians(S["turn"])
 N = np.array([math.cos(TURN), math.sin(TURN)])          # toward the public
@@ -360,8 +362,9 @@ def person(m, place, way, k, sits=False):
     neck = hips + 0.52 * q * up + 0.015 * ahead
     with m.part("plaster", False):
         lathe(neck, ((0.0, 0.05), (0.07, 0.048), (0.10, 0.075), (0.17, 0.098), (0.24, 0.095), (0.30, 0.06)), skin)
-        back = neck - 0.022 * ahead
-        lathe(back, ((-0.16 if long_hair else 0.07, 0.07), (0.10, 0.105), (0.19, 0.118), (0.27, 0.10), (0.325, 0.055), (0.34, 0.0)), hair, n=10)
+        back = neck - 0.05 * ahead                                                   # behind the face, which it leaves free
+        lathe(back, ((-0.16 if long_hair else 0.07, 0.06), (0.10, 0.09), (0.19, 0.108), (0.27, 0.10), (0.325, 0.055), (0.34, 0.0)), hair, n=10)
+        lathe(neck, ((0.225, 0.103), (0.28, 0.092), (0.32, 0.06), (0.34, 0.0)), hair, n=10)     # over the forehead
 
 
 def public_boat(m, k):
@@ -390,10 +393,17 @@ def public_boat(m, k):
             person(m, (x - back * math.cos(w), y - back * math.sin(w), z + PUBLIC["high"]), w + 0.25 * math.sin(3.1 * j), j, sits=True)
 
 
+def audience():
+    """Where the people of the opening stand who watch her sing (x, y): the group `audience` of data/opening.tsv, models that move."""
+    rows = (line.split("\t") for line in OPENING.read_text(encoding="utf-8").splitlines() if line.startswith("figure\t"))
+    feet = [row[2].split() for row in rows if row[4:5] == ["audience"]]
+    return [(float(x), float(y)) for x, _high, y in feet]
+
+
 def crowd(m):
-    """Who stands on the quay while she sings, as still figures: rows along the edge, open at the gangway."""
-    rows, x0, x1, apart, (gap0, gap1) = S["crowd"]
-    singer = on_stage(*S["singer"], 0)
+    """Who stands on the quay while she sings, as still figures: rows along the edge, open at the gangway, and none within `clear` m of one of the `audience`."""
+    rows, x0, x1, apart, (gap0, gap1), clear = S["crowd"]
+    singer, people = on_stage(*S["singer"], 0), audience()
     k = 0
     for j, row in enumerate(rows):
         for i in range(int((x1 - x0) / apart)):
@@ -402,6 +412,8 @@ def crowd(m):
             if gap0 < x < gap1 or k % 6 == 4:
                 continue
             y = quay_face(x) - 1.0 + row + 0.22 * math.sin(2.9 * k)
+            if any(math.dist((x, y), feet) < clear for feet in people):
+                continue
             person(m, (x, y, quay_top(x, y)), math.atan2(singer[1] - y, singer[0] - x) + 0.3 * math.sin(1.7 * k), k)
 
 
