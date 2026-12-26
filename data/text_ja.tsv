@@ -13,6 +13,8 @@ MAP	地図
 # placeholders until the author's words come: the tying, the camera, the shutter and the way back (docs/DESIGN.md 10.6)
 HOLD RIGHT BUTTON	右ボタン長押し
 CAMERA	カメラ
+MOUSE	マウス
+LINE IT UP	景色に重ねる
 LEFT BUTTON	左ボタン
 SHUTTER	シャッター
 HOLD TAB	Tab 長押し

@@ -313,7 +313,9 @@ void TestLessons()
     {
         Play(play, camera);
     }
-    CHECK(play.Teaching() == Lesson::None); // raised, nothing lined up: the finder hints at nothing
+    CHECK(play.Teaching() == Lesson::None); // raised, no photo near this view: the finder hints at nothing
+    Play(play, At(0, 0, 20));
+    CHECK(play.Teaching() == Lesson::LineUp); // it shows, and 20 degrees are left to turn
     CHECK(!Play(play, At(0, 0, 0)).go && play.Teaching() == Lesson::Shutter);
     CHECK(Shoot(play, At(0, 0, 0)).go && play.Teaching() == Lesson::None); // first she looks around
     for (float t = 0.0f; t < ScenePlay::kLookAround; t += camera.dt)

@@ -43,6 +43,8 @@ prompt::Kind LessonPrompt(ScenePlay::Lesson lesson)
     {
     case ScenePlay::Lesson::Raise:
         return prompt::Kind::Raise;
+    case ScenePlay::Lesson::LineUp:
+        return prompt::Kind::LineUp;
     case ScenePlay::Lesson::Shutter:
         return prompt::Kind::Shutter;
     case ScenePlay::Lesson::Return:

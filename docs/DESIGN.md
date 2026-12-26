@@ -1407,9 +1407,9 @@ Rejected: an outline that glows on approach, because with so few things it is no
 ### 10.6 The first minute
 
 The key prompts (`Prompts`) are at the bottom centre, shown only when the act is possible: a tenth of the height above the edge, and in the margin under the subtitle while a line is shown.
-The right button, the left button, holding Tab and Q are each explained once, the first time they are needed; after that only the prompt for E remains, in context (「E ほどく」), and a faint offer of M until the map has been opened once.
+The right button, the mouse, the left button, holding Tab and Q are each explained once, the first time they are needed; after that only the prompt for E remains, in context (「E ほどく」), and a faint offer of M until the map has been opened once.
 Holding Tab shows a ring of progress.
-Beat 9 of the opening prompts the right button to raise the camera and the left to press the shutter.
+Beat 9 of the opening prompts the right button to raise the camera, then the mouse for as long as the photo shows beside the view, and the left button once it lies on it. Rejected: nothing said between the two, because the photo already looks nearly right, the shutter does not work, and the first act of the game stands still.
 Beat 10 is the first picture that can be played: the lighthouse gallery at noon, with Sora's back far off.
 The teaching photo teaches entering a photo, the fading when Sora is seen, "don't tell Sora", and holding Tab to return to the night.
 

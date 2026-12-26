@@ -30,6 +30,7 @@ enum class Kind
     Read,   ///< a mark
     Map,    ///< M: the plan of the island
     Raise,   ///< the camera to the eye
+    LineUp,  ///< the mouse, while a photo shows and does not lie on the world yet
     Shutter, ///< a photo lines up with the world: into it
     Return,  ///< back to the night
     Untie,   ///< a line where it is tied (scene/Ties.h)
@@ -82,6 +83,8 @@ constexpr Text TextOf(Kind k)
         return {"M", "MAP"};
     case Kind::Raise:
         return {"HOLD RIGHT BUTTON", "CAMERA"};
+    case Kind::LineUp:
+        return {"MOUSE", "LINE IT UP"};
     case Kind::Shutter:
         return {"LEFT BUTTON", "SHUTTER"};
     case Kind::Return:

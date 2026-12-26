@@ -7,8 +7,8 @@
 // Entering:  the photo decides where she appears (DESIGN 3, rule 2): on its spot, looking along it.
 // Back:      Tab held for `returnSeconds`. She stays where she stands; where the night has no room for her there
 //            (ruins, water), she goes to where she entered the last photo (DESIGN 3.1), which is a place of the night.
-// Lessons:   the raise, the shutter and the hold of Tab are each explained until they are done once (DESIGN 10.6). A save
-//            is written by a return, so whoever has one has done all three: no mark of its own is saved.
+// Lessons:   the raise, the photo laid on the view, the shutter and the hold of Tab are each explained until they are done once (DESIGN 10.6). A save
+//            is written by a return, so whoever has one has done them all: no mark of its own is saved.
 // Lines:     what she ties where (scene/Ties.h). With a line in her hands the camera stays down; leaving the moment
 //            lets it go. The storm's results are worked out on each return, before the save.
 // Saving:    on each return to the night, by itself, and as the game is left (Leave; DESIGN 4). With no path (a shot, a played script) nothing is
@@ -43,6 +43,7 @@ class ScenePlay
     {
         None,
         Raise,
+        LineUp,
         Shutter,
         Return
     };
@@ -143,6 +144,10 @@ class ScenePlay
         if (m_camera.Matched())
         {
             return Lesson::Shutter;
+        }
+        if (m_camera.Shown() != nullptr)
+        {
+            return Lesson::LineUp;
         }
         return m_camera.Reach() > 0.0f ? Lesson::None : Lesson::Raise;
     }

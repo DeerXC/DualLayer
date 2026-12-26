@@ -741,6 +741,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The evening's level ground takes seven tenths of the sky's violet, and its sea is lighter near and deeper far (2026-12-26, DESIGN 6.4, `config/default.ini`).
 - The rock of the island is one skin of beds and blocks taken by dual contouring, with plants on its ledges; the rocks of a kit in the cliffs and the market's baked rock and ground are gone (2026-12-26, DESIGN 7.13, `parts/rockskin.py`).
 - One text at a time: a prompt waits for the words of a scene (2026-12-26, `src/scene/Prompts.h`), the notice of the notebook for every spoken or read line, and the key of the photos in a talk until its line has had the time to be read (2026-12-27, DESIGN 4, `src/render/Book.h`, `src/scene/TalkPlay.h`).
+- The first photo: the mouse is told as well, while the photo does not lie on the view yet (2026-12-27, DESIGN 10.6).
 - Suzu is seen from near as she sings in the church (2026-12-26, DESIGN 5.4, `data/ending.tsv`).
 - Nagi is whole or not there when a wall holds the camera close, never half drawn, and she stays on the ladder as its second view starts (2026-12-27, DESIGN 3.7, `src/app/TownSessionDraw.cpp`).
 - Both sisters are in the last photo again: the rule of the look from close had taken Nagi out of it; Sora waits beside the place, not behind the camera (2026-12-27, DESIGN 5.4, `data/ending.tsv`).
