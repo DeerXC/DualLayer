@@ -32,6 +32,7 @@
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <vector>
 
 namespace dl
 {
@@ -210,15 +211,33 @@ inline void DrawNorth(OverlayBatch& b, const MapFrame& f, float u)
               {0.20f, 0.17f, 0.16f, 0.95f});
 }
 
-/// The names of places, printed: each centred on its place, on a little paper of its own. One that would leave the plan or touch an earlier
-/// one is left out; zoomed in, the places are farther apart and it comes. Returns how many are there.
-inline int DrawNames(OverlayBatch& b, const MapScene& s, const MapFrame& f, float u)
+/// The little papers of the words on the plan, UNITS: pixels. A word that would leave the plan or touch an earlier one is left out; zoomed
+/// in, the places are farther apart and it comes.
+struct MapLabels
 {
-    struct Taken
+    struct Box
     {
         float x0, y0, x1, y1;
     };
-    std::vector<Taken> taken;
+    std::vector<Box> taken;
+
+    bool Take(const MapFrame& f, const Box& box)
+    {
+        const bool leaves = box.x0 < f.px || box.x1 > f.px + f.size || box.y0 < f.py || box.y1 > f.py + f.size;
+        const bool touches = std::any_of(taken.begin(), taken.end(), [&box](const Box& t)
+                                         { return box.x0 < t.x1 && box.x1 > t.x0 && box.y0 < t.y1 && box.y1 > t.y0; });
+        if (leaves || touches)
+        {
+            return false;
+        }
+        taken.push_back(box);
+        return true;
+    }
+};
+
+/// The names of places, printed: each centred on its place, on a little paper of its own. Returns how many are there.
+inline int DrawNames(OverlayBatch& b, const MapScene& s, const MapFrame& f, float u, MapLabels& labels)
+{
     const float text = std::max(1.0f, std::floor(0.8f * u));
     const float high = OverlayBatch::TextHeight(text);
     for (const MapSpot& name : s.names)
@@ -227,19 +246,15 @@ inline int DrawNames(OverlayBatch& b, const MapScene& s, const MapFrame& f, floa
         float y = 0.0f;
         f.ToScreen(name.x, name.z, x, y);
         const float half = 0.5f * OverlayBatch::TextWidth(name.id.c_str(), text) + text;
-        const Taken box{x - half, y - 0.5f * high - text, x + half, y + 0.5f * high + text};
-        const bool leaves = box.x0 < f.px || box.x1 > f.px + f.size || box.y0 < f.py || box.y1 > f.py + f.size;
-        const bool touches = std::any_of(taken.begin(), taken.end(), [&box](const Taken& t)
-                                         { return box.x0 < t.x1 && box.x1 > t.x0 && box.y0 < t.y1 && box.y1 > t.y0; });
-        if (leaves || touches)
+        const MapLabels::Box box{x - half, y - 0.5f * high - text, x + half, y + 0.5f * high + text};
+        if (!labels.Take(f, box))
         {
             continue;
         }
-        taken.push_back(box);
         b.AddRect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0, {0.94f, 0.90f, 0.80f, 0.75f});
         b.AddText(std::floor(box.x0 + text), std::floor(box.y0 + text), text, name.id.c_str(), {0.20f, 0.17f, 0.16f, 1.0f});
     }
-    return static_cast<int>(taken.size());
+    return static_cast<int>(labels.taken.size());
 }
 
 /// The markers, each in the shape the player chose.
@@ -288,8 +303,9 @@ inline void DrawPlayerArrow(OverlayBatch& b, const MapScene& s, const MapFrame& 
     }
 }
 
-/// Her pencil: the photos entered and the place of help when stuck.
-inline void DrawPencil(OverlayBatch& b, const MapScene& s, const MapFrame& f, float u)
+/// Her pencil: the photos entered and the place of help when stuck. The number of a photo stands to the right of its ring, to the left where
+/// that is taken, and is left out where both are; the ring always stays.
+inline void DrawPencil(OverlayBatch& b, const MapScene& s, const MapFrame& f, float u, MapLabels& labels)
 {
     const float pencil = std::max(1.0f, 0.5f * u);
     const float text = std::max(1.0f, std::floor(0.8f * u));
@@ -304,9 +320,15 @@ inline void DrawPencil(OverlayBatch& b, const MapScene& s, const MapFrame& f, fl
             DrawPencilRing(b, x, y, kRing * u, 2.0f * pencil);
             const float w = OverlayBatch::TextWidth(spot.id.c_str(), text);
             const float h = OverlayBatch::TextHeight(text);
-            const float left = x + kRing * u + w + 3.0f * text < f.px + f.size ? x + (kRing + 1.0f) * u : x - (kRing + 1.0f) * u - w;
-            b.AddRect(left - text, y - 0.5f * h - text, w + 2.0f * text, h + 2.0f * text, {0.94f, 0.90f, 0.80f, 0.9f});
-            b.AddText(left, y - 0.5f * h, text, spot.id.c_str(), {0.22f, 0.20f, 0.20f, 1.0f});
+            for (const float left : {x + (kRing + 1.0f) * u, x - (kRing + 1.0f) * u - w})
+            {
+                if (labels.Take(f, {left - text, y - 0.5f * h - text, left + w + text, y + 0.5f * h + text}))
+                {
+                    b.AddRect(left - text, y - 0.5f * h - text, w + 2.0f * text, h + 2.0f * text, {0.94f, 0.90f, 0.80f, 0.9f});
+                    b.AddText(left, y - 0.5f * h, text, spot.id.c_str(), {0.22f, 0.20f, 0.20f, 1.0f});
+                    break;
+                }
+            }
         }
     }
     float x = 0.0f;
@@ -405,10 +427,11 @@ inline void BuildMap(OverlayBatch& b, const MapScene& s, const MapFrame& f, MapC
     b.AddFrame(f.px - 3.0f, f.py - 3.0f, f.size + 6.0f, f.size + 6.0f, 3.0f, md::Warm(1.0f));
     b.AddFrame(f.px, f.py, f.size, f.size, 1.0f, {0.25f, 0.22f, 0.20f, 0.8f});
     md::DrawNorth(b, f, u);
-    md::DrawNames(b, s, f, u);
+    md::MapLabels labels;
+    md::DrawNames(b, s, f, u, labels);
     md::DrawMarkers(b, s, f, u);
     md::DrawPlayerArrow(b, s, f, u);
-    md::DrawPencil(b, s, f, u); // over the arrow: she stands on a photo's spot as she comes back from it
+    md::DrawPencil(b, s, f, u, labels); // over the arrow: she stands on a photo's spot as she comes back from it
     md::DrawButtons(b, s, f);
     md::DrawKeyHints(b, f);
 }

@@ -19,7 +19,8 @@
 //   6. help's places: every place of data/help.tsv (src/scene/Help.h) is a place of the town by name, so the map can
 //      circle it; the clues with no place are counted as gaps
 //   7. the printed names (src/scene/MapNames.h): every row is a place that exists; on the whole island none leaves the plan or touches
-//      another, zoomed in the ones left out come; a row of one cell and a place given twice are refused
+//      another, zoomed in the ones left out come; a row of one cell and a place given twice are refused;
+//      the number of a photo stands where no word is
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -792,7 +793,8 @@ void TestNames()
     {
         const MapFrame f = dl::ComputeMapFrame(1600, 900, s);
         auto batch = std::make_unique<OverlayBatch>();
-        return dl::map_detail::DrawNames(*batch, s, f, std::max(1.0f, f.size / 180.0f));
+        dl::map_detail::MapLabels labels;
+        return dl::map_detail::DrawNames(*batch, s, f, std::max(1.0f, f.size / 180.0f), labels);
     };
     const int whole = drawn();
     std::printf("  names: %d of %zu on the whole island\n", whole, rows.size());
@@ -802,6 +804,23 @@ void TestNames()
     two.names = {{s.names[0].x, s.names[0].z, "first"}, {s.names[0].x + 4.0f, s.names[0].z, "second"}};
     s = two;
     CHECK(drawn() == 1); // the first weighs more
+    // the numbers of the photos: right of the ring, left of it where a word is, and none where both sides are taken
+    const float px = two.names[0].x;
+    const float pz = two.names[0].z;
+    const auto numbers = [&](std::vector<dl::MapSpot> spots)
+    {
+        dl::MapScene photos = s;
+        photos.zoom = 1.0f;
+        photos.spots = std::move(spots);
+        const dl::MapFrame f = dl::ComputeMapFrame(640, 360, photos);
+        auto batch = std::make_unique<dl::OverlayBatch>();
+        dl::map_detail::MapLabels labels;
+        dl::map_detail::DrawPencil(*batch, photos, f, std::max(1.0f, f.size / 180.0f), labels);
+        return labels.taken;
+    };
+    const auto pair = numbers({{px, pz, "N1"}, {px, pz, "N2"}, {px, pz, "N3"}});
+    CHECK(pair.size() == 2 && pair[1].x1 < pair[0].x0);
+    CHECK(numbers({{px, pz, "N1"}, {px, pz + 40.0f, "N2"}}).size() == 2);
     std::vector<dl::mapnames::Name> kept = rows;
     CHECK(!dl::mapnames::Parse("alone\n", kept, error) && !dl::mapnames::Parse("a\tb\na\tc\n", kept, error) && kept.size() == rows.size());
 }
