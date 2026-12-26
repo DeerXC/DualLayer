@@ -18,12 +18,6 @@ struct ClipChange
     Playing before{};   ///< what `now` came in place of; it matters while Mixes()
     float mixed = 1.0f; ///< 0 .. 1: how far it has
 
-    /// Nothing is played, and there is nothing to go back to: the figure stands somewhere else, or in another scene.
-    void Clear()
-    {
-        *this = ClipChange{};
-    }
-
     bool Mixes() const
     {
         return mixed < 1.0f;

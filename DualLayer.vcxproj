@@ -223,6 +223,7 @@
     <ClInclude Include="src\render\ByteReader.h" />
     <ClInclude Include="src\render\TextureCache.h" />
     <ClInclude Include="src\render\ViewfinderPass.h" />
+    <ClInclude Include="src\render\Wet.h" />
     <ClInclude Include="src\render\TextureKey.h" />
     <ClInclude Include="src\render\Font12.h" />
     <ClInclude Include="src\render\Font5x7.h" />
@@ -361,6 +362,12 @@
     <None Include="shaders\post.hlsl" />
     <None Include="shaders\ripple.hlsl" />
     <None Include="shaders\viewfinder.hlsl" />
+    <None Include="shaders\character.hlsli" />
+    <None Include="shaders\character_pass.hlsli" />
+    <None Include="shaders\grade.hlsli" />
+    <None Include="shaders\photo.hlsl" />
+    <None Include="shaders\photo.hlsli" />
+    <None Include="shaders\wet.hlsli" />
     <None Include="config\default.ini" />
     <None Include="tools\check.ps1" />
     <None Include=".editorconfig" />

@@ -225,7 +225,7 @@ void TestListeners()
     CHECK(dl::cast::HeardBy(one, people) == nullptr);
 }
 
-/// From clip to clip; a figure that is set down somewhere else within a change has nothing to go back to.
+/// From clip to clip: the first has nothing before it, the next is blended from what is on.
 void TestChanges()
 {
     struct Playing
@@ -238,10 +238,6 @@ void TestChanges()
     plays.Start({"talk"});
     CHECK(plays.Mixes() && plays.before.loop != nullptr && plays.Share() == 0.0f);
     CHECK(std::fabs(plays.MoveOn(0.15f, 0.3f) - 0.5f) < 1.0e-5f);
-    // a time jump within the change: without Clear the empty one became `before`, and the next frame read its clip
-    plays.Clear();
-    plays.Start({"stand"});
-    CHECK(!plays.Mixes() || plays.before.loop != nullptr);
 }
 
 void TestData()
