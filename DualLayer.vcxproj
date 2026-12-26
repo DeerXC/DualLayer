@@ -340,6 +340,7 @@
     <None Include="shaders\seethrough.hlsli" />
     <None Include="shaders\masonry.hlsli" />
     <None Include="shaders\paintwork.hlsli" />
+    <None Include="shaders\rockface.hlsli" />
     <None Include="shaders\squarepaving.hlsli" />
     <None Include="shaders\plants.hlsli" />
     <None Include="shaders\grassblade.hlsli" />

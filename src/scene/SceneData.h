@@ -134,7 +134,7 @@ inline constexpr float kMatHalo =
 inline constexpr float kMatHaloOver = 8.0f; ///< a halo that also covers what is behind it: the lighthouse, whose glow stands on the sky
 
 /// What a surface of the town is made of (docs/DESIGN.md 6.2): the shader paints each kind in its own way (shaders/paintwork.hlsli). KEEP IN SYNC:
-/// the order of its table PAINT_KINDS and PAINT_ROOF.
+/// the order of its table PAINT_KINDS, PAINT_ROOF and PAINT_ROCK.
 enum class Paint
 {
     None,
@@ -144,9 +144,10 @@ enum class Paint
     Roof,
     Enamel, ///< paint on wood: shutters, frames, doors, trims
     Iron,
+    Rock, ///< the natural rock: drawn by shaders/rockface.hlsli
 };
 
-/// The material code of a painted surface: a plain one (0) with the number of its kind as a fraction, 1/16 to 6/16, so that every test for
+/// The material code of a painted surface: a plain one (0) with the number of its kind as a fraction, 1/16 to 7/16, so that every test for
 /// another material still passes it by and the vertex needs no field more. KEEP IN SYNC: PAINT_CODES.
 inline constexpr float kPaintCodes = 16.0f;
 constexpr float PaintCode(Paint kind)

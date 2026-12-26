@@ -1,0 +1,96 @@
+// rockface.hlsli - the face of the natural rock (docs/DESIGN.md 7.13): the thin beds it is laid down in, the cracks across them, slabs that differ a little in tone, runs of rain and
+//                  lichen. models.hlsl ScenePS asks it for the vertices of the kind PAINT_ROCK; knobs.y, z carry the level direction along the face (scene/TownBake.h GivePaint).
+// Method:          the blocks (tools/map/island/parts/rockskin.py) are large and few, their fronts plain planes. What is smaller than a metre is painted: lines of the
+//                  beds, level but for the dip that the blocks have too, and upright cracks, both broken off here and there, for a line that never ends reads as masonry. A line is a
+//                  dark crack with a pale lip under it, so a plane seems to have relief. Rejected: more and smaller blocks, whose fronts looked every way and read as rubble.
+// Far away:        a line is never thinner than a pixel, only fainter, and goes out by its own size (PaintSeen); the tones of the slabs stay the longest.
+// Plain HLSL that is also C++ through tests/hlsl_shim.h (tests/test_style.cpp, TestRockface): scalars only.
+// Needs:           paintwork.hlsli first.
+#ifndef DL_ROCKFACE_HLSLI
+#define DL_ROCKFACE_HLSLI
+
+#define ROCK_DIP_X 0.05f     // metres that a bed rises to a metre along x and z. KEEP IN SYNC: ROCKSKIN dip of tools/map/island/land.py
+#define ROCK_DIP_Z 0.03f
+#define ROCK_BED 0.70f       // UNITS: metres: the mean thickness of a painted bed ...
+#define ROCK_UNEVEN 0.70f    // ... and how far a line between two is moved by chance, a part of it
+#define ROCK_SLAB 2.3f       // UNITS: metres: the mean distance of two upright cracks
+#define ROCK_CRACK 0.022f    // UNITS: metres: the width of a crack where it is widest
+#define ROCK_CRACK_TONE 0.42f // how much of the colour a crack takes
+#define ROCK_LIP 0.07f       // UNITS: metres: the pale lip beside it ...
+#define ROCK_LIP_TONE 0.09f  // ... and how much lighter it is
+#define ROCK_MEAN 0.017f     // added so that the mean of a face is its own colour (TestRockface), and on a level top, which has no cracks ...
+#define ROCK_MEAN_TOP -0.022f // ... but more lichen
+
+// How dark a crack is at `distance` metres from its middle where it is `width` metres wide.
+float RockCrack(float distance, float width, float pixel)
+{
+    const float drawn = max(width, pixel);
+    return (width / drawn) * (1.0f - smoothstep(0.35f * drawn, 0.75f * drawn, distance));
+}
+
+// The paint of the rock at (x, y, z) on a face whose normal rises by `ny`, with the level unit direction (gx, gz) along it; a pixel is `pixel` metres wide.
+Paint RockfaceAt(float x, float y, float z, float ny, float gx, float gz, float pixel)
+{
+    Paint o;
+    o.tone = 1.0f;
+    o.warm = 0.0f;
+    o.shine = 0.02f;
+    o.power = 8.0f;
+    const float near = 1.0f - smoothstep(1.0f * PAINT_FAR, 2.0f * PAINT_FAR, pixel);
+    if (near <= 0.0f)
+    {
+        return o;
+    }
+    const float along = x * gx + z * gz;
+    const float upright = 1.0f - smoothstep(0.55f, 0.85f, abs(ny));
+    // the bed: its number, how far the lines under and over it are
+    const float level = (y - ROCK_DIP_X * x - ROCK_DIP_Z * z) / ROCK_BED + 0.22f * PaintNoise(x / 2.4f, y / 3.0f, z / 2.4f);
+    float bed = floor(level);
+    if (level < bed + ROCK_UNEVEN * (PaintHash(bed) - 0.5f))
+    {
+        bed -= 1.0f;
+    }
+    else if (level >= bed + 1.0f + ROCK_UNEVEN * (PaintHash(bed + 1.0f) - 0.5f))
+    {
+        bed += 1.0f;
+    }
+    const float under = (level - bed - ROCK_UNEVEN * (PaintHash(bed) - 0.5f)) * ROCK_BED;
+    const float over = (bed + 1.0f + ROCK_UNEVEN * (PaintHash(bed + 1.0f) - 0.5f) - level) * ROCK_BED;
+    // the slab: a crack runs up through two or three beds, not straight
+    const float storey = floor((bed + 0.5f) / 3.0f);
+    const float place = along / ROCK_SLAB + 5.3f * PaintHash(storey + 31.0f) + 0.09f * PaintNoise(along / 0.9f, y / 0.42f, 3.0f);
+    const float slab = floor(place);
+    const float left = 0.36f * PaintHash(slab + 57.0f * storey);
+    const float right = 1.0f + 0.36f * PaintHash(slab + 1.0f + 57.0f * storey);
+    const float own = place - slab < left ? slab - 1.0f : slab;
+    const float beside = min(abs(place - slab - left), abs(place - slab - right)) * ROCK_SLAB;
+    // tones: of the slab, of the bed within it, and patches laid on by a wide brush
+    o.tone += upright * (0.11f * (PaintHash(own + 57.0f * storey + 11.0f) - 0.5f) + 0.09f * (PaintHash(bed + 7.0f * own + 5.0f) - 0.5f));
+    const float patch = PaintTones(PaintNoise(x / 0.8f, y / 0.55f, z / 0.8f), 0.05f);
+    o.tone += near * 0.035f * patch;
+    o.warm += near * 0.02f * patch;
+    const float seen = PaintSeen(3.0f * ROCK_LIP, pixel) * upright;
+    if (seen > 0.0f)
+    {
+        // where a line is there at all, and how wide
+        const float runLow = smoothstep(0.40f, 0.60f, PaintNoise(along / 1.5f, 9.0f * bed, 1.0f));
+        const float runHigh = smoothstep(0.40f, 0.60f, PaintNoise(along / 1.5f, 9.0f * bed + 9.0f, 1.0f));
+        const float runUp = smoothstep(0.45f, 0.60f, PaintNoise(y / 1.1f, 7.0f * own, 40.0f + storey));
+        const float dark = max(max(runLow * RockCrack(under, ROCK_CRACK * (0.5f + runLow), pixel), runHigh * RockCrack(over, ROCK_CRACK * (0.5f + runHigh), pixel)),
+                               0.8f * runUp * RockCrack(beside, ROCK_CRACK, pixel));
+        o.tone -= seen * ROCK_CRACK_TONE * dark;
+        o.tone += seen * ROCK_LIP_TONE * runHigh * (1.0f - smoothstep(0.4f * ROCK_LIP, ROCK_LIP, over)) * (1.0f - dark); // the worn edge under the crack takes the light
+        // rain runs down from the lines, in places
+        const float run = smoothstep(0.62f, 0.72f, PaintNoise(along / 0.13f, y / 2.6f, 17.0f)) * smoothstep(0.48f, 0.66f, PaintNoise(along / 1.7f, y / 6.0f, 23.0f));
+        o.tone -= seen * PaintSeen(0.13f, pixel) * 0.09f * run;
+    }
+    // lichen: pale patches with a ragged edge, more of it on what looks up
+    const float ragged = lerp(0.5f, PaintNoise(x / 0.07f, y / 0.07f, z / 0.07f), PaintSeen(0.07f, pixel));
+    const float lichen = smoothstep(0.80f, 0.83f, PaintNoise(x / 0.38f + 9.0f, y / 0.38f, z / 0.38f) + 0.18f * ragged + 0.10f * saturate(ny)) * PaintSeen(0.3f, pixel);
+    o.tone += near * 0.10f * lichen;
+    o.warm += near * 0.045f * lichen;
+    o.tone += near * lerp(ROCK_MEAN_TOP, ROCK_MEAN, upright);
+    return o;
+}
+
+#endif

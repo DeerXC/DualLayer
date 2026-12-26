@@ -47,6 +47,7 @@
 #include "../shaders/lighting.hlsli"
 #include "../shaders/masonry.hlsli"
 #include "../shaders/paintwork.hlsli"
+#include "../shaders/rockface.hlsli"
 
 #include "hlsl_shim_end.h"
 
@@ -870,12 +871,46 @@ void TestMasonry()
     CHECK(joints > 100 && through * 20 < joints);
 }
 
+// ---- the face of the natural rock (shaders/rockface.hlsli; DESIGN 7.13)
+void TestRockface()
+{
+    // on a wall, on a slope and on a level top the rock keeps the mean of its colour, whatever a pixel covers
+    for (const float ny : {0.09f, 0.6f, 1.0f})
+    {
+        for (const float pixel : {0.004f, 0.02f, 0.06f, 0.4f})
+        {
+            double sum = 0.0;
+            float least = 2.0f;
+            float most = 0.0f;
+            const int n = 400;
+            for (int i = 0; i < n * n; ++i)
+            {
+                const float a = 0.117f * static_cast<float>(i % n);
+                const float b = 0.083f * static_cast<float>(i / n);
+                const float tone = (ny < 0.8f ? RockfaceAt(a, b, 7.0f, ny, 1.0f, 0.0f, pixel) : RockfaceAt(a, 0.05f * a + 0.03f * b, b, ny, 1.0f, 0.0f, pixel)).tone;
+                sum += tone;
+                least = std::min(least, tone);
+                most = std::max(most, tone);
+            }
+            const float mean = static_cast<float>(sum / (n * n));
+            if (!Near(mean, 1.0f, 0.02f))
+            {
+                std::printf("  rock: mean %.3f at ny %.2f, pixel %.3f (%.2f .. %.2f)\n", mean, ny, pixel, least, most);
+            }
+            CHECK(Near(mean, 1.0f, 0.02f) && least > 0.35f && most < 1.35f);
+        }
+    }
+    // a crack is as dark as it is wide where a pixel is wider than it
+    CHECK(RockCrack(0.0f, 0.02f, 0.004f) == 1.0f && Near(RockCrack(0.0f, 0.02f, 0.04f), 0.5f, 1e-5f) && RockCrack(0.05f, 0.02f, 0.004f) == 0.0f);
+}
+
 // ---- the paint of the surfaces (shaders/paintwork.hlsli; DESIGN 6.2)
 void TestPaintwork()
 {
     using dl::scene::Paint;
-    CHECK(PAINT_CODES == dl::scene::kPaintCodes && PAINT_ROOF == static_cast<int>(Paint::Roof) && PAINT_PLASTER == static_cast<int>(Paint::Plaster));
-    for (int kind = 0; kind <= static_cast<int>(Paint::Iron); ++kind)
+    CHECK(PAINT_CODES == dl::scene::kPaintCodes && PAINT_ROOF == static_cast<int>(Paint::Roof) && PAINT_PLASTER == static_cast<int>(Paint::Plaster) &&
+          PAINT_ROCK == static_cast<int>(Paint::Rock));
+    for (int kind = 0; kind <= static_cast<int>(Paint::Rock); ++kind)
     {
         CHECK(PaintKindOf(dl::scene::PaintCode(static_cast<Paint>(kind))) == kind);
     }
@@ -883,7 +918,7 @@ void TestPaintwork()
     {
         CHECK(PaintKindOf(other) == 0);
     }
-    CHECK(sizeof(PAINT_KINDS) / sizeof(PAINT_KINDS[0]) == static_cast<std::size_t>(Paint::Iron) + 1u);
+    CHECK(sizeof(PAINT_KINDS) / sizeof(PAINT_KINDS[0]) == static_cast<std::size_t>(Paint::Rock) + 1u);
     const float slope = 0.766f; // a roof of 40 degrees; its eave runs along x
     for (int kind = static_cast<int>(Paint::Plaster); kind <= static_cast<int>(Paint::Iron); ++kind)
     {
@@ -973,6 +1008,7 @@ int main()
     TestSettings();
     TestMasonry();
     TestPaintwork();
+    TestRockface();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

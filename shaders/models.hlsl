@@ -160,6 +160,7 @@ struct VSOut
 #include "ground.hlsli"     // the colour of the terrain from the map of the kinds of ground (GroundAlbedo)
 #include "masonry.hlsli"    // the stones of a dry-stone wall (MasonryTone)
 #include "paintwork.hlsli"  // the paint of plaster, wood, stone, tile, enamel and iron (PaintworkAt)
+#include "rockface.hlsli"   // the beds, cracks and lichen of the natural rock (RockfaceAt)
 #include "scenelight.hlsli" // the style of the frame, the shadow of the sun or the moon, the lamps (Style, ShadowAt, LampsAt)
 #include "atmosphere.hlsli" // the shafts, the sky on a ray, the fog, the halos (SkyContent, SceneFog, HaloPS, ThroughAir)
 #include "seawaves.hlsli"   // the waves of the sea: the swell that moves its grid, the waves of the coast, the foam of the crests
@@ -361,7 +362,16 @@ float4 ScenePS(VSOut input, bool solid)
                 side = PaintSide(artMap.SampleGrad(artSampler, input.uv + up, mapAcross * coarse, mapDown * coarse).r,
                                  artMap.SampleGrad(artSampler, input.uv - up, mapAcross * coarse, mapDown * coarse).r);
             }
-            const Paint paint = PaintworkAt(kind, input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.y, input.knobs.y, input.knobs.z, side, wallPixel);
+            Paint paint;
+            [branch]
+            if (kind == PAINT_ROCK)
+            {
+                paint = RockfaceAt(input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.y, input.knobs.y, input.knobs.z, wallPixel);
+            }
+            else
+            {
+                paint = PaintworkAt(kind, input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.y, input.knobs.y, input.knobs.z, side, wallPixel);
+            }
             surface.albedo *= paint.tone * float3(1.0 + paint.warm, 1.0, 1.0 - paint.warm);
             surface.shine = paint.shine;
             surface.power = paint.power;

@@ -178,8 +178,8 @@ void TestPaint()
         return TownData::PaintOf(m);
     };
     CHECK(kindOf("plaster7") == Paint::Plaster && kindOf("stone_dark") == Paint::Stone && kindOf("wood3") == Paint::Wood);
-    CHECK(kindOf("roof4") == Paint::Roof && kindOf("shutter") == Paint::Enamel && kindOf("trim12") == Paint::Enamel && kindOf("iron") == Paint::Iron);
-    for (const char* plain : {"rock", "ground", "grass", "paving", "masonry", "glass", "cloth2", "foliage", "flower", "lit", ""})
+    CHECK(kindOf("roof4") == Paint::Roof && kindOf("shutter") == Paint::Enamel && kindOf("trim12") == Paint::Enamel && kindOf("iron") == Paint::Iron && kindOf("rock") == Paint::Rock);
+    for (const char* plain : {"ground", "grass", "paving", "masonry", "glass", "cloth2", "foliage", "flower", "lit", ""})
     {
         CHECK(kindOf(plain) == Paint::None);
     }
@@ -284,14 +284,14 @@ void TestPaint()
         mixed += code < 0.5f && !same ? 1u : 0u; // the code of a window's glass goes with the height (GlassCode)
     }
     CHECK(mixed == 0);
-    std::array<std::size_t, 7> count{};
+    std::array<std::size_t, 8> count{};
     bool sound = true;
     for (const dl::BatchVertex& v : all.vertices)
     {
         const float code = v.params[0] * scene::kPaintCodes;
         if (code > 0.0f && v.params[0] < 0.5f)
         {
-            sound = sound && code == std::floor(code) && code <= 6.0f && v.params[1] * v.params[1] + v.params[2] * v.params[2] <= 1.0001f && v.params[3] == 0.0f;
+            sound = sound && code == std::floor(code) && code <= 7.0f && v.params[1] * v.params[1] + v.params[2] * v.params[2] <= 1.0001f && v.params[3] == 0.0f;
             ++count[static_cast<std::size_t>(code)];
         }
     }

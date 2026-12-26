@@ -206,7 +206,7 @@ inline scene::Paint TownData::PaintOf(const Material& m)
     using scene::Paint;
     constexpr std::pair<const char*, Paint> kKinds[] = {{"plaster", Paint::Plaster}, {"stone", Paint::Stone},    {"wood", Paint::Wood},
                                                         {"roof", Paint::Roof},       {"shutter", Paint::Enamel}, {"trim", Paint::Enamel},
-                                                        {"iron", Paint::Iron}};
+                                                        {"iron", Paint::Iron},       {"rock", Paint::Rock}};
     for (const auto& [start, kind] : kKinds)
     {
         if (m.name.rfind(start, 0) == 0)
@@ -283,7 +283,7 @@ inline void TownData::GivePaint(BatchVertex& v, scene::Paint kind, const Vec3& b
 {
     using scene::Paint;
     Vec3 grain{0.68f, 0.27f, 0.68f}; // the sweep of a brush, slanting by about 22 degrees on a wall along either axis of the map
-    if (kind == Paint::Roof)
+    if (kind == Paint::Roof || (kind == Paint::Rock && v.normal[0] * v.normal[0] + v.normal[2] * v.normal[2] > 1.0e-6f))
     {
         grain = {-v.normal[2], 0.0f, v.normal[0]}; // level, at a right angle to the fall
     }

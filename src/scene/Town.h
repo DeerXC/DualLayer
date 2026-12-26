@@ -230,7 +230,7 @@ class TownData
     static bool Painted(const std::string& name);
 
     /// What a material is made of, by the start of its name (its role in tools/map/island/mesh.py); None for one that glows and for every role
-    /// that keeps its look: the ground, the rock, cloth, glass, plants.
+    /// that keeps its look: the ground, cloth, glass, plants.
     static scene::Paint PaintOf(const Material& m);
 
     /// The paint of a face made of `kind` whose corners' normals rise by `low` to `high`: None for a stone floor, a flat roof and a roof's underside.

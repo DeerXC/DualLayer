@@ -17,6 +17,7 @@
 #define PAINT_CODES 16.0f     // the code of a kind is its number divided by this. KEEP IN SYNC: scene/SceneData.h kPaintCodes
 #define PAINT_PLASTER 1       // the one kind that weathers (PaintWeather)
 #define PAINT_ROOF 4          // the one kind with a pattern of its own (PaintTiles)
+#define PAINT_ROCK 7          // the one kind that rockface.hlsli draws
 #define PAINT_FAR 0.13f       // UNITS: metres: a pixel this wide on the surface sees no paint
 #define PAINT_HAND 0.15f      // UNITS: metres: how far above and below a point of plaster the occlusion map is read
 #define PAINT_TILE_WIDE 0.21f // UNITS: metres: a tile of a roof along the eave ...
@@ -37,7 +38,7 @@ struct PaintKind
 };
 
 // By the number of the kind. KEEP IN SYNC: scene/SceneData.h Paint
-static const PaintKind PAINT_KINDS[7] = {
+static const PaintKind PAINT_KINDS[8] = {
     // broad, tone,   fine,   tone,   slim,  soft,   calm, warm,   shine, power
     {1.00f, 0.000f, 1.000f, 0.000f, 1.0f, 0.100f, 0.0f, 0.000f, 0.04f, 8.0f},   // 0 none
     {0.85f, 0.050f, 0.110f, 0.055f, 3.0f, 0.045f, 1.0f, 0.015f, 0.00f, 8.0f},   // 1 plaster: a wash laid on with a wide brush, without a shine
@@ -46,6 +47,7 @@ static const PaintKind PAINT_KINDS[7] = {
     {0.90f, 0.050f, 0.210f, 1.000f, 1.0f, 0.120f, 0.0f, 0.030f, 0.04f, 10.0f},  // 4 roof: its marks are the tiles, which have their own tones (PaintTiles)
     {0.16f, 0.035f, 0.022f, 0.045f, 14.0f, 0.080f, 0.0f, 0.000f, 0.08f, 18.0f}, // 5 enamel on wood: the hairs of the brush
     {0.14f, 0.080f, 0.030f, 0.050f, 1.0f, 0.080f, 0.0f, 0.050f, 0.12f, 20.0f},  // 6 iron: a little rust
+    {0.80f, 0.000f, 0.070f, 0.000f, 1.0f, 0.050f, 0.0f, 0.000f, 0.02f, 8.0f},   // 7 rock: RockfaceAt alone
 };
 
 struct Paint
