@@ -3,7 +3,7 @@
 //                and moved by a brush of noise (GroundAlbedo). Part of shaders/models.hlsl, which includes it; PSMain calls
 //                GroundAlbedo for the terrain (knobs.x -1, scene/SceneData.h kMatGround).
 // KEEP IN SYNC:  cbuffer Ground with struct GroundConstants in src/render/ModelsInternal.h (field for field, 400 bytes).
-// Needs:         shaders/lighting.hlsli (CloudNoise) and shaders/frame.hlsli (StormLook) first.
+// Needs:         groundmarks.hlsli, shaders/lighting.hlsli (CloudNoise) and shaders/frame.hlsli (StormLook) first.
 #ifndef DL_GROUND_HLSLI
 #define DL_GROUND_HLSLI
 
@@ -26,6 +26,7 @@ Texture2D<uint2> groundMap : register(t7); // a texel: x its kind, y how far the
 #define GROUND_EARTH 4
 #define GROUND_PAVING 5
 #define GROUND_QUAY 7
+#define GROUND_LANE 8
 #define GROUND_GRASS_HIGH 9
 #define GROUND_SCRUB 10
 
@@ -131,8 +132,20 @@ float3 GroundAlbedo(float3 position, float2 footprint, float2 quayPixel, out flo
 {
     const uint moment = StormLook() ? 1 : 0;
     uint first, second;
-    const float t = saturate(0.5 + GroundKinds(position, first, second) / max(groundSize.z, length(footprint)));
-    const float3 colour = lerp(GroundKindColour(second, position, moment), GroundKindColour(first, position, moment), t);
+    const float inside = GroundKinds(position, first, second);
+    const float t = saturate(0.5 + inside / max(groundSize.z, length(footprint)));
+    float3 colour = lerp(GroundKindColour(second, position, moment), GroundKindColour(first, position, moment), t);
+    const bool bare = first == GROUND_EARTH || first == GROUND_SAND || first == GROUND_LANE;
+    [branch] if (bare)
+    {
+        const GroundMark mark = EarthMarks(position.x, position.z, second == GROUND_GRASS ? inside : 1.0, max(footprint.x, footprint.y));
+        const float3 marked = lerp(colour, dot(colour, float3(0.2126, 0.7152, 0.0722)), mark.grey) * mark.tone;
+        colour = lerp(colour, marked, t);
+    }
+    else
+    {
+        colour *= 1.0 + 0.5 * GroundTones(position.x, position.z, max(footprint.x, footprint.y));
+    }
     const float quay = first == GROUND_QUAY ? t : (second == GROUND_QUAY ? 1.0 - t : 0.0);
     const float2 place = QuayPlace(position);
     rock = first == GROUND_ROCK ? t : (second == GROUND_ROCK ? 1.0 - t : 0.0);

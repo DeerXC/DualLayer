@@ -48,6 +48,7 @@
 #include "../shaders/masonry.hlsli"
 #include "../shaders/paintwork.hlsli"
 #include "../shaders/rockface.hlsli"
+#include "../shaders/groundmarks.hlsli"
 
 #include "hlsl_shim_end.h"
 
@@ -871,6 +872,28 @@ void TestMasonry()
     CHECK(joints > 100 && through * 20 < joints);
 }
 
+// ---- the marks of the bare earth (shaders/groundmarks.hlsli; DESIGN 7.13)
+void TestGroundMarks()
+{
+    for (const float pixel : {0.004f, 0.02f, 0.05f, 0.3f})
+    {
+        double sum = 0.0;
+        int stones = 0;
+        const int n = 600;
+        for (int i = 0; i < n * n; ++i)
+        {
+            const GroundMark mark = EarthMarks(0.0313f * static_cast<float>(i % n) - 9.0f, 0.0291f * static_cast<float>(i / n) - 9.0f, 1.0f, pixel);
+            sum += mark.tone;
+            stones += mark.grey > 0.0f ? 1 : 0;
+        }
+        const float mean = static_cast<float>(sum / (n * n));
+        CHECK(Near(mean, 1.0f, 0.02f));                                  // a way keeps its colour, near and far
+        CHECK(pixel < 0.03f ? stones > 0 && stones * 12 < n * n : pixel < 0.1f || stones == 0); // stones lie here and there, and none is drawn under a pixel
+    }
+    // the rim beside the grass is darker, and only there
+    CHECK(EarthMarks(1.0f, 2.0f, 0.0f, 0.3f).tone < EarthMarks(1.0f, 2.0f, 0.5f, 0.3f).tone - 0.1f);
+}
+
 // ---- the face of the natural rock (shaders/rockface.hlsli; DESIGN 7.13)
 void TestRockface()
 {
@@ -1009,6 +1032,7 @@ int main()
     TestMasonry();
     TestPaintwork();
     TestRockface();
+    TestGroundMarks();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

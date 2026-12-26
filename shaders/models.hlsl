@@ -157,9 +157,10 @@ struct VSOut
 };
 
 // The parts of the shader by job (each says what it needs first):
+#include "paintwork.hlsli"  // the paint of plaster, wood, stone, tile, enamel and iron (PaintworkAt)
+#include "groundmarks.hlsli" // the dust and the small stones of the bare earth (EarthMarks)
 #include "ground.hlsli"     // the colour of the terrain from the map of the kinds of ground (GroundAlbedo)
 #include "masonry.hlsli"    // the stones of a dry-stone wall (MasonryTone)
-#include "paintwork.hlsli"  // the paint of plaster, wood, stone, tile, enamel and iron (PaintworkAt)
 #include "rockface.hlsli"   // the beds, cracks and lichen of the natural rock (RockfaceAt)
 #include "scenelight.hlsli" // the style of the frame, the shadow of the sun or the moon, the lamps (Style, ShadowAt, LampsAt)
 #include "atmosphere.hlsli" // the shafts, the sky on a ray, the fog, the halos (SkyContent, SceneFog, HaloPS, ThroughAir)

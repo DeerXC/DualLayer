@@ -351,6 +351,7 @@
     <None Include="shaders\lighting.hlsli" />
     <None Include="shaders\models.hlsl" />
     <None Include="shaders\ground.hlsli" />
+    <None Include="shaders\groundmarks.hlsli" />
     <None Include="shaders\quayjoints.hlsli" />
     <None Include="shaders\seethrough.hlsli" />
     <None Include="shaders\masonry.hlsli" />
