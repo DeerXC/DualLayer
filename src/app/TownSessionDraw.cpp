@@ -251,6 +251,13 @@ void TownSession::BuildDrawTable(const Frame& frame)
         m_movingLamps.push_back(LighthouseLamp());
     }
     LightDoorLantern();
+    for (int i = 0; i < 4 && m_mastLamps >= 0.0f; ++i)
+    {
+        if (const beats::Standing* lamp = m_endPlaces.FindStand("boat_lamp_" + std::to_string(i + 1)); lamp != nullptr)
+        {
+            town::MastLamp(lamp->feet, town::MastLampShare(i, m_mastLamps), m_movingLamps);
+        }
+    }
     Vec3 fathersLamp;
     const bool fathers = FathersLamp(fathersLamp);
     if (fathers)

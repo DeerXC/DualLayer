@@ -293,8 +293,8 @@ inline void AddWords(OverlayBatch& hud, int width, int height, const char* held,
     if (line != nullptr && line[0] != '\0' && lineAlpha > 0.0f)
     {
         const PromptRow row = PlacePrompt(height, false);
-        const float words = row.unit; // as large as the prompt: a line of a log is a clue
-        const std::size_t chars = static_cast<std::size_t>(std::max(12.0f, std::floor((w * 0.8f) / OverlayBatch::CellWidth(words))));
+        const float words = ScaleFor(std::max(1.0f, std::round(h / 360.0f))); // as large as what is said (render/Subtitle.h): a line of a log is a clue
+        const std::size_t chars = static_cast<std::size_t>(std::max(12.0f, std::floor((w * 0.62f) / OverlayBatch::CellWidth(words))));
         const std::vector<std::string> rows = WrapText(text::Say(line), chars);
         const float rowH = OverlayBatch::TextHeight(words) + row.pad;
         float widest = 0.0f;
@@ -304,7 +304,7 @@ inline void AddWords(OverlayBatch& hud, int width, int height, const char* held,
         }
         const float y0 = row.labelTop - 2.0f * row.pad - rowH * static_cast<float>(rows.size());
         const float x0 = std::floor(0.5f * (w - widest));
-        hud.AddRect(x0 - 2.0f * row.pad, y0 - row.pad, widest + 4.0f * row.pad, rowH * static_cast<float>(rows.size()) + row.pad, {0.0f, 0.0f, 0.0f, 0.5f * lineAlpha});
+        hud.AddRect(x0 - 2.0f * row.pad, y0 - row.pad, widest + 4.0f * row.pad, rowH * static_cast<float>(rows.size()) + row.pad, {0.0f, 0.0f, 0.0f, 0.62f * lineAlpha});
         for (std::size_t k = 0; k < rows.size(); ++k)
         {
             hud.AddText(x0, y0 + rowH * static_cast<float>(k), words, rows[k].c_str(), {1.0f, 1.0f, 1.0f, lineAlpha});

@@ -186,6 +186,40 @@ inline void TorchLamp(const Vec3& hand, std::vector<PointLight>& out)
     out.push_back(l);
 }
 
+inline constexpr float kMastLampApart = 0.7f; ///< UNITS: seconds from one boat's lamp to the next one's. TUNE: 0.4 .. 1
+inline constexpr float kMastLampGrows = 0.8f; ///< UNITS: seconds a lamp takes to its full light
+
+/// 0 .. 1: how far the lamp of boat `i` burns `seconds` after the first was lit.
+inline float MastLampShare(int i, float seconds)
+{
+    const float t = std::clamp((seconds - kMastLampApart * static_cast<float>(i)) / kMastLampGrows, 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+
+/// The lamp on the mast of a boat that came home (DESIGN 8.8), `share` of its light, in the storm night only. WHY: the night after a rescue was as
+/// grey as the one before; a warm light on the water and the quay is seen from the lighthouse down, and it stays.
+inline void MastLamp(const Vec3& at, float share, std::vector<PointLight>& out)
+{
+    if (share <= 0.0f)
+    {
+        return;
+    }
+    PointLight l;
+    l.pos[0] = at.x;
+    l.pos[1] = at.y;
+    l.pos[2] = at.z;
+    l.range = 18.0f; // TUNE: 12 .. 22
+    const float srgb[3] = {1.0f, 0.74f, 0.38f};
+    for (int i = 0; i < 3; ++i)
+    {
+        l.color[i] = lamps_detail::Linear(srgb[i]) * 30.0f * share; // TUNE: 15 .. 40
+    }
+    l.halo = 4.0f * share; // larger than a street lamp's: seen from the lighthouse
+    l.flicker = 0.08f;
+    l.states = scene::kStorm;
+    out.push_back(l);
+}
+
 /// The lantern at the lighthouse door (DESIGN 10.6), burning with its flame at `flame` in the prop states `states`, added to `out`: the light
 /// on the wall and the ground and, at the flame itself, its glow in the air. WHY a moving lamp: where it hangs is the player's, and the
 /// lamps of the town file stand in it.

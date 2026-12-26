@@ -741,6 +741,9 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The evening's level ground takes seven tenths of the sky's violet, and its sea is lighter near and deeper far (2026-12-26, DESIGN 6.4, `config/default.ini`).
 - The rock of the island is one skin of beds and blocks taken by dual contouring, with plants on its ledges; the rocks of a kit in the cliffs and the market's baked rock and ground are gone (2026-12-26, DESIGN 7.13, `parts/rockskin.py`).
 - One text at a time: a prompt waits for the words of a scene (2026-12-26, `src/scene/Prompts.h`), the notice of the notebook for every spoken or read line, and the key of the photos in a talk until its line has had the time to be read (2026-12-27, DESIGN 4, `src/render/Book.h`, `src/scene/TalkPlay.h`).
+- What a sheet or a sign says is written as large as what is said (2026-12-27, `src/render/Hud.h`).
+- The boats called back light lamps on their masts, which burn from then on (2026-12-27, DESIGN 3.7, `src/scene/Lamps.h`).
+- After Kochi she stands before the house, without the empty way up; at a knot just undone "tie" is not offered before a step away (2026-12-27, DESIGN 5.1).
 - A shot of what stands near is gone to in sight; the work at a knot is seen from the side (2026-12-27, DESIGN 3.7, `src/app/TownSessionBeats.cpp`).
 - The names from the board stand in rows beside the place, in the largest letters that fit the page (2026-12-27, `src/render/NotebookPage.h` `Roll`).
 - E goes on from a ladder, and at the bunting it is the knot that E takes, not whoever stands beside it (2026-12-27, `src/app/TownSessionScene.cpp`, `TownSessionTalk.cpp`).

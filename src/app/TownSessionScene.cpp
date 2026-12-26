@@ -76,6 +76,19 @@ void TownSession::FollowStorm()
 
 void TownSession::PlayScene(Frame& frame)
 {
+    // the boats called back: their lamps are lit one by one as the night first shows them (data/beats.tsv aerial_saved), and burn from then on
+    if (!m_scene.Progress().Has("aerial") || m_opening)
+    {
+        m_mastLamps = -1.0f;
+    }
+    else if (m_mastLamps >= 0.0f)
+    {
+        m_mastLamps += frame.dt;
+    }
+    else if (m_scene.Moment() == day::Moment::Night && m_nightFlags.count("aerial") > 0 && !m_beat.Playing())
+    {
+        m_mastLamps = 60.0f; // a game gone on with, or the scene broken off: they burn already
+    }
     const ScenePlay::Place here{m_player.Feet(), m_camera.Yaw(), m_camera.Pitch()};
     // F8, --layer and a start of the town's own show a moment that no photo led to: play goes on in that one
     for (const day::Moment moment : {day::Moment::Night, day::Moment::Noon, day::Moment::Evening})
@@ -419,7 +432,7 @@ void TownSession::ChangeLine(const Vec3& feet)
                           : act == tie::Act::Hang ? Done{"lamp_hung", "the lantern hung under the eaves"}
                                                     : Done{"put_down", "a thing put down"};
         m_sound.Play(done.sound);
-        m_justTied = act != tie::Act::Untie && act != tie::Act::TakeUp;
+        m_justTied = true; // WHY after untying too: "tie" offered at the pole she has just freed looked as if she had tied it back herself
         DL_LOG_INFO("Stage", "%s in the %s", done.word, day::MomentWord(m_scene.Moment()));
     }
 }

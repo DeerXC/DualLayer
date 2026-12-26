@@ -178,6 +178,10 @@ void TownSession::PlayBeats(Frame& frame)
             m_boxShut = false;
             DL_LOG_INFO("Stage", "the tin box is open");
         }
+        else if (s->act == beats::Act::Props && s->arg == "mast_lamps=on")
+        {
+            m_mastLamps = 0.0f;
+        }
         else if (const beats::Standing* stand = s->arg == "nagi=first_photo" ? m_endPlaces.FindStand("first_photo") : nullptr; stand != nullptr)
         {
             PutBody({stand->feet, stand->yaw, stand->pitch});

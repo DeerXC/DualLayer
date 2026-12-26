@@ -9,21 +9,21 @@
 1700 tap E
 2430 walk build/check/way_market.txt
 3030 report lintel
-# after Kochi's words she goes on from where the ways meet
-4030 walk build/check/way_home.txt
-5260 report house
+# after Kochi's words she goes on from before the house
+4090 walk build/check/way_home.txt
+4560 report house
 # the box on the bed
-5360 put 4.7 34.8 7.9 4.4 -0.3
-5400 report bed
-5550 tap E
-5650 report carried
-5800 walk build/check/way_down.txt
-6640 walk build/check/way_storm.txt
-7600 report surge
-7700 walk build/check/way_foot.txt
-8020 report fallen
-9580 report gallery
-9620 put -2.14 58.4 11.34 2.705 -0.689
-9660 tap E
-10170 report box
-10200 close
+4660 put 4.7 34.8 7.9 4.4 -0.3
+4700 report bed
+4850 tap E
+4950 report carried
+5100 walk build/check/way_down.txt
+5940 walk build/check/way_storm.txt
+6900 report surge
+7000 walk build/check/way_foot.txt
+7320 report fallen
+8880 report gallery
+8920 put -2.14 58.4 11.34 2.705 -0.689
+8960 tap E
+9470 report box
+9500 close

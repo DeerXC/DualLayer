@@ -16,7 +16,7 @@ opening	0		sound	lighthouse_out
 opening	0	time:0.5	props	island_lights=off			
 opening	0		sound	lights_out			
 opening	0	time:0.8	line				あの夜、島の灯りがひとつずつ消えた
-opening	0	time:4.9	fade_out	1.2			
+opening	0	time:4.5	fade_out	1.2			
 # 1: 19:30, some hours before: the quay, off the ferry, the captain, the glowing sea framed
 opening	1	time:1.3	props	light=festival			
 opening	1		card	19:30			その日の夕方、嵐の前
@@ -53,7 +53,10 @@ opening	3	time:0.6	props	nagi=crossing
 opening	3		shot	kochi_radio			
 opening	3		fade_in	0.5			
 opening	3	time:0.3	line		kochi		ラジオが、昼すぎからザーザーうるさくてな。天気のせいだろ
-opening	3	time:6.2	free				
+opening	3	time:6.2	fade_out	0.5			
+opening	3	time:0.6	props	nagi=home_road			
+opening	3		fade_in	0.5			
+opening	3		free				
 # 4: the house: the note on the table, then the box on her sister's bed; it is picked up unopened: first find Sora, then look together
 opening	4	place:house	line		nagi		ただいま。……ソラ？
 # the father's note, then what is written on the box, while it still lies there (DESIGN 5.1): both are lines, as neither can be
@@ -78,7 +81,7 @@ opening	5	place:way_down	lock
 opening	5		shot	town_dark			
 opening	5	time:1.4	props	island_lights=off			
 opening	5		sound	lights_out			
-opening	5	time:6	props	light=storm_comes			
+opening	5	time:3.6	props	light=storm_comes			
 opening	5	time:0.7	free				
 opening	5	time:2.5	line		nagi		風が……急に
 opening	5	place:crossing	lock				
@@ -277,8 +280,9 @@ lantern_saved	12	time:3.4	free
 aerial_saved	12	time:1.2	shot	aerial_night			
 # then the boats themselves, along the quay: her words were said over a view without one
 aerial_saved	12	time:4.2	shot	boats_night			
+aerial_saved	12	time:0.8	props	mast_lamps=on			
 # drafts (2026-12-25, 2026-12-27)
-aerial_saved	12	time:1	line		nagi	smile	船が……港に、いる
+aerial_saved	12	time:1.6	line		nagi	smile	船が……港に、いる
 # and those who were in them: a name crossed off the list has a face
 aerial_saved	12	time:4.2	shot	crew_night			
 aerial_saved	12	time:1	line		aji	smile	無線が、帰れって言ってな。……命拾いしたよ

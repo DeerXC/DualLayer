@@ -54,6 +54,11 @@ shot	stair_night	26 10.4 -8	28.4 11.9 -3.6	1 4 1
 shot	awning_night	-21 2.65 -27	-23.6 3 -24.6	1 4 1
 shot	candles_night	-33.6 25.9 1	-35.55 25.1 3.6	1 4 1
 shot	boats_night	6 4.5 -27.5	-9 1.6 -33.5	1 4 1
+# the lamps on the masts of the boats called back (spec.py BERTHS, the mast 0.9 m before the middle of a boat): they burn from the night after the aerial was saved
+stand	boat_lamp_1	-15.40 2.75 -32.86	0 0	
+stand	boat_lamp_2	-8.99 2.75 -31.81	0 0	
+stand	boat_lamp_3	-2.38 2.75 -31.44	0 0	
+stand	boat_lamp_4	4.02 2.75 -31.17	0 0	
 # the four of the boats on the quay, the harbour behind them (data/stands.tsv)
 shot	crew_night	-4.75 2.6 -24.6	-7.1 2.05 -26.0	0.9 7 1
 # the bent pole from the quay's edge, whole, and what hangs on it: the try that did not help (data/beats.tsv bunting_line_*)

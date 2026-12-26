@@ -455,6 +455,7 @@ class TownSession
         Strike ///< one after the other goes out
     };
     Boats m_boats = Boats::None;  ///< the boats of beat 7
+    float m_mastLamps = -1.0f;   ///< UNITS: seconds since the boats called back lit their lamps (town::MastLamp); under 0: they have not
     float m_boatsOut = 0.0f;      ///< 0 .. 1: how far their lights are out (town::AddBoatLights)
     float m_stormNear = 0.0f;     ///< 0 .. 1: how far the storm has come up (Models::SetStormNear)
     bool m_stormRises = false;    ///< it comes up to 1 by itself
@@ -501,7 +502,7 @@ class TownSession
     float m_playedLoops = 0.0f;    ///< UNITS: loops a second of it
     float m_playedDrive = 0.0f;    ///< loops done
     Deed m_handsBegin = Deed::None; ///< for the one frame in which a clip of her hands begins
-    bool m_justTied = false;       ///< a knot she has just made: to untie it is not told before she has stepped away
+    bool m_justTied = false;       ///< a knot she has just made or undone: to work on it again is not told before she has stepped away
     bool m_photosRaised = false;   ///< she has raised them once: the prompt of Q goes
     bool m_photoShown = false;   ///< one was shown once: its key is told no more
     bool m_escDown = false;
