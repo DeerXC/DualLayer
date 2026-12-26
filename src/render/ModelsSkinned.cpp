@@ -17,6 +17,8 @@
 #include <bit>
 #include <cstring>
 #include <filesystem>
+#include <string>
+#include <vector>
 
 using Microsoft::WRL::ComPtr;
 using namespace DirectX;
@@ -38,6 +40,42 @@ constexpr UINT kPaletteBytes = static_cast<UINT>(kMaxJoints * kJointRows * sizeo
 constexpr UINT kJointBufferBytes = kPaletteBytes + 48;
 static_assert(kPaletteBytes == 256 * 48, "cbuffer Joints: 256 joints of 48 bytes, then the cloth's run and span");
 static_assert(kJointBufferBytes <= D3D11_REQ_CONSTANT_BUFFER_ELEMENT_COUNT * 16, "a constant buffer holds 64 KB");
+
+/// The files of all the pictures that AddSkinnedModel asks for; one may be there twice.
+std::vector<std::string> PicturesOf(const SkinModel& model)
+{
+    std::vector<std::string> files;
+    const auto add = [&files](const std::string& path)
+    {
+        if (!path.empty())
+        {
+            files.push_back(path);
+        }
+    };
+    const auto addBare = [&add](const std::string& path)
+    {
+        std::error_code unread;
+        const std::string bare = BarePath(path);
+        add(std::filesystem::exists(bare, unread) ? bare : std::string{});
+    };
+    for (const Material& material : model.materials)
+    {
+        add(material.baseColorTexture);
+        addBare(material.baseColorTexture);
+    }
+    for (const SkinToon& toon : model.toons)
+    {
+        if (toon.mtoon)
+        {
+            addBare(toon.shadeTexture);
+            for (const std::string* path : {&toon.shadeTexture, &toon.normalTexture, &toon.emissiveTexture, &toon.matcapTexture, &toon.outlineWidthTexture, &toon.maskTexture})
+            {
+                add(*path);
+            }
+        }
+    }
+    return files;
+}
 
 } // namespace
 
@@ -199,6 +237,7 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
         const Affine& bind = model.joints[static_cast<std::size_t>(added.legs[1])].inverseBind;
         added.kneeHeight = -(bind.m[3][0] * bind.m[1][0] + bind.m[3][1] * bind.m[1][1] + bind.m[3][2] * bind.m[1][2]);
     }
+    m_textures.Prepare(PicturesOf(model));
     std::vector<int> number;
     for (std::size_t m = 0; m < model.materials.size(); ++m)
     {
@@ -240,6 +279,7 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
             gpu.toonTextures[k] = view;
         }
     }
+    m_textures.Prepare({}); // the decoded pixels are on the GPU now
     for (SkinPart part : model.parts)
     {
         part.material = number[static_cast<std::size_t>(part.material)]; // the reader checked the range

@@ -225,6 +225,7 @@
     <ClInclude Include="src\render\ViewfinderPass.h" />
     <ClInclude Include="src\render\Wet.h" />
     <ClInclude Include="src\render\TextureKey.h" />
+    <ClInclude Include="src\core\ParallelFor.h" />
     <ClInclude Include="src\render\Font12.h" />
     <ClInclude Include="src\render\Font5x7.h" />
     <ClInclude Include="src\render\Glyphs12.h" />

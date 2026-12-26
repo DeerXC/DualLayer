@@ -2,8 +2,8 @@
 #include "render/TextureCache.h"
 
 #include "core/Log.h"
+#include "core/ParallelFor.h"
 #include "render/GpuDebug.h"
-#include "render/Image.h"
 #include "render/TextureKey.h"
 
 #include <algorithm>
@@ -15,6 +15,17 @@ using Microsoft::WRL::ComPtr;
 namespace dl
 {
 
+namespace
+{
+
+std::string MarkOfFile(const std::string& path)
+{
+    std::ifstream file(path, std::ios::binary);
+    return ContentMark(std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()));
+}
+
+} // namespace
+
 void TextureCache::Init(ID3D11Device* device)
 {
     m_device = device;
@@ -24,6 +35,7 @@ void TextureCache::Init(ID3D11Device* device)
 void TextureCache::Shutdown()
 {
     m_entries.clear();
+    m_ready.clear();
     m_white.Reset();
     m_device.Reset();
 }
@@ -41,18 +53,50 @@ ID3D11ShaderResourceView* TextureCache::Get(const std::string& path, bool linear
     Entry entry;
     entry.key = key;
     entry.linear = linear;
-    std::ifstream file(path, std::ios::binary);
-    entry.mark = ContentMark(std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()));
+    const auto ready = std::find_if(m_ready.begin(), m_ready.end(), [&](const Ready& r) { return r.key == key; });
+    entry.mark = ready != m_ready.end() ? ready->mark : MarkOfFile(path);
     const auto same = std::find_if(m_entries.begin(), m_entries.end(),
                                    [&](const Entry& e) { return e.view && !e.mark.empty() && e.mark == entry.mark && e.linear == linear; });
-    entry.view = same != m_entries.end() ? same->view : Load(path, linear);
+    entry.view = same != m_entries.end() ? same->view : Load(path, entry.mark, linear);
     m_entries.push_back(entry);
     return m_entries.back().view.Get();
+}
+
+void TextureCache::Prepare(const std::vector<std::string>& paths)
+{
+    m_ready.clear();
+    for (const std::string& path : paths)
+    {
+        const std::string key = TextureKey(path);
+        const auto isIt = [&](const auto& known) { return known.key == key; };
+        if (std::none_of(m_entries.begin(), m_entries.end(), isIt) && std::none_of(m_ready.begin(), m_ready.end(), isIt))
+        {
+            m_ready.push_back({path, key, {}, {}});
+        }
+    }
+    ParallelFor(m_ready.size(), [this](std::size_t i) { m_ready[i].mark = MarkOfFile(m_ready[i].path); });
+    std::vector<Ready*> first; // one of each content
+    for (Ready& ready : m_ready)
+    {
+        const auto same = [&](const auto& known) { return known.mark == ready.mark; };
+        if (!ready.mark.empty() && std::none_of(m_entries.begin(), m_entries.end(), same) &&
+            std::none_of(first.begin(), first.end(), [&](const Ready* r) { return same(*r); }))
+        {
+            first.push_back(&ready);
+        }
+    }
+    ParallelFor(first.size(),
+                [&first](std::size_t i)
+                {
+                    std::string unsaid; // Load reads a file that failed once more and says why
+                    ReadImage(first[i]->path.c_str(), first[i]->image, unsaid);
+                });
 }
 
 void TextureCache::Forget(const std::string& path)
 {
     const std::string key = TextureKey(path);
+    std::erase_if(m_ready, [&](const Ready& ready) { return ready.key == key; });
     std::erase_if(m_entries, [&](const Entry& entry) { return entry.key == key; });
 }
 
@@ -69,8 +113,14 @@ ID3D11ShaderResourceView* TextureCache::White()
     return m_white.Get();
 }
 
-ComPtr<ID3D11ShaderResourceView> TextureCache::Load(const std::string& path, bool linear) const
+ComPtr<ID3D11ShaderResourceView> TextureCache::Load(const std::string& path, const std::string& mark, bool linear) const
 {
+    // by the content, not the path: Prepare decodes one file of several that are the same
+    const auto ready = std::find_if(m_ready.begin(), m_ready.end(), [&](const Ready& r) { return !r.image.Empty() && r.mark == mark; });
+    if (ready != m_ready.end())
+    {
+        return Upload(ready->image, path.c_str(), linear);
+    }
     Image image;
     std::string error;
     if (!ReadImage(path.c_str(), image, error))

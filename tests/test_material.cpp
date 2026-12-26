@@ -9,14 +9,19 @@
 // not powers of two. A material: every key read; missing keys keep the defaults (white, opaque, 0.5, one side); a
 // section with none of the keys, a factor of three or five numbers, an unknown alpha mode and a cutoff outside 0 .. 1
 // are refused and leave the material as it was; the file of the test asset reads.
+// The pictures of a figure are decoded side by side (src/core/ParallelFor.h): every number is done exactly once and all of them are done
+// when it returns, for no piece, one piece, fewer pieces than threads and more, and for a number of threads that the system does not know.
 // Returns 1 when a check fails.
 #include "check.h"
 #include "core/Config.h"
+#include "core/ParallelFor.h"
 #include "render/Material.h"
 #include "render/TextureKey.h"
 
+#include <atomic>
 #include <cstdio>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -53,6 +58,33 @@ void TestMipCount()
     CHECK(MipCount(300, 10) == 9);  // 300, 150, 75, 37, 18, 9, 4, 2, 1
     CHECK(MipCount(4096, 4096) == 13);
     CHECK(MipCount(0, 0) == 0);
+}
+
+void TestParallelFor()
+{
+    for (const unsigned threads : {0u, 1u, 3u, 100u})
+    {
+        for (const std::size_t count : {std::size_t{0}, std::size_t{1}, std::size_t{2}, std::size_t{1000}})
+        {
+            std::vector<int> done(count, 0); // each thread writes only its own numbers
+            std::atomic<int> all{0};
+            dl::ParallelFor(
+                count,
+                [&](std::size_t i)
+                {
+                    ++done[i];
+                    ++all;
+                },
+                threads);
+            CHECK(all == static_cast<int>(count));
+            bool once = true;
+            for (const int times : done)
+            {
+                once = once && times == 1;
+            }
+            CHECK(once);
+        }
+    }
 }
 
 dl::Config Parse(const char* text)
@@ -147,6 +179,7 @@ int main()
     TestTextureKey();
     TestContentMark();
     TestMipCount();
+    TestParallelFor();
     TestReadMaterial();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
