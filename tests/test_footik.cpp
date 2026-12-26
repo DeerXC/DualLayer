@@ -856,6 +856,36 @@ void TestNoRest()
     }
 }
 
+/// A way back or a step set to take no time (ik_lock_return_seconds, ik_step_seconds): the foot is there at once, and every place is a number
+/// as a plan ends and as she comes to rest with a foot over a lower floor.
+void TestNoTime(float back, float step)
+{
+    const dl::SkinModel model = Legs();
+    dl::FootIk ik;
+    dl::FootIkSettings settings;
+    settings.lockReturnSeconds = back;
+    settings.stepSeconds = step;
+    CHECK(ik.Set(model, settings));
+    const dl::FloorProbe floor = [](float x, float, float, float, float& y) { y = x < -0.05f && x > -0.2f ? -0.4f : 0.0f; return true; };
+    dl::StepPlan plan;
+    dl::StepPlanInput in;
+    in.stride.contact = 0.12f;
+    in.stride.across = 0.1f;
+    in.stride.duty = 0.9f;
+    const float at[3] = {};
+    for (int f = 0; f < 60; ++f)
+    {
+        in.stair = f < 10;
+        plan.Update(in, floor, floor);
+        std::vector<Affine> turns(model.joints.size());
+        ik.Apply(model, turns, 0.0f, 0.0f, 1.0f, f < 20 ? 4.0f : 0.0f, at, 0.0f, floor, 1.0f / 60.0f, 0.0f, &plan);
+        const std::vector<Affine> g = dl::PoseGlobals(model, turns);
+        CHECK(std::isfinite(ik.HipsDrop()) && std::isfinite(ik.Lift(0)) && std::isfinite(ik.Lift(1)));
+        CHECK(std::isfinite(Place(g, kLeftFoot)[1]) && std::isfinite(Place(g, kRightFoot)[1]));
+    }
+    CHECK(Near(ik.Lift(0), 0.0f, 0.02f)); // at rest beside the hole
+}
+
 /// She stands and is put somewhere else, `metres` off and `up` higher (a link, a respawn), where the ground is as flat: the feet are the
 /// clip's there from the first frame on. Looked for under the old held places, no floor was in reach and both feet stepped aside.
 void TestPutElsewhere(float metres, float up)
@@ -944,6 +974,10 @@ int main()
     // a tread 0.1 m up with the next one, 0.17 m higher, on its near side: the heel of a foot turned out hangs over that one
     TestRestBeside(0.0f, 0.0f, 0.6f, [](float metres, float& y) { y = metres > 0.3f ? 0.1f : 0.27f; return metres > 0.2f; });
     TestNoRest();
+    TestNoTime(0.1f, 0.3f);
+    TestNoTime(0.0f, 0.3f);
+    TestNoTime(0.1f, 0.0f);
+    TestNoTime(0.0f, 0.0f);
     TestPutElsewhere(10.0f, 3.0f);
     TestPutElsewhere(10.0f, -3.0f);
     TestPutElsewhere(1.0f, 1.0f);

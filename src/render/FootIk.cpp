@@ -362,6 +362,12 @@ float FootIk::BackSeconds(int side) const
     return m_step[side] ? m_s.stepSeconds : m_s.lockReturnSeconds;
 }
 
+float FootIk::BackShare(int side) const
+{
+    const float back = BackSeconds(side);
+    return back > 0.0f ? std::min(m_backSeconds[side] / back, 1.0f) : 1.0f; // set to take no time: 0 / 0 without this
+}
+
 bool FootIk::Overreached(const std::vector<Affine>& g, const Leg& leg, const float clipAnkle[3], float acrossX,
                          float acrossZ) const
 {
@@ -628,7 +634,7 @@ void FootIk::FollowFloor(const std::vector<Affine>& g, int k, const Frame& frame
     m_climbs[k] = m_climbs[k] && foot.step == nullptr && m_step[k] && m_backSeconds[k] <= m_s.stepSeconds;
     if (m_climbs[k]) // to another floor: up first and then over, or over first and then down
     {
-        const float u = m_backSeconds[k] / m_s.stepSeconds;
+        const float u = BackShare(k);
         const float share = want > m_climbFrom[k] ? u / kClimbs : (u - 1.0f + kClimbs) / kClimbs;
         m_lift[k] = m_climbFrom[k] + (want - m_climbFrom[k]) * (1.0f - WayLeft(std::clamp(share, 0.0f, 1.0f)));
     }
@@ -654,7 +660,7 @@ void FootIk::WeighFoot(int k, const Frame& frame, LegFrame& foot) const
     const float own = 1.0f - swing + swing * foot.planted;
     // a foot on the plan of a stair has the whole of it, and gives it back as it goes back to the clip's: at a run off the
     // end of a flight the weight fell in one frame, and the foot went 60 cm in it
-    const float plan = foot.step != nullptr ? 1.0f : m_fromPlan[k] ? WayLeft(std::min(m_backSeconds[k] / BackSeconds(k), 1.0f)) : 0.0f;
+    const float plan = foot.step != nullptr ? 1.0f : m_fromPlan[k] ? WayLeft(BackShare(k)) : 0.0f;
     foot.weight = frame.weight * (own + (1.0f - own) * plan);
 }
 
@@ -787,7 +793,7 @@ void FootIk::GoToPlan(int k, float dt, float across[2])
     m_planSeconds[k] += dt;
     // at kToPlanSpeed, in the time of a step at most: longer for a few centimetres, a foot was under its tread meanwhile
     const float far = Length(m_toPlan[k]);
-    const float whole = std::clamp(far / kToPlanSpeed, m_s.lockReturnSeconds, m_s.stepSeconds);
+    const float whole = std::min(std::max(far / kToPlanSpeed, m_s.lockReturnSeconds), m_s.stepSeconds);
     const float left = WayLeft(whole > 0.0f ? std::min(m_planSeconds[k] / whole, 1.0f) : 1.0f);
     across[0] += m_toPlan[k][0] * left;
     across[1] += m_toPlan[k][2] * left;
@@ -800,7 +806,7 @@ void FootIk::GoToPlan(int k, float dt, float across[2])
 void FootIk::GoBack(int k, float dt, float across[2], LegFrame& foot)
 {
     const float back = BackSeconds(k);
-    const float u = back > 0.0f ? m_backSeconds[k] / back : 1.0f;
+    const float u = BackShare(k);
     const float left = WayLeft(u);
     across[0] = m_back[k][0] * left;
     across[1] = m_back[k][1] * left;

@@ -189,6 +189,8 @@ private:
     float ReachDrop(const std::vector<Affine>& g, const LegFrame feet[2]) const;
     /// UNITS: seconds the way back of a foot that let go takes: a step's, else lockReturnSeconds.
     float BackSeconds(int side) const;
+    /// The share (0 .. 1) of that time that is over.
+    float BackShare(int side) const;
     /// True when the held place (the clip's ankle moved by acrossX, acrossZ in the model) would stretch the leg (the
     /// header's Lock): further from the hip than the clip's ankle by lockStretch, or than the reach at lockKneeMin.
     bool Overreached(const std::vector<Affine>& g, const Leg& leg, const float clipAnkle[3], float acrossX,
