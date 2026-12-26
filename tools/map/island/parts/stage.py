@@ -237,7 +237,7 @@ def public_place(k):
     return (x + 0.5 * long * math.cos(way), y + 0.5 * long * math.sin(way)), way + math.pi, (long, beam, depth, bow)
 
 
-def seats():
+def public_seats():
     """The places in the public's boats: (boat, feet x, y, z, the way they look in radians from east): two on a thwart, facing the bow."""
     out = []
     for k in range(len(PUBLIC["boats"])):
@@ -300,7 +300,7 @@ def public_boat(m, k):
     for top in tops:
         caps(m, top, 0.15)
         lantern_paper(m, top, 0.15, bright)
-    for j, (boat, x, y, z, w) in enumerate(seats()):
+    for j, (boat, x, y, z, w) in enumerate(public_seats()):
         if boat == k and j % 11 != 7:                                                # a place or two is empty
             back = PUBLIC["feet"]
             person(m, (x - back * math.cos(w), y - back * math.sin(w), z + PUBLIC["high"]), w + 0.25 * math.sin(3.1 * j), j, sits=True)

@@ -450,7 +450,7 @@ class StageTest(unittest.TestCase):
             self.assertLessEqual(abs(turns[-1]), 25.0)
             self.assertGreaterEqual(0.33 * boat[2] - 0.31 - p["thwarts"][-1] - 0.5 * p["wide"], 0.6)
         self.assertEqual(len({round(t) for t in turns}), len(turns))
-        self.assertTrue(all(hulls[k].contains(Point(x, y)) for k, x, y, _z, _way in stage.seats()))
+        self.assertTrue(all(hulls[k].contains(Point(x, y)) for k, x, y, _z, _way in stage.public_seats()))
 
     def test_it_is_walked_up_by_its_gangway(self):
         """From the coping onto the floor on a slope that is walked, clear of the bollards."""
