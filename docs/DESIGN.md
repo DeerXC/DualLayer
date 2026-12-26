@@ -20,7 +20,7 @@ The core rule of the story: there is no villain.
 That night everyone did what was reasonable with what they knew, and together it became a disaster.
 What Nagi changes are these small decisions.
 
-Nagi lives on the mainland; since her mother died she has seldom come home.
+Nagi, about twenty, studies at a university on the mainland; since her mother died she has seldom come home.
 On the day of the festival she hesitates to the last, takes the last ferry and tells no one at home.
 That evening the storm comes more than three hours early.
 The storm surge sweeps away the people watching the sea on the quay, the stair collapses, the lighthouse goes dark, the fishing boats strike the reef, and Sora is missing.
@@ -49,7 +49,7 @@ Six named people, and Katsu (カツ), the ferry captain, who stands at the foot 
 
 | Person | Who and what they are like | Role in the story |
 |---|---|---|
-| Nagi | Lives on the mainland. Cool outside and warm inside; says little and says it straight; bad at showing what she feels, and cares the most | Growth: from keeping it in to saying what is in her heart |
+| Nagi | About twenty, studies at a university on the mainland and lives there. Cool outside and warm inside; says little and says it straight; bad at showing what she feels, and cares the most | Growth: from keeping it in to saying what is in her heart |
 | Sora | The younger sister. Adores her sister, misses their mother | Took the photos of that day; the one to meet in the finale |
 | Teru (テル) | The father, the lighthouse keeper. Few words, a heavy sense of duty | Leaves the lighthouse to look for Sora |
 | Suzu (スズ) | A childhood friend. Bright, laughs easily, sings at the festival every year; holds a small grudge that Nagi "went away and grew cold" | Where she sings, the people go |
@@ -620,9 +620,10 @@ Rule 6, the people.
 #### The look of each person
 
 - What VRoid does not make well, such as hats, is made in Blender and hung on the bones of the hand and the head. The camera and its strap are the exception, built by `tools/skin/carry.py`: a strap has to follow the body it lies on, so it is computed from it and is right again after every change of the clothes.
-- The looks were decided on 2026-12-16. At the end of August everyone wears summer clothes.
-- Nagi is the author's VRoid model: a short-sleeved blouse in warm off-white, a navy tie with two off-white stripes, a navy neckerchief; a navy pleated skirt with its hem at mid-thigh; black tights, drawn by the game's tights shader over the model's bare legs; dark loafers; a near-black bob to the chin and blue eyes.
-- Nagi wears navy and off-white only; the one accent is the camera strap worn across the body (brick red), the instant camera slid round to the small of her back, as one wears it to run: from behind, where the player sees her, it is the first thing seen, and it hangs clear of the skirt and of the arms' swing. The camera is her mother's: a navy case with cut corners, its lower half in worn brown leather, a pale face, brass fittings; the strap is broad webbing with a navy pad on the shoulder. Brown and brass are neighbours of the red, so the set adds no new colour family beside the navy.
+- The looks of the others were decided on 2026-12-16; Nagi's is open again (14). At the end of August everyone wears summer clothes.
+- Nagi is a university student (author, 2026-12-26) and is made anew in VRoid from an adult base, face and body included; nothing is carried over from the earlier model. Her clothes, hair and colours are not decided (14).
+- Until the new model is cooked, the earlier one stands in for her in the game. What this section says of her colours, face, skirt and tights describes that model and goes with it.
+- Nagi's one accent is the camera strap worn across the body (brick red), the instant camera slid round to the small of her back, as one wears it to run: from behind, where the player sees her, it is the first thing seen, and it hangs clear of the skirt and of the arms' swing. The camera is her mother's: a navy case with cut corners, its lower half in worn brown leather, a pale face, brass fittings; the strap is broad webbing with a navy pad on the shoulder. Brown and brass are neighbours of the red, so the set adds no new colour family beside the navy.
 - Nagi's colours over her VRoid file are in `data/character/nagi.toml`, because VRoid's defaults fail in a low sun, where her front is mostly in the shade: hair without a shade tone was one flat black shape, and the blue shade turned the warm off-white to lavender. The hair is a blue-black with a cool band of light; the brows show faintly through the fringe, as they are drawn by hand.
 - Her look at rest is level and a little tired: the lids slightly down, the iris a slate dark under the lid and lighter below, one small catchlight. VRoid's clear blue eyes, wide open, read as lively, which she is not. Rejected: lids lower still, which glared from the side.
 - What a painter puts there in any light is painted in: the fringe on the brow, the chin on the neck, the folds of the blouse, the hem on the thighs. The shade of her face is drawn too, for each side the light comes from: a clean jaw, the side of the nose, one lit triangle under the far eye. Rejected: the face lit by its own form, whose nose and lids broke the shadow into patches.
@@ -640,8 +641,8 @@ Rule 6, the people.
 - Clothes for every character use VRoid's templates, the look made by sliders, colours and patterns painted on the texture. A look of two layers is painted on one template, or templates are stacked in one item.
 - Clothes are shortened by sliders. A cut by transparency alone leaves black under the cut, which becomes a dark edge at a distance.
 - White is a warm off-white (about `#EDE6D8`) in place of pure white. One small accent of saturated colour at most. No fine stripes, which shimmer at a distance, and no print.
-- How each model is made and exported is in `build/art/characters/` (`nagi_vroid.md`, `sora_vroid.md`, outside git): VRM 1.0, materials not merged so that the names "Face" and "Eye" survive, two exports for the tights.
-- Rejected: freely drawn concept outfits (an open jacket, a buckled raincoat, a cable sweater), because VRoid has no template for them and the author could not build them. Rejected: shorts, because the outfit the author built looks better.
+- How each model is made and exported is in `build/art/characters/` (`sora_vroid.md`, outside git): VRM 1.0, materials not merged so that the names "Face" and "Eye" survive, two exports for the tights.
+- Rejected: freely drawn concept outfits (an open jacket, a buckled raincoat, a cable sweater), because VRoid has no template for them and the author could not build them.
 
 #### The tights
 
@@ -1539,6 +1540,7 @@ Decided points live in their sections; this list holds only what is still to dec
 
 The game:
 
+- Nagi's new look (6.7): face, hair, clothes and colours of the university student, from VRoid's templates, chosen on a picture first. With it the portraits, `data/character/nagi.toml` and the fit of the camera's strap are made again, and the motion is judged on the new body.
 - Suzu's singing voice: singing synthesis for now (10.8). Whether a schoolmate can sing it is the author's to ask; decided by mid-January at the latest.
 - The looks of Teru, Suzu, Kochi, Gou, Katsu and the twelve of the crowd (6.7): the author has not judged them yet. Open with them: Teru's cap and keys, Gou's towel, Kochi's moustache and a low bun or a kerchief for the old woman, which no template has.
 - Yuu's grave (about a quarter day): a headstone in the cemetery, visited at noon or at night, where Nagi says one line. Not decided.
