@@ -189,28 +189,58 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
     turns.resize(model.joints.size()); // a missing turn is the identity, as SkinMatrices reads it
     dt = std::clamp(dt, 0.0f, 1.0f / 30.0f);
 
-    // every joint in the world for the pose as animated, and later as swung so far, at a time within the frame: the
+    // the joints a chain reads (`reads`) in the world for the pose as animated, and later as swung so far, at a time within the frame: the
     // turns and the place blended from the last frame's (as drawn) to this one's by `along`, 0 at the frame's start
     // and 1 at its end. Within a chain a spring joint's own entry is made again below, from its parent's, before any
     // child of it is read; so the blend of a joint whose chain is not swung yet is never read
-    std::vector<Affine> global;
-    std::vector<Affine> pose(turns.size());
+    std::vector<Affine> global(turns.size());
+    std::vector<Affine> inModel(turns.size());
+    std::vector<std::size_t> reads;
     Affine body = world; // the model's place at that time
     const float up[3] = {0.0f, 1.0f, 0.0f};
     const Affine shown = RotationAxis(up, heading);
     Affine seen; // the turn by `heading` at that time, round the feet, in the world
     const auto inWorld = [&](float along)
     {
-        for (std::size_t j = 0; j < turns.size(); ++j)
-        {
-            pose[j] = Blend(m_lastTurns[j], turns[j], along);
-        }
         body = Blend(m_lastWorld, world, along);
         seen = Compose(Inverse(body), Compose(Blend(m_lastShown, shown, along), body));
-        global = PoseGlobals(model, pose);
-        for (Affine& g : global)
+        for (const std::size_t j : reads)
         {
-            g = Compose(g, body);
+            const SkinJoint& joint = model.joints[j];
+            const Affine local = Compose(Blend(m_lastTurns[j], turns[j], along), joint.localBind);
+            inModel[j] = joint.parent < 0 ? local : Compose(local, inModel[static_cast<std::size_t>(joint.parent)]);
+            global[j] = Compose(inModel[j], body);
+        }
+    };
+    // what a chain reads: its own joints, its centre, the joints of its colliders and the parents of all these; parents first, as the model's
+    // joints are. WHY not the whole figure: a pose of 150 joints was made anew for each of 37 chains and each step, nearly all of the springs' time
+    std::vector<char> read(turns.size());
+    const auto findReads = [&](const SkinSpring& spring)
+    {
+        std::fill(read.begin(), read.end(), char{0});
+        const auto take = [&](int joint)
+        {
+            for (int j = joint; j >= 0 && read[static_cast<std::size_t>(j)] == 0; j = model.joints[static_cast<std::size_t>(j)].parent)
+            {
+                read[static_cast<std::size_t>(j)] = 1;
+            }
+        };
+        take(spring.centre);
+        for (const SkinSpringJoint& joint : spring.joints)
+        {
+            take(joint.joint);
+        }
+        for (const int c : spring.colliders)
+        {
+            take(model.colliders[static_cast<std::size_t>(c)].joint);
+        }
+        reads.clear();
+        for (std::size_t j = 0; j < read.size(); ++j)
+        {
+            if (read[j] != 0)
+            {
+                reads.push_back(j);
+            }
         }
     };
 
@@ -261,6 +291,7 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
     for (std::size_t n = 0; n < order.size(); ++n)
     {
         const SkinSpring& spring = model.springs[order[n]];
+        findReads(spring);
         for (int pass = 0; pass <= steps; ++pass)
         {
             // the body at this step's time (the chains before this one swung: their children moved with them), and

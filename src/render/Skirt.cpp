@@ -546,6 +546,7 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
     std::vector<V3> aside(columns);
     std::vector<float> lift(links * columns, kNone);
     std::vector<float> asks(links);
+    const float behind = -kRound - settings.clearance; // a vertex so far behind a column cannot ask it to go out: less than this is added to it below
     V3 thigh[2];
     for (int side = 0; side < 2; ++side)
     {
@@ -564,8 +565,12 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
         {
             const V3 q = body[k] - from;
             const float off = std::fabs(Dot(q, aside[c]));
+            if (off >= kBeside || Dot(q, away[c]) < behind)
+            {
+                continue;
+            }
             const float far = Length(q);
-            if (off >= kBeside || far >= whole + kPast || far <= kTouch)
+            if (far >= whole + kPast || far <= kTouch)
             {
                 continue;
             }
