@@ -34,6 +34,8 @@ constexpr float kDefaultLandDip =
     0.035f;
 constexpr float kDefaultLandDipMax = 0.15f; // UNITS: metres, the deepest dip. TUNE: [camera] land_dip_max
 constexpr float kLandDipReturn = 14.0f; // UNITS: 1 / seconds; the eye comes back up in about 0.2 s
+constexpr float kBoomOut = 6.0f; // UNITS: 1 / seconds: how the camera goes out again once a wall lets it: most of the way in 0.4 s. TUNE: 4 slow .. 10
+constexpr float kPivotRoom = 0.22f; // UNITS: metres round the point the view turns round that no wall may take: just over the ball of the camera
 static_assert(kFarPlane <= town::kViewDistance,
               "scene/TownEffects.h kViewDistance must reach the far plane: the sea is sized by it");
 
@@ -135,6 +137,7 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     m_camera.SetPose(m_player.Eye(), m_town.spawnYaw, m_town.spawnPitch);
     m_wayBack.Begin(m_town.spawn);
     m_eyeFollow.Reset(m_player.Eye().y);
+    m_groundFollow.Reset(m_player.Eye().x, m_player.Eye().z);
     m_avatarYaw = m_town.spawnYaw;
     m_collide = m_config.GetBool("collision", "enabled", true);
     m_walk = m_config.GetBool("player", "walk", true);
@@ -596,6 +599,7 @@ void TownSession::ReturnFromFall(const Frame& frame)
         m_landDip = 0.0f;
         m_boom = 0.0f;
         m_eyeFollow.Reset(m_player.Eye().y);
+        m_groundFollow.Reset(m_player.Eye().x, m_player.Eye().z);
         m_gaitSpeed = 0.0f;
         m_gpu.playerLean.Restart(); // the speed drops to 0 in one frame: a braking the body never did
         if (!frame.resetPressed)
@@ -631,6 +635,7 @@ void TownSession::PlaceEye(const Frame& frame)
     m_landDip *= std::exp(-kLandDipReturn * frame.dt);
     Vec3 eye = m_player.Eye();
     eye.y = m_eyeFollow.Update(eye.y, m_player.Grounded(), frame.dt) - m_landDip;
+    m_groundFollow.Update(eye.x, eye.z, frame.dt);
     follow::Settings s = FollowSettingsFrom(m_config);
     // the wheel's distance, held to the range of the config (it may have changed under F5) and eased, is this frame's
     m_viewDistance = follow::Zoom(s, m_viewDistance, 0.0f);
@@ -643,7 +648,11 @@ void TownSession::PlaceEye(const Frame& frame)
     if (frame.orbit)
     {
         const int left = m_gpu.models.OnScreen().state; // during a ripple the state that is left; else the solid one
-        Vec3 pivot = m_talkView.Middle(eye, m_talk.Running(), m_talk.At(), frame.dt);
+        // what is turned round trails her by a hand's breadth or two; round a corner that point can lie in the wall she has just
+        // passed, and is pushed out of it, as from inside a wall the camera would have no room at all
+        Vec3 turnsRound{m_groundFollow.X(), eye.y, m_groundFollow.Z()};
+        m_moments.PushOut(turnsRound, kPivotRoom, frame.solidState);
+        Vec3 pivot = m_talkView.Middle({turnsRound.x, eye.y, turnsRound.z}, m_talk.Running(), m_talk.At(), frame.dt);
         pivot.y -= s.pivotDrop;
         // how far the wall pulls the camera in along the player's own view, eased: the swing and the lens follow it
         // (docs/DESIGN.md 3.7). Measured along the player's view and not the swung one, so that swinging up never
@@ -661,7 +670,7 @@ void TownSession::PlaceEye(const Frame& frame)
         const Vec3 direction = follow::Forward(yaw, viewPitch);
         const float clear =
             town::CameraClearDistance(m_moments, centre, direction, s.distance, frame.solidState, left);
-        m_boom = (std::min)(clear, m_boom + 10.0f * frame.dt);
+        m_boom = clear < m_boom ? clear : m_boom + (clear - m_boom) * (1.0f - std::exp(-kBoomOut * frame.dt)); // in at once, out softly
         m_camera.SetPose(town::Along(centre, direction, -m_boom), yaw, viewPitch);
     }
     else

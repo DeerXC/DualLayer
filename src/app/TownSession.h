@@ -518,6 +518,7 @@ class TownSession
     // ---- the state of the body
     town::WayBack m_wayBack; ///< whether the body has to come back, and the last safe place: a fall and R end there (scene/WayBack.h)
     float m_landDip = 0.0f; ///< UNITS: metres the eye is lowered by a hard landing
+    town::GroundFollow m_groundFollow; ///< where the view turns round her: it trails a start, a stop and a turn (scene/EyeFollow.h)
     town::EyeFollow m_eyeFollow; ///< the height of the eye as the camera shows it: it lags a fall (scene/EyeFollow.h)
     float m_avatarYaw = 0.0f; ///< the heading the traveller is drawn at (it turns towards the body's)
     float m_avatarLeft = 0.0f;  ///< UNITS: radians it still has to turn to the way of the keys
@@ -553,6 +554,7 @@ class TownSession
     static constexpr float kBookOfferSeconds = 20.0f; ///< TUNE: 10 .. 40: a prompt that never goes is not read any more
     float m_offerBookLeft = 0.0f;     ///< UNITS: seconds the prompt of Q still stays after the names were copied; 0 once the notebook was opened
     std::string m_newsHeard;          ///< the line beside the icon in the frame before: the pencil is heard as a new one comes
+    int m_strokesHeard = 0; ///< of the pencil through the names of the saved
     bool m_mapOpened = false;         ///< the player has opened it at least once (the prompt of M goes)
     bool m_wasCaptured = false;       ///< the mouse was captured when the notebook opened: it is again when it closes
     int m_markerType = 0;             ///< the shape of the next marker (0 .. MapMarkers::kMarkerTypes - 1)

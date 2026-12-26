@@ -182,6 +182,36 @@ void TestPoseAndSafety()
     CHECK(Near(c.Position().z, -3.0f) && Near(c.Yaw(), 0.0f) && Near(c.Pitch(), 0.0f));
 }
 
+/// What the view turns round trails her level steps: softly at a start and a stop, never far, never past her, and at once in a teleport.
+void TestGroundFollow()
+{
+    using dl::town::GroundFollow;
+    const float dt = 1.0f / 60.0f;
+    GroundFollow g;
+    g.Reset(0.0f, 0.0f);
+    float x = 0.0f;
+    float before = 0.0f;
+    for (int i = 0; i < 60; ++i) // a jog from standing
+    {
+        x += 4.4f * dt;
+        g.Update(x, 0.0f, dt);
+        CHECK(g.X() >= before && g.X() <= x && x - g.X() <= GroundFollow::kMost + 1e-4f);
+        before = g.X();
+    }
+    CHECK(x - g.X() > 0.2f && x - g.X() < 0.36f);
+    for (int i = 0; i < 30; ++i) // she stops: half a second later it is with her, and it has not gone past
+    {
+        g.Update(x, 0.0f, dt);
+        CHECK(g.X() <= x + 1e-5f);
+    }
+    CHECK(Near(g.X(), x, 0.005f));
+    g.Update(x + 20.0f, 5.0f, dt); // a teleport
+    CHECK(Near(g.X(), x + 20.0f, 1e-4f) && Near(g.Z(), 5.0f, 1e-4f));
+    g.Update(std::numeric_limits<float>::quiet_NaN(), 0.0f, dt);
+    g.Update(0.0f, 0.0f, -1.0f);
+    CHECK(Near(g.X(), x + 20.0f, 1e-4f));
+}
+
 /// The third-person eye follows a fall with a lag (scene/EyeFollow.h): the figure goes down in the picture and the
 /// landing is seen, stairs are followed closely, and a teleport is followed at once.
 void TestEyeFollow()
@@ -615,6 +645,7 @@ int main()
     TestPitch();
     TestPoseAndSafety();
     TestEyeFollow();
+    TestGroundFollow();
     TestFollow();
     TestZoom();
     TestBeside();

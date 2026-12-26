@@ -7,6 +7,9 @@
 //           respawn) and is followed at once. On the ground: kStairRate for a small error, kGroundRate for a larger
 //           one (the settle after a landing). In the air: kFallRate, and the held eye is never more
 //           than kMaxLagDown over the body's, so that the figure stays in the picture whatever the fall.
+// Level:    GroundFollow is the same thought for the two level axes: what the view turns round trails the body by speed / kRate, so
+//           a start, a stop and a turn on the spot reach the picture softened, and at an even pace it moves as fast as she does.
+//           Rejected: a spring, because it overshoots at every stop and a view that swings back makes the player unwell.
 // Plain maths, no Windows: tested in tests/test_camera.cpp. UNITS: metres, seconds, 1 / seconds.
 #pragma once
 
@@ -61,6 +64,50 @@ class EyeFollow
 
   private:
     float m_y = 0.0f;
+};
+
+class GroundFollow
+{
+  public:
+    static constexpr float kRate = 14.0f; ///< a jog of 4.4 m/s trails by 0.31 m. TUNE: 10 loose .. 25 stiff
+    static constexpr float kMost = 0.40f; ///< UNITS: metres it may trail: a sprint keeps her as near the middle as a jog
+    static constexpr float kSnap = 3.0f;  ///< UNITS: metres: a larger change is a teleport and is followed at once
+
+    void Reset(float x, float z)
+    {
+        m_x = x;
+        m_z = z;
+    }
+
+    float X() const
+    {
+        return m_x;
+    }
+
+    float Z() const
+    {
+        return m_z;
+    }
+
+    /// `x`, `z`: where the body is.
+    void Update(float x, float z, float dt)
+    {
+        if (!std::isfinite(x) || !std::isfinite(z) || !(dt > 0.0f) || !std::isfinite(dt))
+        {
+            return;
+        }
+        const float left = std::exp(-kRate * dt); // the share of the way that is still to go after this frame
+        float dx = (m_x - x) * left;
+        float dz = (m_z - z) * left;
+        const float trail = std::sqrt(dx * dx + dz * dz);
+        const float keep = trail > kSnap ? 0.0f : trail > kMost ? kMost / trail : 1.0f;
+        m_x = x + dx * keep;
+        m_z = z + dz * keep;
+    }
+
+  private:
+    float m_x = 0.0f;
+    float m_z = 0.0f;
 };
 
 } // namespace dl::town
