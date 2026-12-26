@@ -192,12 +192,12 @@ CONTACT = dict(steps=(0.15, 0.4, 0.9, 1.8), weights=(0.3, 0.3, 0.25, 0.15), leas
 # `stand` m more, a soft bed `worn_back` m less; it leans back `lean` degrees. Metres cut off: `corner` at its ends, `broken` there with the chance `broken_share`, `worn` at its upper edge.
 # `drop`: the least height of a cliff; `shown`: the share of a front that must stand free, or the block is left out; `least`: m2 of rock that shows in one piece, a smaller one is left out; nearer than `near` m to what it keeps clear of a block is `near_part` as long;
 # `lap`, `foot`: how far it reaches into the bed below, or into the soil; `way`, `house`, `find`, `seat`, `plant`, `wall`: metres kept clear of each (a wall of a cut, from its line), but only by rock that
-# rises to `below` m under its ground, counted in storeys of `storey` m (`root` m more under a plant, a bench or a find); `cell`: the lattice its surface is taken from, whose cells are joined where
+# rises to `below` m under its ground, counted in storeys of `storey` m (`root` m more under a plant, a bench or a find); `kerb`: how far under a way behind it its top ends; `cell`: the lattice its surface is taken from, whose cells are joined where
 # the rock is within `flat` m of flat; `tones` of the beds, `spread` between blocks, `facing` for what looks up; what looks up by more than `green` has grass on `green_share` of the blocks and on ledges over `green_wide` m2
 ROCKSKIN = dict(seed=73, span=(-3.0, 60.0), joints=12.0, dip=(0.05, 0.03), bed=(2.4, 4.4), soft=(0.65, 0.9), soft_share=0.35, long=(4.5, 9.0), least_long=2.4, shelf=1.8, turn=1.5, steep=40.0, blur=0.8, proud=0.12, sheer=1.6,
                 stand=(0.0, 0.0, 0.35, 0.7), worn_back=0.35, lean=5.0, corner=0.10, broken=0.55, broken_share=0.25, worn=0.10, drop=2.5, shown=0.5, least=5.0, near=4.0, near_part=0.6, wall=0.6, storey=0.5, below=0.1, root=1.0, lap=0.8, foot=1.6,
-                way=0.3, house=0.35, find=1.1, seat=1.8, plant=1.2, cell=0.3, flat=0.02,
-                tones=(0.94, 1.0, 1.06), spread=0.12, facing=0.1, green=0.9, green_share=0.6, green_wide=4.0, colour="#968D81")
+                way=0.3, kerb=0.6, house=0.8, find=1.1, seat=1.8, plant=1.2, cell=0.3, flat=0.02,
+                tones=(0.94, 1.0, 1.06), spread=0.12, facing=0.1, green=0.9, green_share=0.6, green_wide=2.0, colour="#968D81")
 
 # --- the detail of the slopes (DESIGN 7.13, terrain.detail): smooth noise of `waves` ((size m, height m at one standard deviation), ...), faded in (from,
 # to) metres off the ways, the houses, the terraces and the areas of art, over (from, to) metres of height at the shore, and out over

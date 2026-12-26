@@ -21,7 +21,7 @@ from typing import NamedTuple
 import numpy as np
 import shapely
 from shapely import contains_xy
-from scipy.ndimage import distance_transform_edt, gaussian_filter, gaussian_filter1d, label, map_coordinates, maximum, minimum
+from scipy.ndimage import distance_transform_edt, gaussian_filter, gaussian_filter1d, label, map_coordinates, maximum, minimum, minimum_filter
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from shapely.geometry import LineString
@@ -142,6 +142,7 @@ def rock_blocks(t, wanted, room):
     tall = np.asarray(maximum(H, lab, ids)) - np.asarray(minimum(H, lab, ids)) > c['drop'] if n else np.zeros(0, bool)
     steep &= np.isin(lab, ids[tall])
     steepf = steep.astype(float)
+    ways = minimum_filter(np.where(t['lane'] | t['quay'], H, np.inf), size=3)      # the height of a way at its points and beside them
     cap = np.array([-dip[0], -dip[1], 1.0]); cap /= np.linalg.norm(cap)
     feet, soft = bed_feet(rng)
     planes, boxes, bed, var = [], [], [], []
@@ -172,6 +173,8 @@ def rock_blocks(t, wanted, room):
                     deep = mid - out * np.array([[0.4], [1.0], [1.8], [2.6]])
                     q = np.concatenate([deep, deep + side * grown * 0.7, deep - side * grown * 0.7])
                     z1 = min(z1 + 0.05, at_grid(H, q[:, 0], q[:, 1]).max() + 0.08)
+                    held = np.array([ways[T.cell(*p)] for p in q])            # a way right behind it is held by a wall, which shows over the rock
+                    z1 = min(z1, held[held > z0].min(initial=np.inf) - c['kerb'])
                     if z1 - z0 < 0.35:
                         continue
                     tall = np.linspace(0.1, 0.9, 5) * (z1 - z0)
