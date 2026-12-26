@@ -31,7 +31,8 @@ namespace
 constexpr float kBeamStart = 2.0f; // UNITS: radians: the beam of the ending starts out of the picture and comes over the sea (data/ending.tsv beam_sea)
 constexpr float kBodyCome = 14.0f; // UNITS: 1 / seconds: she is there a fifth of a second after the camera has left her eye. TUNE: 8 .. 25
 constexpr float kBodyGo = 45.0f;   // UNITS: 1 / seconds: and gone in 0.06 s, before the camera is in her head. TUNE: 30 .. 80
-constexpr float kNearest = 0.85f;  // UNITS: metres from the camera to her head: from nearer she fills the picture, and is not drawn. TUNE: 0.7 .. 1
+constexpr float kNearest = 0.72f;  // UNITS: metres from the camera to her head: from nearer she fills the picture, and is not drawn. TUNE: 0.65 .. 0.85
+constexpr float kBackFrom = 0.90f; // UNITS: metres: and drawn again from here on. Apart, because a corner she runs past pulls the camera in for a moment: with 5 cm between them she was gone for one frame
 constexpr float kMapOfferSeconds =
     40.0f; // UNITS: seconds of walking before M is offered to a player who has not opened the map
 constexpr float kMapOfferStays = 15.0f; // UNITS: seconds of walking it stays. TUNE: 10 .. 60: a prompt that never goes is not read any more
@@ -177,7 +178,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
         const float away = m_shot.Weight() > 0.5f || m_shot.Coming() ? shot : m_boom * (1.0f - AtEye());
         const bool ofHer = m_endPeople == "lamp" || m_endPeople == "photo"; // at the crank and in the last photo she is what the shot shows
         m_shotHides = !ofHer && (m_shot.HidesHer(feet) || (m_shotHides && m_shot.Coming()));
-        const bool tooNear = away < (m_bodySeen > 0.0f ? kNearest : kNearest + 0.05f); // two bounds: at one she would come and go with every step
+        const bool tooNear = away < (m_bodySeen > 0.0f ? kNearest : kBackFrom);
         const bool seen = !tooNear && m_scene.Camera().Reach() < CameraReach::kSeen && !m_shotHides;
         const float wanted = seen ? 1.0f : 0.0f;
         m_bodySeen += (wanted - m_bodySeen) * (1.0f - std::exp(-(wanted > 0.0f ? kBodyCome : kBodyGo) * frame.dt));

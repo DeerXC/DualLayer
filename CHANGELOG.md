@@ -739,6 +739,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - A step of a beat can break a sound off, and the drums of the festival sink as the lights go out; the song of the dark needs both and is not in the scene yet (2026-12-27, `src/scene/Beats.h`, `src/sound/Sources.h`).
 - The names of six places on the map page (2026-12-27, DESIGN 10.4, `data/mapnames.tsv`).
 - On the lane under the lighthouse Nagi names the bench the storm blew down, and later Tobi counts after the thunder (2026-12-27, DESIGN 10.1, `data/passing.tsv`); the lines are drafts.
+- Nagi stays in the picture while a corner pulls the camera in for a moment: gone from 0.72 m, back from 0.90 (2026-12-27, DESIGN 3.7, `src/app/TownSessionDraw.cpp`).
 
 ## m1-models (done, 2026-11-17)
 
