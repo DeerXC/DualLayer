@@ -74,7 +74,8 @@ figure	crowd_d	-48 24.42 2.7	270	song
 # 4: the calm: she walks from the foot of the lighthouse; the people stand on the square and look at the sea.
 # They are rows of data/stands.tsv with the flag sora; who has a line talks as in the rest of the game (data/talk.tsv)
 stand	lighthouse_door	5 39 14	240 0	
-figure	sora	-1.2 58.4 12.2	120	calm
+# beside the place of the photo, on its far side: Nagi comes round from the east, and Sora is in the picture as the camera is asked for
+figure	sora	-4.2 58.4 10.64	165	calm
 # first the square and who stands there: from the door the lighthouse itself hides them, and she might walk past
 shot	square_calm	-28 28.2 -8	-36 26 1	0 5 0
 

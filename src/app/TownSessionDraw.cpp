@@ -175,7 +175,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
         const Vec3 head = m_player.Eye();
         const float shot = std::sqrt((eye.x - head.x) * (eye.x - head.x) + (eye.y - head.y) * (eye.y - head.y) + (eye.z - head.z) * (eye.z - head.z));
         const float away = m_shot.Weight() > 0.5f || m_shot.Coming() ? shot : m_boom * (1.0f - AtEye());
-        const bool ofHer = m_endPeople == "lamp"; // at the crank she is what the shot shows
+        const bool ofHer = m_endPeople == "lamp" || m_endPeople == "photo"; // at the crank and in the last photo she is what the shot shows
         m_shotHides = !ofHer && (m_shot.HidesHer(feet) || (m_shotHides && m_shot.Coming()));
         const bool tooNear = away < (m_bodySeen > 0.0f ? kNearest : kNearest + 0.05f); // two bounds: at one she would come and go with every step
         const bool seen = !tooNear && m_scene.Camera().Reach() < CameraReach::kSeen && !m_shotHides;
