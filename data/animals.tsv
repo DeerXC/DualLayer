@@ -21,3 +21,7 @@ cat_black	evening	sit	6.8 1 -21.9	165
 gull	evening	stand	25.5 1.57 -26.1	200	20.6 1.42 -34.6
 gull	evening	circle	20 9 -40	0	15 14 1.6
 gull	evening	circle	-8 14 -46	140	20 -19 2
+# the wall of the lighthouse road: a cat before the church, a gull before the sea
+cat_grey	evening	sit	-8.58 22.85 7.18	60	
+gull	evening	stand	1.47 35.12 24.8	20	-8 27 46
+gull	noon	stand	1.47 35.12 24.8	340	-8 27 46
