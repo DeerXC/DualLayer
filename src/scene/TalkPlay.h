@@ -12,6 +12,7 @@
 #pragma once
 
 #include "scene/Camera.h"
+#include "core/Text.h"
 #include "scene/Day.h"
 #include "scene/Stands.h"
 #include "scene/Talk.h"
@@ -80,6 +81,7 @@ class TalkPlay
     bool Say(const Entry& entry, const Vec3& at, day::Moment moment)
     {
         m_now = {entry, 0};
+        m_lineFor = 0.0f;
         m_later.reset();
         m_at = at;
         m_moment = moment;
@@ -97,15 +99,18 @@ class TalkPlay
         if (!OnLastLine())
         {
             ++m_now.line;
+            m_lineFor = 0.0f;
             return;
         }
         if (const Entry* more = NoteAndGoOn(talks, day))
         {
             m_now = {*more, 0};
+            m_lineFor = 0.0f;
         }
         else if (m_later && StillSaid(m_later->entry, day))
         {
             m_now = *m_later;
+            m_lineFor = 0.0f;
             m_later.reset();
         }
         else
@@ -134,6 +139,7 @@ class TalkPlay
             m_later = Said{*more, 0};
         }
         m_now = {*answer, 0};
+        m_lineFor = 0.0f;
         return true;
     }
 
@@ -144,6 +150,7 @@ class TalkPlay
         m_running = m_running && !left;
         const float step = dt > 0.0f ? dt / kFade : 0.0f;
         m_alpha = std::clamp(m_alpha + (m_running ? step : -step), 0.0f, 1.0f);
+        m_lineFor += dt;
         return left;
     }
 
@@ -169,6 +176,12 @@ class TalkPlay
     {
         return m_alpha;
     }
+    /// Whether the line has had the time it takes to read. It stays until E, so a key told beside it waits for this and not for its end.
+    bool LineRead() const
+    {
+        const Line* line = Shown();
+        return line != nullptr && m_lineFor >= text::ReadSeconds(line->text);
+    }
 
   private:
     Said m_now;
@@ -177,6 +190,7 @@ class TalkPlay
     day::Moment m_moment = day::Moment::Noon;
     bool m_running = false;
     float m_alpha = 0.0f;
+    float m_lineFor = 0.0f; ///< UNITS: seconds the line of now has been on the screen
 
     bool OnLastLine() const
     {

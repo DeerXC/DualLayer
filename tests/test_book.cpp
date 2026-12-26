@@ -9,6 +9,7 @@
 //   3. the album draws the photos that have a picture as pictures
 //   4. a fact learned shows the icon once for kIconSeconds, one after the other, never of a save; its dot is gone once
 //      the page with it was seen
+//      while somebody speaks it waits; a line that begins over it sends it away, and it comes again unless most of it was read
 //   5. help grows exact after its seconds and shows the icon once; the seconds stand still while the book is open
 //   6. the plan, its buttons and the page, a photo's spot and the circle of help drawn on it: the map lies inside the paper on three windows, open or zoomed
 //   7. the book rises to its place as it opens, by whole pixels, and is there at the end; no turn of a page and no map rises
@@ -154,6 +155,34 @@ void TestIcon()
     CHECK(dots() == 0);
 }
 
+void TestNewsWaits()
+{
+    Book b = Loaded();
+    Day day;
+    b.Settle(day);
+    day.Learn("aerial_bent");
+    const auto pass = [&](float seconds, bool quiet)
+    {
+        for (float t = 0.0f; t < seconds; t += 0.1f)
+        {
+            b.Update(0.1f, day, true, true, quiet);
+        }
+    };
+    pass(5.0f, false);
+    CHECK(b.News().empty());
+    pass(0.5f, true);
+    const std::string line{b.News()};
+    const float whole = dl::notepage::IconSeconds(line);
+    CHECK(!line.empty());
+    pass(1.0f, false); // sent away soon after it came
+    CHECK(b.News().empty());
+    pass(whole - 0.3f, true); // its whole time again
+    CHECK(b.News() == line);
+    pass(1.0f, false); // sent away near its end: it was read
+    pass(1.0f, true);
+    CHECK(b.News() != line); // the question that the fact opened may follow
+}
+
 void TestHelp()
 {
     Book b = Loaded();
@@ -260,6 +289,7 @@ int main()
     InBothFaces([&] { TestAlbum(); });
     TestIcon();
     InBothFaces([&] { TestIcon(); });
+    TestNewsWaits();
     TestHelp();
     InBothFaces([&] { TestHelp(); });
     TestMapPage();

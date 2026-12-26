@@ -386,6 +386,8 @@ void TestOnScreen()
     now.beat = false;
     CHECK(kind(thing, now) == Kind::Count); // the words alone
     now.talking = true;
+    CHECK(kind(thing, now) == Kind::Count); // the line first
+    now.lineRead = true;
     CHECK(kind(thing, now) == Kind::Photos);
     now.photosTold = true;
     CHECK(kind(thing, now) == Kind::Count);

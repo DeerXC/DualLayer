@@ -160,8 +160,11 @@ void TestTalk()
     play.Update(0.05f, near, Moment::Noon);
     CHECK(play.Shown() != nullptr && play.Shown()->text == "keep it" && play.Alpha() < 1.0f);
     play.Update(1.0f, near, Moment::Noon);
-    CHECK(play.Alpha() == 1.0f);
+    CHECK(play.Alpha() == 1.0f && !play.LineRead());
+    play.Update(2.0f, near, Moment::Noon); // a short line: read after 2.6 s, and it stays until E
+    CHECK(play.LineRead() && play.Shown()->text == "keep it");
     play.Next(people, day);
+    CHECK(!play.LineRead());
     CHECK(play.Shown()->text == "yes" && play.Shown()->speaker == "kochi" && !day.Met("kochi"));
     play.Next(people, day); // the first meeting is noted, and he goes on
     CHECK(day.Met("kochi") && play.Running() && play.Shown()->text == "noise" && !day.Knows("kochi_noise"));

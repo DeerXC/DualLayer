@@ -297,6 +297,7 @@ prompt::Shown TownSession::KeyPrompt(const Frame& frame, bool lineShown) const
     const bool told = free && !m_shot.Active(); // what is only told waits for the shot of a photo to end
     prompt::Asked now;
     now.talking = m_talk.Running();
+    now.lineRead = m_talk.LineRead();
     now.photosTold = m_photosRaised || m_fan.OnScreen() || m_boxShut || !m_ending.empty();
     now.words = lineShown;
     now.beat = !m_beat.Prompt().empty();
@@ -325,6 +326,11 @@ prompt::Shown TownSession::KeyPrompt(const Frame& frame, bool lineShown) const
     now.walk = m_opening && !m_walkTold && active && told;
     now.notebook = m_offerBookLeft > 0.0f && active && told;
     return prompt::OnScreen(ChoosePrompt(m_town, m_things, m_player, m_gpu.models.Target().state, active, offerMap, m_shove.Holding(), m_moveTold), now);
+}
+
+bool TownSession::LineShown() const
+{
+    return m_beat.Line() != nullptr || m_talk.Shown() != nullptr || m_watch.LineLeft() > 0.0f || m_leadLeft > 0.0f;
 }
 
 void TownSession::Render(const Frame& frame)
@@ -374,7 +380,7 @@ void TownSession::Render(const Frame& frame)
             // the names of the map's data, for whoever builds it: the story shows none (the title of the window has it)
             std::snprintf(status, sizeof(status), "%s", m_story ? "" : m_town.NearestPlace(body.x, body.z));
             const float under = m_wayBack.Sinking() ? 1.0f : 0.0f;
-            const bool lineShown = m_beat.Line() != nullptr || m_talk.Shown() != nullptr || m_watch.LineLeft() > 0.0f || m_leadLeft > 0.0f;
+            const bool lineShown = LineShown();
             BuildHud(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), KeyPrompt(frame, lineShown), status, under,
                      !frame.orbit && !m_book.IsOpen(), lineShown);
             AddHoldRing(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), m_scene.Returning());

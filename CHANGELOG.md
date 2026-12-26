@@ -732,6 +732,8 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Two who stand together ask and answer, the listeners before the stage clap one after the other, and the weight goes from leg to leg (2026-12-25, DESIGN 3.11, `data/company.tsv`, `src/app/CastPlay.h`).
 - The documents read against the code and the data, line by line: old states, counts, keys, lists and places set right, what is not built marked so, KI-01 and KI-45 closed (2026-12-26, README, `docs/`).
 - Nagi is a university student; her earlier look is taken out of the design and a new model is to be made, the earlier one standing in until then (2026-12-26, DESIGN 1.1, 1.3, 6.7, 14).
+- One text at a time: a prompt waits for the words of a scene (2026-12-26, `src/scene/Prompts.h`), the notice of the notebook for every spoken or read line, and the key of the photos in a talk until its line has had the time to be read (2026-12-27, DESIGN 4, `src/render/Book.h`, `src/scene/TalkPlay.h`).
+- Suzu is seen from near as she sings in the church (2026-12-26, DESIGN 5.4, `data/ending.tsv`).
 
 ## m1-models (done, 2026-11-17)
 

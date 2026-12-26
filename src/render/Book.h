@@ -9,7 +9,7 @@
 // Seen:    the facts of the open sheet lose their pencil dot the next time the page is shown.
 // Icon:    a line added to the page of facts, or help grown exact (10.9), shows in the corner with the line, for as long as
 //          it takes to read (IconSeconds). Lines that come together are shown one after the other. It waits while the book is open:
-//          the line is then on the page itself.
+//          the line is then on the page itself; and while somebody speaks, for two texts at once are neither of them read.
 // Plain C++, no Windows: tested without a window (tests/test_book.cpp).
 #pragma once
 
@@ -175,7 +175,8 @@ class Book
     /// Once a frame. `dt`: the seconds of the frame, also while the book is open (a saved name fades then).
     /// `searching`: she looks for the clues by now, so time without one counts toward help (10.9); before, there is nothing to be stuck at.
     /// `back`: she stands in the night a return has changed: only there the names of the saved are news.
-    void Update(float dt, const day::Day& day, bool searching = true, bool back = true)
+    /// `quiet`: nobody speaks and nothing is read: two texts at once are neither of them read, so the corner waits.
+    void Update(float dt, const day::Day& day, bool searching = true, bool back = true, bool quiet = true)
     {
         if (m_open)
         {
@@ -203,15 +204,7 @@ class Book
             m_news.push_back({now.line});
         }
         m_hint = now;
-        if (!m_news.empty())
-        {
-            m_newsFor += dt;
-            if (m_newsFor >= SlipSeconds())
-            {
-                m_news.pop_front();
-                m_newsFor = 0.0f;
-            }
-        }
+        PassNews(dt, quiet);
     }
 
     /// A game goes on from a save: what it holds is not new, but for the flags `unseen`, left before she saw the night.
@@ -222,6 +215,7 @@ class Book
         m_hint = m_clues.For(day, 0.0f, m_help);
         m_news.clear();
         m_newsFor = 0.0f;
+        m_newsSeen = 0.0f;
     }
 
     /// What help says now (the map draws its circle).
@@ -230,10 +224,10 @@ class Book
         return m_hint;
     }
 
-    /// The line beside the icon; "" while there is none.
+    /// The line beside the icon; "" while there is none, or while it waits.
     std::string_view News() const
     {
-        return m_news.empty() ? std::string_view() : std::string_view(m_news.front().line);
+        return m_news.empty() || m_newsSeen <= 0.0f ? std::string_view() : std::string_view(m_news.front().line);
     }
 
     Layout Place() const
@@ -289,12 +283,12 @@ class Book
             batch.AddText(x, y + rise, layout.smallScale, keys, {1.0f, 0.97f, 0.90f, 0.75f});
             return;
         }
-        if (m_news.empty())
+        if (News().empty())
         {
             return;
         }
         const float alpha =
-            std::clamp(std::min(m_newsFor, SlipSeconds() - m_newsFor) / kIconFade, 0.0f, 1.0f);
+            std::min(m_newsSeen, std::clamp(std::min(m_newsFor, SlipSeconds() - m_newsFor) / kIconFade, 0.0f, 1.0f));
         const float scale = subtitle::ScaleFor(std::max(1.0f, std::floor(m_height / 440.0f)));
         const std::vector<std::string> rows = WrapText(m_news.front().line, kIconCells);
         const float text = OverlayBatch::TextHeight(scale);
@@ -338,6 +332,32 @@ class Book
         bool fades = false; ///< names of the list that are saved
     };
 
+    /// The slip in the corner, one frame on. A line that begins over it sends it away; after the line it comes again from its start, unless
+    /// most of its time was over: then it was read.
+    void PassNews(float dt, bool quiet)
+    {
+        if (m_news.empty())
+        {
+            return;
+        }
+        m_newsSeen = std::clamp(m_newsSeen + (quiet ? dt : -dt) / kIconFade, 0.0f, 1.0f);
+        m_newsFor += quiet ? dt : 0.0f;
+        const bool sentAway = !quiet && m_newsSeen <= 0.0f && m_newsFor > 0.0f;
+        const bool read = m_newsFor >= (sentAway ? 0.5f : 1.0f) * SlipSeconds();
+        if (read)
+        {
+            m_news.pop_front();
+        }
+        if (read || sentAway)
+        {
+            m_newsFor = 0.0f;
+        }
+        if (m_news.empty())
+        {
+            m_newsSeen = 0.0f;
+        }
+    }
+
     /// The names of the saved stay until the view of what changed is held (data/beats.tsv *_saved): she reads them, then they go.
     float SlipSeconds() const
     {
@@ -366,6 +386,7 @@ class Book
     float m_openFor = 0.0f;  ///< UNITS: seconds since the book was opened
     std::deque<Slip> m_news;
     float m_newsFor = 0.0f; ///< UNITS: seconds the first of m_news has shown
+    float m_newsSeen = 0.0f; ///< 0 .. 1: 0 while it waits for somebody's words (PassNews)
 
     static bool Inside(const Box& b, float x, float y)
     {

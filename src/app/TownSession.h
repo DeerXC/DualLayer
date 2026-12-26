@@ -319,6 +319,7 @@ class TownSession
     /// What she is about, over the notebook's list, and said once as it changes (scene/Aims.h).
     void KeepAim(const Frame& frame);
     void SayInPassing(const Frame& frame); ///< a line of data/passing.tsv where she comes past, while it is quiet
+    bool LineShown() const;                ///< somebody speaks, or she thinks aloud: the words are on the screen
     bool Quiet(const Frame& frame) const;  ///< she is free to walk, and nothing else is said or shown
     /// A shot in play: turned to when it is seen from here, else shown between two short blacks (scene/FramedShot.h).
     void LookTo(const CameraPose& pose, float in, float hold, float out);

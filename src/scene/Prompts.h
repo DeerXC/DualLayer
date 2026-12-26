@@ -177,6 +177,7 @@ constexpr Shown Choose(const Input& in)
 struct Asked
 {
     bool talking = false;      ///< a talk runs: E goes on with it, and its line is all there is to read
+    bool lineRead = false;     ///< in it: the line has been there as long as it takes to read
     bool photosTold = false;   ///< in it: the key of the photos needs no telling now
     bool words = false;        ///< a line of a scene or a thought is on the screen
     bool beat = false;         ///< the scene that plays asks for a key
@@ -199,7 +200,7 @@ constexpr Shown OnScreen(const Shown& thing, const Asked& now)
     const auto full = [](Kind kind) { return kind != Kind::Count ? Shown{kind, 1.0f} : Shown{}; };
     if (now.talking)
     {
-        return now.photosTold ? Shown{} : full(Kind::Photos);
+        return now.photosTold || !now.lineRead ? Shown{} : full(Kind::Photos);
     }
     if (now.words && !now.beat)
     {
