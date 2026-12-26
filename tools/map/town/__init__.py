@@ -16,7 +16,7 @@ import dlt
 import moved
 from island import ground as G, land as L, mesh as M, palette as P, rules, spec, terrain as T, world
 from island.geo import spline
-from island.parts import aerial, beds, blocks, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, looks, planting, q2, radio_room, rockskin, scenes, sea_watch, stage, studio, wreck
+from island.parts import aerial, beds, blocks, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, looks, planting, q2, radio_room, scenes, sea_watch, stage, studio, wreck
 
 from . import art, dds, png
 from .tufts import grass_of

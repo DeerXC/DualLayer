@@ -357,12 +357,12 @@ class IslandTest(unittest.TestCase):
         self.assertAlmostEqual(float(pair.max()), 1.0)
 
     def test_the_rock_keeps_clear(self):
-        """No rock over the ground stands in a way, a house, the round of the lighthouse, at a find or on a plant put by hand (parts/rockskin.py Room): a bench for a story stood
+        """No rock over the ground stands in a way, a house, the round of the lighthouse, at a find or on a plant put by hand (parts/rockskin.py Clearance): a bench for a story stood
         behind a wall of rock, and 29 plants inside it."""
         rock, H = self.t["rock"], self.t["Hc"]
         mid = rock.tris.mean(axis=1)
         over = mid[:, 2] - beds.at_grid(H, mid[:, 0], mid[:, 1]) > 0.3
-        clear = rockskin.Room(self.t, self.blds)(mid[over, :2], mid[over, 2] - 0.2)            # (0.2: the top of the rock under a house lies at the edge of a storey)
+        clear = rockskin.Clearance(self.t, self.blds)(mid[over, :2], mid[over, 2] - 0.2)            # (0.2: the top of the rock under a house lies at the edge of a storey)
         self.assertGreater(over.sum(), 10000)
         self.assertGreater(clear.min(), -0.15)                                       # (half a cell of the lattice)
         keys = {p.key for p in self.t["plants"]}

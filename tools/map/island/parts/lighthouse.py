@@ -39,7 +39,7 @@ def levels():
     return [-1.0, 0.0, 2.4, 3.0, 9.0, 11.0, 13.0, 16.0, spec.LIGHT['top']]
 
 
-def terrace(mesh):
+def round_base(mesh):
     """The wall of the round terrace that the tower stands on (spec.LIGHT base), battered dry stone: drawn here, since the art of the tower (art/summit) begins at the floor."""
     L, (x, y) = spec.LIGHT, spec.LIGHTHOUSE
     out, drop = L['base']

@@ -1,7 +1,7 @@
 """The walls of the cuts (docs/DESIGN.md 7.13): where a way is cut into a bank, a built dry-stone wall stands along the way and holds it, as at a road in the hills. The body of the wall
 is that of the terraces (terraces.terrace_walls): a few straight faces that lean back a little, under a pale cap. Over it the hill goes on behind a narrow ledge.
 
-    plan    the pieces of wall, found on the ground beside the ways, and the ground made to fit them: level with the way before a wall, level with its top behind it
+    hold    the pieces of wall, found on the ground beside the ways, and the ground made to fit them: level with the way before a wall, level with its top behind it
 
 The line of a wall is a line of equal distance from the ways, drawn straight within `simplify` m: a line that followed the ground cell by cell bent the face like a curtain. The numbers are land.CUT_WALL.
 """
@@ -16,7 +16,7 @@ from .beds import at_grid
 from .terraces import normals, runs
 
 
-def lines(level):
+def ways_edges(level):
     """The lines that run `off` m beside the level ways (a mask of the grid), each as points (N, 2) with the ways on its right: straight pieces, their corners kept."""
     c = L.CUT_WALL
     away = (distance_transform_edt(~level) - distance_transform_edt(level)) * T.RES
@@ -32,7 +32,7 @@ def lines(level):
         yield p if up.sum() > 0 else p[::-1]
 
 
-def plan(t):
+def hold(t):
     """The pieces of wall, as terraces.plan gives them (p, top, low), and the ground t['Hc'] cut and filled to them. A point of a line keeps its wall where the ground rises `rise` m or more
     over the way within `reach` m behind it, off the houses, the flights, the terraces, the other ways and the plants put by hand. No wall is over `most` m: a higher cut is a wall with the
     rock over it."""
@@ -45,15 +45,15 @@ def plan(t):
         keep = np.minimum(keep, np.hypot(T.GX - x, T.GY - y) - c['plant'])
     for x0, y0, x1, y1 in L.OPEN_SLOTS:
         keep = np.where((T.GX > x0) & (T.GX < x1) & (T.GY > y0) & (T.GY < y1), 0.0, keep)
-    beside = distance_transform_edt(~(t['lane'] | t['quay'])) * T.RES
+    around = distance_transform_edt(~(t['lane'] | t['quay'])) * T.RES
     out = []
-    for p in lines(level):
+    for p in ways_edges(level):
         n = normals(p)
         at = lambda f, d: at_grid(f, *(p + n * d).T)
         low = at(way, 0.0)
         high = np.max([at(H, d) for d in np.arange(0.0, c['reach'] + 0.01, 0.25)], axis=0)
         clear = np.min([at(keep, d) for d in (-0.3, 0.0, 0.5, c['ledge'])], axis=0) > 0.0
-        clear &= (at(beside, c['ledge']) > c['off']) & (at(t['land'].astype(float), c['ledge']) > 0.5)
+        clear &= (at(around, c['ledge']) > c['off']) & (at(t['land'].astype(float), c['ledge']) > 0.5)
         ok = clear & (high - low > c['rise'])
         ok = binary_closing(np.pad(ok, 2), np.ones(3, bool))[2:-2] & clear & (high - low > 0.5 * c['rise'])
         for a, b in runs(ok):
@@ -64,7 +64,7 @@ def plan(t):
             out.append(dict(p=q, low=gaussian_filter1d(low[a:b], 1.0, mode='nearest'), top=low[a:b] + tall, front=c['off'] + T.RES, off_house=c['ground']))
     for w in c['placed']:
         p = shapely.get_coordinates(LineString([w['a'], w['b']]).segmentize(c['every']))
-        out.append(dict(p=p, low=np.linspace(*np.broadcast_to(w['low'], 2), len(p)), top=np.full(len(p), w['top']), front=w['front'], off_house=c['house']))
+        out.append(dict(p=p, low=np.linspace(*np.broadcast_to(w['low'], 2), len(p)), top=np.linspace(*np.broadcast_to(w['top'], 2), len(p)), front=w['front'], off_house=c['house']))
     houses = distance_transform_edt(~t['footprint']) * T.RES
     for pc in out:
         ls = LineString(pc['p'])

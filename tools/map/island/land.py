@@ -192,9 +192,10 @@ CONTACT = dict(steps=(0.15, 0.4, 0.9, 1.8), weights=(0.3, 0.3, 0.25, 0.15), leas
 # `recess`, `swing`: near a way or a house a front steps back this far from the line it must keep and turns to it by at most this slope; `least`: m2 of rock that shows in one piece, a smaller one is left out;
 # `near`: metres from what it keeps clear of within which no block is longer than `near_long` and a thick one has a ledge, its upper part `step` m back;
 # `lap`, `foot`: how far it reaches into the bed below, or into the soil; `way`, `house`, `find`, `seat`, `plant`, `wall`: metres kept clear of each (a wall of a cut, from its line), but only by rock that rises to `below` m under
-# its ground, counted in storeys of `storey` m; `cell`: the lattice its surface is taken from, whose cells are joined where the rock is within `flat` m of flat
+# its ground, counted in storeys of `storey` m (`root` m
+# more under a plant, a bench or a find); `cell`: the lattice its surface is taken from, whose cells are joined where the rock is within `flat` m of flat
 ROCKSKIN = dict(seed=73, span=(-3.0, 60.0), bed=(1.5, 3.0), thin=(0.6, 1.1), thin_share=0.3, long=(2.2, 6.0), steep=40.0, blur=0.8, proud=0.12, sheer=1.6, offset=(0.0, 0.45), recess=(0.0, 0.3), swing=0.6, bay=5.0, push=0.3, lean=0.45, true=6.0,
-            corner=0.45, worn=0.22, under=0.3, cuts=(0, 3), drop=2.5, least=2.0, near=4.0, near_long=3.4, step=(0.3, 0.6), wall=0.6, storey=0.5, below=0.1, lap=0.35, foot=1.6, way=0.3, house=0.35, find=1.1, seat=1.8, plant=1.2, cell=0.3, flat=0.02,
+            corner=0.45, worn=0.22, under=0.3, cuts=(0, 3), drop=2.5, least=2.0, near=4.0, near_long=3.4, step=(0.3, 0.6), wall=0.6, storey=0.5, below=0.1, root=1.0, lap=0.35, foot=1.6, way=0.3, house=0.35, find=1.1, seat=1.8, plant=1.2, cell=0.3, flat=0.02,
             tones=(0.94, 1.0, 1.06), spread=0.12, facing=0.1, green=0.9, green_share=0.6, colour="#968D81")
 
 # --- the detail of the slopes (DESIGN 7.13, terrain.detail): smooth noise of `waves` ((size m, height m at one standard deviation), ...), faded in (from,
@@ -227,7 +228,7 @@ ROAD_WALL = dict(ways=('lighthouseroad', 'muleroad'), fall=0.5, reach=2.0, high=
 ROAD_FLAGS = dict(wide=(0.36, 0.58), long=(0.4, 0.8), joint=0.05, turn=0.12, off=0.05, worn=(0.25, 0.6), over=(0.012, 0.016), tone=(0.9, 1.02), miss=0.12, level=0.15, proud=0.024)
 
 # --- boulders at the foot of the rock (parts/boulders.py): one chance in each square of `spacing` m, `share` of them taken at the rock's edge and none
-# `reach` m from it; on grass at least `below` m under the rock nearest, its radius and `way` m off what the rock keeps clear of (rockskin.Room); a radius of `size` m (half at
+# `reach` m from it; on grass at least `below` m under the rock nearest, its radius and `way` m off what the rock keeps clear of (rockskin.Clearance); a radius of `size` m (half at
 # `reach`), `wide` and `flat` (from, to) of its length across and high, tipped by up to `tip` degrees, `sink` of its height under the ground
 BOULDERS = dict(seed=61, spacing=0.7, share=0.8, reach=1.4, below=0.15, way=0.35, size=(0.25, 0.65), wide=(0.65, 0.95), flat=(0.5, 0.8), sink=0.3,
                 tip=14.0)
@@ -408,14 +409,17 @@ TERRACE_WALL = dict(front=0.3, back=0.3, batter=0.1, foot=0.3, shade=0.3, cap=0.
 # where a way is cut into a bank a wall of the same make holds it (parts/cutwalls.py), its line `off` m past the edge of the way, rounded over `round` m and then straight within `simplify`, a point at least
 # every `every` m, in pieces of at least `length`: where the ground rises `rise` m or more within `reach` m, and at most `most` m high; behind it a ledge `ledge` m deep; `house`, `flight`, `plant`: metres kept
 # off each, `ground`: off a house, whose floor is laid on the ground round it, the ground keeps its height; `placed`: the walls the rule does not find, from a to b with the bank on the left, the ground level `front` m
-# before them, `low` one height or that at each end; `batter`: less than a terrace's, for its face is higher and its foot must stay off the way
+# before them, `low` and `top` one height or that at each end; `batter`: less than a terrace's, for its face is higher and its foot must stay off the way
 CUT_WALL = dict(off=0.75, round=0.8, simplify=0.3, every=1.6, length=2.2, rise=1.2, reach=1.6, most=4.2, ledge=1.0, house=0.3, ground=1.3, flight=0.45, plant=1.8, batter=0.06,
                 placed=(dict(a=(29.0, -12.45), b=(33.8, -12.45), low=5.1, top=7.1, front=1.3),        # the lane over the roofs of the sheds, left of the little stair
                         dict(a=(-5.2, -7.3), b=(-2.0, -4.7), low=8.6, top=11.6, front=2.2),          # the court over the west steps
                         dict(a=(16.0, 33.75), b=(13.0, 33.56), low=13.2, top=17.5, front=0.3),        # the flight over the path to the north landing
                         dict(a=(-30.7, -4.05), b=(-25.4, -0.65), low=(15.7, 18.3), top=24.6, front=0.6),     # the church square over the mule road
                         dict(a=(-4.3, 2.2), b=(0.8, 2.6), low=13.2, top=17.2, front=1.2),        # the lane over the court of the west steps
-                        dict(a=(37.1, -13.75), b=(39.6, -13.75), low=4.4, top=5.9, front=0.6)))        # the lane right of the little stair
+                        dict(a=(37.1, -13.75), b=(39.6, -13.75), low=4.4, top=5.9, front=0.6),        # the lane right of the little stair
+                        dict(a=(29.6, -8.7), b=(29.6, -6.4), low=(7.1, 8.8), top=(9.0, 9.8), front=0.8),      # the stair to the stalls, over the bank beside it
+                        dict(a=(10.5, 34.4), b=(8.45, 33.1), low=(13.2, 14.4), top=16.8, front=0.5),      # on from the path to the north landing, round to its stair
+                        dict(a=(8.45, 33.1), b=(8.45, 31.6), low=14.6, top=(16.8, 17.8), front=0.4)))
 # the hillside between gentle ground and cliff (too steep to walk or build on, too gentle to be a cliff) is stepped too, except beside a way
 STEEP_TERRACE = dict(lo=28.0, hi=56.0, rise=1.7, above=3.0, blur=2.0, grow=2.0, road_reach=3.5)
 
@@ -518,6 +522,8 @@ GROUND = dict(
     # banks (x0, y0, x1, y1) that stay earth and grass where a cell is steeper than a cliff's edge: beside the stall stair single steep cells were drawn as beds of rock
     # over a dark slope, plates with spikes between the stair and the wall of the mule road
     banks=((28.8, -9.6, 33.4, -3.6), (26.2, -5.4, 27.2, -2.9)),
+    # and where the paving of a way wider than its steps lay bare beside them, in points: grass (the foot of the little stair to the shed roofs)
+    beside_steps=((33.2, -15.45, 34.45, -13.8), (36.45, -15.45, 38.4, -13.8)),
     bank_under=0.1,        # metres: the grass of a bank goes this far under the ends of the steps
     pave_wider=0.15,       # metres: paving and the stone of a stair reach this far past the edge of their way
     earth_narrower=0.2,    # metres: an earth path is this much narrower than its way on each side

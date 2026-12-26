@@ -21,7 +21,7 @@ ICO_F = ((0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (
 
 
 def places(t, kinds, clear):
-    """The boulders on the map of `kinds`, `clear` as rockskin.Room gives it for every height: a list of (x, y, z, size, seed): z the lowest ground under it (terrain.footing), size the radius in metres, seed the stone's own chance."""
+    """The boulders on the map of `kinds`, `clear` as rockskin.Clearance gives it for every height: a list of (x, y, z, size, seed): z the lowest ground under it (terrain.footing), size the radius in metres, seed the stone's own chance."""
     b = L.BOULDERS
     s = L.GROUND['texel']
     XF, YF = G.texels()

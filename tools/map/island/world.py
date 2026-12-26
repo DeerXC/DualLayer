@@ -55,7 +55,7 @@ def build_world():
     lookout_shelves(t)
     t['hole'] = q4.cellar_holes(t)                                            # what the cellar under the mound cuts out of the ground
     drum = bare_drum(t)
-    t['cut_walls'] = cutwalls.plan(t)                                         # the walls that hold the banks beside the ways, the ground fitted to them (DESIGN 7.13)
+    t['cut_walls'] = cutwalls.hold(t)                                         # the walls that hold the banks beside the ways, the ground fitted to them (DESIGN 7.13)
     t['terrace_walls'] = terraces.plan(t, blds)                               # the walls of the terraces on their steps (DESIGN 7.13), and the ground's vertices
     t['slide'] = carve.way_slide(t, terraces.slide(t, t['terrace_walls'] + t['cut_walls']))         # pulled into them, and to the edges of the ways (ground.triangles)
     t['slide'] = tuple(np.where(drum[0], to, off) for to, off in zip(drum[1:], t['slide']))
@@ -64,7 +64,7 @@ def build_world():
     t['cliffs'] = cliffs.faces(t, blds)                                         # the cliffs as rock faces of their own, not cells of the drawn ground (DESIGN 7.13)
     sight.place_overlooks(t, blds)
     t['finds'] = finds.placed(t, blds)                                        # the table of finds, each at the height of what holds it (DESIGN 7.10)
-    room = rockskin.Room(t, blds)
+    room = rockskin.Clearance(t, blds)
     t['rock'] = rockskin.rock_of(t, room)                                       # the rock over the steep ground, clear of the finds (DESIGN 7.13)
     t['boulders'] = boulders.places(t, ground.kinds(t), room.everywhere())          # stones fallen at the foot of the rock (DESIGN 7.13), none on the tower's round
     t['boulders'] = [b for b in t['boulders'] if not lighthouse.on_round(b[:3], b[3])[0]]
@@ -254,7 +254,7 @@ def objects(t, blds, sh, art=None):
     fair.fair_things(m)
     with m.collider():
         landmarks.market_hall(m, np.random.default_rng(4), t)
-    lighthouse.terrace(m)
+    lighthouse.round_base(m)
     with m.collider():
         lighthouse.shell(m); lighthouse.lower_rooms(m); lighthouse.lamp_room(m)
     with m.collider():

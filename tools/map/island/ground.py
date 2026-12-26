@@ -103,6 +103,8 @@ def kinds(t):
             paint(stair.buffer(w['w'] / 2 + g['pave_wider'], cap_style='flat'), 'stair')       # cut square at its ends: a round end lay before the first tread as a pale half disc
             for bank in g['banks']:                      # beside a bank the grass comes up to the steps: the stone past them ran down the slope in points
                 paint(box(*bank).intersection(stair.buffer(w['w'] / 2 + g['pave_wider'])).difference(stair.buffer(w['w'] / 2 - g['bank_under'])), 'grass')
+    for at in g['beside_steps']:
+        paint(box(*at), 'grass')
     for c in L.COURTS.values():                 # beaten sand between the flags, up to the treads: the stone round the head of a stair lay in a court as a pale blotch
         paint(Polygon(c['at']), 'lane')
     if 'floors' in t:                                # the strips of grass at the houses of the courts

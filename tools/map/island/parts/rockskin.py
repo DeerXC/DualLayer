@@ -5,7 +5,7 @@ gap can never show a hole.
     field    how far each point of a lattice lies from the nearest block (under 0 inside), and which block that is
     skin     the surface of all blocks together as triangles, with sharp edges
     sky_seen     how much of the sky each corner sees
-    Room     how far a point lies from what the rock keeps off, by its height
+    Clearance   how far a point lies from what the rock keeps off, by its height
     rock_of  all of it (Rock), as the town draws it
 
 A cliff is built in the order a sculptor works: a few thick beds first, which run through the whole face and give it its long level lines; then each bed is
@@ -192,7 +192,7 @@ def rock_blocks(t, wanted, room):
 
 
 def field(bl, room):
-    """(F, own, origin): F [i, j, k] the distance of the points of a lattice of ROCKSKIN `cell` m from the blocks, own the number of the nearest. `room`: a Room; the
+    """(F, own, origin): F [i, j, k] the distance of the points of a lattice of ROCKSKIN `cell` m from the blocks, own the number of the nearest. `room`: a Clearance; the
     rock is cut off where it is under 0."""
     h = L.ROCKSKIN['cell']
     lo = np.floor(bl['box'][:, 0].min(0) / h).astype(int) - 2
@@ -376,10 +376,10 @@ class Rock(NamedTuple):
         return np.where(on, self.top[np.clip(i, 0, self.top.shape[0] - 1), np.clip(j, 0, self.top.shape[1] - 1)], -np.inf)
 
 
-FAR = 8.0                                                      # metres: past them Room says 99
+FAR = 8.0                                                      # metres: past them Clearance says 99
 
 
-class Room:
+class Clearance:
     """The metres in plan from a point to where no rock may stand (under 0 inside it), by the height of the point: what stands on ground above the point does not count, so
     rock may fill the cliff right under a house or a way."""
 
@@ -417,7 +417,7 @@ class Room:
         kept = [(f.xy, c['find']) for f in t['finds']] + [(o['xy'], c['seat']) for o in t['overlooks'].values()] + [(at, c['seat']) for at in L.LOOKOUT['at'].values()]
         kept += [((x, y), c['plant']) for _kind, x, y, _size in L.PLANTS['placed']] + [(spec.LIGHTHOUSE, spec.LIGHT['r0'] + c['house'])]
         for (x, y, *_z), r in kept:
-            keep(ground(x, y), np.hypot(T.GX - x, T.GY - y) - r)
+            keep(ground(x, y) - c['root'], np.hypot(T.GX - x, T.GY - y) - r)
         x, y = T.GX, T.GY
         for x0, y0, x1, y1 in L.OPEN_SLOTS:
             keep(self.low, np.hypot(np.maximum(np.maximum(x0 - x, x - x1), 0.0), np.maximum(np.maximum(y0 - y, y - y1), 0.0)) - 0.2)
