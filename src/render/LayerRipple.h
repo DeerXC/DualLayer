@@ -28,7 +28,8 @@ class LayerRipple
         Round,
         Print
     };
-    static constexpr float kStands = 0.22f; ///< the part of the time in which the print only stands there. TUNE: 0.1 .. 0.35
+    static constexpr float kStands = 0.5f;      ///< the part of the time in which the print only stands there: its caption is read. TUNE: 0.3 .. 0.6
+    static constexpr float kPrintLonger = 1.6f; ///< a print takes this many times the seconds of the circle
 
     /// Goes to `target` in `seconds`; 0 (or less) is a cut. False, and nothing changes, while a ripple runs.
     bool GoTo(const scene::Scenery& target, float seconds, Shape shape = Shape::Round)
@@ -120,6 +121,26 @@ class LayerRipple
     float m_progress = 0.0f; // 0 .. 1: the part of those seconds that has passed
     bool m_moving = false;
 };
+
+/// The square of a print in the middle of the screen, UNITS: screen heights.
+struct PrintSquare
+{
+    float half; ///< half the side of its picture
+    float edge; ///< the paper to the left, to the right and above
+    float foot; ///< the paper below, where the caption stands
+};
+
+/// The print that is `opened` (LayerRipple::Opened) of the way from the finder's square, `finder` high, to the whole screen. Its paper
+/// is a part of the picture's size, so it grows with it as a thing that comes nearer does.
+inline PrintSquare PrintAt(float opened, float finder, float aspect)
+{
+    constexpr float kEdge = 0.075f; // TUNE: 0.05 .. 0.12
+    constexpr float kFoot = 0.2f;   // TUNE: 0.15 .. 0.25: as an instant photo has it; the finder's square leaves 0.28 below it
+    const float from = 0.5f * finder;
+    const float to = 0.5f * (aspect > 1.0f ? aspect : 1.0f);
+    const float half = from + (to - from) * opened;
+    return {half, kEdge * half, kFoot * half};
+}
 
 /// Distance (in screen-height units) from the centre of the ripple to the farthest corner of the screen. `centerX` and
 /// `centerY` are 0 .. 1 over the screen, `aspect` is width / height. A circle with this radius covers the whole screen.

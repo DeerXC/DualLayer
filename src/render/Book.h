@@ -84,6 +84,12 @@ class Book
         return m_pages.Album(day);
     }
 
+    /// Where and when the photo was taken.
+    std::string PhotoCaption(const std::string& id) const
+    {
+        return m_pages.Caption(id);
+    }
+
     void SetSettings(const NotebookSettings& page, const help::HelpSettings& help)
     {
         m_settings = page;

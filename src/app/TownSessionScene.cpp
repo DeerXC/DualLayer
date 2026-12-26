@@ -132,6 +132,8 @@ void TownSession::PlayScene(Frame& frame)
     };
     const bool away = !m_scene.Returned();
     const tie::Line* held = m_scene.Ties().Held();
+    const photo::Spot* seen = m_scene.Camera().Shown();
+    const std::string framed = seen != nullptr ? seen->id : std::string(); // the camera is let go of in the frame of the shutter
     const ScenePlay::Output out = m_scene.Update(in);
     if (out.go && out.to == day::Moment::Night)
     {
@@ -197,8 +199,10 @@ void TownSession::PlayScene(Frame& frame)
     }
     m_leadLeft = out.to != day::Moment::Night ? 0.0f : m_leadLeft; // and so was her aim; what the way back took from her hands is said there
     // no switch runs: `allowed` asks for it. In through the print in the viewfinder, back out by the circle round her
-    m_gpu.models.GoTo(scene::SceneryOf(out.to), m_gpu.models.RippleSeconds(),
-                      out.to != day::Moment::Night ? LayerRipple::Shape::Print : LayerRipple::Shape::Round);
+    const bool entersPhoto = out.to != day::Moment::Night;
+    m_printCaption = entersPhoto ? m_book.PhotoCaption(framed) : std::string();
+    m_gpu.models.GoTo(scene::SceneryOf(out.to), m_gpu.models.RippleSeconds() * (entersPhoto ? LayerRipple::kPrintLonger : 1.0f),
+                      entersPhoto ? LayerRipple::Shape::Print : LayerRipple::Shape::Round);
     if (out.place)
     {
         PutBody(out.at);

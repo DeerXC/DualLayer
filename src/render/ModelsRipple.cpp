@@ -91,14 +91,11 @@ RippleConstants Models::RippleOfFrame(const D3D11_VIEWPORT& viewport) const
     ripple.mask[1] = m_rippleWidth * 0.2f + m_rippleDistortion + 2.0f / viewport.Height;
     if (m_ripple.Opens() == LayerRipple::Shape::Print)
     {
-        // from the square of the viewfinder to the square that covers the screen; the paper round it is a part of the square's size,
-        // so it grows with it as a thing that comes nearer does
-        const float from = 0.5f * kFinderShare;
-        const float to = 0.5f * (std::max)(aspect, 1.0f);
+        const PrintSquare square = PrintAt(m_ripple.Opened(), kFinderShare, aspect);
         ripple.center = XMFLOAT2(0.5f, 0.5f);
-        ripple.radius = from + (to - from) * m_ripple.Opened();
-        ripple.ringWidth = kPrintEdge * ripple.radius;
-        ripple.distortion = 0.0f;
+        ripple.radius = square.half;
+        ripple.ringWidth = square.edge;
+        ripple.distortion = square.foot; // nothing is bent at a print: the slot has the paper below it
         ripple.mask[1] = 2.0f / viewport.Height;
         ripple.print = 1.0f;
     }

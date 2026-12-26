@@ -526,6 +526,7 @@ class TownSession
     int m_menuY = -1;
     bool m_fromEye = false;    ///< --from-eye
     float m_finderWarm = 0.0f; ///< 0 .. 1: at a match the finder's frame turns warm and the view settles onto the photo's, eased
+    std::string m_printCaption; ///< on the print through which the last photo was entered
     float m_eyeHeld = 0.0f;    ///< 0 .. 1: the view kept at her eye while the moment of a photo opens, then let go
     CameraPose m_finderPose{}; ///< the photo's own view: the eye on its spot, looking along it
     CameraPose m_aimPose{};    ///< the player's own aim of the last frame, under that settling

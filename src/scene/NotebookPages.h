@@ -498,6 +498,12 @@ class Pages
         return out;
     }
 
+    /// Where and when photo `id` was taken, for the print through which it is entered.
+    std::string Caption(const std::string& id) const
+    {
+        return Label(id, true);
+    }
+
   private:
     /// Under the picture of photo `id`. WHY not the place from the start: where Sora stood is what the player looks for.
     std::string Label(const std::string& id, bool entered) const

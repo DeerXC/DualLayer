@@ -431,6 +431,10 @@ void TownSession::Render(const Frame& frame)
             }
             DrawEnding();
             DrawBeats();
+            if (PrintSquare print{}; m_gpu.models.PrintNow(kFinderShare, static_cast<float>(m_gpu.device->Width()) / static_cast<float>(m_gpu.device->Height()), print))
+            {
+                AddPrintCaption(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), print, m_printCaption);
+            }
             GpuEvent pass(m_gpu.device->GetAnnotation(), L"Overlay");
             const GpuScope hudTime(&m_gpu.timer, context, GpuTimer::kHud);
             TakeLastPhoto();

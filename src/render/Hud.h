@@ -6,6 +6,7 @@
 #pragma once
 
 #include "core/Text.h"
+#include "render/LayerRipple.h"
 #include "render/OverlayBatch.h"
 #include "scene/Prompts.h"
 #include "scene/Words.h"
@@ -271,6 +272,19 @@ inline std::vector<std::string> WrapText(const std::string& text, std::size_t ce
     }
     flush();
     return out;
+}
+
+/// The caption of the print through which she goes into a photo: where and when, on the paper below the picture (render/LayerRipple.h).
+inline void AddPrintCaption(OverlayBatch& hud, int width, int height, const PrintSquare& print, const std::string& caption)
+{
+    const float h = static_cast<float>(height);
+    const float scale = ScaleFor(std::max(1.0f, std::round(0.5f * print.foot * h / 12.0f))); // half the paper's height
+    const float x = 0.5f * (static_cast<float>(width) - OverlayBatch::TextWidth(caption.c_str(), scale));
+    const float y = (0.5f + print.half + 0.5f * print.foot) * h - 0.5f * OverlayBatch::TextHeight(scale);
+    if (y < h)
+    {
+        hud.AddText(std::floor(x), std::floor(y), scale, caption.c_str(), {0.20f, 0.19f, 0.22f, 0.92f});
+    }
 }
 
 // WHY not `small`: <windows.h> (rpcndr.h) defines `small` as `char`, so a variable of that name does not compile in the game (it did in the tests, which do not include it).

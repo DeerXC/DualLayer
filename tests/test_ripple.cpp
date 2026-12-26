@@ -165,6 +165,17 @@ void TestPrint()
     CHECK(r.GoTo(SceneryOf(Moment::Night), 1.0f) && r.Opens() == dl::LayerRipple::Shape::Round); // the way back is the circle
 }
 
+/// The print stands whole on the screen with its paper, and at the end the paper is past the screen's edges.
+void TestPrintSquare()
+{
+    const dl::PrintSquare first = dl::PrintAt(0.0f, 0.78f, 16.0f / 9.0f);
+    CHECK(Near(first.half, 0.39f) && first.foot > 2.0f * first.edge);
+    CHECK(first.half + first.foot < 0.5f);
+    const dl::PrintSquare last = dl::PrintAt(1.0f, 0.78f, 16.0f / 9.0f);
+    CHECK(Near(last.half, 8.0f / 9.0f));
+    CHECK(Near(dl::PrintAt(1.0f, 0.78f, 0.5f).half, 0.5f)); // a window higher than wide
+}
+
 void TestHold()
 {
     // --perf and --shots: the circle stands where it was put, both sceneries on the screen, and time does not move it
@@ -202,6 +213,7 @@ int main()
     TestMonotonic();
     TestHold();
     TestPrint();
+    TestPrintSquare();
     TestFarthestCorner();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

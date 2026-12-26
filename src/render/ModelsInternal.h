@@ -188,7 +188,6 @@ constexpr float kDefaultRippleSeconds = 0.9f;      // UNITS: seconds for the cir
 constexpr float kDefaultRippleWidth = 0.07f;       // UNITS: screen heights
 constexpr float kDefaultRippleDistortion = 0.012f; // UNITS: uv (a part of the screen)
 constexpr float kRippleGlow = 0.5f;                // the ring adds this much of the light colour of the scenery it opens
-constexpr float kPrintEdge = 0.075f;               // the white edge of a print, a part of half its picture's side. TUNE: 0.05 .. 0.12
 constexpr float kRippleOvershoot =
     1.5f; // the circle grows this many ring widths past the corner, so the ring leaves the screen
 

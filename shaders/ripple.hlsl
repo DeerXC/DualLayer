@@ -18,7 +18,7 @@ cbuffer Ripple : register(b0)
     float radius;     // in units of the screen HEIGHT (so that the circle is round on a wide screen)
     float ringWidth;  // the same units: how wide the bright ring is
     float aspect;     // screen width / screen height
-    float distortion; // how far the picture is bent at the ring, in the units of uv
+    float distortion; // how far the picture is bent at the ring, in the units of uv; of a print the paper below its picture
     float2 mask;      // the mask (MaskPS): x +1 keeps the outside of the circle, -1 the inside; y the margin kept
                       // past the edge, in screen heights (the soft edge, the bend at the ring and a texel)
     float3 glowColor; // linear colour that is added at the ring
@@ -72,9 +72,10 @@ float4 PSMain(VSOut input) : SV_Target
         const float4 outer = outerImage.Sample(linearClamp, input.uv);
         // the paper is lit as the moment in the picture is graded (alpha 1), and the print keeps some light off what lies behind it
         const float4 paper = float4(0.92, 0.89, 0.82, 1.0) * float4(PRINT_LIGHT.xxx, 1.0);
-        const float past = (apart - radius - ringWidth) / max(ringWidth, 1.0e-4);
+        const float beyond = max(abs(d.x) - ringWidth, max(-d.y - ringWidth, d.y - distortion)) - radius; // past the paper, whose foot is wider
+        const float past = beyond / max(ringWidth, 1.0e-4);
         const float4 behind = float4(outer.rgb * lerp(0.55, 1.0, saturate(past)), outer.a);
-        const float4 edged = lerp(paper, behind, smoothstep(radius + ringWidth - texel, radius + ringWidth + texel, apart));
+        const float4 edged = lerp(paper, behind, smoothstep(-texel, texel, beyond));
         return lerp(inner, edged, smoothstep(radius - texel, radius + texel, apart));
     }
     const float dist = max(length(d), 1.0e-5);

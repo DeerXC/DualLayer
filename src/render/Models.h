@@ -262,6 +262,17 @@ class Models
     {
         return m_rippleSeconds;
     }
+    /// The print through which a photo is entered, as it stands in this frame; false: none.
+    bool PrintNow(float finder, float aspect, PrintSquare& print) const
+    {
+        if (!m_ripple.Active() || m_ripple.Opens() != LayerRipple::Shape::Print)
+        {
+            return false;
+        }
+        print = PrintAt(m_ripple.Opened(), finder, aspect);
+        return true;
+    }
+
     /// The scenery on the screen; while a ripple runs the one it leaves, outside the circle.
     const scene::Scenery& OnScreen() const
     {
