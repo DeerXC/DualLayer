@@ -357,12 +357,12 @@ class IslandTest(unittest.TestCase):
         self.assertAlmostEqual(float(pair.max()), 1.0)
 
     def test_the_rock_keeps_clear(self):
-        """No rock over the ground stands in a way, a house, the round of the lighthouse, at a find or on a plant put by hand (parts/rockskin.py clearance): a bench for a story stood
+        """No rock over the ground stands in a way, a house, the round of the lighthouse, at a find or on a plant put by hand (parts/rockskin.py Room): a bench for a story stood
         behind a wall of rock, and 29 plants inside it."""
         rock, H = self.t["rock"], self.t["Hc"]
         mid = rock.tris.mean(axis=1)
         over = mid[:, 2] - beds.at_grid(H, mid[:, 0], mid[:, 1]) > 0.3
-        clear = beds.at_grid(rockskin.clearance(self.t, self.blds), mid[over, 0], mid[over, 1])
+        clear = rockskin.Room(self.t, self.blds)(mid[over, :2], mid[over, 2] - 0.2)            # (0.2: the top of the rock under a house lies at the edge of a storey)
         self.assertGreater(over.sum(), 10000)
         self.assertGreater(clear.min(), -0.15)                                       # (half a cell of the lattice)
         keys = {p.key for p in self.t["plants"]}
@@ -394,7 +394,7 @@ class IslandTest(unittest.TestCase):
         size = np.array([1.37, 0.91, 1.13])
         planes = np.concatenate([np.c_[np.eye(3), size], np.c_[-np.eye(3), size]])
         bl = dict(planes=[planes], box=np.array([[-size - 0.6, size + 0.6]]), bed=np.zeros(1, int), var=np.zeros(1))
-        room = lambda p: np.full(len(p), 9.0)
+        room = lambda p, z: np.full(len(p), 9.0)
         tris, _of = rockskin.skin(bl, *rockskin.field(bl, room), room)
         points, index = np.unique(np.round(tris.reshape(-1, 3), 5), axis=0, return_inverse=True)
         index = index.reshape(-1, 3)

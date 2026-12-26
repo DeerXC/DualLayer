@@ -64,8 +64,9 @@ def build_world():
     t['cliffs'] = cliffs.faces(t, blds)                                         # the cliffs as rock faces of their own, not cells of the drawn ground (DESIGN 7.13)
     sight.place_overlooks(t, blds)
     t['finds'] = finds.placed(t, blds)                                        # the table of finds, each at the height of what holds it (DESIGN 7.10)
-    t['rock'] = rockskin.rock_of(t, blds)                                       # the rock over the steep ground, clear of the finds (DESIGN 7.13)
-    t['boulders'] = boulders.places(t, ground.kinds(t), rockskin.clearance(t, blds))          # stones fallen at the foot of the rock (DESIGN 7.13), none on the tower's round
+    room = rockskin.Room(t, blds)
+    t['rock'] = rockskin.rock_of(t, room)                                       # the rock over the steep ground, clear of the finds (DESIGN 7.13)
+    t['boulders'] = boulders.places(t, ground.kinds(t), room.everywhere())          # stones fallen at the foot of the rock (DESIGN 7.13), none on the tower's round
     t['boulders'] = [b for b in t['boulders'] if not lighthouse.on_round(b[:3], b[3])[0]]
     t['plants'] = planting.grow(t, blds)                                      # what grows in the room that is left (DESIGN 6.13)
     return t, blds

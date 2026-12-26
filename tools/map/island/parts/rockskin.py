@@ -5,7 +5,7 @@ gap can never show a hole.
     field    how far each point of a lattice lies from the nearest block (under 0 inside), and which block that is
     skin     the surface of all blocks together as triangles, with sharp edges
     sky_seen     how much of the sky each corner sees
-    clearance   how far each point lies from what the rock keeps off
+    Room     how far a point lies from what the rock keeps off, by its height
     rock_of  all of it (Rock), as the town draws it
 
 A cliff is built in the order a sculptor works: a few thick beds first, which run through the whole face and give it its long level lines; then each bed is
@@ -20,11 +20,11 @@ from typing import NamedTuple
 
 import numpy as np
 import shapely
-from scipy.ndimage import distance_transform_edt, gaussian_filter, label, maximum, minimum
+from shapely import contains_xy
+from scipy.ndimage import distance_transform_edt, gaussian_filter, label, map_coordinates, maximum, minimum
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from shapely.geometry import LineString
-from shapely.ops import unary_union
 from skimage.measure import find_contours
 
 from .. import land as L, spec, terrain as T
@@ -91,7 +91,7 @@ def rock_blocks(t, wanted, room):
             if len(rc) < 4:
                 continue
             line = LineString(np.stack([T.X0 + rc[:, 1] * T.RES, T.Y0 + rc[:, 0] * T.RES], 1))
-            for a, b in pieces(line, rng, thick, room):
+            for a, b in pieces(line, rng, thick, lambda p: room(p, top - at_grid(lift, p[:, 0], p[:, 1]))):
                 chance = rng.random(8)
                 turn, lean, tilt = rng.normal(0.0, np.radians(c['true']), 3)
                 q = np.array([line.interpolate(s).coords[0] for s in np.linspace(a, b, 9)])
@@ -112,8 +112,14 @@ def rock_blocks(t, wanted, room):
                 grown = 0.5 * np.ptp((q - mid) @ side)
                 reach = ((q - mid) @ out).max() + c['proud'] + at(push, mid)[0] + rng.uniform(*c['offset'])
                 along = np.linspace(-grown, grown, 7)
+                z0 = foot - at(lift, mid)[0]
+                z1 = z0 + thick
+                # the line is of the smoothed ground: at the foot of a sheer face it lies inside the hill, so the front goes at least to where the ground itself is as low
+                ahead = np.arange(0.0, c['sheer'], 0.1)
+                high = at(H, (mid + side * np.array([-0.5, 0.0, 0.5])[:, None, None] * grown + out * ahead[None, :, None]).reshape(-1, 2)).reshape(3, -1) > z0 + 0.15 * thick
+                reach = max(reach, np.median(np.logical_and.accumulate(high, axis=1).sum(1)) * 0.1 + c['proud'])
                 deeps = np.arange(-2.4, reach + 0.15, 0.15)
-                free = room((mid + side * along[:, None, None] + out * deeps[None, :, None]).reshape(-1, 2)).reshape(len(along), -1) > 0.02
+                free = room((mid + side * along[:, None, None] + out * deeps[None, :, None]).reshape(-1, 2), z1).reshape(len(along), -1) > 0.02
                 begun = np.logical_or.accumulate(free, axis=1)                             # (behind it, over the rock, there may be a way too)
                 stop = begun & ~free
                 far = np.where(stop.any(1), deeps[stop.argmax(1)] - 0.15, np.where(begun.any(1), reach + 0.15, -9.0))
@@ -127,8 +133,6 @@ def rock_blocks(t, wanted, room):
                     out, side = out * np.cos(swing) - side * np.sin(swing), side * np.cos(swing) + out * np.sin(swing)
                 back = np.radians(np.clip(90.0 - at(slope, q).mean(), 0.0, 45.0)) * c['lean'] + lean * 0.6
                 n = np.array([*(out * np.cos(back)), np.sin(back)])
-                z0 = foot - at(lift, mid)[0]
-                z1 = z0 + thick
                 deep = mid - out * np.array([[0.4], [1.0], [1.8], [2.6]])
                 crest = at(H, np.concatenate([deep, deep + side * (b - a) * 0.35, deep - side * (b - a) * 0.35])).max() + 0.08
                 z1 = min(z1 + 0.1, crest)
@@ -164,7 +168,7 @@ def rock_blocks(t, wanted, room):
                     m = n + s3 * rng.choice([-1.0, 1.0]) * rng.uniform(0.2, 0.55) + up * rng.uniform(-0.08, 0.16)
                     m /= np.linalg.norm(m)
                     P.append(np.r_[m, m @ (front + up * thick * rng.uniform(0.3, 0.7) + s3 * grown * rng.uniform(-0.6, 0.6)) + rng.uniform(-0.10, 0.10)])
-                if thick > c['thin'][1] and room(q).min() < c['near'] and z1 - z0 > 1.2:   # beside the walker one front of a thick bed is a blank wall: its upper part stands back, a ledge between
+                if thick > c['thin'][1] and room(q, z1).min() < c['near'] and z1 - z0 > 1.2:   # beside the walker one front of a thick bed is a blank wall: its upper part stands back, a ledge between
                     step = z0 + (z1 - z0) * (0.4 + 0.25 * chance[6])
                     inset = rng.uniform(*c['step'])
                     m = n + up * 0.9                                                       # (the worn edge of the ledge)
@@ -188,8 +192,8 @@ def rock_blocks(t, wanted, room):
 
 
 def field(bl, room):
-    """(F, own, origin): F [i, j, k] the distance of the points of a lattice of ROCKSKIN `cell` m from the blocks, own the number of the nearest. `room`: metres in plan from
-    a point (n, 2) to where no rock may stand; the rock is cut off there."""
+    """(F, own, origin): F [i, j, k] the distance of the points of a lattice of ROCKSKIN `cell` m from the blocks, own the number of the nearest. `room`: a Room; the
+    rock is cut off where it is under 0."""
     h = L.ROCKSKIN['cell']
     lo = np.floor(bl['box'][:, 0].min(0) / h).astype(int) - 2
     hi = np.ceil(bl['box'][:, 1].max(0) / h).astype(int) + 3
@@ -207,8 +211,9 @@ def field(bl, room):
         F[S][near] = f[near]
         own[S][near] = i
     x, y = np.meshgrid((np.arange(F.shape[0]) + lo[0]) * h, (np.arange(F.shape[1]) + lo[1]) * h, indexing='ij')
-    cut = -room(np.stack([x.ravel(), y.ravel()], 1)).reshape(x.shape).astype(np.float32)
-    np.maximum(F, cut[:, :, None], out=F)
+    p = np.stack([x.ravel(), y.ravel()], 1)
+    for k in range(F.shape[2]):
+        np.maximum(F[:, :, k], -room(p, (k + lo[2]) * h).reshape(x.shape), out=F[:, :, k])
     return F, own, lo
 
 
@@ -265,11 +270,11 @@ def skin(bl, F, own, lo, room):
         va, na = at_blocks(table, count, who[:, 0], p)
         vb, nb = at_blocks(table, count, who[:, 1], p)
         v, n = np.where(va <= vb, va, vb), np.where((va <= vb)[:, None], na, nb)
-        w = -room(p[:, :2])
+        w = -room(p[:, :2], p[:, 2])
         cut = w > v
         if cut.any():
-            q = p[cut, :2]
-            g = np.stack([room(q + [0.1, 0]) - room(q - [0.1, 0]), room(q + [0, 0.1]) - room(q - [0, 0.1]), np.zeros(len(q))], 1) * -1.0
+            q, z = p[cut, :2], p[cut, 2]
+            g = -np.stack([room(q + [0.1, 0], z) - room(q - [0.1, 0], z), room(q + [0, 0.1], z) - room(q - [0, 0.1], z), room(q, z + 0.1) - room(q, z - 0.1)], 1)
             n = n.copy()
             n[cut] = g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
         return np.maximum(v, w), n, np.where(va <= vb, who[:, 0], who[:, 1])
@@ -371,39 +376,67 @@ class Rock(NamedTuple):
         return np.where(on, self.top[np.clip(i, 0, self.top.shape[0] - 1), np.clip(j, 0, self.top.shape[1] - 1)], -np.inf)
 
 
-def clearance(t, blds):
-    """The metres in plan from the points of the grid to where no rock may stand (under 0 inside it): the ways, the houses, what is looked at or sat on, and the plants put by hand."""
-    c = L.ROCKSKIN
-    built = unary_union([b['poly'] for b in blds])
-    ways = unary_union([LineString(w['p']).buffer(w['w'] / 2) for w in t['ways']])
-    for shape in (built, ways):
-        shapely.prepare(shape)
-    points = shapely.points(T.GX, T.GY)                        # (to the outlines themselves: between the points of the grid a wall is up to 0.35 m nearer)
-    clear = np.minimum(shapely.distance(ways, points) - c['way'], shapely.distance(built, points) - c['house'])
-    clear = np.minimum(clear, distance_transform_edt(~(t['lane'] | t['quay'])) * T.RES - c['way'])
-    if t['cut_walls']:                                      # (behind a wall of a cut its ledge stays free)
-        walls = unary_union([LineString(pc['p']) for pc in t['cut_walls']])
-        clear = np.minimum(clear, shapely.distance(walls, points) - c['wall'])
-        before = unary_union([LineString(pc['p']).buffer(-pc['front'], single_sided=True) for pc in t['cut_walls']])      # (nor does any stand before its face)
-        clear = np.minimum(clear, shapely.distance(before, points) - 0.2)
-    kept = [(f.xy, c['find']) for f in t['finds']] + [(o['xy'], c['seat']) for o in t['overlooks'].values()] + [(at, c['seat']) for at in L.LOOKOUT['at'].values()]
-    kept += [((x, y), c['plant']) for _kind, x, y, _size in L.PLANTS['placed']] + [(spec.LIGHTHOUSE, spec.LIGHT['r0'] + c['house'])]
-    for (x, y, *_z), r in kept:
-        clear = np.minimum(clear, np.hypot(T.GX - x, T.GY - y) - r)
-    x, y = T.GX, T.GY
-    for x0, y0, x1, y1 in L.OPEN_SLOTS:
-        clear = np.minimum(clear, np.hypot(np.maximum(np.maximum(x0 - x, x - x1), 0.0), np.maximum(np.maximum(y0 - y, y - y1), 0.0)) - 0.2)
-    return clear
+FAR = 8.0                                                      # metres: past them Room says 99
 
 
-def rock_of(t, blds):
+class Room:
+    """The metres in plan from a point to where no rock may stand (under 0 inside it), by the height of the point: what stands on ground above the point does not count, so
+    rock may fill the cliff right under a house or a way."""
+
+    def __init__(self, t, blds):
+        c = L.ROCKSKIN
+        H = t['Hc']
+        self.step, self.low = c['storey'], float(H.min())
+        self.clear = np.full((int(np.ceil((H.max() - self.low) / self.step)) + 2, *H.shape), 99.0)
+        points = shapely.points(T.GX, T.GY)                    # (to the outlines themselves: between the points of the grid a wall is up to 0.35 m nearer)
+
+        def keep(level, metres, at=np.s_[:, :]):
+            k = np.clip(int(np.ceil((level - c['below'] - self.low) / self.step)), 0, len(self.clear) - 1)
+            np.minimum(self.clear[k][at], metres, out=self.clear[k][at])
+
+        def keep_off(shape, level, off):                       # (farther than `FAR` m nobody asks)
+            x0, y0, x1, y1 = shape.bounds
+            at = np.s_[max(0, int((y0 - FAR - T.Y0) / T.RES)):int((y1 + FAR - T.Y0) / T.RES) + 2, max(0, int((x0 - FAR - T.X0) / T.RES)):int((x1 + FAR - T.X0) / T.RES) + 2]
+            keep(level, shapely.distance(shape, points[at]) - off, at)
+
+        def ground(x, y):
+            return float(at_grid(H, np.array([x]), np.array([y]))[0])
+        for b in blds:
+            keep_off(b['poly'], H[contains_xy(b['poly'], T.GX, T.GY)].min(initial=ground(*b['poly'].centroid.coords[0])), c['house'])
+        for w in t['ways']:
+            for i in range(len(w['p']) - 1):
+                keep_off(LineString(w['p'][i:i + 2]).buffer(w['w'] / 2), min(w['z'][i:i + 2]), c['way'])
+        way = t['lane'] | t['quay']
+        storey = ((H - self.low) / self.step).astype(int)
+        for k in np.unique(storey[way]):
+            keep(self.low + k * self.step, distance_transform_edt(~(way & (storey == k))) * T.RES - c['way'])
+        for pc in t['cut_walls']:                              # (behind a wall of a cut its ledge stays free, and so does the ground before its face)
+            line = LineString(pc['p'])
+            before = line.buffer(-pc['front'], single_sided=True)
+            keep(float(np.min(pc['low'])), np.minimum(shapely.distance(line, points) - c['wall'], shapely.distance(before, points) - 0.2))
+        kept = [(f.xy, c['find']) for f in t['finds']] + [(o['xy'], c['seat']) for o in t['overlooks'].values()] + [(at, c['seat']) for at in L.LOOKOUT['at'].values()]
+        kept += [((x, y), c['plant']) for _kind, x, y, _size in L.PLANTS['placed']] + [(spec.LIGHTHOUSE, spec.LIGHT['r0'] + c['house'])]
+        for (x, y, *_z), r in kept:
+            keep(ground(x, y), np.hypot(T.GX - x, T.GY - y) - r)
+        x, y = T.GX, T.GY
+        for x0, y0, x1, y1 in L.OPEN_SLOTS:
+            keep(self.low, np.hypot(np.maximum(np.maximum(x0 - x, x - x1), 0.0), np.maximum(np.maximum(y0 - y, y - y1), 0.0)) - 0.2)
+        np.minimum.accumulate(self.clear, axis=0, out=self.clear)
+
+    def __call__(self, p, z):
+        """At the points p (n, 2), at the heights z (one or n)."""
+        k = np.clip(np.ceil((np.broadcast_to(z, len(p)) - self.low) / self.step), 0, len(self.clear) - 1)
+        return map_coordinates(self.clear, (k, (p[:, 1] - T.Y0) / T.RES, (p[:, 0] - T.X0) / T.RES), order=1, mode='nearest')
+
+    def everywhere(self):
+        """The points of the grid, what stands at any height counted."""
+        return self.clear[-1]
+
+
+def rock_of(t, room):
     """The rock of the island (Rock)."""
     c = L.ROCKSKIN
     H = t['Hc']
-    clear = clearance(t, blds)
-
-    def room(p):
-        return at_grid(clear, p[:, 0], p[:, 1])
     bl = rock_blocks(t, ~t['terraced'] & ~t['hole'] & t['land'], room)
     F, own, lo = field(bl, room)
     tris, of = skin(bl, F, own, lo, room)
