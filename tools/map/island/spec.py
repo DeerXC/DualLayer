@@ -434,14 +434,14 @@ TERRAIN_VIEWS = (('olive', (39.0, 12.4, 5.6, 0.95, 0.0)), ('mule', (-22.0, 11.1,
 STUDY_VIEWS = dict(terrain=TERRAIN_VIEWS)
 # The pieces of hand-made art (docs/ARCHITECTURE.md, Hand-made art) and what of the plan each replaces: the plan keeps them (footprint, ground cut, sight lines, the reach rule, the
 # solid, which the game is given as a collider), the generator no longer draws them, and the art's meshes are drawn instead (town/art.py). `houses`: tags of
-# the buildings; `arches`: the ways their arches stand over (lots.arches); `flights`: the ways whose drawn treads go; `pieces`: other solids of the plan it draws
+# the buildings; `arches`: the ways their arches stand over (lots.arches); `pieces`: other solids of the plan it draws
 # (the harbour office, parts/harbour.py office); `ground`: the ground of its area stays calm, without the detail of land.DETAIL (DESIGN 7.13); `bollards`, `lamps`: x of the props of
 # the quay whose posts go (a lamp's light stays); `baked`: the folder of its pieces, each a .glb and its occlusion map (tools/art/export.py, art.baked);
 # `views`: where a piece is looked at in the game (tools/shots.py, DESIGN 6.9), each a name and the game's --start: feet x, height, island y (the game's z), yaw
 # (0 looks along +y, pi/2 along +x), an optional pitch; an empty start is the town's own first frame.
 ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.0), ground=False, houses=('quay_west', 'quay_store', 'quay_pier', 'quay_east', 'corner', 'sea_roof', 'shed1',
                                                                                     'shed2', 'shed3'),
-                        arches=('passage_w', 'seastair', 'eaststair'), flights=('passage_w',), pieces=('office', 'gate', 'hut', 'loft'),
+                        arches=('passage_w', 'seastair', 'eaststair'), pieces=('office', 'gate', 'hut', 'loft'),
                         bollards=(-20.0, -13.5, -7.0, -0.5, 6.0, 12.5, 19.0, 25.5, 32.0, 38.5), lamps=(-18.0, -7.0, 4.0, 15.0, 26.0, 37.0),
                         views=dict(hut=(('near', (-21.0, 2.6, -27.0, -0.98)), ('first', ())),
                                    office=(('near', (9.5, 1.0, -29.5, -0.55, 0.12)), ('first', ()), ('ground', (1.6, 1.0, -13.4, -2.85)), ('upper', (4.8, 5.0, -18.2, -0.15, 0.2))),
@@ -450,10 +450,10 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
                                    studio=(('door', (-21.6, 1.0, -26.6, 0.681, 0.035)), ('front', (-17.0, 1.0, -27.6, -0.15, 0.08)))),
                         storm=1.25),     # B: the storm's line on the outer walls of the harbour's buildings, over the quay (the same night, the same sea)
            # the market (DESIGN 7.2), its area starts where the harbour's ends (the square's south strip is the harbour's)
-           market=dict(baked='art/market_baked', area=(-8.0, -10.0, 46.0, 8.0), ground=True, houses=(), arches=(), flights=(), pieces=('hall', 'm_ruin', 'orchard'), bollards=(), lamps=(),
+           market=dict(baked='art/market_baked', area=(-8.0, -10.0, 46.0, 8.0), ground=True, houses=(), arches=(), pieces=('hall', 'm_ruin', 'orchard'), bollards=(), lamps=(),
                        views=dict(hall=MARKET_VIEWS + (('upper', (14.0, 16.0, -0.4, 1.42, 0.1)), ('upper_w', (19.5, 16.0, -0.9, -1.0, 0.1)), ('front', (15.0, 8.6, -8.8, 0.0, 0.3))))),
            # the summit (DESIGN 7.2, Q4): the keeper's cottage, then the lighthouse; the art does not draw its ground
-           summit=dict(baked='art/summit_baked', area=(-12.0, 2.0, 14.0, 24.0), ground=False, houses=(), arches=(), flights=(), pieces=('cottage', 'lighthouse'), bollards=(),
+           summit=dict(baked='art/summit_baked', area=(-12.0, 2.0, 14.0, 24.0), ground=False, houses=(), arches=(), pieces=('cottage', 'lighthouse'), bollards=(),
                        lamps=(), views=dict(cottage=(('road', (6.0, 39.0, 15.5, 3.0, -0.25)), ('in', (3.9, 34.8, 9.8, 2.6, 0.3)),
                                                      ('in_w', (7.3, 34.8, 8.0, -1.29, 0.15))),
                                       lighthouse=(('road', (9.0, 38.9, 18.0, -1.87, 0.3)), ('ground', (-2.2, 40.0, 12.0, -0.73, 0.45)),
@@ -461,12 +461,12 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
                                                   ('gallery', (-1.0, 58.4, 14.0, -1.57, 0.15))))),
            # the plain houses of the plan (DESIGN 6.12): the fill houses (art/houses);
            # `plinth`: they stand on the plan's plinth over the ground as it lies (world.on_plinth), their walls down to the lowest ground round them
-           houses=dict(baked='art/houses_baked', area=(-70.0, -30.0, 60.0, 50.0), ground=False, plinth=True, houses=('fill1', 'fill2'), arches=(), flights=(), pieces=(),
+           houses=dict(baked='art/houses_baked', area=(-70.0, -30.0, 60.0, 50.0), ground=False, plinth=True, houses=('fill1', 'fill2'), arches=(), pieces=(),
                        bollards=(), lamps=(),
                        views=dict(fill1=(('street', (-51.45, 19.40, 13.37, -2.285, 0.01)),), fill2=(('street', (35.86, 6.49, -10.50, 1.580, 0.19)),))),
            # the church square (DESIGN 7.2, 7.8): the church (the plan's house tagged 'church') and its porch, then the tower; the art does not
            # draw its ground
-           church=dict(baked='art/church_baked', area=(-60.0, -6.0, -28.0, 24.0), ground=False, houses=('church', 'tower'), arches=(), flights=(),
+           church=dict(baked='art/church_baked', area=(-60.0, -6.0, -28.0, 24.0), ground=False, houses=('church', 'tower'), arches=(),
                        pieces=('porch', 'belfry', 'cellar'), bollards=(), lamps=(),
                        views=dict(church=(('square', (-31.0, 24.6, 3.0, -1.57, 0.3)), ('nave', (-44.5, 24.4, 4.0, -1.57, 0.15)),
                                           ('back', (-48.0, 24.4, 6.6, 1.57, 0.25))),
@@ -476,7 +476,7 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
                                   cellar=(('landing', (-40.0, 22.9, 17.2, 0.0, 0.5)),))),
            # the houses of the five courts (DESIGN 7.2; their numbers: directions.py): on the plinth as the plain houses are
            courts=dict(baked='art/courts_baked', area=(-48.0, -22.0, 44.0, 52.0), ground=False, plinth=True,
-                       houses=('sayo', 'ana', 'stall_w', 'stall_e', 'aji', 'buri', 'iwa', 'masu', 'tobi', 'hamo', 'shira'), arches=(), flights=(), pieces=(),
+                       houses=('sayo', 'ana', 'stall_w', 'stall_e', 'aji', 'buri', 'iwa', 'masu', 'tobi', 'hamo', 'shira'), arches=(), pieces=(),
                        bollards=(), lamps=(),
                        views=dict(sayo=(('court', (31.0, 13.25, 6.0, -0.75, 0.0)),), ana=(('court', (32.2, 13.25, 7.6, 0.14, 0.0)),))))
 # the occlusion maps of the hand-made art (docs/ARCHITECTURE.md, Hand-made art): tools/art/export.py bakes a piece's map at about `texel` m a pixel (a piece named in

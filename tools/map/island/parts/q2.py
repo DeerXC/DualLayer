@@ -20,7 +20,8 @@ from shapely.geometry import Point, Polygon
 from .. import spec, terrain as T
 from ..mesh import P
 from . import looks
-from .blocks import flight_treads, tone
+from . import flights
+from .blocks import tone
 from .looks import CUBE, CYLINDER, SPHERE
 
 STONE = tuple(np.array(P['stone']) * 0.88)
@@ -66,17 +67,16 @@ def jambs(mesh, t):
 
 
 def stall_treads(t, plan):
-    """The treads of the stall stair as they are drawn (blocks.flight_treads). `plan`: the stairs and walls (edges.plan_stairs_walls)."""
-    p, z, width, clip = next(item[2:] for item in plan if item[0] == 'flight' and item[1] == 'stallstair')
-    return flight_treads(p, z, width, lambda x, y: T.surface(t['Hc'], x, y), clip)
+    """The treads of the stall stair as they are drawn (flights.laid). `plan`: the stairs and walls (edges.plan_stairs_walls)."""
+    return flights.laid(plan, next(item for item in plan if item[0] == 'flight' and item[1] == 'stallstair'), lambda x, y: T.surface(t['Hc'], x, y))
 
 
 def tread_top(treads, x, y, what):
     """The height of the tread that is drawn at (x, y): what lies on the stair lies on it. The landing is one long tread. `what`: the part that lies there; one that
     lies beside every tread stops the build."""
-    for a0, b0, a1, b1, top, _below in treads:
-        if Polygon([a0, b0, b1, a1]).covers(Point(x, y)):
-            return float(top)
+    for tr in treads:
+        if Polygon([tr.a0, tr.b0, tr.b1, tr.a1]).covers(Point(x, y)):
+            return tr.top
     raise SystemExit('%s of the thrown cart lies on no tread of the stall stair, at (%.2f, %.2f) (island/spec.py THROWN)' % (what, x, y))
 
 

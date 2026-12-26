@@ -16,11 +16,45 @@ QUAY_DEPTH = 6.7                          # metres from the face back to the qua
 QUAY_LEVEL = dict(out=0.55, gap=0.25, x=(-24.0, 45.5), inland=7.0)    # ... and level from x to x (past the front's ends) and `inland` m back from the face
 # the wall beside a flight goes on within `near` m of its ends wherever the ground `off` m past its edge stands `least` m or more over the treads (edges.banks)
 FLIGHT_BANK = dict(near=2.8, off=0.5, least=0.15)
-# the foot of a stair that rises from the quay (`ways`): the quay is raised under it `side` m to each side of the stair and from `back` m before its first point
 # UNITS: metres: a flight as it is drawn (parts/blocks.py flight_treads): the riser it aims at (the rise is divided into whole risers nearest to it), the tread's top
 # over the ramp, the step the ground is read at along the line, the length the line's direction is taken over at a tread's edge, the going a tread keeps
 # at its narrow side on a curve, and how often the turn is spread to its neighbours at most to keep it
-STAIR = dict(riser=0.17, lift=0.02, sample=0.05, smooth=1.2, hold=0.2, passes=400, even=1.0, round=2.0, least=1.2, narrow=0.1, taper=1.5, under=0.15, side_under=0.2, nose=(0.03, 0.05), riser_tone=0.7, tread_tone=0.92)   # (`riser_tone`, `tread_tone`: a riser is darker than its tread, and both than the light edge, so a flight reads as steps from afar; `under`: how far under the ramp the drawn ground lies below the treads, ground.under_flights; `side_under`: how far a drawn side of a flight goes into the ground; `nose`: how far the edge of a tread stands out over its riser, and how high it is; `even`: the length the ground's pitch is evened over; `round`: the length a corner of the way's line is rounded over for the treads; `least`: the width a flight keeps on its sharpest turn, tried in steps of `narrow` a side; `taper`: a flight is as narrow as its narrowest place within this far)
+STAIR = dict(riser=0.17, lift=0.02, sample=0.05, smooth=1.2, hold=0.2, passes=400, even=1.0, round=2.0, least=1.2, narrow=0.1, taper=1.5, under=0.28, side_under=0.2)   # (`under`: how far under the ramp the drawn ground lies below the treads, more than a riser, or it shows at the foot of an uneven one, ground.under_flights; `side_under`: how far a drawn side of a flight goes into the ground; `even`: the length the ground's pitch is evened over; `round`: the length a corner of the way's line is rounded over for the treads; `least`: the width a flight keeps on its sharpest turn, tried in steps of `narrow` a side; `taper`: a flight is as narrow as its narrowest place within this far)
+# the stairs drawn stone by stone (parts/flights.py): the kind of each
+FLIGHTS = dict(seastair='public', st_east='public', stallstair='public', st_west='public', passage_w='quay', rooflink='plain', eaststair='cobble', st_lanes_e='cobble', st_lanes_w='cobble',
+               keeperpath='rock', cliffpath_n='rock', cliffstair_w='rock', keeperstair='timber', orchardsteps='garden', bellstair='garden', masonwall='garden')
+HOUSED = ('passage_w',)          # the stairs between two rows of houses, which are their walls: the treads go from house to house
+# what the stones are made of: role and colour (sRGB); a stone has one of a few tones of it
+STONES = dict(slab=('stone', (0.70, 0.67, 0.61)), slab_b=('stone', (0.62, 0.61, 0.59)), nose=('stone', (0.77, 0.74, 0.67)), block=('stone', (0.76, 0.71, 0.62)), block_b=('stone', (0.72, 0.65, 0.55)), cap=('stone', (0.80, 0.77, 0.70)),
+              joint=('stone', (0.42, 0.39, 0.35)), moss=('stone', (0.42, 0.46, 0.27)), earth=('stone', (0.46, 0.39, 0.31)), weed=('foliage', (0.40, 0.47, 0.24)),
+              cobble=('stone', (0.60, 0.59, 0.56)), brick=('stone', (0.66, 0.44, 0.34)), kerb=('stone', (0.66, 0.65, 0.62)), kerb_b=('stone', (0.58, 0.58, 0.57)),
+              rough=('stone', (0.67, 0.61, 0.52)), rough_b=('stone', (0.61, 0.56, 0.49)), plank=('wood', (0.58, 0.47, 0.36)), timber=('wood', (0.44, 0.34, 0.26)))
+# UNITS: metres: a kind of stair, over what `all` says. `long`: a slab along the edge; `joint` between two; `chamfer` at its ends; `cell`: the points along its edge; `rough`: how uneven its front line is, `uneven`: how
+# much higher or lower a slab lies; `nose`: how far out over the riser and how high, `round` its radius, `back`: how far the riser stands in; `worn`: how deep the feet have dished it, over `path` to each side of the middle;
+# `chipped`, `new`, `other`: the shares of slabs with a broken corner, of later ones and of another stone (the family's `_b`); `border`: the depth of the first row of a landing, `flag` its other flags; `apron`: flags before the foot (deep, wider by); `spread`: how far the steps before the walls go on at each side, how much more each lower one, at most; `into`: how
+# far a tread goes on under a wall, `reach`: from how far its corners are moved out to it, `winder`: how narrow its inner end may become by that; `drain`: the gutter at the left side of a stair wider than `least`; `dirt`: the share of corners with earth in them, `weeds`: of those the share with a tuft; `setts`: the size of the cobbles behind a `kerb` so deep, with a `band` of bricks down the middle; `lip`: the shade right under the nose
+STAIR_KIND = dict(
+    all=dict(long=(0.6, 1.15), joint=0.010, chamfer=0.014, cell=0.3, rough=0.006, uneven=0.005, nose=(0.03, 0.07), round=0.03, back=0.0, worn=0.016, path=0.5, chipped=0.10, new=0.07, other=0.22, weeds=0.35, setts=None, kerb=0.15, band=0.5, border=0.42,
+             flag=(0.5, 0.8), apron=(0.5, 0.1), spread=(0.47, 0.06, 0.6), into=0.12, reach=0.9, winder=0.16, dirt=0.6, lip=0.5, riser_tone=0.86, tones=(0.88, 0.95, 1.0, 1.05), tread='slab', edge='nose', riser='slab'),
+    public=dict(drain=dict(wide=0.24, deep=0.09, least=4.0)),
+    plain=dict(),
+    quay=dict(long=(0.9, 1.4), nose=(0.0, 0.17), round=0.04, worn=0.03, path=0.45, rough=0.01, chipped=0.25, new=0.1, tread='kerb', edge='kerb', riser='kerb', dirt=0.8),
+    cobble=dict(long=(0.7, 1.2), nose=(0.0, 0.17), round=0.025, worn=0.012, setts=(0.15, 0.21), tread='kerb', edge='kerb', riser='kerb', dirt=0.8, weeds=0.6),
+    rock=dict(reach=1.6, long=(1.2, 2.2), nose=(0.0, 0.17), round=0.05, rough=0.028, cell=0.16, uneven=0.012, worn=0.035, chipped=0.3, new=0.0, joint=0.006, chamfer=0.03, tread='rough', edge='rough', riser='rough', dirt=0.8, weeds=0.7,
+              apron=(0.0, 0.0), spread=(0.2, 0.05, 0.35)),
+    garden=dict(long=(0.5, 1.0), nose=(0.01, 0.09), round=0.04, rough=0.022, cell=0.14, uneven=0.012, worn=0.02, chipped=0.25, new=0.0, joint=0.02, chamfer=0.03, tread='rough', edge='rough', riser='rough', dirt=0.9, weeds=0.8,
+                spread=(0.2, 0.05, 0.35)),
+    timber=dict(tones=(0.86, 0.95, 1.0, 1.08), spread=(0.0, 0.0, 0.0), reach=0.0))
+# UNITS: metres: the walls beside a kind of stair: `thick` as the solid (edges.plan_stairs_walls), courses, which go with the `slope` or lie level, no stone thinner than `sliver`, the blocks' length, joint, chamfer and how far they stand out, the share of `stone_b`; the coping: its slabs' length,
+# thickness, how far it stands out (`lip`) and lies over the wall's top (`seat`); the post at each end, `over` the wall's top, with `tufts` of grass at its foot
+STAIR_WALL = dict(
+    all=dict(thick=0.30, slope=False, sliver=0.14, tufts=4, course=(0.17, 0.27), long=(0.32, 0.62), joint=0.012, chamfer=0.016, relief=(0.010, 0.026), rough=0.004, cool=0.3, stone='block', stone_b='block_b', tones=(0.88, 0.95, 1.0, 1.06),
+             cap=0.10, cap_long=(0.75, 1.15), cap_stone='cap', cap_tone=1.0, lip=0.05, seat=-0.01, pier=0.44, pier_course=0.3, pier_cap=0.09, pier_over=0.24),
+    rock=dict(slope=True, course=(0.18, 0.34), long=(0.25, 0.75), joint=0.025, chamfer=0.02, relief=(0.010, 0.032), rough=0.006, stone='rough', stone_b='rough_b', cap=0.13, cap_long=(0.4, 0.8), cap_stone='rough', cap_tone=1.08, lip=0.03),
+    garden=dict(slope=True, course=(0.16, 0.3), long=(0.25, 0.6), joint=0.02, chamfer=0.03, relief=(0.010, 0.032), rough=0.006, stone='rough', stone_b='rough_b', cap=0.12, cap_long=(0.4, 0.8), cap_stone='rough', cap_tone=1.08, lip=0.03))
+# the shade of the corners of these stones (parts/stonework.py seen): rays over a relief of `cell` m, the metres out along each, what is lost by a ray that goes down, how much all of it counts
+STONE_SHADE = dict(cell=0.04, rays=28, off=0.012, steps=(0.04, 0.08, 0.15, 0.27, 0.45, 0.75, 1.2), down=0.35, strength=1.0)
+# the foot of a stair that rises from the quay (`ways`): the quay is raised under it `side` m to each side of the stair and from `back` m before its first point
 QUAY_STAIR_FOOT = dict(ways=('seastair', 'passage_w'), side=0.6, back=0.1)
 COAST = [(48, -31), (54, -29), (58, -25), (60, -18), (55, -12), (56, -6), (62, -2), (65, 6), (63, 16), (57, 26), (48, 34), (38, 41), (26, 47), (12, 52),
          (0, 54), (-12, 53), (-24, 49), (-38, 42), (-50, 32), (-60, 20), (-67, 8), (-70, -2), (-66, -12), (-58, -18), (-48, -22), (-38, -26), (-30, -29)]
@@ -221,7 +255,7 @@ PATH_EDGE = dict(ways=('olive', 'muleroad', 'lighthouseroad', 'cliffpath_n', 'ke
 # the next. A gap of up to `bridge` pieces is closed, a run of fewer than `least` is left to the kerb. It goes `under` m into the lowest ground under it, at most `deep` m
 # under the road. A run that ends in the open ends in a pier `pier` m square, `rise` m over the wall,
 # under a cap `cap` m thick that stands `lip` m out; at a house, another way or a bank as high as the road it has none.
-ROAD_WALL = dict(ways=('lighthouseroad', 'muleroad'), fall=0.5, reach=2.0, high=0.5, thick=0.34, off=0.04, step=3, bridge=4, least=2, under=0.25, deep=5.0, pier=0.46, rise=0.14, cap=0.07, lip=0.04)
+ROAD_WALL = dict(cap_tone=0.92, ways=('lighthouseroad', 'muleroad'), fall=0.5, reach=2.0, high=0.5, thick=0.34, off=0.04, step=3, bridge=4, least=2, under=0.25, deep=5.0, pier=0.46, rise=0.14, cap=0.07, lip=0.04)
 # ... and down the middle of these roads `rows` rows of worn flags in the earth (edges.road_flags), left in beds `bed` m long with `bare` m of bare earth between them, each row
 # broken off up to `ragged` m short of the bed's ends: a flag `wide` m and `long` m (from, to), `joint` m from the next, turned by up to
 # `turn` rad and moved by up to `off` m across; its corners worn off by `worn` of its half sizes (from, to) and moved in or out by up to `uneven`; its top `over` m over the highest earth under it (from, to; the
@@ -269,7 +303,7 @@ PLANTS = dict(
             ('shrub', 4.1, 16.7, 0.65), ('shrub', 4.5, 19.0, 0.6), ('shrub', 13.9, 15.8, 0.65),
             ('shrub', 41.2, 9.1, 0.7), ('shrub', 43.0, 10.6, 0.8),      # the slope beside the top of the olive path, where `bare` keeps the trees off
             # olives where the banks of the courts (DESIGN 7.2) and the north valley are gentle enough
-            ('olive', -40.7, -0.7, 0.93), ('olive', -42.7, -1.2, 0.87), ('olive', 0.2, 41.9, 0.93), ('olive', -5.6, 39.7, 0.9), ('olive', 0.5, 45.3, 1.0),
+            ('olive', -40.7, -0.7, 0.93), ('olive', -42.7, -1.2, 0.87), ('olive', -1.6, 41.7, 0.93), ('olive', -5.6, 39.7, 0.9), ('olive', -2.9, 45.5, 1.0),
             ('olive', -5.6, 46.9, 1.07), ('olive', 10.7, 46.2, 1.0),
             ('olive', 54.4, 13.6, 1.0)),        # in place of the one taken from `bare`
     # places the groves leave bare, so a view from a way keeps what it shows: (x, y, metres round it)

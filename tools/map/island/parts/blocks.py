@@ -161,44 +161,6 @@ def flight_treads(p, z, width, ground, clip=None):
     return out
 
 
-def stair_dressing(mesh, p, z, width, ground, col=None, topcol=None, clip=None, edge=None):
-    """The look of a flight of stairs over the ramp that the body walks: its treads (`flight_treads`), each level with its riser from the one before and its light edge (`flight_noses`), and its sides
-    (`flight_sides`; the last tread lies in the ground of the way it reaches). Drawn, not solid: the body never touches it, and stands on the ramp at the height of the tread it is seen on."""
-    col = col or (0.62, 0.58, 0.52)
-    topcol = topcol or tuple(np.clip(np.array(col) * 1.1, 0, 1))
-    treads = flight_treads(p, z, width, ground, clip)
-    flight_sides(mesh, treads[:-1], ground, col)
-    for a0, b0, a1, b1, zt, zp in treads:
-        mesh.quad((*a0, zt), (*a1, zt), (*b1, zt), (*b0, zt), topcol, 0, 0.8)                        # the tread
-        mesh.quad((*a0, zp), (*b0, zp), (*b0, zt), (*a0, zt), col, 0, 0.8)                           # the riser
-    flight_noses(mesh, treads, edge or topcol)
-
-
-def flight_sides(mesh, treads, ground, col):
-    """The two sides of a flight (`flight_treads`), where the ground does not come up to its treads: a face under each end of each tread, from its top down into the
-    ground. Where the ground is higher than a tread, the wall of the cut is seen (ground.under_flights). Drawn, not solid."""
-    for a0, b0, a1, b1, zt, zp in treads:
-        for p, q in ((a1, a0), (b0, b1)):
-            foot = min(zp, float(ground(*p)), float(ground(*q))) - L.STAIR['side_under']
-            mesh.quad((*p, foot), (*q, foot), (*q, zt), (*p, zt), col, 0, 0.8)
-
-
-def flight_noses(mesh, treads, col):
-    """The edges of the treads of a flight (`flight_treads`): each stands out over its riser, land.STAIR nose (out, high). Seen from below the eye's level a flight shows
-    its risers only, all in one light: the light edge and the shade under it are the lines between them. Drawn, not solid."""
-    out, high = L.STAIR['nose']
-    for a0, b0, a1, b1, zt, _zp in treads:
-        a0, b0 = np.asarray(a0), np.asarray(b0)
-        along = (b0 - a0) / np.hypot(*(b0 - a0))
-        down = np.array([along[1], -along[0]])                                 # square to the edge, down the flight (left to right, seen from the foot)
-        a, b, lo = a0 + down * out, b0 + down * out, zt - high
-        mesh.quad((*a, lo), (*b, lo), (*b, zt), (*a, zt), col, 0, 0.8)                               # its front
-        mesh.quad((*a, zt), (*b, zt), (*b0, zt), (*a0, zt), col, 0, 0.8)                             # its top
-        mesh.quad((*a0, lo), (*b0, lo), (*b, lo), (*a, lo), tuple(0.6 * np.array(col)), 0, 0.3)      # its underside
-        mesh.quad((*b, lo), (*b0, lo), (*b0, zt), (*b, zt), col, 0, 0.8)                             # its two ends
-        mesh.quad((*a0, lo), (*a, lo), (*a, zt), (*a0, zt), col, 0, 0.8)
-
-
 def emit_block(mesh, b, col):
     """A block of island/solids emitted as a box."""
     mesh.box((0.5 * (b.x0 + b.x1), 0.5 * (b.y0 + b.y1), 0.5 * (b.z0 + b.z1)), (b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0), 0.0, col)

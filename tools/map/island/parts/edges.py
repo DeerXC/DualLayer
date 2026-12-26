@@ -11,8 +11,8 @@ from shapely.strtree import STRtree
 from .. import land, terrain as T, spec
 from ..geo import seeded
 from ..mesh import P
-from . import floors, goods as G, roofs
-from .blocks import flight_treads, stair_dressing, tone
+from . import flights, floors, goods as G, roofs
+from .blocks import tone
 from .boulders import stone as broken_stone
 
 def grave_wall_plan():
@@ -162,7 +162,8 @@ def plan_stairs_walls(t, blds):
             if sum(reach) < 1.4:                                                   # a stair that the houses would leave less than 1.4 m wide is not narrowed: a body is 0.7 m across, and the cheeks stand outside the clear way
                 reach = [half, half]
             clip.append(tuple(reach))
-        out.append(('flight', w['id'], p.copy(), z.copy(), w['w'], clip))
+        beside_ = LineString(p).buffer(half + 1.0)
+        out.append(('flight', w['id'], p.copy(), z.copy(), w['w'], clip, [b['poly'].exterior for b in blds if b['poly'].intersects(beside_)]))
         cheeks = {-1: [], 1: []}      # by side: (its item, the points of the way it runs between)
         def beside(i, j, sg, narrowed=True):
             """The wall beside the flight from its point i to its point j on the side sg, or None where one may not stand. `narrowed`: at the width the houses leave."""
@@ -190,16 +191,17 @@ def plan_stairs_walls(t, blds):
                      (z[i] + 0.85, z[j] + 0.85)))   # the top at each end: a cheek follows the slope of its flight, as a wall beside a stair is built
 
         s_ = 1.5      # cheek walls: they stop 1.5 m short of each end, where the ways that join the stair meet it
-        while s_ < d[-1] - 1.5 and w['w'] >= 1.8:      # (a stair narrower than 1.8 m has none: two walls would leave a body no room beside the turns of a path)
+        walled = w['w'] >= 1.8 and w['id'] not in land.HOUSED
+        while s_ < d[-1] - 1.5 and walled:      # (a stair narrower than 1.8 m has none: two walls would leave a body no room beside the turns of a path)
             i = min(int(np.searchsorted(d, s_)), len(p) - 1); j = min(int(np.searchsorted(d, s_ + 1.2)), len(p) - 1)
             for sg in (-1, 1):
                 cheeks[sg].append(beside(i, j, sg))
             s_ += 1.2
-        for sg in (-1, 1) if w['w'] >= 1.8 else ():
+        for sg in (-1, 1) if walled else ():
             cheeks[sg] = [c for c in cheeks[sg] if c]
             cheeks[sg] = sorted(cheeks[sg] + [c for c in (beside(i, j, sg, False) for i, j in banks(H, p, z, d, half, sg, cheeks[sg])) if c], key=lambda c: c[0])
-        for row in cheeks.values():
-            out += mitred(p, row)
+        for sg, row in cheeks.items():
+            out += [c + (w['id'], sg) for c in mitred(p, row)]                 # whose they are and on which side: parts/flights.py draws them stone by stone
     for hw in land.HOLDING_WALLS:                                                       # the walls that hold the mule road at the ends of a fill
         (xa, ya), (xb, yb) = hw['a'], hw['b']
         w = land.HOLDING_WALL
@@ -485,25 +487,24 @@ def path_edges(t, w, foot, ways, lane_boxes, lane_tree):
     return out
 
 
-def flight_covers(plan, H, skip=()):
-    """[(outline, its two sides, height)] of the treads of the flights, but the last of each, which lies in the ground of the way it reaches (`skip` as emit_stairs_walls)."""
-    return [(MultiPoint([a0, b0, a1, b1]).convex_hull, MultiLineString([(a0, a1), (b0, b1)]), float(top)) for item in plan if item[0] == 'flight' and item[1] not in skip
-            for a0, b0, a1, b1, top, _below in flight_treads(*item[2:5], lambda x, y: T.surface(H, x, y), item[5])[:-1]]
-
-
-def emit_stairs_walls(mesh, plan, H, skip=()):
-    """The flights (a drawn sawtooth laid on the ramp that the body walks: blocks.stair_dressing), the cheeks and the walls (solid). `skip`: the ways whose
-    flights are drawn by art (spec.ART)."""
-    stone = tuple(np.array(P['stone']) * 0.95)
-    tread, edge = (tuple(np.array(P['stone']) * k) for k in (land.STAIR['tread_tone'], 1.12))
-    riser = tuple(np.array(P['stone']) * land.STAIR['riser_tone'])
+def flight_covers(plan, H):
+    """[(outline, its sides, height)] of the treads of the flights that the ground is cut out from under (flights.cut_treads). The upper edge of a tread that is
+    wider than the one over it counts as a side: beyond that one the bank stands open there."""
+    out = []
     for item in plan:
         if item[0] == 'flight':
-            _, wid, p, z, width, clip = item
-            if wid in skip:
-                continue
-            with mesh.part('stone', False):
-                stair_dressing(mesh, p, z, width, lambda x, y: T.surface(H, x, y), col=riser, topcol=tread, clip=clip, edge=edge)
+            treads = flights.cut_treads(flights.laid(plan, item, lambda x, y: T.surface(H, x, y)))
+            for tr, over in zip(treads, [*treads[1:], None]):
+                back = [(p, q) for p, q in ((tr.a1, over.a0), (over.b0, tr.b1)) if np.linalg.norm(q - p) > 0.01] if over is not None else []
+                out.append((MultiPoint([tr.a0, tr.b0, tr.a1, tr.b1]).convex_hull, MultiLineString([(tr.a0, tr.a1), (tr.b0, tr.b1), *back]), tr.top))
+    return out
+
+
+def emit_stairs_walls(mesh, plan, H):
+    """The cheeks beside the flights and the walls (solid); the flights are drawn stone by stone and with them the faces of their cheeks (parts/flights.py)."""
+    stone, tread = (tuple(np.array(P['stone']) * k) for k in (0.95, land.ROAD_WALL['cap_tone']))
+    for item in plan:
+        if item[0] == 'flight':
             continue
         if item[0] == 'stone':                                                     # a path of the hills: dry stones, the kerb solid, the loose ones drawn only
             _, at, r, seed, solid = item
@@ -522,6 +523,10 @@ def emit_stairs_walls(mesh, plan, H, skip=()):
                     mesh.quad((q[0], q[1], q[2] - 0.08), (r[0], r[1], r[2] - 0.08), r, q, land.ROAD_FLAGS['side'])
             continue
         kind, c, size, ang, tone = item[:5]
+        if kind == 'cheek' and len(item) > 7 and item[7] in land.FLIGHTS:                # its body alone
+            with mesh.collider():
+                cheek(mesh, c[2] - size[2] / 2, size[1], item[6], item[5], stone, tread)
+            continue
         if kind == 'cheek':
             cheek(mesh, c[2] - size[2] / 2, size[1], item[6], item[5], tuple(np.array(stone) * tone), tread)
             continue

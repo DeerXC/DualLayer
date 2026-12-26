@@ -1,5 +1,5 @@
-"""The art of the harbour (docs/ARCHITECTURE.md, Hand-made art): the houses of the quay row by the prototype (DESIGN 6.9, 6.12), the houses on arches over its lanes, the stair
-of passage_w and the props of the quay. It began as the look test of the slice (the west end) and grew along the quay in the same way.
+"""The art of the harbour (docs/ARCHITECTURE.md, Hand-made art): the houses of the quay row by the prototype (DESIGN 6.9, 6.12), the houses on arches over its lanes,
+the rail of passage_w and the props of the quay. It began as the look test of the slice (the west end) and grew along the quay in the same way.
 
 tools/art/export.py imports this file and runs build_art() into an empty scene; a piece is looked at in the game's own picture, not in Blender (DESIGN 6.9:
 `tools/harbour.ps1 -Only hut -Shots`, docs/BUILD.md "Making a piece of the harbour").
@@ -76,7 +76,6 @@ HOUSES = [
     House("pier", "quay_pier", 3.7, 2, (0.80, 1.45), "shop", 29, balcony_floor=1),
     House("east", "quay_east", 3.6, 1, (0.80, 1.40), "store", 37, vine=0.95),
 ]
-STEP_RISE = 0.17                   # a step of the stair of passage_w (its run is the plan's: the treads lie on the way's slope)
 
 
 class Arch:
@@ -390,26 +389,17 @@ def passage_frame():
     return Matrix.Translation((fx, fy, 0.0)) @ Matrix.Rotation(math.atan2(-(tx - fx), ty - fy), 4, "Z"), run
 
 
-def build_passage(M):
-    """The stair of passage_w from the quay to the lower lane: stone steps on the line of the plan's way, their treads on its slope (the way's collision
-    stays the plan's ramp; a step's nose stands half a rise over it), a worn middle, and an iron rail on the store's side."""
+def build_rail(M):
+    """The iron rail of the stair of passage_w, along the store's wall, on the slope of the plan's way (the stones of the stair are the generator's, island/parts/flights.py)."""
     P = plan.PASSAGE
-    rng = random.Random(41)
     frame, run = passage_frame()
-    n = math.ceil((P["z1"] - P["z0"]) / STEP_RISE)
     b = kit.Builder(frame)                                                                             # u across the stair, v up it from its foot
-    x0, x1 = -P["width"] / 2, P["width"] / 2
-    for k in range(n):
-        ya, yb = run * k / n, run * (k + 1) / n
-        z = P["z0"] + (P["z1"] - P["z0"]) * (k + 0.5) / n + 0.02                                      # the tread 2 cm over the slope at its middle (blocks.stair_dressing)
-        jitter = rng.uniform(-0.012, 0.012)
-        b.box(M["step"], x0, x1, ya - 0.03, yb, z - 0.45, z + jitter)
-        b.box(M["step_nose"], x0, x1, ya - 0.05, ya + 0.02, z - 0.06 + jitter, z + 0.01 + jitter)
-    for k in sorted(set(range(0, n, 2)) | {n}):                                                        # the rail: posts and a bar along the slope, a post under its
-        y = run * k / n                                                                                # top end too (the bar ran on past the last one)
-        z = P["z0"] + (P["z1"] - P["z0"]) * k / n
-        b.tube(M["iron"], (x0 + 0.12, y, z), (x0 + 0.12, y, z + 0.95), 0.018, n=5)
-    b.tube(M["iron"], (x0 + 0.12, 0.0, P["z0"] + 0.95), (x0 + 0.12, run, P["z1"] + 0.95), 0.025, n=6)
+    u = -P["width"] / 2 + 0.12
+    n = round(run / P["post"])
+    for k in range(n + 1):
+        y, z = run * k / n, P["z0"] + (P["z1"] - P["z0"]) * k / n
+        b.tube(M["iron"], (u, y, z), (u, y, z + 0.95), 0.018, n=5)
+    b.tube(M["iron"], (u, 0.0, P["z0"] + 0.95), (u, run, P["z1"] + 0.95), 0.025, n=6)
     b.objects("passage")
 
 
@@ -483,7 +473,7 @@ def build_art():
                 ob["piece"] = name
     piece("row", lambda: [build_house(M, house) for house in HOUSES])
     piece("studio", lambda: studio.build(M, HOUSES[0]))
-    piece("lanes", lambda: ([build_arch(M, arch) for arch in ARCHES], build_passage(M)))
+    piece("lanes", lambda: ([build_arch(M, arch) for arch in ARCHES], build_rail(M)))
     piece("quay", lambda: build_quay(M))
     piece("second", lambda: second.build(M, REVEAL, WIN_W))
     piece("office", lambda: office.build(second.materials(M), REVEAL, FRAME))

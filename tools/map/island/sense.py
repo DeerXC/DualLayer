@@ -410,19 +410,19 @@ def low_over_ways(tw, ways):
     return out
 
 
-def flights(t, blds, plan, drawn_by_art=()):
-    """Rule `steps`: for every flight of the plan that the generator draws (edges.plan_stairs_walls; `drawn_by_art`: the ways whose flight is a piece of
-    art, judged in its pictures) what breaks the rule, as (way, treads, length, rise, findings). It measures the treads that are drawn (blocks.flight_treads)."""
-    from .parts import blocks
+def flights(t, blds, plan):
+    """Rule `steps`: for every flight of the plan (edges.plan_stairs_walls) what breaks the rule, as (way, treads, length, rise, findings). It measures the treads that are
+    drawn (flights.laid)."""
+    from .parts import blocks, flights as stairs
     r = RULES
     out = []
     for item in plan:
-        if item[0] != 'flight' or item[1] in drawn_by_art:
+        if item[0] != 'flight':
             continue
-        _, wid, p, z, width, clip = item
-        tr = blocks.flight_treads(p, z, width, lambda x, y: T.surface(t['Hc'], x, y), clip)
-        a0, b0, a1, b1 = (np.array([x[k] for x in tr]) for k in range(4))
-        top = np.array([x[4] for x in tr])
+        _, wid, p, z, width, clip, _houses = item
+        tr = stairs.laid(plan, item, lambda x, y: T.surface(t['Hc'], x, y))
+        a0, b0, a1, b1 = (np.array([getattr(x, k) for x in tr]) for k in ('a0', 'b0', 'a1', 'b1'))
+        top = np.array([x.top for x in tr])
         mid = np.linalg.norm((a1 + b1) / 2 - (a0 + b0) / 2, axis=1)           # the going on the line, and at the two sides
         side = np.minimum(np.linalg.norm(a1 - a0, axis=1), np.linalg.norm(b1 - b0, axis=1))
         risers = np.diff(top)
@@ -434,7 +434,8 @@ def flights(t, blds, plan, drawn_by_art=()):
             found.append('%d treads narrower than %.2f m at a side (the least %.2f)' % (int((side < r['inner']).sum()), r['inner'], side.min()))
         if len(risers) and (risers.max() - risers.min() > r['even'] or not r['riser'][0] <= np.median(risers) <= r['riser'][1]):
             found.append('risers %.2f to %.2f m (median %.2f)' % (risers.min(), risers.max(), np.median(risers)))
-        wide = np.linalg.norm(a0 - b0, axis=1)
+        plain = blocks.flight_treads(p, z, width, lambda x, y: T.surface(t['Hc'], x, y), clip)
+        wide = np.array([np.linalg.norm(x[0] - x[1]) for x in plain])         # (before they are drawn out to the walls: on a bend an edge is a slant between two walls, longer than the way is wide)
         step = np.diff(wide)[np.abs(np.diff(wide)) > 0.02]                    # the sides are lines: a flight narrows and widens, it does not zigzag
         if (np.diff(np.sign(step)) != 0).sum() > r['waist']:
             found.append('the width zigzags (%.1f to %.1f m, %d turns)' % (wide.min(), wide.max(), (np.diff(np.sign(step)) != 0).sum()))
@@ -454,7 +455,7 @@ def named(x, y, finds, reach=3.0):
     return ('%s, %s' % (best.id, best.district)) if d <= reach else best.district
 
 
-def findings(town, t, blds, plan, sea, drawn_by_art=()):
+def findings(town, t, blds, plan, sea):
     """The findings of the five rules, as lines of text, and their number by kind (GATE). The rules `stands`, `seen` and `hangs` are
     asked of each moment that is played on its own (checks.MOMENTS): a prop of one moment does not carry a prop of another. A finding of several
     moments is told once, with the moments it is found in."""
@@ -493,7 +494,7 @@ def findings(town, t, blds, plan, sea, drawn_by_art=()):
         count[kind] = len(lines)
         out.append('  ' + title % len(lines))
         out.extend('%s  [%s]' % (line, ', '.join(moments)) for line, moments in lines)
-    fl = flights(t, blds, plan, drawn_by_art)
+    fl = flights(t, blds, plan)
     bad = [f for f in fl if f[4]]
     out.append('steps: %d flights, %d that break the rule' % (len(fl), len(bad)))
     for wid, n, length, rise, found in bad:

@@ -16,7 +16,8 @@ import dlt
 import moved
 from island import ground as G, land as L, mesh as M, palette as P, rules, spec, terrain as T, world
 from island.geo import spline
-from island.parts import aerial, beacon, beds, blocks, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, looks, planting, q2, radio_room, scenes, sea_watch, stage, studio, wreck
+from island.parts import flights as flights_
+from island.parts import aerial, beacon, beds, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, looks, planting, q2, radio_room, scenes, sea_watch, stage, studio, wreck
 
 from . import art, dds, png
 from .tufts import grass_of
@@ -192,9 +193,9 @@ def footings(t, plan):
     tris = []
     for item in plan:
         if item[0] == 'flight':
-            _, _wid, p, z, width, clip = item
-            for a0, b0, a1, b1, top, _below in blocks.flight_treads(p, z, width, lambda x, y: T.surface(t['Hc'], x, y), clip):
-                tris += [((*a0, top), (*a1, top), (*b1, top)), ((*a0, top), (*b1, top), (*b0, top))]
+            for tr in flights_.laid(plan, item, lambda x, y: T.surface(t['Hc'], x, y)):
+                a0, b0, a1, b1 = ((*q, tr.top) for q in (tr.a0, tr.b0, tr.a1, tr.b1))
+                tris += [(a0, a1, b1), (a0, b1, b0)]
     return np.array(tris, np.float64).reshape(-1, 3, 3)
 
 
@@ -222,7 +223,7 @@ def make_town(record=None):
     rock = boulders.as_rocks(t["boulders"])                            # the boulders on the grass (parts/boulders.py)
     skin = t["rock"]                                                   # the rock (parts/rockskin.py)
     rock_v = np.concatenate([beds.rock_mesh(rock)[0], skin.tris])      # both as solids; what is drawn of them is rock_art
-    flights = edges.flight_covers(sh.plan, t['Hc'], world.art_replaces('flights'))        # under the treads the ramp is a collider, and what is drawn lies lower
+    flights = edges.flight_covers(sh.plan, t['Hc'])        # under the treads the ramp is a collider, and what is drawn lies lower
     cut, drawn, walls = G.under_flights(gv, flights, L.STAIR['under'])
     indoors = in_house(blds, t['Hc'], gv) & G.drawn_as_rock(kinds, gv)       # the hill inside a house of the art is not drawn, or it stands in the room
     soup.add(gv, ground, np.where(cut | indoors, dlt.COLLIDER, dlt.TERRAIN))
@@ -232,7 +233,8 @@ def make_town(record=None):
     n_ground = len(gv) + len(faces)
     out.ground = ground_of(t, kinds)
     out.shore = shore_of(t)
-    objects = world.objects(t, blds, sh, art=art_triangles())
+    stairs = flights_.stairs_of(t, blds, sh.plan)
+    objects = world.objects(t, blds, sh, art=np.concatenate([art_triangles(), stairs[0]]))
     if record is not None:
         record.update(moved.take(t, blds, sh, objects, gv))
     ov, oc, _oe, _ok, _os, orole, osolid = objects
@@ -243,7 +245,7 @@ def make_town(record=None):
     soup.add(np.concatenate([drawn, walls]), ground, dlt.TERRAIN)
     art_ground(soup, ground, flights)                                  # the ground that is art, through the shader of the terrain (DESIGN 7.13)
     V, ids, kinds = soup.arrays()
-    stands = np.concatenate([V[(kinds == dlt.SOLID) | (kinds == dlt.OVERLAY)], rock_v, art_triangles()])     # what is drawn beside the ground, which grass keeps clear of
+    stands = np.concatenate([V[(kinds == dlt.SOLID) | (kinds == dlt.OVERLAY)], rock_v, art_triangles(), stairs[0]])     # what is drawn beside the ground, which grass keeps clear of
     out.grass = grass_of(grass.tufts(t, blds, V[kinds == dlt.TERRAIN], stands, sh.doors))
     is_rock = np.zeros(len(V), bool)                                    # the ground's: its colliders and the faces of the cliffs (parts/cliffs.py) are read on
     is_rock[:n_ground] = True                                             # the map from the height field, not as buildings
@@ -272,7 +274,7 @@ def make_town(record=None):
     out.yaw, out.pitch = first_frame()
     out.plan = plan_of(t, V, kinds, is_rock)
     out.rules = rules.cooked()                                         # the rules of the day (docs/DESIGN.md 3.14), read by src/scene/Ledger.h
-    art_of(out, mats, rock_art(rock, skin, t["Hc"]))
+    art_of(out, mats, [rock_art(rock, skin, t["Hc"]), stair_art(*stairs)])
     of_the_night(out, mats, t, sh.by_moment)
     ferries(out, mats)                                                 # after the plan: the map on paper is the island's, without a ship
     plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()) + planting.borders(t, blds) + planting.falls(t) + planting.ledges(t))
@@ -373,10 +375,23 @@ def rock_art(rock, skin, H):
     return ("island rocks", meshes, path)
 
 
-def art_of(out, mats, rock):
+def stair_art(tris, normals, sky, family, tones):
+    """The stairs drawn stone by stone (parts/flights.py) as one piece of art on the ramp of shades, as the rocks are: one mesh for each stone and tone."""
+    meshes = []
+    for f, tone in np.unique(np.stack([family, np.rint(tones / 0.05)], 1), axis=0):
+        own = (family == f) & (np.rint(tones / 0.05) == tone)
+        role, colour = list(L.STONES.values())[int(f)]
+        corners = np.concatenate([tris[own].reshape(-1, 3), normals[own].reshape(-1, 3), sky[own].reshape(-1, 1)], axis=1)
+        corners, index = np.unique(np.round(corners, 3), axis=0, return_inverse=True)
+        uv = np.stack([art.ramp_at(corners[:, 6]), np.full(len(corners), 0.5)], axis=1).astype(np.float32)
+        meshes.append(art.ArtMesh(corners[:, :3], corners[:, 3:6], uv, index.reshape(-1, 3).astype(np.uint32), tuple(min(c * tone * 0.05, 1.0) for c in colour), M.ROLE_ID[role], role == "foliage", True))      # (a blade is seen from both sides)
+    return ("island stairs", meshes, ROOT / "build" / "art" / "rock_ramp.png")
+
+
+def art_of(out, mats, made):
     """The art meshes of every area of spec.ART (docs/ARCHITECTURE.md, Hand-made art): drawn over what they replace, in the game's axes, and the town's one occlusion map, the
     maps of all their pieces packed together (town/art.py atlas), written to build/art/town_ao.dds for `dlt.write` to put beside the town file."""
-    pieces = [(name, [w for m in meshes for w in art.window_meshes(m, spec.WINDOWS["join"])], ao) for name, meshes, ao in art_pieces()] + [rock]   # one mesh a window; `rock`: the rocks (rock_art)
+    pieces = [(name, [w for m in meshes for w in art.window_meshes(m, spec.WINDOWS["join"])], ao) for name, meshes, ao in art_pieces()] + made     # one mesh a window; `made`: the rocks and the stairs (rock_art, stair_art)
     night = [lit for name, meshes, _ao in pieces for lit in art.night_glass(name, meshes)]      # in the order of atlas's meshes
     rows, meshes = art.atlas(pieces)
     kept = [m.role != M.ROLE_ID["grass"] for m in meshes]                    # the art's ground is terrain (art_ground)
@@ -388,7 +403,7 @@ def art_of(out, mats, rock):
         print("art: occlusion map %d x %d for %d pieces, %.0f%% filled, %.1f MB on the GPU (budget %d a side)" % (
             wide, high, len(sides), 100 * filled, mb, spec.ART_MAP["side"]))
     # one material for each role and colour, shared by every piece; the tones of the rocks finer, since a tone rounded in each channel is another hue (one rock pink, the next yellow)
-    fine = [name == rock[0] for name, own, _ao in pieces for m in own if m.role != M.ROLE_ID["grass"]]
+    fine = [name in [p[0] for p in made] for name, own, _ao in pieces for m in own if m.role != M.ROLE_ID["grass"]]
     materials = [None] * len(meshes)
     for step, which in ((M.COLOUR_STEP, False), (M.COLOUR_STEP / 8, True)):
         at = [k for k, f in enumerate(fine) if f == which]

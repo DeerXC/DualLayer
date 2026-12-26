@@ -33,7 +33,7 @@ LOFT = dict(u0=-1.8, u1=1.8, v0=3.6, v1=6.8, wall=2.8, door=(-0.6, 0.6), door_h=
 # than the crown)
 ARCHES = dict(passage_w=dict(o=(-8.111, -20.571), t=(0.992, 0.129), gap=3.068, spring=6.06, top=9.5, eaves=(12.699, 7.3), sides=(0.2, 0.4)),
               seastair=dict(o=(15.102, -19.365), t=(1.0, -0.03), gap=5.808, spring=8.05, top=11.654, eaves=(11.0, 7.2), sides=(0.2, 0.4)),
-              eaststair=dict(o=(41.323, -22.523), t=(0.978, -0.207), gap=5.641, spring=5.554, top=9.075, eaves=(5.3, 7.8), sides=(0.4, 0.4)))
+              eaststair=dict(o=(41.323, -22.523), t=(0.978, -0.207), gap=5.641, spring=5.713, top=9.234, eaves=(5.3, 7.8), sides=(0.4, 0.4)))
 ARCH_DEPTH, ARCH_OVERLAP, ARCH_ZBOT = 2.0, 0.2, 0.7          # spec.PROCIDA lane_arch: how far back from the front, into the houses each side; its foot
 
 # the props of the quay (harbour.py: a bollard every 6.5 m from x -20 to 44, 0.7 m in from the face; spec.QUAY_LAMPS: every 11 m from x -18 to 44, 3 m in,
@@ -43,8 +43,8 @@ BOLLARD_IN = 0.7
 LAMPS = (-18.0, -7.0, 4.0, 15.0, 26.0, 37.0)
 LAMP_IN, LAMP_H = 3.0, 2.9
 
-# passage_w, the stair under its arch to the lower lane: its heights at the foot and the top (its line is spec.PASSAGE_W) and the width the art draws
-PASSAGE = dict(z0=1.00, z1=7.09, width=2.8)
+# the rail of passage_w, the stair under its arch to the lower lane: the stair's heights at the foot and the top (its line is spec.PASSAGE_W), the width between the houses, the posts' distance
+PASSAGE = dict(z0=1.00, z1=7.09, width=2.8, post=0.62)
 
 
 def quay_face(x):

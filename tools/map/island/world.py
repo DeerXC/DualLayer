@@ -281,7 +281,7 @@ def objects(t, blds, sh, art=None):
     harbour.lamps(m, skip=art_replaces('lamps'))
     aerial.irons(m)
     edges.cemetery(m, H, np.random.default_rng(15), t)
-    edges.emit_stairs_walls(m, sh.plan, H, skip=art_replaces('flights'))
+    edges.emit_stairs_walls(m, sh.plan, H)
     edges.aprons(m, t, blds)
     terraces.terrace_walls(m, t['terrace_walls'], L.TERRACE_WALL['batter'])
     terraces.terrace_walls(m, t['cut_walls'], L.CUT_WALL['batter'])

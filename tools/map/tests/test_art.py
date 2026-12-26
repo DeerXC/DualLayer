@@ -36,11 +36,11 @@ def in_house(h, points):
 
 
 def stall_flight(t, blds):
-    """The treads of the stall stair as drawn (parts/edges.py): (left and right of the lower edge, left and right of the upper edge, the height of the top) of each."""
-    from island.parts import blocks
+    """The treads of the stall stair as drawn (parts/flights.py): (left and right of the lower edge, left and right of the upper edge, the height of the top) of each."""
+    from island.parts import flights
     plan = edges.plan_stairs_walls(t, blds)
-    _kind, _id, p, z, width, clip = next(item for item in plan if item[0] == "flight" and item[1] == "stallstair")
-    return [tread[:5] for tread in blocks.flight_treads(p, z, width, lambda x, y: terrain.surface(t["Hc"], x, y), clip)]
+    item = next(item for item in plan if item[0] == "flight" and item[1] == "stallstair")
+    return [(tr.a0, tr.b0, tr.a1, tr.b1, tr.top) for tr in flights.laid(plan, item, lambda x, y: terrain.surface(t["Hc"], x, y))]
 
 
 def highest(tris, corners, inset=0.0):
@@ -173,7 +173,7 @@ class ArtTest(unittest.TestCase):
 
     def test_plan_copies(self):
         """What the look script copies from the plan is the plan's: the houses' extent, front and eave, the arches over the lanes, the props of the quay
-        and the line of passage_w; and spec.ART replaces what the art draws, no more and no less."""
+        and the rail of passage_w; and spec.ART replaces what the art draws, no more and no less."""
         P, piece = art_plan(), spec.ART["harbour"]
         t, blds = world.build_world()
         self.assertEqual(P.QUAY_Z, spec.QUAY_Z)
@@ -587,13 +587,13 @@ class ArtTest(unittest.TestCase):
         """No drawn ground lies over a tread of any flight, but the last tread of each, which lies in the way it reaches (DESIGN 7.13): the ramp of the ground, which the
         treads cross at their middles, came through the back of each. What is cut covers the plan as before: no gap beside the treads."""
         from island import ground as G, land
-        from island.parts import blocks
+        from island.parts import flights
         import shapely
         from shapely.geometry import Polygon
         from shapely.ops import unary_union
         t, blds = world.build_world()
-        plan, skip = world.shared(t, blds).plan, world.art_replaces("flights")
-        treads = edges.flight_covers(plan, t["Hc"], skip)
+        plan = world.shared(t, blds).plan
+        treads = edges.flight_covers(plan, t["Hc"])
         outline = unary_union([cover for cover, _sides, _top in treads])
         gv, _cell = G.triangles(t)
         sheets = (gv,)
@@ -607,29 +607,27 @@ class ArtTest(unittest.TestCase):
             rim = outline.boundary.intersection(unary_union([Polygon(tri[:, :2]) for tri in np.asarray(tris[cut], np.float64)])).length
             self.assertGreater(np.linalg.norm((walls[:, 1] - walls[:, 0])[:len(walls) // 2, :2], axis=1).sum(), 0.95 * rim)       # a wall all along the cut
         shown = np.concatenate(shown)
-        for _kind, wid, p, z, width, clip in (item for item in plan if item[0] == "flight" and item[1] not in skip):
-            for a0, b0, a1, b1, top, _below in blocks.flight_treads(p, z, width, lambda x, y: terrain.surface(t["Hc"], x, y), clip)[:-1]:
-                near = shown[(np.abs(shown[..., :2] - (a0 + b1) / 2).max(axis=2) < 3.0).any(axis=1)]
-                self.assertLess(highest(near, (b0, b1, a1, a0), inset=0.01), top - 0.02, (wid, round(top, 2)))
+        for item in (item for item in plan if item[0] == "flight"):
+            for tr in flights.cut_treads(flights.laid(plan, item, lambda x, y: terrain.surface(t["Hc"], x, y))):
+                near = shown[(np.abs(shown[..., :2] - (tr.a0 + tr.b1) / 2).max(axis=2) < 3.0).any(axis=1)]
+                self.assertLess(highest(near, (tr.b0, tr.b1, tr.a1, tr.a0), inset=0.01), tr.top - 0.02, (item[1], round(tr.top, 2)))
 
-    def test_stall_stair_has_edges(self):
-        """The edge of every tread of the stall stair stands out over its riser, level with the tread (land.STAIR nose, DESIGN 7.13): seen from the square the upper flight
-        shows its risers only, and without the edges it read as a smooth ramp."""
+    def test_stairs_lie_on_their_treads(self):
+        """The stones of every stair lie where the feet are planted (DESIGN 7.13): over the middle of each tread the drawn stone is as high as the tread, to within what the slabs are
+        uneven and worn, and no stone of the flight stands over it."""
         from island import land
-        from island.parts import blocks
+        from island.parts import flights
         t, blds = world.build_world()
-        flight = stall_flight(t, blds)
-        m = M.Mesh()
-        blocks.flight_noses(m, [(*tread, 0.0) for tread in flight], (1.0, 1.0, 1.0))
-        tris, (out, high) = np.array(m.V, np.float64), land.STAIR["nose"]
-        self.assertEqual(len(tris), 10 * len(flight))
-        for a0, b0, a1, b1, top in flight:
-            down = (np.add(a0, b0) - np.add(a1, b1)) / 2
-            front = np.add(a0, b0) / 2 + down / np.linalg.norm(down) * out / 2          # half way out from the riser
-            d = out / 8
-            over = highest(tris, [front + (x, y) for x, y in ((-d, -d), (d, -d), (d, d), (-d, d))])
-            self.assertAlmostEqual(over, top, delta=1e-6)
-            self.assertLess(high, land.STAIR["riser"] / 2)
+        plan = world.shared(t, blds).plan
+        tris, _normals, _shades, _family, _tone = flights.stairs_of(t, blds, plan)
+        for wid, item in flights.flights_of(t, plan).items():
+            k = {**land.STAIR_KIND["all"], **land.STAIR_KIND[land.FLIGHTS[wid]]}
+            for tr in flights.laid(plan, item, lambda x, y: terrain.surface(t["Hc"], x, y)):
+                for f in (0.3, 0.7):
+                    c = tr.at(f, min(0.12, tr.deep / 2))
+                    near = tris[(np.abs(tris[..., :2] - c).max(axis=2) < 2.5).any(axis=1)]
+                    over = highest(near, [c + (x, y) for x, y in ((-0.02, -0.02), (0.02, -0.02), (0.02, 0.02), (-0.02, 0.02))])
+                    self.assertAlmostEqual(over, tr.top, delta=1.3 * k["worn"] + k["uneven"] + 0.02, msg=(wid, round(tr.top, 2)))
 
     def test_market_rock_behind_the_plinths(self):
         """The rock and the ground of the market keep to the plan's at the plinths of the houses of the stall stair (DESIGN 7.13): right outside a plinth's face the drawn rock
