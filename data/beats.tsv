@@ -32,6 +32,7 @@ opening	2	place:stage	lock
 opening	2		shot	suzu_calls			
 opening	2		line		suzu	surprise	ナギ！？帰ってたの？
 opening	2	time:1	props	nagi_to=suzu_feet			
+opening	2		props	captain=gone			
 opening	2	time:0.5	prompt	use			TALK
 opening	2	key:use	line		suzu	smile	ソラちゃん、今日ずっと灯台で待ってたよ
 opening	2	time:4.6	line		nagi		……うん
@@ -91,8 +92,7 @@ opening	5		props	stair_crowd=here
 opening	5		props	nagi=market_high			
 opening	5		sound	surge			
 opening	5		props	water=surge			
-opening	5	time:2.3	props	captain=gone			
-opening	5	time:1.5	props	stage=broken			
+opening	5	time:3.8	props	stage=broken			
 opening	5		props	audience=gone			
 opening	5		props	sail=down			
 opening	5	time:3	free				

@@ -200,6 +200,7 @@ class Book
             if (m_savedFor >= savednames::Seconds(m_saved.size()))
             {
                 m_saved.clear();
+                m_pages.RingedSeen(day); // the pencil does not go round them again as the list is opened
             }
         }
         for (const pages::FactLine& f : m_pages.Added(day))
@@ -310,7 +311,7 @@ class Book
         }
         const float alpha =
             std::min(m_newsSeen, std::clamp(std::min(m_newsFor, SlipSeconds() - m_newsFor) / kIconFade, 0.0f, 1.0f));
-        const float scale = subtitle::ScaleFor(std::max(1.0f, std::round(m_height / 380.0f))); // as large as a line of the notebook
+        const float scale = subtitle::ScaleFor(std::max(1.0f, std::round(m_height / 270.0f))); // larger than what is said: it stands off the middle of the picture
         const std::vector<std::string> rows = WrapText(m_news.front(), kIconCells);
         const float text = OverlayBatch::TextHeight(scale);
         const float row = std::round(1.3f * text);

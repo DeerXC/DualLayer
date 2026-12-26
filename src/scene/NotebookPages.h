@@ -234,6 +234,12 @@ class Pages
         return out;
     }
 
+    /// The rings of the saved so far were drawn before the player's eyes (render/SavedNames.h): the list has them from the start.
+    void RingedSeen(const day::Day& day)
+    {
+        SettleList(day);
+    }
+
     /// Both files. On a fault the tables before stay as they were.
     bool Load(const char* lostPath, const char* factsPath, const talk::Talks& people, std::string& error)
     {
