@@ -333,8 +333,9 @@ float4 ScenePS(VSOut input, bool solid)
         const float3 albedo = GroundAlbedo(input.worldPosition, groundPixel, quayPixel, joint, rock);
         surface = GroundSurface(input.worldPosition, n, albedo, ndlWidth, city);
         surface.joint = joint;
+        rock *= 1.0 - smoothstep(0.5, 0.72, n.y); // (on a gentle slope the marks would be drawn out)
         [branch]
-        if (rock > 0.0 && n.y < 0.85) // the bare rock of the plan's surface, where a way leaves no room for blocks: painted as they are
+        if (rock > 0.0) // the bare rock of the plan's surface, where a way leaves no room for blocks: painted as they are
         {
             const float2 along = float2(-n.z, n.x) / length(n.xz);
             const Paint paint = RockfaceAt(input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.y, along.x, along.y, wallPixel);
