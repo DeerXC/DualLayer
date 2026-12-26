@@ -12,6 +12,8 @@
 // speed a swinging foot is left to the clip while the planted one is lifted; a landing's dip lowers the hips while
 // the ankles stay on the floor; coming down from the air the ankles are the clip's as they land; feet that a pose has under the ground are put on it. The lock holds a foot that is low and still in the world, lets go past lockRelease, by
 // a fast move of the clip's ankle in the world and before it would pull a bent knee straight, with no jump.
+// On a flight: the way to a plan's place and back, the hips of a descent, a stop with the feet two treads apart, a link to another place,
+// and times set to 0.
 // Returns 1 when a check fails.
 #include "check.h"
 #include "render/FootIk.h"
@@ -653,8 +655,8 @@ std::vector<Affine> GaitDown(const dl::SkinModel& model, const dl::StepPlanInput
     return turns;
 }
 
-/// She goes down a flight and turns on it: the hips never drop by a tread at once, and a foot the plan gave up is near its floor
-/// 0.1 s later. `goings`: how long the stride is; one longer than the flight has treads for is given up now and then, and the
+/// She goes down a flight and turns on it: the hips never drop by a tread at once, and a foot the plan gave up is on its own tread
+/// 0.1 s later, by the lower of its heel and its toes. `goings`: how long the stride is; one longer than the flight has treads for is given up now and then, and the
 /// hips go up again a little quicker then. Returns how often such a foot was looked at.
 int TestHipsDown(float goings, float side, float shift)
 {
@@ -695,21 +697,20 @@ int TestHipsDown(float goings, float side, float shift)
         for (int k = 0; k < 2; ++k)
         {
             const float p = in.cycle + 0.5f * static_cast<float>(k) - std::floor(in.cycle + 0.5f * static_cast<float>(k));
-            float floor = -99.0f; // the higher one under the ankle and the toes
+            float over = 99.0f; // the lowest of heel and toes over its own floor
             const int foot = k == 0 ? kLeftFoot : kRightFoot;
             for (const int j : {foot, foot + 1})
             {
                 const float z = in.feet[2] + Place(g, j)[2] * std::cos(in.yaw) - Place(g, j)[0] * std::sin(in.yaw);
                 float y = 0.0f;
                 TreadDown(0.0f, z, 99.0f, -99.0f, y);
-                floor = std::max(floor, y);
+                over = std::min(over, in.feet[1] + Place(g, j)[1] - (j == foot ? 0.1f : 0.05f) - y);
             }
             alone[k] = p < in.stride.duty && !plan.Of(k).planned ? alone[k] + 1 : 0;
             if (f > 20 && alone[k] >= 6)
             {
                 ++checked;
-                // by the ankle: up to 0.1 m of it is the heel, for this figure's foot is pitched as its shin and stands on the toes
-                CHECK(std::fabs(in.feet[1] + Place(g, foot)[1] - 0.1f - floor) < (goings > 4.5f ? 0.2f : 0.1f));
+CHECK(over > -0.13f && over < 0.1f); // under a riser either way: it is on its own tread, not on the next
             }
         }
     }

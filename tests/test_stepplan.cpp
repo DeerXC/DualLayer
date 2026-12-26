@@ -223,6 +223,42 @@ void TestSlowing(float way, float shift)
     }
 }
 
+/// Where a foot of the plan was in the frame before.
+struct LastPlace
+{
+    bool planned = false;
+    float at[3] = {}; ///< UNITS: metres: the ball of the foot in the world
+};
+
+/// A foot that the plan gives up is one that no leg holds where it stood last (the rule of StepPlan::Holds), once it has slid after her
+/// along its tread as far as it does in a frame. `foot` is the plan's of this frame, on the stair of Ramp, whose treads run along x.
+void CheckGivenUp(LastPlace& last, const dl::StepPlanInput& in, const dl::StepPlan::Foot& foot, int k)
+{
+    const dl::StepPlanSettings s;
+    const float phase = in.cycle + 0.5f * static_cast<float>(k);
+    const float p = phase - std::floor(phase);
+    const float sx = std::sin(in.yaw);
+    const float cx = std::cos(in.yaw);
+    const float under = in.stride.contact - p * in.stride.keyed;
+    if (last.planned && !foot.planned)
+    {
+        const float dz = last.at[2] - in.feet[2];
+        float dx = last.at[0] - in.feet[0];
+        const float off = dx * cx - dz * sx;
+        dx -= (off - std::clamp(off, -s.aside, s.aside)) / cx;
+        const float along = dx * sx + dz * cx;
+        const float aside = dx * cx - dz * sx;
+        const float height = last.at[1] - in.feet[1] - in.stride.grade * along;
+        const bool held = along <= in.stride.contact * in.stride.loop / in.stride.keyed + s.search && along >= -s.behind &&
+                          std::fabs(aside) <= 2.0f * s.aside && std::fabs(height) <= 0.3f;
+        CHECK(!held);
+    }
+    last.planned = foot.planned;
+    last.at[0] = in.feet[0] + sx * under + foot.x;
+    last.at[1] = in.feet[1] + in.stride.grade * under + foot.lift;
+    last.at[2] = in.feet[2] + cx * under + foot.z;
+}
+
 /// She climbs along a wall that she faces at 45 degrees, or bends her way by as much in 0.1 s: the leg is never pulled far to the side,
 /// a foot that stands stays on the height of a tread, and nothing jumps.
 void TestAside(bool wall, float side, float shift)
@@ -239,6 +275,7 @@ void TestAside(bool wall, float side, float shift)
     float phase = shift;
     in.feet[2] = 3.0f;
     float last[2][2] = {};
+    LastPlace places[2];
     const float dt = 1.0f / 60.0f;
     for (int f = 0; f < 200; ++f)
     {
@@ -252,6 +289,10 @@ void TestAside(bool wall, float side, float shift)
         phase += 2.0f * dt / in.stride.loop;
         in.cycle = phase - std::floor(phase);
         plan.Update(in, Tread, Ramp);
+        for (int k = 0; k < 2; ++k)
+        {
+            CheckGivenUp(places[k], in, plan.Of(k), k);
+        }
         for (int k = 0; k < 2 && f > 60; ++k)
         {
             const dl::StepPlan::Foot& foot = plan.Of(k);
@@ -384,6 +425,7 @@ void TestClimb(float goings)
         const float z0 = 3.0f + 0.05f * static_cast<float>(i);
         float ground[2] = {};
         bool known[2] = {false, false}; // the plan had the foot when it stood last
+        LastPlace places[2];
         for (int f = 0; f < 90; ++f)
         {
             const float z = z0 + 0.06f * static_cast<float>(f);
@@ -394,6 +436,7 @@ void TestClimb(float goings)
             plan.Update(in, Tread, Ramp);
             for (int k = 0; k < 2; ++k)
             {
+                CheckGivenUp(places[k], in, plan.Of(k), k);
                 const float p = in.cycle + (k == 0 ? 0.0f : 0.5f) - (in.cycle >= 0.5f && k == 1 ? 1.0f : 0.0f);
                 stood += f > 50 && p < in.stride.duty ? 1 : 0;
                 given += f > 50 && p < in.stride.duty && !plan.Of(k).planned ? 1 : 0;
