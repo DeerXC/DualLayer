@@ -11,6 +11,7 @@
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "shipped_town.h"
 #include "scene/Moments.h"
 #include "scene/Player.h"
 #include "scene/Town.h"
@@ -100,22 +101,6 @@ struct World
         return moments.FloorAt(x, z, y1, y0, dl::scene::kStateEvening, y);
     }
 };
-
-const town::TownData& Town()
-{
-    static town::TownData data;
-    static bool loaded = false;
-    if (!loaded)
-    {
-        std::string error;
-        loaded = data.Load(town::kPath, error);
-        if (!loaded)
-        {
-            std::printf("  cannot load %s: %s\n", town::kPath, error.c_str());
-        }
-    }
-    return data;
-}
 
 /// Stands the real body at (x, z) over `up` + 0.4 m in prop state `state` and lets it settle: where it ends and whether it is on the ground.
 bool Stand(const World& w, int state, float x, float up, float z, float& feetY)

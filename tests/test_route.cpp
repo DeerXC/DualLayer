@@ -32,6 +32,7 @@
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "shipped_town.h"
 #include "app/PlayedRun.h"
 #include "reach.h"
 #include "scene/Links.h"
@@ -62,22 +63,6 @@ namespace
 
 using dl::Vec3;
 namespace town = dl::town;
-
-const town::TownData& Town()
-{
-    static town::TownData data;
-    static bool loaded = false;
-    if (!loaded)
-    {
-        std::string error;
-        loaded = data.Load(town::kPath, error);
-        if (!loaded)
-        {
-            std::printf("  cannot load %s: %s\n", town::kPath, error.c_str());
-        }
-    }
-    return data;
-}
 
 /// The ways of data/links.tsv; none, with a word, when it does not load.
 const std::vector<dl::link::Way>& LinkWays()

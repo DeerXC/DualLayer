@@ -14,6 +14,7 @@
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "shipped_town.h"
 #include "scene/Day.h"
 #include "scene/Ledger.h"
 #include "scene/Town.h"
@@ -35,18 +36,7 @@ using ledger::Table;
 
 const Table& Rules()
 {
-    static town::TownData data;
-    static bool loaded = false;
-    if (!loaded)
-    {
-        std::string error;
-        loaded = data.Load(town::kPath, error);
-        if (!loaded)
-        {
-            std::printf("  cannot load %s: %s\n", town::kPath, error.c_str());
-        }
-    }
-    return data.rules;
+    return Town().rules;
 }
 
 /// The index of `name` in `names`; the size of `names` (an index no row has) when it is missing. A missing name fails

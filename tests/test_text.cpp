@@ -15,6 +15,7 @@
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "shipped_town.h"
 #include "core/Text.h"
 #include "render/Font12.h"
 #include "render/MenuScreen.h"
@@ -35,22 +36,6 @@ namespace town = dl::town;
 using dl::text::Table;
 
 constexpr const char* kTable = "data/text_ja.tsv";
-
-const town::TownData& Town()
-{
-    static town::TownData data;
-    static bool loaded = false;
-    if (!loaded)
-    {
-        std::string error;
-        loaded = data.Load(town::kPath, error);
-        if (!loaded)
-        {
-            std::printf("  cannot load %s: %s\n", town::kPath, error.c_str());
-        }
-    }
-    return data;
-}
 
 void TestParse()
 {

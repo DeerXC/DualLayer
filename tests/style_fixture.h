@@ -5,7 +5,7 @@
 
 #include "render/LightingSet.h"
 #include "render/LightingSettings.h"
-#include "scene/Town.h"
+#include "shipped_town.h"
 
 #include <algorithm>
 #include <cmath>
@@ -154,24 +154,12 @@ inline float OkHue(const float3& c)
     return h < 0.0f ? h + 360.0f : h;
 }
 
-// The town file the game loads (data/town.dlt, python tools/dlmap.py build): its materials are the palette of each
-// state (tools/map/island/palette.py, docs/DESIGN.md 6.10), so the look is tested with what the game draws, not a copy.
+// The town file: its materials are the palette of each state (tools/map/island/palette.py, docs/DESIGN.md 6.10), so the look is tested with
+// what the game draws, not a copy. Null when it did not load.
 inline const dl::town::TownData* ShippedTown()
 {
-    static dl::town::TownData data;
-    static bool loaded = false;
-    static bool tried = false;
-    if (!tried)
-    {
-        tried = true;
-        std::string error;
-        loaded = data.Load(dl::town::kPath, error);
-        if (!loaded)
-        {
-            std::printf("  cannot load %s: %s\n", dl::town::kPath, error.c_str());
-        }
-    }
-    return loaded ? &data : nullptr;
+    const dl::town::TownData& data = Town();
+    return data.materials.empty() ? nullptr : &data;
 }
 
 inline float3 Srgb3(const float c[3])

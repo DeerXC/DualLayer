@@ -13,6 +13,7 @@
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "shipped_town.h"
 #include "scene/FollowCamera.h"
 #include "scene/Moments.h"
 #include "scene/Things.h"
@@ -31,22 +32,6 @@ namespace
 using dl::Vec3;
 namespace town = dl::town;
 namespace tri = dl::tri;
-
-const town::TownData& Town()
-{
-    static town::TownData data;
-    static bool loaded = false;
-    if (!loaded)
-    {
-        std::string error;
-        loaded = data.Load(town::kPath, error);
-        if (!loaded)
-        {
-            std::printf("  cannot load %s: %s\n", town::kPath, error.c_str());
-        }
-    }
-    return data;
-}
 
 struct Meshes
 {

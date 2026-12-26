@@ -24,6 +24,7 @@
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "shipped_town.h"
 #include "render/LightingSettings.h"
 #include "render/Lights.h"
 #include "render/ShadowMath.h"
@@ -748,22 +749,6 @@ void TestSettings()
 }
 
 // ---- 5. the town
-
-const dl::town::TownData& Town()
-{
-    static dl::town::TownData data;
-    static bool loaded = false;
-    if (!loaded)
-    {
-        std::string error;
-        loaded = data.Load(dl::town::kPath, error);
-        if (!loaded)
-        {
-            std::printf("  cannot load %s: %s\n", dl::town::kPath, error.c_str());
-        }
-    }
-    return data;
-}
 
 void TestTownLamps()
 {

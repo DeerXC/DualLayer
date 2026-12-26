@@ -26,6 +26,7 @@
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "shipped_town.h"
 #include "scene/Moments.h"
 #include "scene/Player.h"
 #include "scene/Shove.h"
@@ -51,22 +52,6 @@ namespace town = dl::town;
 using TR = town::Things::Result;
 
 constexpr float kDt = 1.0f / 60.0f;
-
-const town::TownData& Town()
-{
-    static town::TownData data;
-    static bool loaded = false;
-    if (!loaded)
-    {
-        std::string error;
-        loaded = data.Load(town::kPath, error);
-        if (!loaded)
-        {
-            std::printf("  cannot load %s: %s\n", town::kPath, error.c_str());
-        }
-    }
-    return data;
-}
 
 // ---- 1. the rules, on things of their own
 

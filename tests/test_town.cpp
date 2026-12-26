@@ -28,6 +28,7 @@
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "shipped_town.h"
 #include "render/Culling.h"
 #include "render/StaticBatch.h"
 #include "scene/Moments.h"
@@ -61,22 +62,6 @@ constexpr float kDt = 1.0f / 60.0f;
 bool Near(float a, float b, float eps)
 {
     return std::fabs(a - b) <= eps;
-}
-
-const town::TownData& Town()
-{
-    static town::TownData data;
-    static bool loaded = false;
-    if (!loaded)
-    {
-        std::string error;
-        loaded = data.Load(town::kPath, error);
-        if (!loaded)
-        {
-            std::printf("  cannot load %s: %s\n", town::kPath, error.c_str());
-        }
-    }
-    return data;
 }
 
 void TestFile()
