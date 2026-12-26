@@ -384,7 +384,9 @@ void TestOnScreen()
     now.studio = true;
     CHECK(kind(thing, now) == Kind::Knock);
     now.beat = false;
-    CHECK(kind(thing, now) == Kind::Count); // the words alone
+    CHECK(kind(thing, now) == Kind::Raise); // the words alone, but for how the camera is used: they are about it
+    now.lesson = Kind::Count;
+    CHECK(kind(thing, now) == Kind::Count);
     now.talking = true;
     CHECK(kind(thing, now) == Kind::Count); // the line first
     now.lineRead = true;

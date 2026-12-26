@@ -74,7 +74,7 @@ void TestData()
     CHECK(changes == 5);
     day.Set("sora");
     CHECK(a.Now(day, Moment::Night, false) == nullptr);
-    for (const char* step : {"home", "sora", "lighthouse"}) // the names the opening's steps use
+    for (const char* step : {"home", "sora"}) // the names the opening's steps use
     {
         CHECK(a.Name(step));
     }

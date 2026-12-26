@@ -1,29 +1,29 @@
-# The game from its title, played by tools/playthrough.py: a new game, the opening's beats 0 to 7 (docs/DESIGN.md 5.1) walked from the pier to
+# The game from its title, played by tools/playthrough.py: a new game, the opening's beats 0 to 7 (docs/DESIGN.md 5.1) from the pier to
 # the lighthouse gallery at 23:30, and the tin box. The ways are printed by test_route from the map as it is. A walk ends where the scene stops her: the waits after it are longer than the scene.
 60 report title
 120 tap E
-1590 report quay
-1760 walk build/check/way_pier.txt
-2010 report stage
+1230 report quay
+1400 walk build/check/way_pier.txt
+1650 report stage
 # E: Suzu says who has waited
-2060 tap E
-2790 walk build/check/way_market.txt
-3390 report lintel
-3810 walk build/check/way_house.txt
-5710 report house
+1700 tap E
+2430 walk build/check/way_market.txt
+3030 report lintel
+# after Kochi's words she goes on from where the ways meet
+4030 walk build/check/way_home.txt
+5260 report house
 # the box on the bed
-5870 put 4.7 34.8 7.9 4.4 -0.3
-5910 report bed
-6060 tap E
-6160 report carried
-6310 walk build/check/way_down.txt
-7250 walk build/check/way_storm.txt
-8720 report surge
-8920 walk build/check/way_foot.txt
-9220 report fallen
-9670 walk build/check/way_up.txt
-11980 report gallery
-12040 put -2.14 58.4 11.34 2.705 -0.689
-12080 tap E
-12590 report box
-12620 close
+5360 put 4.7 34.8 7.9 4.4 -0.3
+5400 report bed
+5550 tap E
+5650 report carried
+5800 walk build/check/way_down.txt
+6640 walk build/check/way_storm.txt
+7750 report surge
+8100 walk build/check/way_foot.txt
+8420 report fallen
+9980 report gallery
+10020 put -2.14 58.4 11.34 2.705 -0.689
+10060 tap E
+10570 report box
+10600 close

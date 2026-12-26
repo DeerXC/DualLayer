@@ -45,18 +45,17 @@ place	stair_lintel	34.5 8 -8	4
 place	stair_lintel	-4 7 -10	4.5	
 place	stair_lintel	-11 23.7 11.5	6	
 shot	stair_lintel	26 10.4 -8	28.4 11.9 -3.6	0.3 3.7 0.3
-shot	home_above	30 14 -16	0 44.5 12	0 3 1
+shot	home_above	30 14 -16	0 44.5 12	0.3 5 0.1
 figure	gou	28.55 9.92 -3.7	250	crowd
-# every way up from the lower town meets here, under the terrace of the house, and passes the bend above
-# (the olive path, the north lanes and the keeper's stair join the road above it, at the bend)
+# every way up from the lower town meets here, under the terrace of the house; the olive path, the north lanes
+# and the keeper's stair join the road above it
 place	crossing	-5 19.7 6	4	
 place	crossing	-11 25.7 15.5	4	
 place	crossing	-11.5 27 18.5	4	
-figure	kochi	-6.3 21.27 6.5	50	crowd
-place	bend	-11 25.7 15.5	4	
-place	bend	-11.5 27 18.5	4	
-# from the air over the bend: the whole harbour in lights
-shot	harbour_lights	3 44 2	8 10 -38	1.2 4.5 1.2
+figure	kochi	-6.3 21.27 6.5	100	crowd
+# she is put there under a black, before Kochi and his radio
+stand	crossing	-3 19.65 5	295 4	
+shot	kochi_radio	-0.6 22.0 3.0	-5.0 21.9 5.9	0 6.4 0.8
 
 # 4: the cottage on the summit, the box on the child's bed
 place	house	5 34.8 8.3	1.7	
@@ -66,17 +65,11 @@ shot	note_close	5.7 35.88 8.49	5.74 35.57 8.7	0.6 3.8 0.6
 shot	box_close	4.46 35.66 7.93	3.8 35.3 7.6	0.5 6 0.6
 stand	tin_box	3.8 35.25 7.6	80 0	
 
-# 5: the road below the house; the market place, and the other ways down
+# 5: the road below the house
 place	way_down	4.5 36.4 20.5	4	
 place	way_down	-1 33 22.5	4	
 # the lights go out in the picture of beat 0 (shot storm_ahead), under a clear sky
 shot	town_dark	30 11 -56	-20 24 8	2 9.9 1.2
-place	market_low	7 8.3 -7.5	5	
-place	market_low	28.5 11 -3	3.5	
-place	market_low	30 14.1 4	3	
-place	market_low	34.5 7.5 -8	4	
-place	market_low	-12 6.9 -10.5	5	
-place	market_low	-22 10.7 -11.5	5	
 # 5, 6: the market place over the quay; the foot of the stair, and the ways that leave the place without passing it
 stand	market_high	14 8.35 -8.2	90 -5	
 shot	quay_from_market	22 6.5 -40	4 2 -22	1.2 7 1
@@ -91,12 +84,7 @@ figure	crowd_j	28.9 11.64 -0.1	14	stair_crowd
 figure	crowd_k	29.6 12.12 0.7	8	stair_crowd
 figure	crowd_l	29 12.60 1.5	12	stair_crowd
 figure	crowd_m	29.9 13.08 2.3	10	stair_crowd
-stand	way_west	-12 7 -10.5	270 -4	
-shot	way_round	-1 11.5 -11	-6.5 9 -6	0.8 3 0.8
 
-# 6, 7: the lighthouse from the crossing; the boats out at sea; its door
-shot	lighthouse_dark	-28 41 14	-1 52 14	1.2 7.6 0.1
-shot	boats_at_sea	0 9 -120	-22 -2 -225	0 7.6 0.1
-place	lighthouse_door	5 39 14	3.5	
-# and inside it, for whoever ran on while the boats were seen
-place	lighthouse_door	-1.9 40 14	3.4	
+# 6: the lighthouse over the house; the boats out at sea
+shot	lighthouse_dark	-28 41 14	-1 52 14	1.2 12 0.1
+shot	boats_at_sea	0 9 -120	-22 -2 -225	0 16 0.1

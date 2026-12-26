@@ -207,7 +207,7 @@ constexpr Shown OnScreen(const Shown& thing, const Asked& now)
     }
     if (now.words && !now.beat)
     {
-        return {}; // the words first: a label would stand on the subtitle
+        return full(now.lesson); // the words first: a label would stand on the subtitle; but how the camera is used is what the words are about
     }
     const Shown here = now.studio                      ? full(Kind::Knock)
                        : now.beatKey != Kind::Count ? full(now.beatKey)

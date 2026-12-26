@@ -72,6 +72,10 @@ studio.teru	teru	night		learn:teru_studio	teru	sorrow	嵐の前に、写真館�
 # draft (2026-12-25), for the author to correct:
 light.teru	teru	evening			teru		灯は入れた。……ソラは、まだ外か
 # lines of the threads that DESIGN quotes (10.6 the shelter, 8.8 the aerial, 8.10 the stair, 9 Teru at the market)
+# one of the boats: at noon he says by what they find their way home, in the night what called them back. Drafts (2026-12-27)
+sail.aji	aji	noon	!flag:aerial		aji		昼のうちに、沖へ出る。帰りの合図は、いつも無線さ
+light.aji	aji	noon	flag:aerial		aji	smile	お、柱がまっすぐだ。……よし、出るか
+home.aji	aji	night	flag:aerial		aji	smile	あの声がなかったら、岩のところだった。……よかったよ、陸は
 boats.shelter	shelter	night	!flag:aerial	learn:shelter_radio	shelter	sorrow	船が戻らないの。港の無線も、夕方からずっと雑音で……
 # draft (2026-12-25), for the author to correct:
 home.shelter	shelter	night	flag:aerial		shelter	smile	船、みんな戻ってたの。……よかった、ほんとに

@@ -26,58 +26,58 @@
 3570 put -3.05 54.8 14.35 1.571 0
 3580 tap E
 3660 walk build/check/way_church.txt
+5110 tap E
+5150 report board
+5170 tap Q
+5190 walk build/check/way_shelter.txt
+5520 tap E
 5590 tap E
-5630 report board
-5650 tap Q
-5670 walk build/check/way_shelter.txt
-6000 tap E
-6070 tap E
-6130 report shelter
+5650 report shelter
 # upstairs at the radio: the noise; the bent pole on the quay
-6190 walk build/check/way_radio.txt
-8100 tap E
-8150 report paper
-8160 walk build/check/way_quay.txt
-8610 put 5.2 1 -26.9 -0.803 0.34
-8610 report pole
+5710 walk build/check/way_radio.txt
+7220 tap E
+7270 report paper
+7280 walk build/check/way_quay.txt
+7730 put 5.2 1 -26.9 -0.803 0.34
+7730 report pole
 # into E2: Kochi at the door in the evening, and back
-8680 down MOUSERIGHT
-8720 tap MOUSELEFT
-8730 up MOUSERIGHT
-8890 report evening
-8900 put -1.4 1.0 -23.2 0.69 0
-8970 tap E
-9050 tap E
-9100 tap E
-9150 tap E
-9200 tap E
-9350 report kochi
-9360 down TAB
-9430 up TAB
-9610 report back2
+7800 down MOUSERIGHT
+7840 tap MOUSELEFT
+7850 up MOUSERIGHT
+8010 report evening
+8020 put -1.4 1.0 -23.2 0.69 0
+8090 tap E
+8170 tap E
+8220 tap E
+8270 tap E
+8320 tap E
+8470 report kochi
+8480 down TAB
+8550 up TAB
+8730 report back2
 # into N2: the line untied from the aerial and tied to the lamp pole, and back
-9620 put -2.5 1 -26.4 0.489 0.244
-9680 down MOUSERIGHT
-9720 tap MOUSELEFT
-9730 up MOUSERIGHT
-9890 report noon2
-9900 put 1.0 1.0 -23.0 0.15 0.1
-9990 tap E
-10200 down D
-10242 up D
-10270 tap E
-10470 report tied
-10480 down TAB
-10550 up TAB
-10730 report back3
+8740 put -2.5 1 -26.4 0.489 0.244
+8800 down MOUSERIGHT
+8840 tap MOUSELEFT
+8850 up MOUSERIGHT
+9010 report noon2
+9020 put 1.0 1.0 -23.0 0.15 0.1
+9110 tap E
+9320 down D
+9362 up D
+9390 tap E
+9590 report tied
+9600 down TAB
+9670 up TAB
+9850 report back3
 # the radio again: the warning, then the list
-10940 walk build/check/way_back.txt
-11450 put 3.7 5.0 -17.7 0.4 -0.3
-11540 tap E
-11580 report clear
-11630 tap Q
-11730 tap D
-11760 tap D
-11830 tap Q
-11880 report end
-11890 close
+10480 walk build/check/way_back.txt
+10990 put 3.7 5.0 -17.7 0.4 -0.3
+11080 tap E
+11120 report clear
+11170 tap Q
+11270 tap D
+11300 tap D
+11370 tap Q
+11420 report end
+11430 close

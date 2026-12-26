@@ -37,6 +37,12 @@ crowd_d	night	-48 24.42 2.7	270	stand	sea_watch
 gou	noon	28.55 9.92 -3.7	270	stand	
 gou	evening	28.55 9.92 -3.7	200	stand	
 gou	night	-43.2 24.42 3.4	270	stand	stair
+# the four of the boats: one of them on the quay before they sail, and all of them there once the radio has called them back
+aji	noon	-6.2 1 -26.3	60	stand	
+aji	night	-7.0 1 -26.0	68	stand	aerial
+sawa	night	-8.2 1 -26.5	80	talk	aerial
+buri	night	-8.0 1 -25.1	130	stand	aerial
+masu	night	-6.4 1 -27.0	20	stand	aerial
 # the crowd (8.7, 9): the same people in every moment, as a face met twice is noticed. At noon the woman sells fruit on the market square and the old
 # woman buys, the student stands where the three ways cross, the man on the quay. In the evening ten wait before the stage and two look at the sea in the
 # west of the quay; where Suzu sings at the church, eight of them are there

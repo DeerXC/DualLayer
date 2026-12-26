@@ -14,7 +14,7 @@ pass_bench_noon	noon	-14.58 24.03 28.30	2.5
 pass_bench	night !sea_watch	-17.6 20.2 34.1	2.5
 # the same bend of the lane once the sea watch is back: Tobi counts from his house below it
 pass_tobi	night sea_watch !sora	-17.6 20.2 34.1	2.5
-# the bend of the slope road over the harbour, where the opening showed its lights: the same view
+# the bend of the slope road over the harbour
 pass_no_boats	night !aerial	-11 25.7 15.5	6.5
 pass_boats	night aerial !sora	-11 25.7 15.5	6.5
 # in the dark over the market: their father, before she has met him in this night
@@ -22,3 +22,7 @@ pass_teru	night names_copied !teru_studio !sora	2 12 -2	4
 pass_teru	night names_copied !teru_studio !sora	1 9 -7	4
 # the middle of the stair that stands now
 pass_stair	night stair !sora	28.5 10.74 -1.6	2
+# the ways of the first hour of the night, from the lighthouse to the church and down to the office (drafts of 2026-12-27)
+pass_quiet	night !names_copied	-13 25.5 25.5	3
+pass_no_boats	night !aerial	-21 21.5 4	3
+pass_windows	night names_copied !aerial	-26.5 11.7 -10	3
