@@ -165,8 +165,9 @@ bool Models::DrawCasters(ID3D11DeviceContext* context, const Picture& picture, c
         return false;
     }
     int draws = 0; // not of the picture: counted nowhere
-    // the squares in the shadow box: its four sides only, as the shadow raster does not clip depth
-    const Frustum shadowFrustum = FrustumOf(fit.viewProj, true);
+    // the squares in the shadow box, its four sides only, as the shadow raster does not clip depth, that cast into the picture
+    const float* light = LightingOf(picture.scenery).toLight;
+    const Frustum shadowFrustum = CasterFrustum(FrustumOf(fit.viewProj, true), picture.cameraFrustum, light);
     DrawBatch(context, picture, m_batch, draws, &shadowFrustum);
     DrawBatch(context, picture, m_stateBatches[static_cast<std::size_t>(picture.scenery.state)], draws, &shadowFrustum);
     DrawPlants(context, picture, true, shadowFrustum, draws); // ModelsPlants.cpp

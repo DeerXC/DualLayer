@@ -17,6 +17,7 @@
 #include "render/SlimThings.h"
 #include "render/StaticBatch.h"
 
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <utility>
@@ -270,6 +271,37 @@ void TestFrustum()
     CHECK(Outside(sides, 15.0f, 0.0f, 5.0f, 1.0f));                                              // beside the box
 }
 
+/// What casts into the picture: a box is left out only when no way of the light from it, followed step by step, comes into the view.
+void TestCasterFrustum()
+{
+    float m[16];
+    Perspective(m);
+    const dl::Frustum view = dl::FrustumOf(m, false); // the eye at the origin, along +z, 45 degrees to each side
+    const dl::Frustum everywhere;                     // no box of a map: the view alone decides
+    int kept = 0;
+    int left = 0;
+    bool right = true;
+    for (const auto& toLight : {std::array{0.8f, 0.3f, 0.5f}, std::array{-0.6f, 0.2f, -0.7f}, std::array{0.0f, 1.0f, 0.0f}, std::array{0.1f, 0.2f, 0.9f}})
+    {
+        const dl::Frustum casters = dl::CasterFrustum(everywhere, view, toLight.data());
+        for (int i = 0; i < 9 * 5 * 9; ++i)
+        {
+            const float at[3] = {static_cast<float>(i % 9 - 4) * 12.0f, static_cast<float>(i / 9 % 5 - 2) * 12.0f, static_cast<float>(i / 45 - 4) * 12.0f};
+            bool lands = false;
+            for (int step = 0; step <= 400 && !lands; ++step)
+            {
+                const float t = 0.25f * static_cast<float>(step);
+                lands = !Outside(view, at[0] - t * toLight[0], at[1] - t * toLight[1], at[2] - t * toLight[2], 0.0f);
+            }
+            const bool out = Outside(casters, at[0], at[1], at[2], 0.0f);
+            right = right && !(lands && out);
+            (out ? left : kept) += 1;
+        }
+    }
+    CHECK(right);
+    CHECK(kept > 0 && left > 400); // and it leaves out a good part
+}
+
 /// An object drawn one by one: kept while any corner of it, however it is turned, can be seen.
 void TestObjectOutside()
 {
@@ -356,6 +388,7 @@ int main()
     TestSlim();
     TestCrown();
     TestFrustum();
+    TestCasterFrustum();
     TestObjectOutside();
     TestFigureOutside();
     TestRuns();

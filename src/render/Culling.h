@@ -5,6 +5,8 @@
 //            box of the shadow. The shadow raster does not clip depth (Models.cpp, shadowRaster: a caster nearer the light
 //            than the box is flattened onto its front, so a tall wall behind the box still casts): its frustum keeps only
 //            the four sides.
+// Casters:   the shadow pass leaves out what stands beside or behind the picture and casts away from it (CasterFrustum): the picture
+//            is the same to the pixel, for nothing in it asks the map there.
 // Box test:  a box is outside when its corner farthest along a plane's normal is still behind the plane; one such plane
 //            is enough. It can keep a box that is outside near a corner of the frustum (each plane alone does not
 //            reject it): drawn for nothing, never missing.
@@ -34,7 +36,7 @@ namespace dl
 
 struct Frustum
 {
-    float planes[6][4] = {}; ///< a, b, c, d: a point p is inside a plane when a p.x + b p.y + c p.z + d >= 0
+    float planes[12][4] = {}; ///< a, b, c, d: a point p is inside a plane when a p.x + b p.y + c p.z + d >= 0
     int count = 0;
 };
 
@@ -72,6 +74,29 @@ inline Frustum FrustumOf(const float m[16], bool sidesOnly)
     {
         add(z, nullptr, 0.0f); // near: z >= 0
         add(w, z, -1.0f);      // far:  z <= w
+    }
+    return f;
+}
+
+/// UNITS: metres: how far outside the picture a place may lie whose shadow is still asked for: the soft edge, the normal offset, and the leaves of a crown, which ask
+/// beside it (shaders/plants.hlsli PlantShade).
+constexpr float kCasterMargin = 4.0f;
+
+/// What casts into the picture: the box of the shadow map `box` (its sides), without what lies outside a side of the view `camera` that the light does not cross on its way in.
+/// Light goes along -toLight; from outside a plane it comes in only when that way has a part along the plane's normal. The shadow of anything else stays out of the picture.
+inline Frustum CasterFrustum(const Frustum& box, const Frustum& camera, const float toLight[3])
+{
+    Frustum f = box;
+    for (int i = 0; i < camera.count && f.count < 12; ++i)
+    {
+        const float* p = camera.planes[i];
+        const float length = std::sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
+        if (length > 0.0f && p[0] * toLight[0] + p[1] * toLight[1] + p[2] * toLight[2] >= 0.0f)
+        {
+            float* out = f.planes[f.count++];
+            std::copy(p, p + 4, out);
+            out[3] += kCasterMargin * length;
+        }
     }
     return f;
 }
