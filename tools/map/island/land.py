@@ -278,6 +278,10 @@ ROAD_FLAGS = dict(rows=3, bed=(1.8, 3.4), bare=(1.8, 4.2), ragged=0.6, wide=(0.2
 # `reach`), `wide` and `flat` (from, to) of its length across and high, its length along a joint of the rock but for `turn` degrees, tipped by up to `tip` degrees, `sink` of its height under the ground
 BOULDERS = dict(seed=61, spacing=0.7, share=0.8, reach=1.4, below=0.15, way=0.35, size=(0.25, 0.65), wide=(0.65, 0.95), flat=(0.5, 0.8), sink=0.3,
                 turn=9.0, tip=10.0)
+# the small stones between and before them (boulders.scree), where somebody walks past: within `way` m of a way, one chance in each square of `spacing` m, `share` of them taken in the middle of a
+# heap and fewer round it (heaps of some `heap` m), none `reach` m from the rock; on bare ground, where people walk, none `bare` m from it. In the colour of the rock (ROCKSKIN)
+SCREE = dict(seed=67, spacing=0.26, share=1.0, heap=0.9, reach=0.95, size=(0.07, 0.27), bare=0.6, way=6.0,
+             rough=0.25, flat=0.6, sink=0.25, tone=(0.9, 1.12))
 
 # --- the plants (DESIGN 6.13; parts/planting.py places them, art/plants/look.py models them, tools/map/town/plants.py writes them for the game)
 # kinds: `shapes` how many prototypes; `crown` its radius and the heights of its base and top over the ground at size 1; `size` the smallest and the largest plant of
@@ -386,7 +390,7 @@ FLOWERS = dict(
     falls=dict(way=5.0, every=2.0, often=0.5, least=0.9, reach=0.85, size=(0.55, 1.15), clear=0.5, find=1.2, kinds=(('curtain', 0), ('curtain', 1), ('ivyfall', 0), ('curtain', 0))),
     # what grows on the ledges of the rock (parts/rockskin.py): one place in each square of `cell` m, `flat`: how much the rock may rise or fall round it, taken with the chance `often`; over an edge that
     # falls `drop` m a plant hangs. It keeps `clear` m from a way in plan and is at most `near` m from one, where it is seen, `above` m over the sea; the shrubs are `shrub` of their size
-    ledges=dict(cell=1.8, often=0.42, flat=0.25, drop=1.0, clear=0.6, near=14.0, above=2.5, size=(0.7, 1.2), shrub=(0.5, 0.9), hangs=(('curtain', 0), ('curtain', 1), ('ivyfall', 0)),
+    ledges=dict(cell=1.5, often=0.60, flat=0.25, drop=1.0, clear=0.6, near=10.0, above=2.5, size=(0.7, 1.2), shrub=(0.5, 0.9), hangs=(('curtain', 0), ('curtain', 1), ('ivyfall', 0)),
                 stands=(('shrub', 0), ('carpet', 0), ('shrub', 0), ('spires', 0), ('carpet', 1))),
 )
 
@@ -394,7 +398,7 @@ FLOWERS = dict(
 GRASS = dict(
     seed=16,
     square=8.0, per=40,        # the tufts are drawn by squares of this side; at most `per` x `per` tufts in one, one in each cell of 0.2 m
-    into_earth=0.30,           # a tuft may stand this far inside the edge of a way of earth, whose path is drawn 0.2 m narrower (GROUND earth_narrower): it hides the edge
+    into_earth=0.30,           # a tuft may stand this far inside the edge of a stair of the hills: it hides the edge
     edge=-0.20,                # the middle of a tuft lies at most this far outside the grass of the map, whose edge the shader moves; it folds the blades that then stand on another kind
     house=0.08,                # from the plinth of a house
     door=dict(wide=1.7, deep=1.5),      # the ground left bare before a door
@@ -582,6 +586,9 @@ GROUND = dict(
     # them, every other way is paved
     earth=('olive', 'muleroad', 'lighthouseroad', 'cliffpath_n', 'keeperpath', 'm_ruin'),
     lanes=('halllane', 'northlow'),
+    # where earth or sand runs up to the foot of rock the grass comes back: a strip `wide` m from the rock, more or less by `wander` m over some `size` m, none where it is under `least` or the rock stands less than `above` m over it.
+    # Before, the face stood on the bare ground along one clean line, beside stairs whose every stone is drawn
+    foot=dict(seed=71, wide=0.6, wander=0.35, size=1.1, least=0.2, above=0.3),
 )
 # how the shader draws the map (written into the town file with it, src/render/GroundMap.h)
 BRUSH = dict(grass=0.3, rock=0.3, wall=0.1, sand=0.3, earth=0.3, paving=0.12, stair=0.04, quay=0.04, lane=0.12)   # metres: how far a little noise moves the edge of a

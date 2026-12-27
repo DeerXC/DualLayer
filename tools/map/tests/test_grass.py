@@ -60,10 +60,12 @@ class GrassTest(unittest.TestCase):
         self.assertTrue(np.array_equal(far(self.g), far(self.grown(t2))))
 
     def test_no_tuft_stands_where_someone_walks_or_looks(self):
-        """Clear of the hard ways to their edge, of the earth ways but for their rims, of the houses, of a door's ground and of the finds."""
+        """Clear of the paved ways to their edge, of the stairs of the hills but for their rims (on earth and sand the map of kinds says where grass is), of the houses, of a door's ground and of the finds."""
         g = land.GRASS
         p = self.g.foot[:, :2]
-        ways = unary_union([LineString(w["p"]).buffer(w["w"] / 2 - (g["into_earth"] if w["id"] in land.GROUND["earth"] else 0.0) - 0.001) for w in self.t["ways"]])
+        soft = land.GROUND["earth"] + land.GROUND["lanes"]
+        ways = unary_union([LineString(w["p"]).buffer(w["w"] / 2 - (g["into_earth"] if w["id"] in soft else 0.0) - 0.001)
+                            for w in self.t["ways"] if w["id"] not in soft or w["kind"] == "stair"])
         off = ~self.g.bed
         self.assertFalse(shapely.contains_xy(ways, p[off, 0], p[off, 1]).any())
         self.assertFalse(shapely.contains_xy(unary_union([b["poly"] for b in self.blds]), p[:, 0], p[:, 1]).any())

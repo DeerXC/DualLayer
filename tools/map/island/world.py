@@ -69,6 +69,7 @@ def build_world():
     t['rock'] = rockskin.rock_of(t, room)                                       # the rock over the steep ground, clear of the finds (DESIGN 7.13)
     t['boulders'] = boulders.places(t, ground.kinds(t), room.everywhere())          # stones fallen at the foot of the rock (DESIGN 7.13), none in what the lighthouse takes
     t['boulders'] = [b for b in t['boulders'] if beacon.taken().distance(Point(b[:2])) > b[3]]
+    t['scree'] = [b for b in boulders.scree(t, ground.kinds(t)) if beacon.taken().distance(Point(b[:2])) > b[3]]
     t['plants'] = planting.grow(t, blds)                                      # what grows in the room that is left (DESIGN 6.13)
     return t, blds
 
@@ -316,6 +317,7 @@ def objects(t, blds, sh, art=None):
     sh.homeless += fair.hung(m, faces, ground)                                # the fair's bunting and bulbs, on what is drawn
     sh.room_lamps, none = scenes.room_lamps(m, t['finds'], faces)
     sh.homeless += none + bare
+    boulders.lay_scree(m, t['scree'])
     sh.doors = m.doors
     sh.marks = m.marks + [(p.kind, p.key, p.x, p.y, p.z) for p in t['plants']]
     return m.arrays()

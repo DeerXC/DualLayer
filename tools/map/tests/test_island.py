@@ -213,7 +213,7 @@ class IslandTest(unittest.TestCase):
         paths = [(*item[1], item[2]) for item in edges.plan_stairs_walls(self.t, self.blds) if item[0] == "stone"]
         soil = [p for p in self.t["plants"] if not p.key.startswith("tub")]
         feet = [(p.x, p.y, p.z, planting.under(H, p.kind, p.x, p.y, p.size)) for p in soil]
-        feet += [(x, y, z, terrain.footing(ground, x, y, r)) for x, y, z, r, _seed in self.t["boulders"]]
+        feet += [(x, y, z, terrain.footing(ground, x, y, r)) for x, y, z, r, _seed in self.t["boulders"] + self.t["scree"]]
         kerb = [(x, y, z, terrain.footing(ground, x, y, r)) for x, y, z, r in paths]           # a kerb stone may lie lower, on the level of its way
         for x, y, z, (low, steep) in feet + kerb:
             self.assertLessEqual(z, low + 0.001, (x, y))

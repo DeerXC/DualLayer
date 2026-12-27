@@ -121,7 +121,22 @@ def kinds(t):
     if 'cliffs' in t:                                # the faces of the cliffs are drawn by this map (town): rock all over, whatever lies at their top
         cells = np.pad(t['cliffs']['cells'], ((0, 1), (0, 1)))
         k[cells[np.clip(((YF - T.Y0) / T.RES).astype(int), 0, cells.shape[0] - 1), np.clip(((XF - T.X0) / T.RES).astype(int), 0, cells.shape[1] - 1)]] = KIND['rock']
+    if 'rock' in t:
+        grass_at_foot(t, k, XF, YF)
     return k
+
+
+def grass_at_foot(t, k, XF, YF):
+    """Paints the strip of grass at the foot of the rock (land.GROUND `foot`) on the earth, the sand and the lanes of the map `k`. The grass (parts/grass.py) and the fallen stones
+    (parts/boulders.py) grow and lie on it by their own rules."""
+    f, s = L.GROUND['foot'], L.GROUND['texel']
+    ground, skin = T.surface(t['Hc'], XF, YF), t['rock'].height(XF, YF)
+    dist, (iy, ix) = distance_transform_edt(~((k == KIND['rock']) | (skin > ground + 0.1)), return_indices=True)
+    foot = np.maximum(ground, skin)[iy, ix] - ground > f['above']                    # and not the brim over a drop
+    lumps = gaussian_filter(np.random.default_rng(f['seed']).standard_normal(k.shape), f['size'] / s)
+    wide = f['wide'] + f['wander'] * lumps / lumps.std()
+    bare = np.isin(k, [KIND[name] for name in ('earth', 'sand', 'lane')])
+    k[bare & foot & (wide > f['least']) & (dist * s <= wide)] = KIND['grass']
 
 
 def drawn_as_rock(k, tris):

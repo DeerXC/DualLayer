@@ -79,8 +79,9 @@ def kept_clear(t, blds, doors):
     """What no tuft stands in, as one prepared shape: the ways, the houses with their plinth, the lighthouse, the ground
     before each door and the finds."""
     g = L.GRASS
-    earth = [LineString(w['p']).buffer(w['w'] / 2 - g['into_earth']) for w in t['ways'] if w['id'] in L.GROUND['earth']]
-    hard = [LineString(w['p']).buffer(w['w'] / 2 + L.GROUND['pave_wider']) for w in t['ways'] if w['id'] not in L.GROUND['earth']]
+    soft = L.GROUND['earth'] + L.GROUND['lanes']                        # on bare earth and sand the map of kinds alone says where grass is (ground.grass_at_foot), but not on their steps
+    earth = [LineString(w['p']).buffer(w['w'] / 2 - g['into_earth']) for w in t['ways'] if w['id'] in soft and w['kind'] == 'stair']
+    hard = [LineString(w['p']).buffer(w['w'] / 2 + L.GROUND['pave_wider']) for w in t['ways'] if w['id'] not in soft]
     houses = [b['poly'].buffer(L.PLINTH['out'] + g['house']) for b in blds]
     d = g['door']
     before = []
