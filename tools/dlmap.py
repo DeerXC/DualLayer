@@ -49,8 +49,8 @@ def source_hash():
         for name in sorted(f for f in os.listdir(os.path.join(MAP, folder)) if f.endswith(".py") and f not in NOT_THE_TOWN):
             h.update((folder.replace(os.sep, "/") + "/" + name).encode())
             h.update(open(os.path.join(MAP, folder, name), "rb").read().replace(b"\r\n", b"\n"))
-    with open(OPENING, encoding="utf-8") as f:                   # the still crowd before the stage leaves the places of the audience free (island/parts/stage.py crowd)
-        h.update("".join(line.rstrip() + "\n" for line in f if line.rstrip().endswith("\taudience")).encode())
+    with open(OPENING, encoding="utf-8") as f:                   # the still crowd before the stage leaves free the places of the people who move (island/parts/stage.py in_the_opening)
+        h.update("".join(line.rstrip() + "\n" for line in f if line.rstrip().endswith(("\tafloat", "\taudience"))).encode())
     art = os.path.join(REPO, "art")                              # the hand-made art the town cooks (spec.ART): the .glb and occlusion map of each piece, binary
     for top, dirs, files in sorted(os.walk(art)) if os.path.isdir(art) else ():
         dirs.sort()

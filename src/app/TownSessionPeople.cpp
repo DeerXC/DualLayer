@@ -122,10 +122,18 @@ std::vector<cast::Placed> TownSession::PeopleNow() const
         if (m_opening && std::find(m_gone.begin(), m_gone.end(), f.with) == m_gone.end())
         {
             people.push_back({f.name, f.feet, f.yaw, stand::HeadTurn(f.feet, f.yaw, m_player.Feet()), true, scene::kFestival,
-                              f.with == "audience" ? stand::Idle::Watch : stand::Idle::Stand});
+                              f.with == "audience" ? stand::Idle::Watch : f.with == "afloat" ? stand::Idle::Sit : stand::Idle::Stand});
+            if (f.with == "afloat") // in the boats of the public: on the thwart, to the tune
+            {
+                people.back().does = "boat";
+            }
         }
     }
     Watching(people, opening);
+    for (cast::Placed& p : people)
+    {
+        p.glad = p.glad || p.does == "boat";
+    }
     const std::size_t ending = people.size(); // those of its group `song` listen
     for (const beats::Figure& f : m_endPlaces.Figures())
     {

@@ -65,7 +65,7 @@ crowd_g	evening	-38.3 24.6 -0.5	65	watch	sea_watch
 crowd_h	evening	-31.4 24.6 -2.0	-50	watch	sea_watch
 # before the stage as it is made ready (8.9), clear of the lines of the photos E1 and E2 (data/photos.tsv); once she sings elsewhere they are there with the others
 crowd_a	evening	-6.7 1.05 -27.2	120	stand	
-crowd_b	evening	-1.31 1.05 -26.44	194	sit	
+crowd_b	evening	-1.31 1.05 -26.44	194	sit:hear	
 crowd_e	evening	-2.6 1.05 -27.3	178	stand	!sea_watch
 crowd_f	evening	0.7 1.05 -27.0	212	stand	!sea_watch
 crowd_k	evening	8.95 8.32 -5.05	300	talk	!sea_watch

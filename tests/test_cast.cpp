@@ -212,7 +212,7 @@ void TestListeners()
     for (const Idle idle : {Idle::Stand, Idle::Watch, Idle::Listen, Idle::Talk, Idle::Sit, Idle::Crouch})
     {
         one.idle = idle;
-        CHECK((dl::cast::HeardBy(one, people) != nullptr) == (idle == Idle::Stand || idle == Idle::Watch || idle == Idle::Listen));
+        CHECK((dl::cast::HeardBy(one, people) != nullptr) == (idle != Idle::Talk && idle != Idle::Crouch));
     }
     one.idle = Idle::Stand;
     CHECK(dl::cast::Claps(one));

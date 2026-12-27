@@ -439,10 +439,10 @@ class StageTest(unittest.TestCase):
                 self.assertTrue(all(y < terrain.quay_face(x) - harbour.coping_front() - 0.1 for x, y in hull.exterior.coords))
 
     def test_the_audience_stands_on_the_quay(self):
-        """The people of data/opening.tsv who watch stand on the quay behind its edge, a step from each other, off the gangway and out of the benches; twelve, no two of one face."""
-        feet = stage.audience()
-        names = [line.split("\t")[1] for line in stage.OPENING.read_text(encoding="utf-8").splitlines() if line.endswith("\taudience")]
-        self.assertEqual((len(feet), len(set(names))), (12, 12))
+        """The people of data/opening.tsv who watch stand on the quay behind its edge, a step from each other, off the gangway and out of the benches; seven, and with those afloat twelve, no two of one face."""
+        feet = stage.in_the_opening("audience")
+        names = [line.split("\t")[1] for line in stage.OPENING.read_text(encoding="utf-8").splitlines() if line.endswith(("\taudience", "\tafloat"))]
+        self.assertEqual((len(feet), len(names), len(set(names))), (7, 12, 12))
         a, b, wide = stage.boarding()
         way = LineString([a[:2], b[:2]]).buffer(0.5 * wide)
         long, deep = spec.STAGE["bench"][:2]
@@ -478,6 +478,13 @@ class StageTest(unittest.TestCase):
             self.assertGreaterEqual(0.33 * boat[2] - 0.31 - p["thwarts"][-1] - 0.5 * p["wide"], 0.6)
         self.assertEqual(len({round(t) for t in turns}), len(turns))
         self.assertTrue(all(hulls[k].contains(Point(x, y)) for k, x, y, _z, _way in stage.public_seats()))
+
+    def test_the_models_afloat_have_seats(self):
+        """Those of data/opening.tsv who sit in the public's boats are on seats, one each, so that no still figure is made in their place."""
+        hips = [(x - spec.STAGE_PUBLIC["feet"] * math.cos(w), y - spec.STAGE_PUBLIC["feet"] * math.sin(w)) for _boat, x, y, _z, w in stage.public_seats()]
+        taken = [min(range(len(hips)), key=lambda i: math.dist(place, hips[i])) for place in stage.in_the_opening("afloat")]
+        self.assertEqual(len(set(taken)), 5)
+        self.assertTrue(all(math.dist(place, hips[i]) < 0.05 for place, i in zip(stage.in_the_opening("afloat"), taken)))
 
     def test_it_is_walked_up_by_its_gangway(self):
         """From the coping onto the floor on a slope that is walked, clear of the bollards."""

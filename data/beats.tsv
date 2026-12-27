@@ -70,6 +70,7 @@ opening	4	place:bed	shot	box_close
 opening	4		props	sail=up			
 opening	4		props	early=gone			
 opening	4		props	audience=here			
+opening	4		props	afloat=here			
 opening	4	time:0.4	line		nagi		『おねえちゃんへ』……ソラの字だ
 opening	4	time:1.1	prompt	use			TAKE
 opening	4	key:use	props	tin_box=carried			
@@ -101,6 +102,7 @@ opening	5	time:3.4	silence	song_quay
 opening	5		props	light=night			
 opening	5		props	stage=broken			
 opening	5		props	audience=gone			
+opening	5		props	afloat=gone			
 opening	5		props	sail=down			
 opening	5	time:0.9	line		nagi	surprise	歌が……スズ！
 opening	5	time:3	free				

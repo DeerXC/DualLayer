@@ -311,7 +311,7 @@ inline const Placed* HeardBy(const Placed& p, const std::vector<Placed>& people)
     constexpr float kHeard = 8.0f; // UNITS: metres
     constexpr float kBefore = 0.5f; // the cosine of 60 degrees to either side
     constexpr float kLevel = 2.0f;  // UNITS: metres up or down: the stage is a step high, a floor is more
-    if (p.idle != stand::Idle::Stand && p.idle != stand::Idle::Watch && p.idle != stand::Idle::Listen)
+    if (p.idle != stand::Idle::Stand && p.idle != stand::Idle::Watch && p.idle != stand::Idle::Listen && p.idle != stand::Idle::Sit)
     {
         return nullptr;
     }
