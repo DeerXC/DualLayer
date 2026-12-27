@@ -321,7 +321,7 @@ The tin box holds all 10 photos from the start, 6 of noon and 4 of evening, each
 | E4 | evening, the studio's door | the studio's door | ママのへや、ひみつ | family (finale) |
 
 - A photo is a door, a clue and evidence. As a door it enters its moment at its spot; as a clue it shows a small wrong decision; as evidence it shows what others do not know yet and can check themselves.
-- Finding the spot is a small puzzle. A photo shows one angle, and the player compares it with the island; near the spot the viewfinder's picture slowly lines up with the world and confirms it. The marks on the map: 10.4.
+- Finding the spot is a small puzzle. A photo shows one angle, and the player compares it with the island; near the spot the viewfinder's picture slowly lines up with the world and confirms it. That the other photos have a spot each is said once: at the bent pole, before any photo of it is entered, Nagi knows it from a photo and asks herself where it was taken (`pass_pole`). Rejected: the spot marked on the map, because then nothing is left to find. The marks on the map: 10.4.
 - The photos are kept in the notebook's album (4); a photo is shown from the pile in the hand (3.11). Taking a photo uses up no resource.
 - The data: 10 spots (position, direction, moment, the text of the back) in `data/photos.tsv`.
 
