@@ -18,16 +18,16 @@ crowd_i	noon		28.1 1 -23.15	2	lift	2.6	crate	1.1	27.0 1 -24.4; 25.4 1 -25.2
 crowd_i	noon		24.2 1 -26.5	150	lay	2.6		1.1	
 crowd_i	noon		21.0 1 -26.4	165	stand	7		1.1	22.0 1 -25.5; 23.4 1 -25.6
 # lanterns for the stage, from the store under the awning to the gangway, and those of last year back
-crowd_f	noon		9.2 1 -21.7	315	lift	2.2	box	1.25	8.0 1 -23.9; 1.6 1 -24.3; 0.75 1 -25.2
+crowd_f	noon		9.2 1 -21.7	315	lift	2.2	box	1.25	8.0 1 -24.6; 1.8 1 -24.7; 0.75 1 -25.2
 crowd_f	noon		0.6 1 -26.5	265	lay	2.2		1.25	
 crowd_f	noon		0.6 1 -26.5	265	stand	1		1.25	
-crowd_f	noon		0.6 1 -26.5	265	lift	2.2	box	1.3	0.65 1 -25.2; 1.6 1 -24.6; 7.6 1 -23.9
+crowd_f	noon		0.6 1 -26.5	265	lift	2.2	box	1.3	0.65 1 -25.2; 1.8 1 -24.7; 7.6 1 -24.6
 crowd_f	noon		9.2 1 -21.7	315	lay	2.2		1.25	
 crowd_f	noon		9.2 1 -21.7	315	stand	3		1.25	
 # the front of the houses is swept for the evening, a stretch at a time
-crowd_g	noon		4.6 1 -22.6	200	sweep	12	broom	0.75	3.6 1 -22.9
-crowd_g	noon		2.2 1 -22.6	190	sweep	9.6	broom	0.75	1.2 1 -22.8
-crowd_g	noon		-0.2 1 -22.7	175	sweep	12	broom	0.75	1.0 1 -23.2; 3.4 1 -23.2
+crowd_g	noon		-1.4 1 -22.7	200	sweep	12	broom	0.75	-2.4 1 -22.95
+crowd_g	noon		-3.8 1 -22.7	190	sweep	9.6	broom	0.75	-4.8 1 -22.9
+crowd_g	noon		-6.2 1 -22.8	175	sweep	12	broom	0.75	-5.0 1 -23.3; -2.6 1 -23.3
 # the net is mended before the stall of nets
 crowd_l	noon		24.7 1 -21.7	205	mend	10	net	1	
 # noon, the market: from stall to stall with the basket

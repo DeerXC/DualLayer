@@ -336,7 +336,7 @@ inline float CalmOf(const std::string& name)
 }
 
 /// How much of a person who stands at `feet` is drawn while the camera at `eye` follows Nagi, whose head is at `her`: kGhost for one
-/// in the way, whose body the line between the two goes through or who has the camera in it, else 1.
+/// in the way, whose body the line between the two goes through or who is so near before the camera that a third of the picture is theirs, else 1.
 /// WHY not the camera pulled in as before a wall: it would jump at everybody she walks past.
 inline constexpr float kGhost = 0.2f;
 inline float SeenShare(const Vec3& eye, const Vec3& her, const Vec3& feet)
@@ -344,9 +344,15 @@ inline float SeenShare(const Vec3& eye, const Vec3& her, const Vec3& feet)
     constexpr float kBody = 0.38f;   // UNITS: metres round the middle: shoulders and sleeves
     constexpr float kTall = 1.85f;   // UNITS: metres
     constexpr float kBeside = 0.45f; // UNITS: metres: who is this near to her stands with her and hides little
+    constexpr float kNear = 1.1f;    // UNITS: metres from the camera. TUNE: 0.8 .. 1.4
     const float x = her.x - eye.x;
     const float z = her.z - eye.z;
     const float length = std::hypot(x, z);
+    const bool ahead = (feet.x - eye.x) * x + (feet.z - eye.z) * z > 0.0f;
+    if (ahead && std::hypot(feet.x - eye.x, feet.z - eye.z) < kNear && std::hypot(feet.x - her.x, feet.z - her.z) > kBeside && eye.y > feet.y && eye.y < feet.y + kTall + 0.3f)
+    {
+        return kGhost;
+    }
     if (length < 0.01f)
     {
         return 1.0f;

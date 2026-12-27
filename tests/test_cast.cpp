@@ -280,6 +280,7 @@ int main()
     CHECK(dl::cast::SeenShare(eye, her, {0.6f, 0.0f, 1.5f}) == 1.0f && dl::cast::SeenShare(eye, her, {0.0f, 0.5f, -1.0f}) == 1.0f);
     CHECK(dl::cast::SeenShare(eye, her, {0.0f, 0.0f, 2.8f}) == 1.0f && dl::cast::SeenShare(eye, her, {0.0f, -4.0f, 1.5f}) == 1.0f); // the last on the floor below
     CHECK(dl::cast::SeenShare(her, her, {0.0f, 0.0f, 3.0f}) == 1.0f);
+    CHECK(dl::cast::SeenShare(eye, her, {0.7f, 0.3f, 0.7f}) == dl::cast::kGhost && dl::cast::SeenShare(eye, her, {1.0f, 0.3f, 1.0f}) == 1.0f); // beside the line, close before the camera
     // a scene for two: the move once, then the loop round and round
     CHECK(dl::cast::SceneTime(0.0f, 3.6f, 6.0f).in && dl::cast::SceneTime(3.5f, 3.6f, 6.0f).in);
     CHECK(!dl::cast::SceneTime(3.6f, 3.6f, 6.0f).in && dl::cast::SceneTime(3.6f, 3.6f, 6.0f).seconds == 0.0f);

@@ -242,7 +242,8 @@ int TownSession::Run()
             }
             KeepWords(frame);
             LookOfSora(frame.dt);
-            m_rounds.Update(frame.dt, m_scene.Moment(), m_scene.Progress(), m_player.Feet(), m_talk.Running() ? m_talk.With() : "");
+            m_rounds.Update(frame.dt, m_scene.Moment(), m_scene.Progress(), m_player.Feet(), m_talk.Running() ? m_talk.With() : "",
+                            {m_shot.Active(), m_shot.Last().eye, m_shot.Last().yaw});
             MeetRounds();
             m_walkSeconds += frame.walking && !m_wayBack.Sinking() && !m_opening ? frame.dt : 0.0f;
         }

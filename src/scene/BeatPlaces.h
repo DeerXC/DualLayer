@@ -93,6 +93,7 @@ class BeatPlaces
 
     const Place* FindPlace(const std::string& name) const { return Find(m_places, name); }
     const Standing* FindStand(const std::string& name) const { return Find(m_stands, name); }
+    const std::vector<Shot>& Shots() const { return m_shots; }
     const Shot* FindShot(const std::string& name) const { return Find(m_shots, name); }
     const std::vector<Figure>& Figures() const { return m_figures; }
 

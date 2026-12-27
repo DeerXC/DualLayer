@@ -4,9 +4,12 @@
 //   1. the table: each kind of wrong row is refused with its line, and the rounds of before are kept
 //   2. a round: no step and no turn jumps, the way is walked at its pace, what is carried changes at half time, and its end is its start
 //   3. a walker stops for Nagi before them, stands, and goes on when she is gone; nobody else's stay is held up
-//   4. the things: each wrong part is refused; a thing gets a joint of its own and is nothing when it is not carried
-//   5. data/rounds.tsv in the town: every thing and every loop is there, nobody is in two places at once, every way has a floor under it and
+//   4. while a picture of the story is on nobody walks in close before its eye; who is in it walks out
+//   5. the things: each wrong part is refused; a thing gets a joint of its own and is nothing when it is not carried
+//   6. data/rounds.tsv in the town: every thing and every loop is there, nobody is in two places at once, every way has a floor under it and
 //      room round it, and in a quarter of an hour of each moment nobody walks through anybody
+//   7. in the shots of data/opening.tsv and ending.tsv, started at any time of a round, the rule of 4 holds; no place of work is near a knot of
+//      data/ties.tsv, whose shot has its eye anywhere round it
 // test_rounds plan <noon|evening|night> x0 z0 x1 z1 y prints the free ground between, a cell of 0.5 m a letter, for the drawing of ways.
 // test_rounds where <noon|evening|night> s0 s1 step prints where everybody is and what they do so many seconds after the moment was entered.
 // Returns 1 when a check fails.
@@ -14,6 +17,8 @@
 #include "check.h"
 #include "shipped_town.h"
 #include "render/HeldThings.h"
+#include "scene/BeatPlaces.h"
+#include "scene/FramedShot.h"
 #include "scene/Moments.h"
 #include "scene/Rounds.h"
 #include "scene/SceneData.h"
@@ -21,6 +26,7 @@
 #include "scene/Stands.h"
 #include "scene/Talk.h"
 #include "scene/Things.h"
+#include "scene/Ties.h"
 #include "scene/Town.h"
 #include "scene/TriMesh.h"
 
@@ -39,6 +45,7 @@ namespace
 using dl::Vec3;
 using dl::day::Day;
 using dl::day::Moment;
+using dl::rounds::CloseBefore;
 using dl::rounds::Now;
 using dl::rounds::Round;
 using dl::rounds::Rounds;
@@ -178,6 +185,37 @@ void TestMeeting()
     const Vec3 talks = rounds.There(Moment::Noon, day)[0].now.feet;
     rounds.Update(1.0f, Moment::Noon, day, away, "anna");
     CHECK(rounds.There(Moment::Noon, day)[0].stays && Apart(rounds.There(Moment::Noon, day)[0].now.feet, talks) < 0.05f);
+}
+
+void TestSight()
+{
+    Rounds rounds;
+    std::string error;
+    CHECK(rounds.Parse(kTwo, error));
+    const Day day;
+    const Vec3 away{100.0f, 0.0f, 100.0f};
+    const auto feet = [&] { return rounds.There(Moment::Noon, day)[0].now.feet; };
+    const auto run = [&](float seconds, const dl::rounds::Sight& sight)
+    {
+        for (float t = 0.0f; t < seconds; t += kFrame)
+        {
+            rounds.Update(kFrame, Moment::Noon, day, away, "", sight);
+        }
+    };
+    const dl::rounds::Sight sight{true, {-2.0f, 1.5f, 3.0f}, 90.0f * kDegree}; // across the first stretch of the way there
+    CHECK(CloseBefore(sight, {0.0f, 0.0f, 3.0f}) && !CloseBefore(sight, {2.5f, 0.0f, 3.0f}) && !CloseBefore(sight, {-3.0f, 0.0f, 3.0f}));
+    CHECK(!CloseBefore(sight, {0.0f, 0.0f, 6.0f}) && !CloseBefore(sight, {0.0f, -5.0f, 3.0f}) && !CloseBefore({false, sight.eye, sight.yaw}, {0.0f, 0.0f, 3.0f}));
+    rounds.Update(0.0f, Moment::Noon, day, away);
+    while (Apart(feet(), {0.0f, 0.0f, 0.0f}) > 0.01f) // at the first place, before the picture
+    {
+        rounds.Update(kFrame, Moment::Noon, day, away);
+    }
+    run(12.0f, sight);
+    CHECK(!CloseBefore(sight, feet()) && feet().z < 1.0f);
+    run(3.0f, {});
+    CHECK(CloseBefore(sight, feet())); // it is over: they go on
+    run(5.0f, sight);
+    CHECK(!CloseBefore(sight, feet()) && Apart(feet(), {0.0f, 0.0f, 0.0f}) > 4.0f); // they were in the next one: they went out of it
 }
 
 void TestThings()
@@ -382,6 +420,88 @@ void TestShipped()
     }
 }
 
+/// The pictures of the story against the ways of the town.
+void TestShots()
+{
+    Rounds rounds;
+    std::string error;
+    CHECK(rounds.Load("data/rounds.tsv", error));
+    dl::tie::Ties ties;
+    dl::beats::BeatPlaces opening;
+    dl::beats::BeatPlaces ending;
+    CHECK(ties.Load("data/ties.tsv", error) && opening.Load("data/opening.tsv", error) && ending.Load("data/ending.tsv", error));
+    constexpr float kFromKnot = 2.6f; // UNITS: metres: the eye of its shot is at 2.3 (TownSession::ShowKnot)
+    float nearest = 99.0f;
+    for (const Round& r : rounds.All())
+    {
+        for (const dl::rounds::Step& s : r.steps)
+        {
+            for (const dl::tie::Line& line : ties.All())
+            {
+                for (const dl::tie::Place& p : line.places)
+                {
+                    if (line.bare)
+                    {
+                        break; // no rope: it is set down without a picture
+                    }
+                    const float away = std::fabs(p.knot.y - s.feet.y) < 3.0f ? Apart(p.knot, s.feet) : 99.0f;
+                    nearest = std::min(nearest, away);
+                    CHECK(away > kFromKnot);
+                    if (away <= kFromKnot)
+                    {
+                        std::printf("  %s works %.2f m from the knot %s\n", r.person.c_str(), static_cast<double>(away), p.name.c_str());
+                    }
+                }
+            }
+        }
+    }
+    std::vector<dl::beats::Shot> shots = opening.Shots();
+    shots.insert(shots.end(), ending.Shots().begin(), ending.Shots().end());
+    CHECK(shots.size() > 30);
+    float closest = 99.0f;
+    const Day day;
+    for (const Moment moment : {Moment::Noon, Moment::Evening})
+    {
+        for (const dl::beats::Shot& shot : shots)
+        {
+            const dl::rounds::Sight sight{true, shot.eye, dl::LookAt(shot.eye, shot.at).yaw};
+            rounds.Update(0.0f, Moment::Night, day, {}); // the moment is entered anew
+            for (int start = 0; start < 40; ++start)
+            {
+                for (int f = 0; f < 30; ++f) // three seconds between two pictures
+                {
+                    rounds.Update(0.1f, moment, day, {0.0f, -100.0f, 0.0f});
+                }
+                std::vector<char> inside;
+                for (int f = 0; f < 80; ++f)
+                {
+                    const auto there = rounds.There(moment, day);
+                    inside.resize(there.size(), 1); // of the first frame: who is in it already is let out
+                    for (std::size_t i = 0; i < there.size(); ++i)
+                    {
+                        const bool close = CloseBefore(sight, there[i].now.feet);
+                        const bool entered = close && inside[i] == 0 && f > 10; // WHY not the first second: who is at the edge as it begins needs a step to stop
+                        CHECK(!entered);
+                        if (entered)
+                        {
+                            std::printf("  %s walks into %s\n", there[i].round->person.c_str(), shot.name.c_str());
+                        }
+                        inside[i] = close;
+                        if (!close && std::fabs(there[i].now.feet.y + 1.0f - shot.eye.y) < 2.5f)
+                        {
+                            const Vec3& w = there[i].now.feet;
+                            const float ahead = (w.x - shot.eye.x) * std::sin(sight.yaw) + (w.z - shot.eye.z) * std::cos(sight.yaw);
+                            closest = ahead > 0.0f && std::fabs((w.x - shot.eye.x) * std::cos(sight.yaw) - (w.z - shot.eye.z) * std::sin(sight.yaw)) < 0.8f * ahead ? std::min(closest, ahead) : closest;
+                        }
+                    }
+                    rounds.Update(0.1f, moment, day, {0.0f, -100.0f, 0.0f}, "", sight);
+                }
+            }
+        }
+    }
+    std::printf("the nearest place of work to a knot %.2f m, the closest walker before a picture %.2f m\n", static_cast<double>(nearest), static_cast<double>(closest));
+}
+
 int Where(char** args)
 {
     Moment moment = Moment::Noon;
@@ -458,8 +578,10 @@ int main(int argc, char** argv)
     TestRound();
     TestLying();
     TestMeeting();
+    TestSight();
     TestThings();
     TestShipped();
+    TestShots();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

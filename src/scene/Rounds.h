@@ -11,6 +11,8 @@
 //          taken on is there. What is laid down lies there until the round takes it up again (Round::Lies), which the test asks of
 //          every row; the loops lift and lay (data/motion/crowd_i.toml) are at their lowest just then.
 // Nagi:    a round stands still while she is close before it or talks with its person, and its walker gives way to a walker of an earlier row.
+// Shots:   while the story frames a picture (Sight), no walker steps in close before its eye: they wait at the edge until it is over. Who is
+//          in it already walks on and out. The places where they work keep away from every knot, whose shot has its eye anywhere round it.
 // Rejected: a search for ways and a list of wishes at run time. The ways are few and fixed; a row can be read, moved and tested without
 //          the map, as Sora's walk is (scene/Walk.h).
 // Plain C++, no Windows: tested without a window (tests/test_rounds.cpp).
@@ -39,7 +41,29 @@ inline constexpr float kAtPlace = 0.15f; ///< UNITS: metres from a place at whic
 inline constexpr float kGathers = 0.45f; ///< UNITS: seconds from standing to the pace of the way, and back
 inline constexpr float kLays = 0.3f;    ///< UNITS: seconds from the hands to the ground, and back: round the half time of the stay
 inline constexpr float kMeets = 1.5f;    ///< so near before a walker anybody stops them
+inline constexpr float kSees = 0.7f;     ///< UNITS: seconds of their way before a picture of the story at which they stop
 inline constexpr float kEases = 5.0f;    ///< UNITS: 1/s: how fast a round stops and goes on
+
+/// The picture the story frames now (scene/FramedShot.h), as a walker heeds it.
+struct Sight
+{
+    bool on = false;
+    Vec3 eye{};
+    float yaw = 0.0f;
+};
+
+/// Whether somebody at `feet` stands large in the picture: up to kClear metres before its eye, seen from above.
+inline bool CloseBefore(const Sight& sight, const Vec3& feet)
+{
+    constexpr float kClear = 4.0f; // UNITS: metres. TUNE: 3 .. 6
+    constexpr float kWide = 0.8f;  // UNITS: metres to the side for each metre ahead: the half width of the picture
+    constexpr float kBody = 0.6f;  // UNITS: metres: a body and what it carries
+    const float x = feet.x - sight.eye.x;
+    const float z = feet.z - sight.eye.z;
+    const float ahead = x * std::sin(sight.yaw) + z * std::cos(sight.yaw);
+    const float aside = std::fabs(x * std::cos(sight.yaw) - z * std::sin(sight.yaw));
+    return sight.on && ahead > -kBody && ahead < kClear && aside < kWide * std::max(ahead, 0.0f) + kBody && std::fabs(feet.y + 1.0f - sight.eye.y) < 2.5f;
+}
 
 /// One place of a round and the way on from it.
 struct Step
@@ -278,7 +302,7 @@ class Rounds
 
     /// Moves the rounds of `moment` on by a frame; Nagi's feet are at `her`, and she talks with `with`. A moment that is entered starts all of them anew, and so
     /// does one that is left: its photo shows the people as they will be met.
-    void Update(float dt, day::Moment moment, const day::Day& day, const Vec3& her, const std::string& with = "")
+    void Update(float dt, day::Moment moment, const day::Day& day, const Vec3& her, const std::string& with = "", const Sight& sight = {})
     {
         if (moment != m_moment)
         {
@@ -293,7 +317,8 @@ class Rounds
                 continue;
             }
             const Now now = r.round.At(r.seconds);
-            const bool stopped = r.round.person == with || now.walks && std::any_of(earlier.begin(), earlier.end(), [&](const Vec3& who) { return InTheWay(now, who); });
+            const bool enters = !CloseBefore(sight, now.feet) && (CloseBefore(sight, r.round.At(r.seconds + 0.5f * kSees).feet) || CloseBefore(sight, r.round.At(r.seconds + kSees).feet));
+            const bool stopped = r.round.person == with || enters || now.walks && std::any_of(earlier.begin(), earlier.end(), [&](const Vec3& who) { return InTheWay(now, who); });
             r.stays = !now.walks || stopped;
             r.goes += ((stopped ? 0.0f : 1.0f) - r.goes) * (1.0f - std::exp(-kEases * dt));
             r.seconds = std::fmod(r.seconds + dt * r.goes, r.round.Seconds());
