@@ -2,6 +2,7 @@
 // brings, from data/homes.tsv. A name on the list gets a door and a voice; at night the door shows whether the name is saved.
 // Knock:  at noon somebody answers from inside, unless all of the house are out in the town; in the evening the house is empty, as all are at the festival; in the storm
 //         night it is silent until the flag that saves the household is set, and then somebody answers.
+//         A saved house whose people stand elsewhere on the island has its light on and nobody in.
 // Lit:    the windows, in the night only and by the same flag: a lit window means that something was saved (DESIGN 10.7).
 // Flag:   taken from the parsed list (data/lost.tsv) as the table is read. Rejected: a column of its own here, because the
 //         same fact in two files can come to differ. One household has one flag, so a house is never half saved.
@@ -24,6 +25,7 @@ namespace dl::home
 inline constexpr char kOut[] = "none.noon";     ///< the row of the caption for a house whose people are out in the town at noon
 inline constexpr char kEmpty[] = "none.evening"; ///< the row of the caption for a house whose people are out
 inline constexpr char kSilent[] = "none.night";  ///< the row of the caption for a house of the lost
+inline constexpr char kAway[] = "none.saved";   ///< the row of the caption for a saved house whose people are still out
 
 struct Home
 {
@@ -54,7 +56,7 @@ class Homes
         {
             return false;
         }
-        for (const auto& [caption, row] : {std::pair{&read.m_out, kOut}, std::pair{&read.m_empty, kEmpty}, std::pair{&read.m_silent, kSilent}})
+        for (const auto& [caption, row] : {std::pair{&read.m_out, kOut}, std::pair{&read.m_empty, kEmpty}, std::pair{&read.m_silent, kSilent}, std::pair{&read.m_away, kAway}})
         {
             if (caption->empty())
             {
@@ -100,7 +102,11 @@ class Homes
         {
             return home.noon.empty() ? Answer{"", m_out} : Said(home, home.noon);
         }
-        return day.Has(home.flag) && !home.saved.empty() ? Said(home, home.saved) : Answer{"", m_silent};
+        if (!day.Has(home.flag))
+        {
+            return {"", m_silent};
+        }
+        return home.saved.empty() ? Answer{"", m_away} : Said(home, home.saved);
     }
 
     /// Whether the windows are lit. By day they stay dark, so that light in a window keeps its one meaning.
@@ -114,10 +120,11 @@ class Homes
     std::string m_out;
     std::string m_empty;
     std::string m_silent;
+    std::string m_away;
 
     bool Add(const std::vector<std::string>& cells, int number, const std::vector<pages::Lost>& lost, std::string& error)
     {
-        const bool shared = !cells.empty() && (cells[0] == kOut || cells[0] == kEmpty || cells[0] == kSilent);
+        const bool shared = !cells.empty() && (cells[0] == kOut || cells[0] == kEmpty || cells[0] == kSilent || cells[0] == kAway);
         if (cells.size() != 4 || (shared && cells[2].empty()))
         {
             return tsv::Fail(error, number,
@@ -125,7 +132,7 @@ class Homes
         }
         if (shared)
         {
-            std::string& caption = cells[0] == kOut ? m_out : cells[0] == kEmpty ? m_empty : m_silent;
+            std::string& caption = cells[0] == kOut ? m_out : cells[0] == kEmpty ? m_empty : cells[0] == kSilent ? m_silent : m_away;
             if (!caption.empty() || !cells[1].empty() || !cells[3].empty())
             {
                 return tsv::Fail(error, number, cells[0] + " is one row with its caption in the third column alone");

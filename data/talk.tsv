@@ -15,6 +15,9 @@ calm.gou	gou	night	flag:sora		gou	smile	あの石、よく持ちこたえてく�
 # the saved, in the night after (DESIGN 10.1): one line of what it meant to them. Drafts (2026-12-25), for the author to correct
 saved.kochi	kochi	night	flag:aerial		kochi	smile	「全船、港へ」。……あの一言が、ちゃんと届いたんだ
 saved.suzu	suzu	night	flag:sea_watch		suzu	smile	海を見に行く気だった子も、みんな来てくれたの。……ここで歌って、よかった
+saved.crowd_a	crowd_a	night	flag:sea_watch		crowd_a	smile	りんごね、アユがすってくれるって。……帰ってからね
+saved.crowd_c	crowd_c	night	flag:sea_watch		crowd_c	smile	メバ、下駄のまま寝るって。……もう、今夜だけよ
+saved.crowd_d	crowd_d	night	flag:sea_watch		crowd_d	smile	椅子は、あした作るよ。……海は、逃げやしない
 saved.gou	gou	night	flag:stair		gou	smile	上がってくる足音が、ずっと聞こえてた。……数えてたんだ、俺は
 # they stand there and are not behind their doors: the lines of data/homes.tsv that they said from inside
 saved.kare	kare	night	flag:stair		kare	smile	うちのタイ、階段で転んだの。お酒よ、お酒！
@@ -138,18 +141,18 @@ first.suzu	suzu	evening			suzu	smile	もうすぐ、本番。……ちょっと�
 day.crowd_a	crowd_a	noon			crowd_a	smile	祭りの日に帰ってくるなんて、いいねえ
 buns.crowd_b	crowd_b	noon			crowd_b	smile	じゃあ、パン三つ食べたのも、内緒な
 day.crowd_c	crowd_c	noon			crowd_c	smile	りんご、甘いよ。……今夜は早じまいして、歌を聴くんだ
-day.crowd_d	crowd_d	noon			crowd_d		海が、やけに静かだなあ
-dusk.crowd_a	crowd_a	evening			crowd_a	smile	スズちゃんの歌、毎年これが楽しみでね
+day.crowd_d	crowd_d	noon			crowd_d	smile	海を見る椅子を、作っててな。……まだ、三本脚なんだ
+dusk.crowd_a	crowd_a	evening			crowd_a	smile	アユがね、りんごを買ってくれてね。……歯もないのに
 dusk.crowd_b	crowd_b	evening			crowd_b	smile	いい席、取っておいたよ
-dusk.crowd_c	crowd_c	evening			crowd_c		風が出てきたな。……上着を持ってくればよかった
-dusk.crowd_d	crowd_d	evening			crowd_d		雲が、低いなあ
-dusk.crowd_e	crowd_e	evening			crowd_e	smile	一番前で聴くんだ。子どものころから、ずっとそう
-dusk.crowd_f	crowd_f	evening			crowd_f		灯台の灯が入ったな。……いい夜になりそうだ
-dusk.crowd_g	crowd_g	evening			crowd_g		潮の匂いが、いつもより強いねえ
+dusk.crowd_c	crowd_c	evening			crowd_c		メバったら、まだ下駄が反対なのよ
+dusk.crowd_d	crowd_d	evening			crowd_d	smile	椅子が間に合わなくてな。今夜は、立って見るさ
+dusk.crowd_e	crowd_e	evening			crowd_e		イサったら、帯が緩んでるの、黙ってるのよ。……見てよ、後ろ
+dusk.crowd_f	crowd_f	evening			crowd_f		あの……間違えても、笑わないでください。太鼓
+dusk.crowd_g	crowd_g	evening			crowd_g	smile	舞台の花、ぜんぶ紙なんです。……百二十本、折りました
 dusk.crowd_h	crowd_h	evening			crowd_h		教会の前で歌うなんて、初めてだねえ。……いい声だ
-dusk.crowd_i	crowd_i	evening			crowd_i	smile	旗、きれいだろう。昼から、みんなで掛けたんだ
-dusk.crowd_j	crowd_j	evening			crowd_j	smile	最後の歌まで、いるつもりさ
-dusk.crowd_k	crowd_k	evening			crowd_k	smile	待ってるだけで、わくわくするね
+dusk.crowd_i	crowd_i	evening			crowd_i	smile	まだ三杯目だよ。……たぶん
+dusk.crowd_j	crowd_j	evening			crowd_j		タイ？　三杯目じゃないわ。七杯目よ
+dusk.crowd_k	crowd_k	evening			crowd_k	smile	ハモの帯、緩んでるけど……まだ、教えてないんだ
 dusk.crowd_l	crowd_l	evening			crowd_l	smile	帰ってきてたんだね。……ゆっくりしておいき
 # where Sora is (scene/Where.h, DESIGN 5.2): Nagi asks herself, and thinks of the photo that is picked. Drafts (2026-12-27)
 where.ask	nagi	night	!flag:sora		nagi		……ソラは、どこにいる？

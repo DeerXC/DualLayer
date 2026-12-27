@@ -27,6 +27,9 @@ opening	1	time:0.8	line		nagi		久しぶりだ……。帰るって、誰にも�
 opening	1	time:3.2	free				
 # he only calls out; what he has to say is said with E (data/talk.tsv opening.captain). The call is a draft (2026-12-25)
 opening	1	time:1.8	line		captain		足もと、気をつけてな
+# before the stage somebody calls a name of the list, once: it is read again in the night. Draft (2026-12-28)
+opening	1	time:3.5	line		crowd_c		メバ、走らないの！
+opening	1	time:2.2	free				
 # 2: Suzu on the stage calls out, set off by coming near; E, and she says who has waited
 opening	2	place:stage	lock				
 opening	2		shot	suzu_calls			

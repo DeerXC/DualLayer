@@ -11,17 +11,17 @@ captain	船長
 # the person of the shelter (10.6) is the student of the crossing, by day crowd_b
 shelter	ハヤ
 # the townspeople: the name is on the screen when one of them is told the secret
-crowd_a	島の人
+crowd_a	サヨ
 crowd_b	ハヤ
-crowd_c	島の人
-crowd_d	島の人
-crowd_e	島の人
-crowd_f	島の人
-crowd_g	島の人
+crowd_c	シラ
+crowd_d	イワ
+crowd_e	ハモ
+crowd_f	ニシ
+crowd_g	アナ
 crowd_h	島の人
-crowd_i	島の人
-crowd_j	島の人
-crowd_k	島の人
+crowd_i	タイ
+crowd_j	レイ
+crowd_k	イサ
 crowd_l	島の人
 # those of the list of names (data/lost.tsv) who are never met: a draft (2026-12-25), for the author to correct
 aji	アジ

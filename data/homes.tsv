@@ -8,10 +8,12 @@
 # Who lives with whom and every line are drafts (2026-12-25), for the author to correct.
 # Suzu and Sora have their own story, and Haze belongs to the candles at the church: no house here.
 
-# shared by all the houses, captions in the third column: nobody in, at noon and in the evening; no answer, in the storm night
+# shared by all the houses, captions in the third column: nobody in, at noon and in the evening; no answer, in the storm night;
+# a lit house whose people are still out, in the storm night
 none.noon		……留守みたいだ。みんな、支度に出てるんだ	
 none.evening		……留守みたいだ。今夜は、島じゅうが外にいる	
 none.night		……誰も出ない。雨の音だけだ	
+none.saved		灯りはついてる。……みんな、まだ教会なんだ	
 
 # the fishing boats
 aji	sawa	sawa: アジなら港だ。……弁当、ふたつとも持ってった	弁当は、うちで食った。……サワのやつ、上機嫌だ
@@ -19,10 +21,10 @@ buri		寝てるよ！　今夜は漁なんだ。昼は寝かせてくれ	夜に�
 masu		集金かい？　船の月賦なら、祭りのあとにしてよ	船なら港にいるよ。……月賦も、しっかり残ってる
 # the quay
 hamo	kisu		帯がほどけないのよ。……イサ、笑ってないで！
-sayo	ayu	ayu: おばあちゃんなら市場だよ。あたし、留守番	アユが小遣いでりんごをね。……歯のないあたしに
+sayo	ayu	ayu: おばあちゃんなら市場だよ。あたし、留守番	ayu: おばあちゃんは教会。……りんご、むいとくの
 tobi		合言葉は？　……ぶぶー！　はずれ。もう一回！	合言葉は？　……あ、しーっ。もう寝てるんだった
-shira	meba	meba: おかあさんは市場！　ゲタね、ひとりではけた！	下駄のまま寝るって。……もう、今夜だけよ、メバ
-iwa			椅子ならできた。……雨を見るには、惜しい出来だ
+shira	meba	meba: おかあさんは市場！　ゲタね、ひとりではけた！	
+iwa			
 nishi		す、すいません。太鼓、人前は初めてで……	あの……一回も、間違えなかったです。太鼓
 # the stair
 kare	tai	ゴウさんは階段で仕事、うちのタイは朝からお酒！	
