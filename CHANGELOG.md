@@ -859,6 +859,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The paving of the lighthouse's court ends in whole flags, 2026-12-27: `parts/floors.py`.
 - The beam of the ending long and narrow, its light on the foam and the walls it passes; the storm's clouds one tone at the horizon, 2026-12-27: DESIGN 5.4, `scene/Clockwork.h`, `shaders/water.hlsli`.
 - Every stair of the island is laid stone by stone, in seven kinds by place, with walls, copings and posts; four long flights have a landing (2026-12-27, DESIGN 7.13 Flights, `island/parts/flights.py`).
+- The harbour is laid stone by stone: the quay's flags, edge and face, steps to the water, the pier, the mole, the crane and the shed roofs; its bollards and coils are turned round (2026-12-27, DESIGN 7.13, `island/parts/quayside.py`).
 - A frame of a switch draws one shadow map in place of two, by turns; the step into the photo at the church falls from 9.2 to 8.0 ms, 2026-12-27 (`docs/ARCHITECTURE.md`, The switch; `ShadowMapFor`).
 - The singer and the five in the boats rise and lean with their boat as the surge comes; the stage rose through her before (2026-12-27, DESIGN 5.1, `shaders/character_pass.hlsli`).
 - The way from the lighthouse to the church: a handcart of oil, drying fish, a game half played, the keeper's oilskin, book and lamp in his court; what was lost there in the storm (2026-12-27, DESIGN 6.5, `data/left.tsv`).
