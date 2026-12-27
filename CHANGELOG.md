@@ -822,6 +822,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The records of what lies on the GPU out of Models.h (2026-12-27, `src/render/ModelsGpu.h`).
 - The render states and the pictures drawn into out of Models.cpp (2026-12-27, `src/render/ModelsTargets.cpp`).
 - The solve of a limb of two bones in its own file, one copy of the vector helpers of the poses (2026-12-27, `src/render/LimbSolve.h`, `VectorMath.h`).
+- The traveller's frame out of Gpu.cpp (2026-12-27, `src/app/GpuFigure.cpp`).
 
 ## m1-models (done, 2026-11-17)
 

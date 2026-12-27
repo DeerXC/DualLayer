@@ -98,6 +98,7 @@
     <ClCompile Include="src\app\Cast.cpp" />
     <ClCompile Include="src\app\CastPlay.cpp" />
     <ClCompile Include="src\app\Gpu.cpp" />
+    <ClCompile Include="src\app\GpuFigure.cpp" />
     <ClCompile Include="src\app\TownSessionPeople.cpp" />
     <ClCompile Include="src\app\TownSession.cpp" />
     <ClCompile Include="src\app\TownSessionDraw.cpp" />
