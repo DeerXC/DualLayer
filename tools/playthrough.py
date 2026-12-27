@@ -68,7 +68,7 @@ PARTS = [
          save=dict(flags="sea_watch", facts="suzu_letters suzu_practice sea_from_square", talked="suzu:noon", photos="N3 N6 E1"),
          never=dict(facts="stage_dress"), log=[(WALKED, 4, 4), ("E1 shown to suzu", 1, None)]),
     Part("stair", "play_stair", "the stair, start to end", 290,
-         save=dict(flags="aerial sea_watch stair", facts="lintel_crack gou_timber handcart_stone", talked="gou:noon", photos="N4"), log=[(WALKED, 2, 2)]),
+         save=dict(flags="aerial sea_watch stair", facts="broken_prop stone_arch lintel_crack gou_timber handcart_stone", talked="gou:noon", photos="N4"), log=[(WALKED, 2, 2)]),
     Part("family", "play_family", "the family's clues, played", 290,
          save=dict(facts="teru_studio spare_key chalk_drawings", talked="teru:evening", photos="E3")),
     Part("ending", "play_ending", "the finale and the ending, start to end", 290, save=dict(flags="sora"),

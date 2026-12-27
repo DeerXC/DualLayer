@@ -1,30 +1,35 @@
-# The stair (docs/DESIGN.md 8.10), played by tools/playthrough.py as the game goes on from the save of tests/play_sea_watch.txt: into
+# The stair (docs/DESIGN.md 8.10), played by tools/playthrough.py as the game goes on from the save of tests/play_sea_watch.txt: the broken
+# prop and the arch of the hall read in the night, which are the reason for the stone; into
 # N4, up to the landing, Gou, the block pushed under the lintel, and in the night the stair climbed that was closed. The way
 # to the landing is tests/way_stair.txt; tests/way_stair_up.txt goes on from it: both by hand, as the solver's body
 # does not pass between the block and the crate, and hers does.
-290 put 27.6 8.3 -9.2 0.1396 0.419
-330 down MOUSERIGHT
-370 tap MOUSELEFT
-380 up MOUSERIGHT
-540 report noon4
-545 walk tests/way_stair.txt
-760 put 28.2 10.2 -4.4 0.4 -0.1
-800 tap E
-870 tap E
-940 tap E
-1010 tap E
-1080 tap E
-1200 report gou
+290 put 28.1 10.3 -5.8 0.1 -0.2
+380 tap E
+760 report stub
+770 put 17 8.4 -5 0.5 0
+860 tap E
+1290 report arch
+1300 put 27.6 8.3 -9.2 0.1396 0.419
+1340 down MOUSERIGHT
+1380 tap MOUSELEFT
+1390 up MOUSERIGHT
+1550 report noon4
+1555 walk tests/way_stair.txt
+1770 put 28.2 10.2 -4.4 0.4 -0.1
+1810 tap E
+2120 tap E
+2490 tap E
+2610 report gou
 # the block: gripped, pushed until it stands
-1210 put 27.32 10.2 -5.6 0.19 -0.1
-1250 tap E
-1290 down W
-1470 up W
-1480 report pushed
-1490 put 28 10.2 -5.9 0.19 -0.1
-1500 down TAB
-1570 up TAB
-1800 report night
-2410 walk tests/way_stair_up.txt
-2700 report up
-2710 close
+2620 put 27.32 10.2 -5.6 0.19 -0.1
+2660 tap E
+2700 down W
+2880 up W
+2890 report pushed
+2900 put 28 10.2 -5.9 0.19 -0.1
+2910 down TAB
+2980 up TAB
+3210 report night
+3820 walk tests/way_stair_up.txt
+4110 report up
+4120 close
