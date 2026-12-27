@@ -343,7 +343,7 @@ def drain(heap, tr, low, wide, k, rng):
 
 
 def corner_dirt(heap, tr, held, left, k, rng):
-    """Earth and moss in the corner between a tread, the riser behind it and a wall."""
+    """Earth and moss in the corner between a tread, the riser behind it and a wall, none of it past the end of the tread."""
     for side, s, sign in ((0, left, 1), (1, tr.wide, -1)):
         if not held[side] or rng.random() > k['dirt'] or (side == 0 and left):
             continue
@@ -353,7 +353,7 @@ def corner_dirt(heap, tr, held, left, k, rng):
         for f in np.linspace(0.0, 1.0, rng.integers(4, 7)):                          # cushions that touch, the largest in the corner, smaller along the riser and the wall
             for u, d in ((a * f, 0.01), (0.02, b * f)) if f else ((0.0, 0.0),):
                 r = 0.085 * (1.0 - 0.75 * f) * rng.uniform(0.7, 1.25)
-                rim = [at(u + r * 1.3 * math.cos(v), d + r * math.sin(v), -0.004) for v in turn + rng.uniform(0, 1)]
+                rim = [at(max(u + r * 1.3 * math.cos(v), -0.02), d + r * math.sin(v), -0.004) for v in turn + rng.uniform(0, 1)]
                 peak = np.array(at(u, d, 0.35 * r))
                 look = [unit(q - peak + (0, 0, 1.6 * r)) for q in np.array(rim)]
                 heap.sheet([[peak] * 8, rim + rim[:1]], [[(0, 0, 1.0)] * 8, look + look[:1]], family, float(rng.choice((0.92, 1.0, 1.08))))
@@ -475,15 +475,48 @@ def jointed(runs, w):
     return [(side, run, tuple(joined)) for side, run, joined in walls if run is not None], posts
 
 
+def bank_low(plan, item, treads, ground):
+    """The rule of the drawn ground beside the walls of a flight near a corner (jointed), as a function (x, y, z) -> z, or None without a corner. The bank between the two legs of a sharp turn, as steep as a wall,
+    crossed the face at a slant and left splinters of stone. Within `wide` m of the face the ground lies no higher than straight out from the wall at that distance: at the edge that is
+    its own height, so nothing parts. The distance is whole up to `full` m from the corner and none at `long` m. Under the treads nothing changes."""
+    wid = item[1]
+    if L.FLIGHTS[wid] == 'timber':
+        return None
+    w, b = {**L.STAIR_WALL['all'], **L.STAIR_WALL.get(L.FLIGHTS[wid], {})}, L.BANK_STRIP
+    legs = [(LineString(run.c), end) for _side, run, joined in jointed(runs_of(plan, wid), w)[0] for end in (0, 1) if joined[end]]
+    if not legs:
+        return None
+    steps = shapely.union_all([footprint(tr.a0, tr.b0, tr.a1, tr.b1) for tr in treads])
+    shapely.prepare(steps)
+
+    def low(x, y, z):
+        x, y, z = np.asarray(x, float).ravel(), np.asarray(y, float).ravel(), np.array(z, float).ravel()
+        p = shapely.points(x, y)
+        for line, end in legs:
+            s = shapely.line_locate_point(line, p)
+            q = shapely.get_coordinates(shapely.line_interpolate_point(line, s))
+            reach = w['thick'] / 2 + b['wide'] * np.interp(line.length - s if end else s, (b['full'], b['long']), (1.0, 0.0))
+            out = np.column_stack([x, y]) - q
+            far = np.hypot(*out.T)
+            k = np.flatnonzero((far < reach) & (far > 1e-6))
+            edge = q[k] + out[k] * (reach[k] / far[k])[:, None]
+            free = ~shapely.contains_xy(steps, *edge.T) & ~shapely.contains_xy(steps, x[k], y[k])                 # the side of the stair itself keeps its ground
+            k, edge = k[free], edge[free]
+            if len(k):
+                z[k] = np.minimum(z[k], ground(*edge.T))
+        return z
+    low.near = shapely.union_all([shapely.ops.substring(line, *((line.length - b['long'], line.length) if end else (0.0, b['long']))).buffer(w['thick'] / 2 + b['wide'] + 0.05) for line, end in legs])
+    return low
+
+
 def cut_at(cuts, bends, near=0.12):
     """The cuts of a course with one at every bend: a stone does not go round a corner."""
     cuts = [c for c in cuts if all(abs(c - b) > near for b in bends)] + list(bends)
     return np.sort(np.array(cuts))
 
 
-def stair_wall(heap, run, relief, w, rng, bare=(), stair=None):
-    """The two faces of a wall beside a flight in courses, over a dark core (land.STAIR_WALL). On the side away from the `stair` (its outline) a stone more than half in the bank is left out: its rest stood
-    out of the grass as a splinter. At its `bare` ends (0 the start, 1 the end), which no post closes, the courses go round."""
+def stair_wall(heap, run, relief, w, rng, bare=()):
+    """The two faces of a wall beside a flight in courses, over a dark core (land.STAIR_WALL); at its `bare` ends (0 the start, 1 the end), which no post closes, the courses go round."""
     half = w['thick'] / 2
     total = run.s[-1]
     slope, courses = w['slope'], []
@@ -495,15 +528,7 @@ def stair_wall(heap, run, relief, w, rng, bare=(), stair=None):
         quads, outs, tone = [], [], []
 
         def add(s0, s1, low, high):
-            g, m, zs = w['joint'] / 2, [], (0.25, 0.75)
-            for f in (0.15, 0.5, 0.85):
-                q = run.at(s0 + (s1 - s0) * f, side * (half + 0.04))
-                if stair is not None and stair.distance(Point(*run.at(s0 + (s1 - s0) * f, side * (half + 0.15)))) < 0.01:
-                    break
-                m += [lerp(lerp(low[0], low[1], f), lerp(high[0], high[1], f), v) < float(relief.at(*q)) for v in zs]
-            else:
-                if sum(m) > 3:
-                    return
+            g = w['joint'] / 2
             p0, p1 = run.at(s0 + g, side * half), run.at(s1 - g, side * half)
             quads.append([(*p0, low[0] + g), (*p1, low[1] + g), (*p1, max(high[1] - g, low[1] + g)), (*p0, max(high[0] - g, low[0] + g))])
             u = unit(p1 - p0)
@@ -715,6 +740,9 @@ def stairs_of(t, blds, plan):
         runs = runs_of(plan, wid)
         x0, y0, x1, y1 = LineString(p).buffer(width / 2 + 3.0).bounds
         relief = Relief(t, (x0, y0, x1, y1), L.STONE_SHADE['cell'])
+        lower = bank_low(plan, item, treads, ground)
+        if lower:
+            relief.put(lower.near, lambda x, y: np.maximum(lower(x, y, ground(x, y)).reshape(np.shape(x)), t['rock'].height(x, y)), over=False)
         for tr in treads:
             relief.put(footprint(tr.a0, tr.b0, tr.a1, tr.b1), tr.top - 0.002, over=False)
         for b in blds:
@@ -732,7 +760,8 @@ def stairs_of(t, blds, plan):
         near = lambda pt, side: any(ln.distance(Point(*pt)) < 0.32 for ln in lines[side])
         wide_ = width + 2 * L.STAIR_KIND['all']['spread'][0]                             # (a step that goes on round the posts ends in the open)
         up = z[-1] >= z[0]                                                             # the treads go from the foot up, the sides of the plan by the line of the way
-        held = [tuple(tr.wide < wide_ and near(((q0 + q1) / 2), side if up else -side) for q0, q1, side in ((tr.a0, tr.a1, 1), (tr.b0, tr.b1, -1))) for tr in treads]
+        held = [tuple(tr.wide < wide_ and near((q0 + q1) / 2, side if up else -side) and near(q1, side if up else -side)
+                      and all(np.linalg.norm(q1 - c) > w['pier'] / 2 + 0.15 for c, *_ in posts) for q0, q1, side in ((tr.a0, tr.a1, 1), (tr.b0, tr.b1, -1))) for tr in treads]
         steps = shapely.union_all([footprint(tr.a0, tr.b0, tr.a1, tr.b1) for tr in treads if tr.wide < wide_])
         heap = Heap()
         stone_flight(heap, t, treads, held, k, rng)
@@ -770,7 +799,7 @@ def stairs_of(t, blds, plan):
                     q = c + np.array([math.cos(v), math.sin(v)]) * out * 1.15
                     if steps.distance(Point(*q)) > 0.08:
                         weed(heap, (*q, float(ground(*q)) - 0.01), rng.uniform(0.16, 0.36), rng)
-            stair_wall(heap, run, relief, w, rng, bare, steps)
+            stair_wall(heap, run, relief, w, rng, bare)
         tris, normals, dims, family, tone = heap.arrays()
         parts.append((tris, normals, corner_shade(relief, tris, normals, dims), family, tone))
         print('stair %s (%s): %d treads, %d triangles' % (wid, L.FLIGHTS[wid], len(treads), len(tris)))

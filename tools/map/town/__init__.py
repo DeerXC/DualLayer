@@ -224,7 +224,12 @@ def make_town(record=None):
     skin = t["rock"]                                                   # the rock (parts/rockskin.py)
     rock_v = np.concatenate([beds.rock_mesh(rock)[0], skin.tris])      # both as solids; what is drawn of them is rock_art
     flights = edges.flight_covers(sh.plan, t['Hc'])        # under the treads the ramp is a collider, and what is drawn lies lower
-    cut, drawn, walls = G.under_flights(gv, flights, L.STAIR['under'])
+    low, fine = G.beside_walls(gv, edges.bank_rules(sh.plan, t['Hc']), L.BANK_STRIP['cell'])      # and beside the walls at their corners
+    seen = np.concatenate([gv[~low], fine])
+    under, drawn, walls = G.under_flights(seen, flights, L.STAIR['under'])
+    cut = low.copy()
+    cut[~low] = under[:(~low).sum()]
+    drawn = np.concatenate([drawn, fine[~under[(~low).sum():]]])
     indoors = in_house(blds, t['Hc'], gv) & G.drawn_as_rock(kinds, gv)       # the hill inside a house of the art is not drawn, or it stands in the room
     soup.add(gv, ground, np.where(cut | indoors, dlt.COLLIDER, dlt.TERRAIN))
     faces = np.asarray(t["cliffs"]["tris"], np.float64)                # the faces of the cliffs are drawn as the ground is, smooth, by the map of the kinds

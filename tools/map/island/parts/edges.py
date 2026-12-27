@@ -504,6 +504,13 @@ def flight_covers(plan, H):
     return out
 
 
+def bank_rules(plan, H):
+    """The rules of the drawn ground beside the walls of the flights (flights.bank_low), of all flights with a corner."""
+    ground = lambda x, y: T.surface(H, x, y)
+    rules = [flights.bank_low(plan, item, flights.laid(plan, item, ground), ground) for item in plan if item[0] == 'flight']
+    return [rule for rule in rules if rule]
+
+
 def emit_stairs_walls(mesh, plan, H):
     """The cheeks beside the flights and the walls (solid); the flights are drawn stone by stone and with them the faces of their cheeks (parts/flights.py)."""
     stone, tread = (tuple(np.array(P['stone']) * k) for k in (0.95, land.ROAD_WALL['cap_tone']))

@@ -53,6 +53,8 @@ STAIR_WALL = dict(
              cap=0.10, cap_long=(0.75, 1.15), cap_stone='cap', cap_tone=1.0, lip=0.05, seat=-0.01, corner=0.6, stub=0.7, pier=0.44, pier_course=0.3, pier_cap=0.09, pier_over=0.24),
     rock=dict(slope=True, course=(0.18, 0.34), long=(0.25, 0.75), joint=0.025, chamfer=0.02, relief=(0.010, 0.032), rough=0.006, stone='rough', stone_b='rough_b', cap=0.13, cap_long=(0.4, 0.8), cap_stone='rough', cap_tone=1.08, lip=0.03),
     garden=dict(slope=True, course=(0.16, 0.3), long=(0.25, 0.6), joint=0.02, chamfer=0.03, relief=(0.010, 0.032), rough=0.006, stone='rough', stone_b='rough_b', cap=0.12, cap_long=(0.4, 0.8), cap_stone='rough', cap_tone=1.08, lip=0.03))
+# UNITS: metres: where the drawn ground lies lower beside a wall near a corner (flights.bank_low): how far from the face, how far from the corner that is whole, where it ends, the longest edge of a triangle there
+BANK_STRIP = dict(wide=0.5, full=1.6, long=3.2, cell=0.2)
 # the shade of the corners of these stones (parts/stonework.py seen): rays over a relief of `cell` m, the metres out along each, what is lost by a ray that goes down, how much all of it counts
 STONE_SHADE = dict(cell=0.04, rays=28, off=0.012, steps=(0.04, 0.08, 0.15, 0.27, 0.45, 0.75, 1.2), down=0.35, strength=1.0)
 # the foot of a stair that rises from the quay (`ways`): the quay is raised under it `side` m to each side of the stair and from `back` m before its first point

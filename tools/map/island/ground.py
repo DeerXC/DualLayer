@@ -374,6 +374,25 @@ def under_flights(V, treads, deep):
     return hit, np.array(out).reshape(-1, 3, 3), walls
 
 
+def beside_walls(V, rules, cell):
+    """The drawn ground beside the walls near the corners of the flights (`rules`: edges.bank_rules): (which triangles of V they reach, the finer triangles in their place). Each is cut in four until no edge
+    is longer than `cell`, all of one size class alike, and its corners take the height of the rule, which is the ground's own at the rim."""
+    hit = np.zeros(len(V), bool)
+    flat = shapely.polygons(V[..., :2].astype(np.float64))
+    for rule in rules:
+        hit |= shapely.intersects(rule.near, flat)
+    fine, of = V[hit].astype(np.float64), np.flatnonzero(hit)
+    while len(fine) and np.linalg.norm((fine - np.roll(fine, 1, axis=1))[..., :2], axis=2).max() > cell:
+        a, b, c = fine[:, 0], fine[:, 1], fine[:, 2]
+        ab, bc, ca = (a + b) / 2, (b + c) / 2, (c + a) / 2
+        fine, of = np.concatenate([np.stack(tri, 1) for tri in ((a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca))]), np.tile(of, 4)
+    was = fine[..., 2].copy()
+    for rule in rules:
+        fine[..., 2] = rule(fine[..., 0], fine[..., 1], fine[..., 2]).reshape(-1, 3)
+    hit = np.bincount(of, np.abs(fine[..., 2] - was).max(axis=1) > 1e-3, len(V)) > 0                 # a triangle that nothing moved stays whole: its neighbour's corners on their edge lie on it
+    return hit, fine[hit[of]]
+
+
 def split(V, cell, ids, cuts):
     """The triangles with an edge in `cuts` (an edge on the outline of a cliff, by the numbers of its two points of the grid) as a fan from their middle over
     their corners and the points of the face on those edges, so that the ground and the face share every vertex (no T-junction, parts/cliffs.py). The middle of
