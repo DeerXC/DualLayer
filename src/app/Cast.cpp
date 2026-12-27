@@ -20,7 +20,6 @@ namespace
 
 constexpr float kJump = 0.6f;        // UNITS: metres in one frame: another place, not a step
 constexpr float kWalks = 0.25f;      // UNITS: m/s: from here on the figure walks
-constexpr float kLives = 25.0f;       // UNITS: metres from the eyes: farther off a figure is under 60 pixels tall and keeps its pose. WHY: a skirt costs the CPU 0.5 to 1 ms
 constexpr float kEyes = 1.45f;       // UNITS: metres over the feet of another one of the people
 constexpr float kToOther = 1.05f;    // UNITS: radians: how far one turns to who stands beside them. WHY a limit: some stand shoulder to shoulder
 constexpr float kEyesFollow = 0.08f; // UNITS: seconds: the time constant of the eyes; the head's is 0.3. WHY quicker: the eyes are there first. TUNE: 0.05 .. 0.15
@@ -409,7 +408,7 @@ void Cast::Tell(const Here& h, CastPlay::Begun begun)
     }
 }
 
-void Cast::Place(Models& models, const std::vector<cast::Placed>& people, const Vec3& seenFrom, unsigned now, float dt)
+void Cast::Place(Models& models, const std::vector<cast::Placed>& people, const Vec3& seenFrom, const Vec3& camera, unsigned now, float dt)
 {
     const auto start = std::chrono::steady_clock::now();
     SeatAll(people, seenFrom);
@@ -419,7 +418,7 @@ void Cast::Place(Models& models, const std::vector<cast::Placed>& people, const 
         const cast::Placed& p = h.p;
         // the people of a scene are what the camera is there for, wherever Nagi is meanwhile
         const bool shown = (p.states & now) != 0;
-        const bool close = !p.scene.empty() || Apart(p.feet, seenFrom) < kLives;
+        const bool close = !p.scene.empty() || cast::Lives(p.feet, seenFrom, camera);
         if ((shown && (close || p.left >= 0.0f)) || !seat.posed || Apart(seat.feet, p.feet) > kJump)
         {
             Tell(h, Pose(models, h, close ? Detail::Whole : Detail::Body, dt));

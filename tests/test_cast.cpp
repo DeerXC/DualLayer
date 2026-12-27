@@ -221,6 +221,9 @@ void TestListeners()
     one.does = "stand";
     CHECK(dl::cast::Claps(one));
     one.does = "";
+    // who lives: near Nagi, or near the camera of a picture while she is far away
+    CHECK(dl::cast::Lives({}, {24.0f, 0.0f, 0.0f}, {90.0f, 0.0f, 0.0f}) && dl::cast::Lives({}, {90.0f, 0.0f, 0.0f}, {0.0f, 3.0f, 24.0f}));
+    CHECK(!dl::cast::Lives({}, {90.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 25.1f}));
     one.states = 2u; // in another moment
     CHECK(dl::cast::HeardBy(one, people) == nullptr);
     one.states = 1u;

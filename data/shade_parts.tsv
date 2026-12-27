@@ -3,58 +3,61 @@
 # what stands before the figure; metres, the origin on the sill under the figure, which looks to +x; the shapes are round here and pressed flat on
 # the pane. A shadow is read by its outline alone, so all but the child are in profile (sawa turned to -x), a hand clear of the body, the elbow bent, with one thing that names them.
 # The neck nods about 0.01 0.70, the forearm turns about the elbow at 0.19 0.43.
-aji.body	pane	both	loft	160d09	0 0.004 0 0.159 0.159 0 0.26 0 0.1505 0.1505 0 0.42 0 0.1505 0.1505 0 0.52 0 0.1484 0.1484 0 0.59 0 0.1431 0.1431 0 0.63 0 0.0901 0.0901 0 0.66 0 0.03 0.03
-aji.body	pane	both	rod	160d09	0 0.61 0 0.01 0.75 0 0.053 0.0445
-aji.body	pane	both	ball	160d09	0 0.61 0 0.106 0.106 0.106
-aji.body	pane	both	ball	160d09	0.01 0.75 0 0.089 0.089 0.089
-aji.body	pane	both	rod	160d09	0.02 0.57 0 0.19 0.43 0 0.058 0.042
-aji.body	pane	both	ball	160d09	0.02 0.57 0 0.116 0.116 0.116
+aji.body	pane	both	loft	160d09	0 0.004 0 0.165 0.165 0 0.26 0 0.1562 0.1562 0 0.42 0 0.1562 0.1562 0 0.52 0 0.154 0.154 0 0.59 0 0.1485 0.1485 0 0.63 0 0.0935 0.0935 0 0.66 0 0.03 0.03
+aji.body	pane	both	rod	160d09	0 0.61 0 0.01 0.75 0 0.055 0.0462
+aji.body	pane	both	ball	160d09	0 0.61 0 0.11 0.11 0.11
+aji.body	pane	both	ball	160d09	0.01 0.75 0 0.0924 0.0924 0.0924
+aji.body	pane	both	rod	160d09	0.02 0.57 0 0.19 0.43 0 0.06 0.042
+aji.body	pane	both	ball	160d09	0.02 0.57 0 0.12 0.12 0.12
 aji.body	pane	both	ball	160d09	0.19 0.43 0 0.084 0.084 0.084
-aji.head	pane	both	ball	160d09	0.02 0.83 0 0.1887 0.2295 0.1887
-aji.head	pane	both	ball	160d09	0.12 0.8178 0 0.0408 0.0326 0.0408
-aji.head	pane	both	ball	160d09	0.0832 0.7433 0 0.0765 0.0612 0.0765
-aji.head	pane	both	ball	160d09	-0.005 0.875 0 0.205 0.19 0.205
-aji.head	pane	both	rod	160d09	-0.09 0.875 0 -0.15 0.84 0 0.016 0.022
-aji.head	pane	both	ball	160d09	-0.09 0.875 0 0.032 0.032 0.032
-aji.head	pane	both	ball	160d09	-0.15 0.84 0 0.044 0.044 0.044
-aji.head	pane	both	rod	160d09	-0.09 0.87 0 -0.135 0.795 0 0.014 0.018
-aji.head	pane	both	ball	160d09	-0.09 0.87 0 0.028 0.028 0.028
-aji.head	pane	both	ball	160d09	-0.135 0.795 0 0.036 0.036 0.036
-aji.arm	pane	both	rod	160d09	0.19 0.43 0 0.45 0.515 0 0.04 0.026
+aji.head	pane	both	ball	160d09	0.02 0.83 0 0.1924 0.234 0.1924
+aji.head	pane	both	ball	160d09	0.1219 0.8175 0 0.0416 0.0333 0.0416
+aji.head	pane	both	ball	160d09	0.0845 0.7416 0 0.078 0.0624 0.078
+aji.head	pane	both	ball	160d09	-0.012 0.885 0 0.2 0.185 0.2
+aji.head	pane	both	ball	160d09	-0.055 0.84 0 0.12 0.14 0.12
+aji.arm	pane	both	rod	160d09	0.19 0.43 0 0.44 0.515 0 0.04 0.026
 aji.arm	pane	both	ball	160d09	0.19 0.43 0 0.08 0.08 0.08
-aji.arm	pane	both	ball	160d09	0.45 0.515 0 0.052 0.052 0.052
-aji.arm	pane	both	ball	160d09	0.47 0.523 0 0.07 0.058 0.07
-aji.arm	pane	both	rod	160d09	0.455 0.53 0 0.425 0.69 0 0.007 0.006
-aji.arm	pane	both	rod	160d09	0.475 0.53 0 0.437 0.69 0 0.007 0.006
-aji.arm	pane	both	ball	160d09	0.428 0.695 0 0.05 0.04 0.05
-aji.still	pane	both	box	160d09	0.565 0.12 0 0.26 0.12 0.26
-aji.still	pane	both	box	160d09	0.565 0.05 0 0.32 0.03 0.3
-aji.still	pane	both	ball	160d09	0.52 0.195 0 0.09 0.07 0.09
-aji.still	pane	both	ball	160d09	0.6 0.195 0 0.09 0.07 0.09
+aji.arm	pane	both	ball	160d09	0.44 0.515 0 0.052 0.052 0.052
+aji.arm	pane	both	ball	160d09	0.46 0.523 0 0.07 0.058 0.07
+aji.arm	pane	both	rod	160d09	0.485 0.48 0 0.47 0.59 0 0.034 0.044
+aji.still	pane	both	box	160d09	0.41 0.025 0 0.36 0.03 0.3
+aji.still	pane	both	ball	160d09	0.41 0.105 0 0.155 0.125 0.155
+aji.still	pane	both	rod	160d09	0.41 0.16 0 0.41 0.175 0 0.03 0.012
+aji.still	pane	both	ball	160d09	0.41 0.183 0 0.026 0.026 0.026
+aji.still	pane	both	rod	160d09	0.475 0.105 0 0.535 0.165 0 0.02 0.01
+aji.still	pane	both	ball	160d09	0.475 0.105 0 0.04 0.04 0.04
+aji.still	pane	both	ball	160d09	0.535 0.165 0 0.02 0.02 0.02
+aji.still	pane	both	rod	160d09	0.345 0.145 0 0.3 0.145 0 0.009 0.009
+aji.still	pane	both	ball	160d09	0.345 0.145 0 0.018 0.018 0.018
+aji.still	pane	both	ball	160d09	0.3 0.145 0 0.018 0.018 0.018
+aji.still	pane	both	rod	160d09	0.3 0.145 0 0.295 0.085 0 0.009 0.009
+aji.still	pane	both	ball	160d09	0.3 0.145 0 0.018 0.018 0.018
+aji.still	pane	both	ball	160d09	0.295 0.085 0 0.018 0.018 0.018
+aji.still	pane	both	rod	160d09	0.295 0.085 0 0.345 0.065 0 0.009 0.009
+aji.still	pane	both	ball	160d09	0.295 0.085 0 0.018 0.018 0.018
+aji.still	pane	both	ball	160d09	0.345 0.065 0 0.018 0.018 0.018
 sawa.body	pane	both	loft	160d09	-0 0.004 0 0.144 0.144 -0 0.26 0 0.1363 0.1363 -0 0.42 0 0.1363 0.1363 -0 0.52 0 0.1344 0.1344 -0 0.59 0 0.1296 0.1296 -0 0.63 0 0.0816 0.0816 -0 0.66 0 0.03 0.03
 sawa.body	pane	both	rod	160d09	-0 0.61 0 -0.01 0.75 0 0.048 0.0403
 sawa.body	pane	both	ball	160d09	-0 0.61 0 0.096 0.096 0.096
 sawa.body	pane	both	ball	160d09	-0.01 0.75 0 0.0806 0.0806 0.0806
-sawa.body	pane	both	rod	160d09	-0.02 0.57 0 -0.235 0.34 0 0.052 0.04
+sawa.body	pane	both	rod	160d09	-0.02 0.57 0 -0.175 0.41 0 0.052 0.04
 sawa.body	pane	both	ball	160d09	-0.02 0.57 0 0.104 0.104 0.104
-sawa.body	pane	both	ball	160d09	-0.235 0.34 0 0.08 0.08 0.08
-sawa.body	pane	both	rod	160d09	-0.235 0.34 0 -0.165 0.685 0 0.038 0.026
-sawa.body	pane	both	ball	160d09	-0.235 0.34 0 0.076 0.076 0.076
-sawa.body	pane	both	ball	160d09	-0.165 0.685 0 0.052 0.052 0.052
-sawa.body	pane	both	ball	160d09	-0.15 0.715 0 0.07 0.075 0.07
-sawa.body	pane	both	rod	160d09	-0.235 0.34 0 -0.1 0.28 0 0.036 0.03
-sawa.body	pane	both	ball	160d09	-0.235 0.34 0 0.072 0.072 0.072
-sawa.body	pane	both	ball	160d09	-0.1 0.28 0 0.06 0.06 0.06
-sawa.head	pane	both	ball	160d09	-0.035 0.815 0 0.185 0.225 0.185
-sawa.head	pane	both	ball	160d09	-0.133 0.803 0 0.04 0.032 0.04
-sawa.head	pane	both	ball	160d09	-0.097 0.73 0 0.075 0.06 0.075
-sawa.head	pane	both	ball	160d09	-0.005 0.845 0 0.215 0.215 0.215
-sawa.head	pane	both	rod	160d09	0.08 0.865 0 0.155 0.785 0 0.035 0.04
-sawa.head	pane	both	ball	160d09	0.08 0.865 0 0.07 0.07 0.07
-sawa.head	pane	both	ball	160d09	0.155 0.785 0 0.08 0.08 0.08
-sawa.head	pane	both	rod	160d09	0.155 0.785 0 0.16 0.655 0 0.04 0.018
-sawa.head	pane	both	ball	160d09	0.155 0.785 0 0.08 0.08 0.08
-sawa.head	pane	both	ball	160d09	0.16 0.655 0 0.036 0.036 0.036
+sawa.body	pane	both	ball	160d09	-0.175 0.41 0 0.08 0.08 0.08
+sawa.body	pane	both	rod	160d09	-0.175 0.41 0 -0.265 0.54 0 0.038 0.026
+sawa.body	pane	both	ball	160d09	-0.175 0.41 0 0.076 0.076 0.076
+sawa.body	pane	both	ball	160d09	-0.265 0.54 0 0.052 0.052 0.052
+sawa.body	pane	both	ball	160d09	-0.275 0.555 0 0.06 0.055 0.06
+sawa.body	pane	both	rod	160d09	-0.3 0.525 0 -0.3 0.615 0 0.03 0.038
+sawa.head	pane	both	ball	160d09	-0.02 0.83 0 0.185 0.225 0.185
+sawa.head	pane	both	ball	160d09	-0.118 0.818 0 0.04 0.032 0.04
+sawa.head	pane	both	ball	160d09	-0.082 0.745 0 0.075 0.06 0.075
+sawa.head	pane	both	ball	160d09	0.01 0.86 0 0.215 0.215 0.215
+sawa.head	pane	both	rod	160d09	0.095 0.88 0 0.17 0.8 0 0.035 0.04
+sawa.head	pane	both	ball	160d09	0.095 0.88 0 0.07 0.07 0.07
+sawa.head	pane	both	ball	160d09	0.17 0.8 0 0.08 0.08 0.08
+sawa.head	pane	both	rod	160d09	0.17 0.8 0 0.175 0.67 0 0.04 0.018
+sawa.head	pane	both	ball	160d09	0.17 0.8 0 0.08 0.08 0.08
+sawa.head	pane	both	ball	160d09	0.175 0.67 0 0.036 0.036 0.036
 masu.body	pane	both	loft	160d09	0 0.004 0 0.168 0.168 0 0.26 0 0.159 0.159 0 0.42 0 0.159 0.159 0 0.52 0 0.1568 0.1568 0 0.59 0 0.1512 0.1512 0 0.63 0 0.0952 0.0952 0 0.66 0 0.03 0.03
 masu.body	pane	both	rod	160d09	0 0.61 0 0.01 0.75 0 0.056 0.047
 masu.body	pane	both	ball	160d09	0 0.61 0 0.112 0.112 0.112

@@ -305,6 +305,17 @@ inline bool Claps(const Placed& p)
     return p.does.empty() || p.does == "stand";
 }
 
+/// UNITS: metres: farther off a figure is under 60 pixels tall and keeps its pose. WHY: a skirt costs the CPU 0.5 to 1 ms
+inline constexpr float kLives = 25.0f;
+
+/// Whether one who stands at `feet` moves: near Nagi's eyes, or near the camera of a picture of the story, which may be far from her.
+/// WHY both: in the shots of the song she is on the hill, and by her alone the singer and all who listen stood frozen.
+inline bool Lives(const Vec3& feet, const Vec3& her, const Vec3& camera)
+{
+    const auto within = [&](const Vec3& eye) { return std::hypot(feet.x - eye.x, feet.y - eye.y, feet.z - eye.z) < kLives; };
+    return within(her) || within(camera);
+}
+
 /// Who `p` listens to among `people`, nullptr: nobody. It is Suzu, in the same moment, up to 8 m away and before them.
 inline const Placed* HeardBy(const Placed& p, const std::vector<Placed>& people)
 {

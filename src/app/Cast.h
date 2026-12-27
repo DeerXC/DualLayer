@@ -55,7 +55,8 @@ class Cast
 
     /// The people of this frame that have a model take their seats, and the seats nobody took are empty. `seenFrom`: the eyes
     /// that a turned head looks at. `now`: the prop states on the screen; a seat of another moment keeps its pose.
-    void Place(Models& models, const std::vector<cast::Placed>& people, const Vec3& seenFrom, unsigned now, float dt);
+    /// `camera`: where the picture is taken from (cast::Lives).
+    void Place(Models& models, const std::vector<cast::Placed>& people, const Vec3& seenFrom, const Vec3& camera, unsigned now, float dt);
 
     /// The same for the picture of a photo, on the seat of the photos.
     void PlaceInPhoto(Models& models, const std::vector<cast::Placed>& people, const Vec3& seenFrom);
