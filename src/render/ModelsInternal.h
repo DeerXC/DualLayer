@@ -5,10 +5,10 @@
 //                    values and the look of the ripple. Included only by render/Models*.cpp.
 // Files:   Models.cpp         Init, Shutdown, the states, the pictures and their samples, the settings, the keys and Draw
 //          ModelsShaders.cpp  every shader: made at Init and again by F5
-//          ModelsMeshes.cpp   the shapes, the figure, the baked town and its occlusion map on the GPU
+//          ModelsMeshes.cpp   the shapes, the figure and the occlusion map of the town on the GPU
 //          ModelsScene.cpp    one picture of a moment: its frame constants, the lamps, the sky, the objects
 //                             and the halos, in the order of DrawObjects
-//          ModelsTown.cpp     the static town: its depth and its picture
+//          ModelsTown.cpp     the static town: its buffers, its depth and its picture
 //          ModelsShadow.cpp   the shadow map and the pass that draws into it
 //          ModelsWater.cpp    the copies of the picture at one sample (the water, the halos, the rain) and the water pass
 //          ModelsRain.cpp     the rain of the storm night

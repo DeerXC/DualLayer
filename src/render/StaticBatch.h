@@ -1,6 +1,6 @@
 // StaticBatch.h - the vertex of the static batch and the squares its triangles are sorted into. The town (scene/Town.h) bakes every polygon
 // into one list of vertices, so that the whole fixed town is drawn with one buffer for every prop state instead of one
-// call per polygon (render/ModelsMeshes.cpp puts the list on the GPU).
+// call per polygon (render/ModelsTown.cpp puts the list on the GPU).
 // Vertex:    the world position and the world normal (already transformed), the linear colour before the storm with the "city" flag
 //            in alpha, and the parameters of the model shader (checker, shine strength, shininess, glow before the storm): what the
 //            per-object constant buffer would have carried. So the model shader treats a baked polygon exactly as an

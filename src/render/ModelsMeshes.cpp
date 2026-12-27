@@ -1,4 +1,4 @@
-// ModelsMeshes.cpp - the shapes, the baked town and its occlusion map on the GPU.
+// ModelsMeshes.cpp - the shapes and the occlusion map of the town on the GPU.
 #include "render/ModelsInternal.h"
 #include "scene/TownEffects.h" // kSeaHalf: the size of the sea's grid
 
@@ -81,66 +81,6 @@ float Models::LightsOutOf(const scene::Scenery& scenery) const
 {
     // the festival's lamps stay as they are when the storm's light comes over them (6.11); the night after has its own few lamps
     return scenery.light == kLightClear || scenery.state == scene::kStateFestival ? m_lightsOut : kLightsOn;
-}
-
-// The baked town straight onto the GPU: sorted into squares, uploaded, and let go. Only its squares are kept (the
-// ranges and boxes the passes cull with); a lost device runs Gpu::Init again, which bakes the town again, so a copy
-// kept here would only hold the memory.
-bool Models::SetStaticTown(BatchMesh mesh, float cellSize)
-{
-    return UploadTown(mesh, cellSize, m_batch, "static batch");
-}
-
-bool Models::SetStateProps(int state, BatchMesh mesh, float cellSize)
-{
-    if (state < 0 || state >= scene::kStateCount)
-    {
-        return false;
-    }
-    static const char* const kNames[scene::kStateCount] = {"props of the evening", "props of the storm night",
-                                                           "props of noon", "props of the festival night"};
-    return UploadTown(mesh, cellSize, m_stateBatches[static_cast<std::size_t>(state)], kNames[state]);
-}
-
-bool Models::UploadTown(BatchMesh& mesh, float cellSize, GpuMesh& target, const char* what)
-{
-    m_coverMap.Reset(); // another town: what stands over the ground is drawn again (DrawCoverMap)
-    m_coverTarget.Reset();
-    m_coverBits = 0;
-    SortIntoCells(mesh, cellSize);
-    target = GpuMesh{};
-    if (!m_device)
-    {
-        return false;
-    }
-    if (mesh.indices.empty())
-    {
-        return true; // a state without props
-    }
-    const BatchShape shape = ShapeOf(mesh);
-    const std::size_t batchBytes = mesh.vertices.size() * sizeof(BatchVertex);
-    const std::size_t shapeBytes = shape.vertices.size() * sizeof(ShapeVertex);
-    HRESULT hr = CreateFixedBuffers(mesh.vertices.data(), batchBytes, mesh.indices, "Models.Batch", target.vertexBuffer, target.indexBuffer);
-    if (SUCCEEDED(hr))
-    {
-        hr = CreateFixedBuffers(shape.vertices.data(), shapeBytes, shape.indices, "Models.Shape", target.shapeVertices, target.shapeIndices);
-    }
-    if (FAILED(hr))
-    {
-        DL_LOG_ERROR("Models", "the buffers of the %s could not be made (0x%08X)", what, static_cast<unsigned>(hr));
-        target = GpuMesh{};
-        return false;
-    }
-    target.indexCount = static_cast<UINT>(mesh.indices.size());
-    target.cells = mesh.cells;
-    target.slim = FindSlim(mesh);
-    // the bytes on the GPU, so that a change of the town or of the vertex is judged by its memory (tools/perf.ps1)
-    constexpr double kMegabyte = 1024.0 * 1024.0;
-    const std::size_t indexBytes = mesh.indices.size() * sizeof(std::uint32_t);
-    DL_LOG_INFO("Models", "%s: %d polygons, %zu triangles, %zu vertices, %.1f MB, its shape %zu vertices, %.1f MB, in %zu cells, %zu slim things",
-                what, mesh.objects, mesh.indices.size() / 3, mesh.vertices.size(), static_cast<double>(batchBytes + indexBytes) / kMegabyte,
-                shape.vertices.size(), static_cast<double>(shapeBytes + indexBytes) / kMegabyte, mesh.cells.size(), target.slim.size());
-    return true;
 }
 
 // The occlusion map as a texture with its whole chain of mips, straight from the file: BC4 (one channel, 8 bytes a block of 4 x 4: half a byte a
