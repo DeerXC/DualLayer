@@ -314,6 +314,15 @@ std::vector<std::string> LostClothes(const std::vector<Outfit>& rows, Has has)
     return lost;
 }
 
+/// Whether clothes in the video memory leave it now: nobody wears them, other clothes of the same person are there, and no photo has asked for
+/// them in the last kPhotoKeeps frames. WHY the wait: after a change several photos are drawn, one a frame, and the same clothes went up and
+/// down again for each of them, 4 to 13 ms a time.
+inline constexpr int kPhotoKeeps = 60; ///< UNITS: frames. All the photos are fewer
+inline bool ClothesLeave(bool worn, bool others, int sincePhoto)
+{
+    return !worn && others && sincePhoto > kPhotoKeeps;
+}
+
 /// Where a seat of a model was in the last frame; `used` false: it has never been shown.
 struct SeatPlace
 {

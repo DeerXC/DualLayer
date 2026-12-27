@@ -137,6 +137,7 @@ class Cast
         talk::Face said = talk::Face::Neutral;
         std::string wearer = {}; ///< who has other clothes than this, "": nobody. It is then in the video memory while it is worn (Hold)
         bool held = true;     ///< it is there now
+        int sincePhoto = cast::kPhotoKeeps + 1; ///< UNITS: frames since a photo was drawn with it (cast::ClothesLeave)
         bool talks = false; ///< a line of theirs was on the screen in the last frame drawn
         std::array<Seat, kWorldSeats + 1> seats;
     };

@@ -492,7 +492,8 @@ void Cast::Place(Models& models, const std::vector<cast::Placed>& people, const 
     {
         const bool worn = actor.wearer.empty() || std::any_of(m_here.begin(), m_here.end(), [&](const Here& h) { return h.actor == &actor; });
         const bool other = !worn && std::any_of(m_actors.begin(), m_actors.end(), [&](const Actor& a) { return &a != &actor && a.held && a.wearer == actor.wearer; });
-        Hold(models, actor, actor.held && !other); // when she is nowhere, one stays as it is
+        actor.sincePhoto = std::min(actor.sincePhoto + 1, cast::kPhotoKeeps + 1);
+        Hold(models, actor, actor.held && !cast::ClothesLeave(worn, other, actor.sincePhoto)); // when she is nowhere, one stays as it is
     }
     for (const Here& h : m_here)
     {
@@ -549,7 +550,8 @@ void Cast::PlaceInPhoto(Models& models, const std::vector<cast::Placed>& people,
         const auto p = std::find_if(people.begin(), people.end(), [&](const cast::Placed& one) { return Find(one) == &actor; });
         if (p != people.end())
         {
-            Hold(models, actor, true); // the next Place puts away what is not worn there
+            Hold(models, actor, true); // Place puts away what is not worn there, once the photos are drawn
+            actor.sincePhoto = 0;
             seat.posed = false; // still, as a photo is: nothing swings on from the photo before
             Pose(models, {&actor, &seat, *p, seenFrom}, Detail::Whole, 0.0f);
         }

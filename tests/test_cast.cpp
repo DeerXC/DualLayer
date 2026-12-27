@@ -323,6 +323,27 @@ void TestData()
     CHECK(dl::cast::LostClothes(outfits, [](const std::string& name) { return name != "suzu"; }) == Names{"suzu"});
     CHECK(dl::cast::LostClothes(outfits, [](const std::string&) { return true; }).empty());
     CHECK(dl::cast::LostClothes(outfits, [](const std::string& name) { return name == "teru"; }).empty());
+    // six photos in a row show the other clothes: they come once and leave once, when the photos are long drawn
+    int since = dl::cast::kPhotoKeeps + 1;
+    bool held = false;
+    int came = 0;
+    int left = 0;
+    for (int frame = 0; frame < 200; ++frame)
+    {
+        if (held && dl::cast::ClothesLeave(false, true, since = std::min(since + 1, dl::cast::kPhotoKeeps + 1)))
+        {
+            held = false;
+            ++left;
+        }
+        if (frame < 12 && frame % 2 == 0)
+        {
+            came += held ? 0 : 1;
+            held = true;
+            since = 0;
+        }
+    }
+    CHECK(came == 1 && left == 1 && !held);
+    CHECK(!dl::cast::ClothesLeave(true, true, 1000) && !dl::cast::ClothesLeave(false, false, 1000)); // worn, or the only ones there
     for (const char* wrong : {"suzu\tnoon\t\n", "suzu\tdawn\t\tsuzu\n", "suzu\tnoon\t\tnobody\n", "suzu\tnoon\t\tsuzu\nsuzu\tnoon\t\tsuzu\n"})
     {
         error.clear();
