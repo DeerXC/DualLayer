@@ -406,7 +406,7 @@ Rejected: illustrated stills, because a live scene is the same picture as the ga
 
 ### 5.1 The opening
 
-The game begins at 23:30 on the lighthouse gallery, when all is lost, with the box and the camera: the first photo can be entered within half a minute. She hangs the lantern in the noon, finds it burning in the night, and only then remembers the evening (beats 0 to 7, about 85 s, most of it watched), and the night goes on where she stood. The numbers of the beats follow the hours of the story; the table stands in the order played.
+The game begins at 23:30 on the lighthouse gallery, when all is lost, with the box and the camera: the first photo can be entered within half a minute. She hangs the lantern in the noon, finds it burning in the night, and only then remembers the evening (beats 0 to 7, about 80 s, most of it watched), and the night goes on where she stood. The numbers of the beats follow the hours of the story; the table stands in the order played.
 So the first thing the player learns is the one rule, what is changed at noon is seen in the night, and the disaster is then shown to somebody who knows that it can be changed.
 
 Rejected (2026-12-27):
