@@ -279,7 +279,7 @@ class Book
     {
         m_pages.Show(pages::Page::List, day, 0);
     }
-    /// `up`: 0 under the edge of the screen, 1 in its place. TakeOutList first. Returns where its lines are, for what lies on them.
+    /// `up`: 0 under the edge of the screen, 1 in its place. TakeOutList first. Returns the part of it without a name, for the photo.
     Box DrawList(OverlayBatch& batch, float up, float seconds) const
     {
         Layout page = Lowered(Place(), std::round((1.0f - up) * m_height));
@@ -289,7 +289,7 @@ class Book
         }
         batch.AddRect(0.0f, 0.0f, m_width, m_height, {0.0f, 0.0f, 0.0f, kBookDim * up});
         notepage::Draw(batch, page, m_pages.Current(), seconds, m_settings, -1);
-        return page.content;
+        return notepage::BareCorner(page);
     }
 
     /// UNITS: pixels, whole: how far below its place the page is drawn while the book opens; 0 from kOpenSeconds on, and on the map.

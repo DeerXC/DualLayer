@@ -4,7 +4,7 @@
 // Checks:
 //   1. nothing runs before its step, however much time goes by
 //   2. the photos of the tin box turn white from the first to the last, all of them in the end, and leave the picture
-//   3. the last photo comes up, the page follows, and the photo lies down only once the page is up
+//   3. the last photo comes up, the page follows, and the photo lies down only once the page is up and its list was seen
 #include "scene/LastPhoto.h"
 
 #include <cstdio>
@@ -64,7 +64,10 @@ void TestLast()
     p.LayOnPage();
     p.Update(0.9f * dl::LastPhoto::kPageUp);
     CHECK(p.PageShown() && p.PageUp() < 1.0f && p.Laid() == 0.0f);
-    p.Update(0.1f * dl::LastPhoto::kPageUp + 0.5f * dl::LastPhoto::kLayDown);
+    CHECK(p.PageSeconds() == 0.0f);
+    p.Update(0.1f * dl::LastPhoto::kPageUp + 0.9f * dl::LastPhoto::kReadList);
+    CHECK(p.PageUp() == 1.0f && p.Laid() == 0.0f && p.PageSeconds() > 3.0f); // the list alone, its last ring drawn
+    p.Update(0.1f * dl::LastPhoto::kReadList + 0.5f * dl::LastPhoto::kLayDown);
     CHECK(p.PageUp() == 1.0f && p.Laid() > 0.49f && p.Laid() < 0.51f);
     p.Update(dl::LastPhoto::kLayDown);
     CHECK(p.Laid() == 1.0f && p.Developed() == 1.0f);

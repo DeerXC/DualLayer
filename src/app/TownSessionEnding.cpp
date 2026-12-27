@@ -290,10 +290,10 @@ void TownSession::DrawEnding()
     {
         pages::AlbumPhoto last;
         last.picture = m_endPhotos.Picture();
-        const subtitle::Box lines = m_endPhotos.PageShown()
+        const subtitle::Box place = m_endPhotos.PageShown()
                                         ? m_book.DrawList(*m_hud, photofan::Ease(m_endPhotos.PageUp()), m_endPhotos.PageSeconds())
                                         : subtitle::Box{};
-        photofan::DrawLast(*m_hud, last, photofan::Ease(m_endPhotos.Developed()), width, height, m_endPhotos.Laid(), lines);
+        photofan::DrawLast(*m_hud, last, photofan::Ease(m_endPhotos.Developed()), width, height, m_endPhotos.PageUp(), m_endPhotos.Laid(), place);
     }
 }
 
