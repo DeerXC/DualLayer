@@ -45,33 +45,78 @@ class Tread:
         return Tread(self.a0 - r0 * left, self.b0 + r0 * right, self.a1 - r1 * left, self.b1 + r1 * right, self.top, self.below)
 
 
+def spaced(s, least):
+    """The numbers `s`, which should rise, moved as little as that takes so that each is `least` or more over the one before (the mean of each run that is too tight)."""
+    blocks = []
+    for v in np.asarray(s, float) - least * np.arange(len(s)):
+        blocks.append([v, 1])
+        while len(blocks) > 1 and blocks[-2][0] > blocks[-1][0]:
+            v2, n2 = blocks.pop()
+            v1, n1 = blocks.pop()
+            blocks.append([(v1 * n1 + v2 * n2) / (n1 + n2), n1 + n2])
+    return np.concatenate([np.full(n, v) for v, n in blocks]) + least * np.arange(len(s))
+
+
+def in_order(left, right, least, rounds=400):
+    """The edges of a flight (their ends `left` and `right`, from the foot up) moved as little as that takes so that no edge crosses the next: square to an edge both ends of the next lie `least` m or more
+    ahead. Round the end of a wall in a sharp turn an end went back while the other went on, and a tread lay over the one before it. What is too near is pushed apart by halves, again and again."""
+    left, right = np.array(left, float), np.array(right, float)
+    for _ in range(rounds):
+        moved = False
+        for j in range(len(left) - 1):
+            along = unit(right[j] - left[j])
+            ahead = np.array([-along[1], along[0]])
+            ahead *= 1.0 if ahead @ (left[j + 1] + right[j + 1] - left[j] - right[j]) >= 0.0 else -1.0
+            for end in (left, right):
+                short = least - (end[j + 1] - end[j]) @ ahead
+                if short > 1e-4:
+                    end[j], end[j + 1] = end[j] - ahead * short / 2, end[j + 1] + ahead * short / 2
+                    moved = True
+        if not moved:
+            break
+    return left, right
+
+
 def to_the_walls(treads, runs, houses, reach, least):
     """The treads with their edges drawn out to the faces of the walls and the houses that stand within `reach` m of them: on a bend the treads are narrower than the stair (blocks.flight_treads) and a strip of earth
-    was left at the wall. At the inner wall they become winders, no narrower there than `least` m: two edges that would come nearer stop short of the wall."""
+    was left at the wall. At the inner side of a bend they become winders: the edges share the face of the wall between them, no two nearer there than `least` m."""
     edges = [[tr.a0, tr.b0] for tr in treads] + [[treads[-1].a1, treads[-1].b1]]
+    faces = [LineString([q + n * o for q, n in zip(run.c, run.n)]) for _side, run in runs for o in (-0.15, 0.15)]      # (of the two faces of a wall the nearer counts)
     out = []
     for k, sign in ((0, -1), (1, 1)):
-        more = np.full(len(edges), np.nan)
         across = [unit(b - a) * sign for a, b in edges]
+        more, hits = np.full(len(edges), np.nan), {}
         for j, (edge, d) in enumerate(zip(edges, across)):
             middle = (edge[0] + edge[1]) / 2                                       # (from the middle: at the inner side of a sharp bend a wall may stand before the end of the tread)
             ray, half = LineString([middle, edge[k] + d * reach]), float(np.linalg.norm(edge[k] - middle))
-            faces = [LineString([q + n * (0.15 if (run.n[0] @ d) < 0 else -0.15) for q, n in zip(run.c, run.n)]) for _side, run in runs]      # (those that look to the stair)
-            for face in (*faces, *houses):
-                hit = ray.intersection(face)
-                if not hit.is_empty:
-                    more[j] = np.fmin(more[j], Point(*middle).distance(hit) - half)
+            met = [(Point(*middle).distance(hit), f) for f, face in enumerate([*faces, *houses]) for hit in [ray.intersection(face)] if not hit.is_empty]
+            if met:
+                far, f = min(met)
+                more[j] = far - half
+                if f < len(faces):
+                    hits.setdefault(f, {})[j] = faces[f].project(Point(*(middle + d * far)))
         met = np.flatnonzero(np.isfinite(more))                                    # where a wall pauses the edge goes on in its line
         more = np.interp(np.arange(len(more)), met, more[met]) if len(met) else np.zeros(len(edges))
-        at = lambda j: edges[j][k] + across[j] * more[j]
-        for _ in range(60):
-            tight = [j for j, tr in enumerate(treads) if (at(j + 1) - at(j)) @ tr.up < least and max(more[j], more[j + 1]) > 0.0]
-            for j in tight:
-                more[j], more[j + 1] = (v * 0.9 if v > 0.02 else min(v, 0.0) for v in (more[j], more[j + 1]))
-            if not tight:
-                break
-        out.append([at(j) for j in range(len(edges))])
+        ends = [edges[j][k] + across[j] * more[j] for j in range(len(edges))]
+        for f, own in hits.items():
+            js = np.arange(min(own), max(own) + 1)
+            s = np.interp(js, sorted(own), [own[j] for j in sorted(own)])
+            way = 1.0 if s[-1] >= s[0] else -1.0
+            even = 0.75 * abs(s[-1] - s[0]) / max(len(js) - 1, 1)                       # no tread is much narrower at a wall than the others there
+            for j, v in zip(js, spaced(s * way, max(least, even)) * way):
+                on = float(np.clip(v, 0.0, faces[f].length))                       # (past an end of the wall straight on)
+                p, q = (np.array(faces[f].interpolate(float(np.clip(on + e, 0.0, faces[f].length))).coords[0]) for e in (-0.05, 0.05))
+                ends[j] = np.array(faces[f].interpolate(on).coords[0]) + unit(q - p) * (v - on)
+        out.append(ends)
     left, right = out
+    held = [[next((f for f in faces if f.distance(Point(*end)) < 0.01), None) for end in ends] for ends in out]
+    for _ in range(4):                                                              # an end that the order took off its wall goes back to the nearest place of it
+        left, right = in_order(left, right, 0.7 * least)
+        for ends, walls in zip((left, right), held):
+            for end, wall in zip(ends, walls):
+                on = wall.project(Point(*end)) if wall is not None else 0.0
+                if wall is not None and 0.0 < on < wall.length:
+                    end[:] = wall.interpolate(on).coords[0]
     return [Tread(left[j], right[j], left[j + 1], right[j + 1], tr.top, tr.below) for j, tr in enumerate(treads)]
 
 
@@ -222,6 +267,23 @@ def stone_flight(heap, t, treads, held, k, rng):
         if landing and not k['setts']:
             landing_flags(heap, tr, left, k['border'], tuck, k, rng)
         corner_dirt(heap, tr, held[i], left, k, rng)
+
+
+def bay(heap, tr, runs, k, rng):
+    """The corner that the walls make beside a landing, past the straight line between the ends of its two edges: one flag that goes under them."""
+    for a, b, sign in ((tr.a0, tr.a1, -1), (tr.b0, tr.b1, 1)):
+        along = unit(b - a)
+        out = np.array([along[1], -along[0]]) * (1 if np.array([along[1], -along[0]]) @ tr.right * sign > 0 else -1)
+        for _side, run in runs:
+            far = []
+            for c, n in zip(run.c, run.n):
+                q = min((c + n * 0.15, c - n * 0.15), key=lambda v: (v - a) @ out)                # the face that looks to the stair
+                if 0.04 < (q - a) @ out < 3.5 and 0.05 < (q - a) @ along < np.linalg.norm(b - a) - 0.05:
+                    far.append(q)
+            if far:
+                far = sorted(far, key=lambda q: (q - a) @ along)
+                back = [b + out * 0.1, *(q + out * 0.1 for q in reversed(far)), a + out * 0.1]
+                heap.face([(*v, tr.top - 0.008) for v in (a - out * 0.05, b - out * 0.05, *back)], (0, 0, 1), k['tread'], float(tones(rng, k)))
 
 
 def landing_flags(heap, tr, left, start, tuck, k, rng):
@@ -420,7 +482,7 @@ def stair_wall(heap, run, relief, w, rng):
                     m = s0 + (s1 - s0) * (h0 - z0 - least) / (h0 - h1)
                     s0, s1 = (s0, m) if h0 > h1 else (m, s1)
                     h0, h1 = max(h0, z0 + least), max(h1, z0 + least)
-                a, b = (h if h < z1 + least + 0.005 else z1 for h in (h0, h1))
+                a, b = (h0, h1) if (h0 + h1) / 2 < z1 + least else (z1, z1)                         # up to the coping, or level where a stone of the next course lies on it
                 m = [run.at(s, side * (half + 0.12)) for s in (s0, (s0 + s1) / 2, s1)]
                 if z1 < min(float(relief.at(*q)) for q in m) - 0.25:
                     continue
@@ -600,6 +662,9 @@ def stairs_of(t, blds, plan):
         steps = shapely.union_all([footprint(tr.a0, tr.b0, tr.a1, tr.b1) for tr in treads if tr.wide < wide_])
         heap = Heap()
         stone_flight(heap, t, treads, held, k, rng)
+        for tr in treads:
+            if tr.deep > 0.8:
+                bay(heap, tr, runs, k, rng)
         apron(heap, t, treads[0], k, rng)
         head_row(heap, t, treads[-1], float(z[-1] if up else z[0]), held[-1], k, rng)
         if L.FLIGHTS[wid] == 'timber':

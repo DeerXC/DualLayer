@@ -594,7 +594,7 @@ class ArtTest(unittest.TestCase):
         t, blds = world.build_world()
         plan = world.shared(t, blds).plan
         treads = edges.flight_covers(plan, t["Hc"])
-        outline = unary_union([cover for cover, _sides, _top in treads])
+        outline = unary_union([cover.buffer(0.01, join_style="mitre") for cover, _sides, _top in treads]).buffer(-0.01, join_style="mitre")
         gv, _cell = G.triangles(t)
         sheets = (gv,)
         shown = []
@@ -602,7 +602,7 @@ class ArtTest(unittest.TestCase):
             cut, drawn, walls = G.under_flights(tris, treads, land.STAIR["under"])
             self.assertTrue(cut.any())
             area = lambda v: shapely.area(shapely.polygons(v[..., :2])).sum()
-            self.assertGreater(area(drawn), area(np.asarray(tris[cut], np.float64)) - 1e-3)
+            self.assertGreater(area(drawn), area(np.asarray(tris[cut], np.float64)) - 1e-2)                   # (but the cracks of some millimetres between two treads)
             shown.append(drawn)
             rim = outline.boundary.intersection(unary_union([Polygon(tri[:, :2]) for tri in np.asarray(tris[cut], np.float64)])).length
             self.assertGreater(np.linalg.norm((walls[:, 1] - walls[:, 0])[:len(walls) // 2, :2], axis=1).sum(), 0.95 * rim)       # a wall all along the cut

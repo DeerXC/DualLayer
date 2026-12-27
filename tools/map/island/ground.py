@@ -103,7 +103,7 @@ def kinds(t):
     for w in ways:                                   # the stone of a stair, over everything
         if w['id'] not in g['earth'] and w['kind'] == 'stair':
             stair = LineString(w['p'])
-            paint(stair.buffer(w['w'] / 2 + g['pave_wider'], cap_style='flat'), 'stair')       # cut square at its ends: a round end lay before the first tread as a pale half disc
+            paint(stair.buffer(w['w'] / 2 + g['pave_wider'], cap_style='flat', join_style='mitre'), 'stair')       # cut square at its ends: a round end lay before the first tread as a pale half disc
             for bank in g['banks']:                      # beside a bank the grass comes up to the steps: the stone past them ran down the slope in points
                 paint(box(*bank).intersection(stair.buffer(w['w'] / 2 + g['pave_wider'])).difference(stair.buffer(w['w'] / 2 - g['bank_under'])), 'grass')
     for at in g['beside_steps']:
@@ -327,7 +327,7 @@ def under_flights(V, treads, deep):
     of every tread. The part of a triangle under a tread lies `deep` under the ramp and under the tread, the rest stays on the triangle's plane. Two neighbours are cut
     at the same points of their common edge: no crack."""
     covers, sides, tops = zip(*treads)
-    outline, tree = unary_union(covers), STRtree(covers)
+    outline, tree = unary_union([c.buffer(0.01, join_style='mitre') for c in covers]).buffer(-0.01, join_style='mitre'), STRtree(covers)     # (a crack of some millimetres between two treads is no bank)
     beside = unary_union(sides).intersection(outline.boundary.buffer(1e-6))
     shapely.prepare(outline)
     hit = shapely.area(shapely.intersection(shapely.polygons(V[..., :2].astype(np.float64)), outline)) > 1e-6

@@ -74,6 +74,8 @@ class Heap:
             n = n / np.maximum(size, 1e-12)[:, None]
             flip = (n * np.repeat(out, 2, 0)).sum(1) < 0
             t[flip], n[flip] = t[flip][:, ::-1], -n[flip]
+            if k == 0:                                                                          # lit as the wall: where the sun grazes it, a lean of two degrees made one stone light and the next blue
+                n = np.repeat(out, 2, 0)
             self.add(t[keep], np.repeat(n[keep], 3, 0).reshape(-1, 3, 3), family, np.repeat(np.broadcast_to(tones, len(q)), 2)[keep])
 
     def box(self, frame, size, family, tone, chamfer=0.0):

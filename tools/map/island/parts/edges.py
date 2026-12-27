@@ -494,6 +494,9 @@ def flight_covers(plan, H):
     for item in plan:
         if item[0] == 'flight':
             treads = flights.cut_treads(flights.laid(plan, item, lambda x, y: T.surface(H, x, y)))
+            walls = [LineString(run.c) for _side, run in flights.runs_of(plan, item[1])]
+            by = lambda *ends: 0.12 if any(w.distance(LineString(ends)) < 0.4 for w in walls) else 0.0        # under the wall beside it too, whose stones leave joints at its foot
+            treads = [tr.widened(by(tr.a0, tr.a1), by(tr.b0, tr.b1)) for tr in treads]
             for tr, over in zip(treads, [*treads[1:], None]):
                 back = [(p, q) for p, q in ((tr.a1, over.a0), (over.b0, tr.b1)) if np.linalg.norm(q - p) > 0.01] if over is not None else []
                 out.append((MultiPoint([tr.a0, tr.b0, tr.a1, tr.b1]).convex_hull, MultiLineString([(tr.a0, tr.a1), (tr.b0, tr.b1), *back]), tr.top))

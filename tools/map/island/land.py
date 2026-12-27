@@ -35,12 +35,12 @@ STONES = dict(slab=('stone', (0.70, 0.67, 0.61)), slab_b=('stone', (0.62, 0.61, 
 # far a tread goes on under a wall, `reach`: from how far its corners are moved out to it, `winder`: how narrow its inner end may become by that; `drain`: the gutter at the left side of a stair wider than `least`; `dirt`: the share of corners with earth in them, `weeds`: of those the share with a tuft; `setts`: the size of the cobbles behind a `kerb` so deep, with a `band` of bricks down the middle; `lip`: the shade right under the nose
 STAIR_KIND = dict(
     all=dict(long=(0.6, 1.15), joint=0.010, chamfer=0.014, cell=0.3, rough=0.006, uneven=0.005, nose=(0.03, 0.07), round=0.03, back=0.0, worn=0.016, path=0.5, chipped=0.10, new=0.07, other=0.22, weeds=0.35, setts=None, kerb=0.15, band=0.5, border=0.42,
-             flag=(0.5, 0.8), apron=(0.5, 0.1), spread=(0.47, 0.06, 0.6), into=0.12, reach=0.9, winder=0.16, dirt=0.6, lip=0.5, riser_tone=0.86, tones=(0.88, 0.95, 1.0, 1.05), tread='slab', edge='nose', riser='slab'),
+             flag=(0.5, 0.8), apron=(0.5, 0.1), spread=(0.47, 0.06, 0.6), into=0.12, reach=0.9, winder=0.25, dirt=0.6, lip=0.5, riser_tone=0.86, tones=(0.88, 0.95, 1.0, 1.05), tread='slab', edge='nose', riser='slab'),
     public=dict(drain=dict(wide=0.24, deep=0.09, least=4.0)),
     plain=dict(),
     quay=dict(long=(0.9, 1.4), nose=(0.0, 0.17), round=0.04, worn=0.03, path=0.45, rough=0.01, chipped=0.25, new=0.1, tread='kerb', edge='kerb', riser='kerb', dirt=0.8),
     cobble=dict(long=(0.7, 1.2), nose=(0.0, 0.17), round=0.025, worn=0.012, setts=(0.15, 0.21), tread='kerb', edge='kerb', riser='kerb', dirt=0.8, weeds=0.6),
-    rock=dict(reach=1.6, long=(1.2, 2.2), nose=(0.0, 0.17), round=0.05, rough=0.028, cell=0.16, uneven=0.012, worn=0.035, chipped=0.3, new=0.0, joint=0.006, chamfer=0.03, tread='rough', edge='rough', riser='rough', dirt=0.8, weeds=0.7,
+    rock=dict(reach=1.6, long=(0.65, 1.5), nose=(0.0, 0.17), round=0.05, rough=0.028, cell=0.16, uneven=0.012, worn=0.035, chipped=0.3, new=0.0, joint=0.006, chamfer=0.03, tread='rough', edge='rough', riser='rough', dirt=0.8, weeds=0.7,
               apron=(0.0, 0.0), spread=(0.2, 0.05, 0.35)),
     garden=dict(long=(0.5, 1.0), nose=(0.01, 0.09), round=0.04, rough=0.022, cell=0.14, uneven=0.012, worn=0.02, chipped=0.25, new=0.0, joint=0.02, chamfer=0.03, tread='rough', edge='rough', riser='rough', dirt=0.9, weeds=0.8,
                 spread=(0.2, 0.05, 0.35)),
@@ -303,8 +303,8 @@ PLANTS = dict(
             ('shrub', 4.1, 16.7, 0.65), ('shrub', 4.5, 19.0, 0.6), ('shrub', 13.9, 15.8, 0.65),
             ('shrub', 41.2, 9.1, 0.7), ('shrub', 43.0, 10.6, 0.8),      # the slope beside the top of the olive path, where `bare` keeps the trees off
             # olives where the banks of the courts (DESIGN 7.2) and the north valley are gentle enough
-            ('olive', -40.7, -0.7, 0.93), ('olive', -42.7, -1.2, 0.87), ('olive', -1.6, 41.7, 0.93), ('olive', -5.6, 39.7, 0.9), ('olive', -2.9, 45.5, 1.0),
-            ('olive', -5.6, 46.9, 1.07), ('olive', 10.7, 46.2, 1.0),
+            ('olive', -40.7, -0.7, 0.93), ('olive', -42.7, -1.2, 0.87), ('olive', -1.6, 41.7, 0.93), ('olive', -5.6, 39.7, 0.9), ('olive', -2.9, 45.4, 1.0),
+            ('olive', -5.6, 46.9, 1.07), ('olive', 11.7, 46.8, 1.0),
             ('olive', 54.4, 13.6, 1.0)),        # in place of the one taken from `bare`
     # places the groves leave bare, so a view from a way keeps what it shows: (x, y, metres round it)
     bare=((39.4, 8.6, 2.8),        # the house of the upper lane seen from the top of the olive path
