@@ -180,6 +180,11 @@ def main(argv):
         if r["log"].strip() and (not (r["build"] and r["ran"] == 0) or r["warnings"]):
             print("\n---- %s" % r["name"])
             print("\n".join(r["log"].strip().split("\n")[:40]))
+    if os.environ.get("GITHUB_ACTIONS"):                             # the log of a hosted run needs a login, its annotations do not
+        for r in rows:
+            if not (r["build"] and r["ran"] == 0):
+                told = [ln for ln in r["log"].split("\n") if re.search(r"FAIL|error|undefined|not ", ln)] or r["log"].split("\n")[-8:]
+                print("::error title=%s (exit %s)::%s" % (r["name"], r["ran"], "%0A".join(told[:12]).replace("\r", "")[:3000]))
     print()
     if failed:
         print("%d of %d test(s) FAILED" % (failed, len(rows)))
