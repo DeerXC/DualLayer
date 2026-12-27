@@ -163,7 +163,7 @@ def plan_stairs_walls(t, blds):
                 reach = [half, half]
             clip.append(tuple(reach))
         beside_ = LineString(p).buffer(half + 1.0)
-        out.append(('flight', w['id'], p.copy(), z.copy(), w['w'], clip, [b['poly'].exterior for b in blds if b['poly'].intersects(beside_)]))
+        out.append(('flight', w['id'], p.copy(), z.copy(), w['w'], clip, [b['poly'].exterior for b in blds if b['poly'].intersects(beside_) and b['eave'] > z.min() + 0.3]))       # (not a house whose roof it comes down to)
         cheeks = {-1: [], 1: []}      # by side: (its item, the points of the way it runs between)
         def beside(i, j, sg, narrowed=True):
             """The wall beside the flight from its point i to its point j on the side sg, or None where one may not stand. `narrowed`: at the width the houses leave."""
