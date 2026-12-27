@@ -62,12 +62,9 @@ place	stair_foot	3 8.3 -8	4
 place	stair_foot	15 3.5 -17	4	
 shot	stair_fall	26 10.4 -8	28.4 11.9 -3.6	0.3 4.4 0.3
 # on the upper flight, above the prop: those who come up from the lower town are past it as it breaks, and gone with the blink
-figure	crowd_h	28.5 10.74 -1.6	10	stair_crowd
-figure	crowd_i	29.3 11.10 -1	4	stair_crowd
+figure	crowd_g	29.3 11.10 -1	4	stair_crowd
 figure	crowd_j	28.9 11.64 -0.1	14	stair_crowd
-figure	crowd_k	29.6 12.12 0.7	8	stair_crowd
-figure	crowd_l	29 12.60 1.5	12	stair_crowd
-figure	crowd_m	29.9 13.08 2.3	10	stair_crowd
+figure	crowd_i	29.6 12.12 0.7	8	stair_crowd
 
 # 6: the lighthouse over the house; the boats out at sea
 shot	lighthouse_dark	-28 41 14	-1 52 14	1.2 12 0.1
