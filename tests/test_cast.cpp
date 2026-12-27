@@ -6,7 +6,8 @@
 //      data/company.tsv: who stands with whom, which seat each keeps, and who has Nagi so near that they are hers
 //   4. who listens: before Suzu, near, in the same moment
 //   5. from one clip to the next (src/app/ClipChange.h), and set down somewhere else within a change
-//   6. data/cast.tsv: every name is a person or a figure of the scenes, so no model is cooked for nobody
+//   6. data/cast.tsv: every name is a person, a figure of the scenes or the clothes of one, so no model is cooked for nobody
+//   7. data/outfits.tsv: a fault names its line; every place where such a person is has one row, and no row is for nowhere
 // Build and run (from the repository root):
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_cast.cpp -o test_cast
 #include "app/ClipChange.h"
@@ -260,6 +261,11 @@ void TestData()
     std::string text;
     std::string error;
     std::set<std::string> known;
+    std::vector<dl::cast::Member> list;
+    CHECK(dl::tsv::ReadFile("data/cast.tsv", text, error) && dl::cast::Parse(text, list, error));
+    CHECK(!list.empty());
+    std::vector<dl::cast::Outfit> outfits;
+    CHECK(dl::tsv::ReadFile("data/outfits.tsv", text, error) && dl::cast::ParseOutfits(text, list, outfits, error));
     for (const char* file : {"data/people.tsv", "data/opening.tsv", "data/ending.tsv"})
     {
         CHECK(dl::tsv::ReadFile(file, text, error));
@@ -269,12 +275,42 @@ void TestData()
             return true;
         });
     }
-    std::vector<dl::cast::Member> list;
-    CHECK(dl::tsv::ReadFile("data/cast.tsv", text, error) && dl::cast::Parse(text, list, error));
-    CHECK(!list.empty());
+    std::set<std::string> dressed;
+    for (const dl::cast::Outfit& o : outfits)
+    {
+        CHECK(known.count(o.person) == 1);
+        dressed.insert(o.person);
+        known.insert(o.figure);
+    }
     for (const dl::cast::Member& m : list)
     {
         CHECK(known.count(m.name) == 1);
+    }
+    std::set<std::vector<std::string>> places; // person, place, which: where the people with other clothes are
+    for (const std::string file : {"stands", "opening", "ending"})
+    {
+        CHECK(dl::tsv::ReadFile(("data/" + file + ".tsv").c_str(), text, error));
+        dl::tsv::EachRow(text, [&](const std::vector<std::string>& cells, int)
+        {
+            const bool stand = file == "stands" && cells.size() == 6 && !cells[2].empty() && dressed.count(cells[0]) == 1;
+            const bool figure = file != "stands" && cells[0] == "figure" && dressed.count(cells[1]) == 1;
+            if (stand || figure)
+            {
+                places.insert(stand ? std::vector<std::string>{cells[0], cells[1], cells[5]} : std::vector<std::string>{cells[1], file, cells.back()});
+            }
+            return true;
+        });
+    }
+    CHECK(places.size() == outfits.size());
+    for (const dl::cast::Outfit& o : outfits)
+    {
+        CHECK(places.count({o.person, o.place, o.which}) == 1);
+    }
+    CHECK(dl::cast::FigureAt(outfits, "suzu", "noon", "") == "suzu" && dl::cast::FigureAt(outfits, "teru", "noon", "") == "teru");
+    for (const char* wrong : {"suzu\tnoon\t\n", "suzu\tdawn\t\tsuzu\n", "suzu\tnoon\t\tnobody\n", "suzu\tnoon\t\tsuzu\nsuzu\tnoon\t\tsuzu\n"})
+    {
+        error.clear();
+        CHECK(!dl::cast::ParseOutfits(wrong, list, outfits, error) && outfits.empty() && !error.empty());
     }
 }
 

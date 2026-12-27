@@ -12,6 +12,8 @@ nagi	build/skin/player.dls	quiet
 sora	build/skin/sora.dls	open
 teru	build/cast/teru.dls	quiet
 suzu	build/cast/suzu.dls	quiet
+# her stage dress; where she wears it is data/outfits.tsv
+suzu_stage	build/cast/suzu_stage.dls	quiet
 kochi	build/cast/kochi.dls	quiet	relaxed	0.9
 gou	build/cast/gou.dls	quiet	relaxed	0.8
 captain	build/cast/captain.dls	quiet

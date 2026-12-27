@@ -316,10 +316,12 @@ void TownSession::DrawLine(const std::string& who, talk::Face face, const std::s
     }
     m_cardLast = now;
     std::string picture = card != nullptr && !card->file.empty() ? "data/portraits/" + card->file : std::string();
-    if (who == "nagi" && !picture.empty())
+    if (!picture.empty())
     {
-        // another figure of her than the default one ([player] skin) has portraits of its own in the folder of its name
-        const std::string own = "data/portraits/" + std::filesystem::path(m_gpu.travellerWanted).stem().string() + "/" + card->file;
+        // another figure of the traveller than the default one ([player] skin), and other clothes than those of the row of the
+        // person's name (data/outfits.tsv), have portraits of their own in the folder of the figure's name
+        const std::string figure = who == "nagi" ? std::filesystem::path(m_gpu.travellerWanted).stem().string() : m_gpu.cast.WornBy(who);
+        const std::string own = "data/portraits/" + figure + "/" + card->file;
         picture = std::filesystem::exists(own) ? own : picture;
     }
     subtitle::Draw(*m_hud, layout, who, face, alpha, picture,
