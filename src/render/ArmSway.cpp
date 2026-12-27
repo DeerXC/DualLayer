@@ -1,6 +1,8 @@
 // ArmSway.cpp - the arms have weight (render/ArmSway.h).
 #include "render/ArmSway.h"
 
+#include "render/VectorMath.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -15,18 +17,6 @@ constexpr float kArm = 2.7f;     // UNITS: 1 / metres: d / k^2 of a whole arm (a
 constexpr float kForearm = 4.5f; // .. of a forearm with its hand
 constexpr float kElbowQuicker = 1.3f; // the shorter rod is held by the quicker spring
 constexpr float kAcross = 2.0f;  // UNITS: metres in a frame that are no motion
-
-void Cross(const float a[3], const float b[3], float out[3])
-{
-    out[0] = a[1] * b[2] - a[2] * b[1];
-    out[1] = a[2] * b[0] - a[0] * b[2];
-    out[2] = a[0] * b[1] - a[1] * b[0];
-}
-
-float Length(const float v[3])
-{
-    return std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-}
 
 /// The direction `v` of the space that `frame` leads to, in the axes of the one it comes from.
 void InAxesOf(const Affine& frame, const float v[3], float out[3])

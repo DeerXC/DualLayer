@@ -1,7 +1,8 @@
 // HandRoom.cpp - the hands kept outside the skirt (HandRoom.h).
 #include "render/HandRoom.h"
 
-#include "render/FootIk.h"
+#include "render/LimbSolve.h"
+#include "render/VectorMath.h"
 
 #include <algorithm>
 #include <cmath>
@@ -18,11 +19,6 @@ constexpr float kMost = 0.12f;       ///< UNITS: metres a hand is moved at most:
 constexpr float kOutSeconds = 0.03f; ///< UNITS: seconds: how soon a hand goes out ..
 constexpr float kBackSeconds = 0.25f; ///< .. and comes back
 constexpr float kPastEdge = 0.04f;   ///< UNITS: metres past the hem or the waistband over which the skirt lets a hand be
-
-float Dot(const float a[3], const float b[3])
-{
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-}
 
 /// The metres point `p` has to go along `normal` (set by it) to have HandRoom::kRoom to the skirt; 0: none.
 float Wanted(const SkirtMesh& mesh, const std::vector<float>& cage, const float p[3], float normal[3])

@@ -1,7 +1,7 @@
 // CameraReach.cpp - the hand that takes the camera from her back (CameraReach.h).
 #include "render/CameraReach.h"
 
-#include "render/FootIk.h"
+#include "render/LimbSolve.h"
 
 #include <algorithm>
 #include <cmath>

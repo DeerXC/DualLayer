@@ -146,6 +146,7 @@
     <ClCompile Include="src\render\ClipStates.cpp" />
     <ClCompile Include="src\render\MotionGraph.cpp" />
     <ClCompile Include="src\render\FootIk.cpp" />
+    <ClCompile Include="src\render\LimbSolve.cpp" />
     <ClCompile Include="src\render\StepPlan.cpp" />
     <ClCompile Include="src\render\Attention.cpp" />
     <ClCompile Include="src\render\CameraReach.cpp" />
@@ -221,6 +222,8 @@
     <ClInclude Include="src\render\ClipStates.h" />
     <ClInclude Include="src\render\MotionGraph.h" />
     <ClInclude Include="src\render\FootIk.h" />
+    <ClInclude Include="src\render\LimbSolve.h" />
+    <ClInclude Include="src\render\VectorMath.h" />
     <ClInclude Include="src\render\StepPlan.h" />
     <ClInclude Include="src\render\Attention.h" />
     <ClInclude Include="src\render\CameraReach.h" />
