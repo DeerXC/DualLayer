@@ -266,7 +266,7 @@ PLANTS = dict(
     placed=(('pine', 48.0, -30.0, 1.05), ('pine', 55.0, -20.0, 1.0),       # one to each side of the slipway's crane as the quay sees it
             ('pine', 16.6, 17.2, 0.95),
             # low shrubs on the narrow verges of the keeper's path
-            ('shrub', 4.1, 16.7, 0.65), ('shrub', 4.5, 19.0, 0.6), ('shrub', 0.6, 15.8, 0.7), ('shrub', -1.2, 17.2, 0.8), ('shrub', -0.1, 11.7, 0.7), ('shrub', 13.9, 15.8, 0.65),
+            ('shrub', 4.1, 16.7, 0.65), ('shrub', 4.5, 19.0, 0.6), ('shrub', 13.9, 15.8, 0.65),
             ('shrub', 41.2, 9.1, 0.7), ('shrub', 43.0, 10.6, 0.8),      # the slope beside the top of the olive path, where `bare` keeps the trees off
             # olives where the banks of the courts (DESIGN 7.2) and the north valley are gentle enough
             ('olive', -40.7, -0.7, 0.93), ('olive', -42.7, -1.2, 0.87), ('olive', 0.2, 41.9, 0.93), ('olive', -5.6, 39.7, 0.9), ('olive', 0.5, 45.3, 1.0),

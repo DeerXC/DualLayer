@@ -23,10 +23,8 @@ B, SEAM = spec.BEACON, 0.03   # SEAM: metres that a trim stands out of the face 
 
 @functools.lru_cache(maxsize=1)
 def calm():
-    """In plan, the rock between the tower and the road and before the cottage, which the plain body of `shoulder` stands for: the crag of the market's art and the loose rocks are left out in it."""
-    front, y1 = B['front'], B['front_side']
-    side = S.ring_of([(row[0], max(row[2], row[4])) for row in B['rock']], 0.0)
-    return unary_union([Polygon(side), Polygon([(x, y) for x, y, _ in front] + [(front[-1][0], y1), (front[0][0], y1)])])
+    """In plan, the rock between the tower and the road, which the body of `shoulder` stands for: the crag of the market's art and the loose rocks are left out in it."""
+    return Polygon(S.ring_of([(row[0], max(row[2], row[4])) for row in B['rock']], 0.0))
 
 
 @functools.lru_cache(maxsize=1)
@@ -286,8 +284,7 @@ def outside(mesh):
 
 
 def shoulder(mesh):
-    """The rock that bears the piers, one plain body in large faces that stands for the crag until its art is made: from beside the road up to the seats of the feet (spec.BEACON `rock`), and
-    on before the cottage (`front`)."""
+    """The rock that bears the piers, one plain body in large faces that stands for the crag until its art is made: from beside the road up to the seats of the feet (spec.BEACON `rock`)."""""
     rows = [[S.tower_at(r, d, S.FLOOR + z) for r, z in ((r0, z0), (r0, z1), (r1, 0.6 * z2 + 0.4 * z1), (r1 - 0.12, z2), (B['stair']['bed'], z2))]
             for d, z0, r0, z1, r1, z2 in B['rock']]
     with mesh.part('rock'):
@@ -302,13 +299,3 @@ def shoulder(mesh):
             face = face[::-1] if back else face
             for k in range(1, len(face) - 1):
                 mesh.tri(face[0], face[k], face[k + 1], P['rock'], 0, 0.9)
-        low, mid, high = B['front_z']
-        front, y1 = B['front'], B['front_side']
-        line = [((x, y0, low), (x, 0.5 * (y0 + y2), mid), (x, y2, high)) for x, y0, y2 in front]
-        east, west = front[-1][0], front[0][0]
-        line = [((west, y1, low), (west, y1, mid), (west, y1, high))] + line + [((east, y1, low), (east, y1, mid), (east, y1, high))]
-        for n, (p, q) in enumerate(zip(line, line[1:])):
-            for k in range(2):
-                mesh.quad(p[k], q[k], q[k + 1], p[k + 1], tone(P['rock'], 0.96 + 0.03 * ((n + 2 * k) % 3)), 0, 0.9)
-        for p, q in zip(line[1:-1], line[2:-1]):                                                  # its top, up to the wall of the cottage
-            mesh.quad(p[2], q[2], (q[2][0], 7.0, high), (p[2][0], 7.0, high), P['rock'], 0, 0.9)

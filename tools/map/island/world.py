@@ -4,7 +4,6 @@ from contextlib import nullcontext
 from dataclasses import dataclass
 
 import numpy as np
-from scipy.ndimage import distance_transform_edt
 from shapely.geometry import Point, Polygon
 from shapely.geometry import box as sbox
 from shapely import contains_xy

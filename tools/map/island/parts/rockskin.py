@@ -27,7 +27,7 @@ from scipy.sparse.csgraph import connected_components
 from shapely.geometry import LineString
 from skimage.measure import find_contours
 
-from .. import land as L, spec, terrain as T
+from .. import land as L, terrain as T
 from . import beacon
 from .beds import at_grid
 

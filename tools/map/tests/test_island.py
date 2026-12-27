@@ -369,7 +369,7 @@ class IslandTest(unittest.TestCase):
         c, face = land.CUT_WALL, land.TERRACE_WALL
         walls = self.t["cut_walls"]
         self.assertGreater(sum(LineString(pc["p"]).length for pc in walls), 100.0)
-        paved = unary_union([LineString(w["p"]).buffer(w["w"] / 2 - 0.1) for w in self.t["ways"] if not w.get("closed")])
+        paved = unary_union([LineString(w["p"]).buffer(w["w"] / 2 - 0.1) for w in self.t["ways"] if not (w.get("closed") or w.get("aloft"))])
         for k, pc in enumerate(walls):
             high = pc["top"] - pc["low"]
             self.assertGreater(high.min(), 0.4, pc["p"][0])
