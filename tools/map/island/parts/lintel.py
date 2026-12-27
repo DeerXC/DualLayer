@@ -47,21 +47,53 @@ def at(f, a, b, z):
     return (float(q[0]), float(q[1]), float(z))
 
 
+def jamb_courses():
+    """The dressed blocks of a jamb from its foot up, one long and one short by turns, a joint between two: (the height of the middle, (along, across, up), colour) of each."""
+    S = spec.STALL
+    n = int(round(S['lintel_bottom'] / S['block']))
+    high = S['lintel_bottom'] / n
+    return [((k + 0.5) * high, (S['depth'] + 0.07 - 0.06 * (k % 2), S['jamb'] + 0.02, high - 0.025), tone(LINTEL, (1.0, 0.93, 1.05)[k % 3])) for k in range(n)]
+
+
+def seat_foot():
+    """How high a jamb stands in every state: over it are the courses that carry the lintel, which break with it (spec.SLIDE seat)."""
+    return spec.STALL['lintel_bottom'] * (1 - spec.SLIDE['seat']['courses'] / len(jamb_courses()))
+
+
 def jambs(mesh, t):
-    """What stands at the portal whatever is done: its two jambs, up to the foot of the lintel."""
+    """What stands at the portal whatever is done: its two jambs, up to the courses under the lintel. What stops a body goes up to the lintel's foot."""
     f = portal_frame(t)
     _p, u, _n, z, w = f
     S = spec.STALL
-    with mesh.part('stone'):
+    ang = math.atan2(u[1], u[0])
+    with mesh.part('stone', False):
         for sg in (-1, 1):
-            c = at(f, 0.0, sg * (w / 2 + S['jamb'] / 2), z + 0.5 * (S['lintel_bottom'] - S['foot']))
-            mesh.box(c, (S['depth'], S['jamb'], S['lintel_bottom'] + S['foot']), math.atan2(u[1], u[0]), STONE, tone(P['stone'], 1.05))
-            with mesh.part('stone', False):                                                         # its dressed blocks, one long and one short by turns, a joint between two
-                n = int(round(S['lintel_bottom'] / S['block']))
-                for k in range(n):
-                    high, short = S['lintel_bottom'] / n, 0.06 * (k % 2)
-                    m = at(f, 0.0, sg * (w / 2 + S['jamb'] / 2), z + (k + 0.5) * high)
-                    mesh.box(m, (S['depth'] + 0.07 - short, S['jamb'] + 0.02, high - 0.025), math.atan2(u[1], u[0]), tone(LINTEL, (1.0, 0.93, 1.05)[k % 3]), tone(LINTEL, 1.05))
+            b = sg * (w / 2 + S['jamb'] / 2)
+            with mesh.collider():
+                mesh.box(at(f, 0.0, b, z + 0.5 * (S['lintel_bottom'] - S['foot'])), (S['depth'], S['jamb'], S['lintel_bottom'] + S['foot']), ang, STONE)
+            mesh.box(at(f, 0.0, b, z + 0.5 * (seat_foot() - S['foot'])), (S['depth'], S['jamb'], seat_foot() + S['foot']), ang, STONE, tone(P['stone'], 1.05))
+            for middle, size, colour in jamb_courses()[:-spec.SLIDE['seat']['courses']]:
+                mesh.box(at(f, 0.0, b, z + middle), size, ang, colour, tone(LINTEL, 1.05))
+
+
+def seat_boxes(f):
+    """(centre, half size) of the top of each jamb, with the end of the lintel on it: to the right of the way up, then to the left."""
+    S = spec.STALL
+    low, top = seat_foot(), S['lintel_top']
+    return [(at(f, 0.0, sg * (f[4] / 2 + S['jamb'] / 2), f[3] + 0.5 * (low + top)), (S['depth'] / 2, S['jamb'] / 2, 0.5 * (top - low))) for sg in (-1, 1)]
+
+
+def at_night(colour):
+    """A colour of the jamb for a look that the storm night alone shows: as dark as the mesh it stands on."""
+    return tuple(np.array(colour) * spec.SLIDE['seat']['night'])
+
+
+def seat_look(half, shade=tuple):
+    """The courses under the lintel where the portal stands, each colour through `shade`."""
+    S = spec.STALL
+    foot = seat_foot() + half[2]                                                                    # the middle of the box over the floor
+    out = [(CUBE, (0.0, 0.0, 0.5 * (seat_foot() + S['lintel_bottom']) - foot), (S['depth'], S['jamb'], S['lintel_bottom'] - seat_foot()), 0.0, 0.0, shade(STONE), 0.0)]
+    return out + [(CUBE, (0.0, 0.0, middle - foot), size, 0.0, 0.0, shade(colour), 0.0) for middle, size, colour in jamb_courses()[-spec.SLIDE['seat']['courses']:]]
 
 
 def stall_treads(t, plan):
@@ -141,6 +173,9 @@ def propped_lintel(mesh, t):
             looks.to_mesh(mesh, c, half, ang, look(half))
         with mesh.collider(), mesh.part(role, True):
             mesh.box(c, tuple(2 * h for h in half), ang, STONE)
+    with mesh.part('stone', False):
+        for c, half in seat_boxes(f):
+            looks.to_mesh(mesh, c, half, ang, seat_look(half))
 
 
 def cart_look(half, home=False):
@@ -262,8 +297,10 @@ def stall_things(t, plan):
         (0, 'A', 'block', at(f, start, S['cart_b'], high), half, ang, cart_look(half)),
         *thrown_boxes(f, start, ang, z, stall_treads(t, plan)),
         *fill_boxes(f, ang),
+        *((0, 'B', 'stone', c, half, ang, pieces.close_look(name)) for (c, half), name in zip(seat_boxes(f), ('seat right', 'seat left'))),
         (1, 'AB', 'block', at(f, S['under'], S['cart_b'], high), half, ang, cart_look(half, home=True)),
         (1, 'B', 'stone', over, over_half, ang, lintel_look(over_half)),                                       # in the night the lintel stands
+        *((1, 'B', 'stone', c, half, ang, seat_look(half, at_night)) for c, half in seat_boxes(f)),
     ])
     # --- the first plan: a crate of apples
     box = (0.27, 0.27, 0.27)

@@ -487,6 +487,51 @@ def dressed(k, thrown=False):
     return p
 
 
+def seat(which):
+    """The top of a jamb after the fall, 0 to the right of the way up, 1 to the left: the corner that carried the lintel is gone, and the end of the lintel is still on what is left. The origin is the middle
+    of its box (lintel.seat_boxes). Every stone is cut by the same planes, so one break runs through the courses."""
+    from island.parts import lintel
+    L, Q, side = spec.STALL, S["seat"], (-1, 1)[which]
+    (_c, half), foot, rng, p = lintel.seat_boxes((np.zeros(2), np.array([1.0, 0.0]), np.array([0.0, 1.0]), 0.0, S["wide"]))[which], lintel.seat_foot(), np.random.default_rng(60 + which), Piece()
+    zero, edge = foot + half[2], -L["jamb"] / 2                             # the edge of the opening, on the axis that goes from it into the wall
+
+    def breaks(low, high, twist, rough):
+        """The planes through two places (from the opening's edge, over the floor), what lies toward the opening cut away."""
+        (b0, h0), (b1, h1) = low, high
+        toward = np.array([twist * (h1 - h0), h0 - h1, b1 - b0]) / np.hypot(b1 - b0, h1 - h0)
+        middle, out = np.array([0.0, edge + 0.5 * (b0 + b1), 0.5 * (h0 + h1) - zero]), []
+        for _ in range(7):
+            n = toward + rng.normal(0, rough, 3)
+            n /= np.linalg.norm(n)
+            out.append((n, n @ (middle + (rng.uniform(-0.5, 0.5) * L["depth"], *rng.normal(0, 0.05, 2)))))
+        return out
+
+    def stone(size, at, cuts, colour, worn=0.012):
+        s = Stone(size, worn).moved(np.eye(3), at)
+        for n, d in cuts:
+            s.cut(n, d, "break")
+        try:
+            faces = s.moved(np.diag((1.0, side, 1.0))).faces()
+        except ValueError:                                                  # it went with the corner
+            return
+        for on, n, what in faces:
+            c = np.minimum(np.array(lintel.at_night(colour)) * ({"skin": 1.0, "edge": 1.05}.get(what) or rng.uniform(*Q["fresh"])), 0.95)
+            p.add((on, [(0, i, i + 1) for i in range(1, len(on) - 1)]), tuple(c))
+
+    out, down, twist = Q["corner"][which]
+    corner = breaks((0.0, L["lintel_bottom"] - down), (out, L["lintel_bottom"]), twist, 0.10)
+    for middle, size, colour in lintel.jamb_courses()[-Q["courses"]:]:
+        stone(size, (0, 0, middle - zero), corner, colour)
+    stone((L["depth"], L["jamb"] - 0.01, L["lintel_bottom"] - foot), (0, 0, 0.5 * (foot + L["lintel_bottom"]) - zero), [(n, d - 0.012) for n, d in corner], lintel.STONE)
+    low, high = Q["stub"][which]
+    end = breaks((low, L["lintel_bottom"]), (high, L["lintel_top"]), 0.0, 0.13)
+    thick, band = L["lintel_top"] - L["lintel_bottom"], L["band"]
+    stone((L["depth"], L["jamb"], thick), (0, 0, L["lintel_bottom"] + 0.5 * thick - zero), end, np.array(lintel.LINTEL) * 0.96)
+    for h in (L["lintel_bottom"] + 0.5 * band, L["lintel_top"] - 0.5 * band):  # the bands along its face, as on the whole one
+        stone((0.03, L["jamb"], band), (-half[0] - 0.008, 0, h - zero), [(n, d - 0.01) for n, d in end], np.array(lintel.LINTEL) * 1.09, 0.004)
+    return p
+
+
 def prop_stub():
     """What still stands of the prop, wet: its foot, broken off in splinters, and crumbs of its wood. The floor is at 0."""
     rng, p, wet = np.random.default_rng(12), Piece(), np.array((0.30, 0.22, 0.15))
