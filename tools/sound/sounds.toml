@@ -86,7 +86,7 @@ sea = { period = 6.7, rise = 0.35, body_fall = 0.9, foam_fall = 1.5, fizz_fall =
 
 [gulls_fish]
 loop = true
-loud = -27.0
+loud = -31.0
 rate = 32000
 channels = 1
 centre = [1000, 3800]
