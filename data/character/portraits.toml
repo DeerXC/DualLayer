@@ -29,7 +29,7 @@ look = [1300, 0]
 frame = 100
 cut = [440, 20, 700]
 neutral = {}
-smile = { relaxed = 0.35 }
+smile = { relaxed = 0.80, blink = -0.12 }
 surprise = { surprised = 0.85, oh = 0.25 }
 sorrow = { sad = 0.65 }
 

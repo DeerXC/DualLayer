@@ -1,6 +1,21 @@
 # Teru's colours over his VRoid file (tools/skin/cook.py --look; docs/DESIGN.md 6.7). What the values mean is said in
 # nagi.toml. The lighthouse keeper: navy tie and trousers under a white shirt, the skin a little browned.
 
+[face]                              # features.py: high, quiet eyes under thick, nearly straight brows, and a firm jaw
+eye = [0.92, 1.18]
+tilt = -4
+brow = [1.0, 1.55]
+brow_up = -0.012
+brow_bend = 0.4
+jaw = 0.09
+mouth = 1.05
+
+[hair]                              # swept back: the ears are free (tools/skin/wig.py); the file lies beside his own
+file = "teru_v2.vrm"
+colour = [28, 29, 36]
+round = 0.8                         # one band of light over the head
+low = [12, 4]                       # the line over the brow comes down, less at the temples: as the file has it, it was an even arch like a hair band
+
 [_Hair_00_HAIR]
 emissive = [0.07, 0.08, 0.10]       # a dull sheen: more of it looked oiled
 shade = [0.50, 0.50, 0.58]
@@ -8,7 +23,7 @@ shift = -0.05
 toony = 0.90
 
 [HairBack]                          # the cap, as dark as the locks: lighter, it was a band round the brow
-factor = [0.72, 0.72, 0.75, 1.0]
+factor = [0.50, 0.50, 0.53, 1.0]
 emissive = [0.0, 0.0, 0.0]
 shade = [0.38, 0.38, 0.45]
 shift = -0.05
