@@ -25,3 +25,24 @@ CARGO = dict(net=(('engine', -0.56, 0.0), ('net', -1.50, 0.0, 0.46, 0.50, 0.30),
 LOOKS = [dict(_BASE, seed=k, **own) for k, own in enumerate((
     dict(sheer=RED, cargo='pots', yard=(0.0, -0.5), tyres=((-0.5, 1),)), dict(sheer=BLUE, cargo='lines', patch=(-1, 1, 3, 6)), dict(hull=TEAL, sheer=CREAM, net=(0.33, 0.46, 0.42)), dict(sheer=GREEN, cargo='pots', yard=(0.1, -0.35), tyres=((0.1, 1),), net=(0.33, 0.46, 0.42), inside=(0.76, 0.66, 0.48)), dict(sheer=OCHRE, cargo='lines', yard=(0.1, -0.7), tyres=((0.0, 1), (-0.6, -1))), dict(hull=(0.72, 0.36, 0.26), sheer=CREAM, sails=False),
     dict(sheer=BLUE), dict(sheer=TEAL, cargo='lines', yard=(-0.1, -0.2), tyres=((-0.1, 1), (-0.1, -1))), dict(hull=BLUE, sheer=CREAM, cargo='pots'), dict(sheer=RED), dict(sheer=TEAL, net=(0.33, 0.46, 0.42), sails=False, patch=(1, 1, 4, 7), tyres=((-0.35, -1), (0.25, -1))), dict(hull=(0.80, 0.60, 0.30), sheer=(0.52, 0.24, 0.17), cargo='pots', sails=False, tyres=((-0.35, -1), (0.25, -1)))))]
+
+# ---------------------------------------------------------------------------------------------------- the ferry (docs/DESIGN.md 5.1; parts/ferry.py; her berths and main measures: spec.DAY_FERRY)
+# How she is built: the stern drawn in by `tuck` of the half-beam and `round` metres of it a curve, overhanging the water by `counter`; the bow at the keel narrower by `flare`; the rubbing strake `rub` proud and
+# `rub_high`; so many `planks` on the deck. What is on her: the `name` (its middle u, its foot over the water, its letters' size on the bows and on the stern), the `scuppers`, `ports` and `anchor` along u, the
+# `door` of the saloon (v), the front of the houses bowed out by `bow_front`, the funnel leaning aft by `lean`, the `vents` and `buoys` and `chest` of the open deck, its `awning` (from u to u, half as wide, over the
+# deck, its rise in the middle), the `hatch`, `windlass`, `coils` (u, v, radius) and `freight` (u, v, half length, half width, height, turn) of the deck.
+FERRY = dict(white=(0.98, 0.94, 0.85), cream=(0.93, 0.86, 0.72), accent=(0.15, 0.50, 0.53), boot=(0.50, 0.22, 0.17), teak=(0.66, 0.42, 0.24), rail=(0.42, 0.27, 0.17), varnish=(0.80, 0.54, 0.32), deck=(0.76, 0.63, 0.45),
+             buoy=(0.70, 0.20, 0.16), crate=(0.72, 0.56, 0.36),
+             tuck=0.42, round=0.55, counter=1.1, flare=0.62, rub=0.10, rub_high=0.17, planks=16, name=dict(text='カモメ丸', u=6.7, w=1.60, size=0.40, stern=0.34),
+             scuppers=(-9.0, -5.0, -2.0, 1.0, 4.0), ports=(3.6, 4.8, 6.0), ports_at=0.72, anchor=(8.75, 2.10), door=0.95, bow_front=0.30, lean=0.45, vents=((-0.1, 1.05), (-0.1, -1.05)), buoys=(-7.6, -2.6), chest=-0.35,
+             rail_high=1.0, awning=dict(u=(-8.7, -3.15), half=2.15, w=2.12, rise=0.26, stripes=11, posts=4), hatch=(5.9, 0.0), windlass=7.55, coils=((-10.1, 0.75, 0.26), (7.4, 0.95, 0.20)),
+             freight=((-9.05, -1.02, 0.36, 0.28, 0.50, 0.05), (-8.3, -1.05, 0.27, 0.24, 0.36, 0.3)))
+
+# how she is shaded (shade.py): an edge of more than `crease` degrees stays an edge; the lattices, how many and their `cell`, the rays, where each is asked (metres), what one that goes down counts, how dark the darkest corner is
+SHADE = dict(crease=47.0, cell=0.07, lattices=4, rays=40, steps=(0.0, 0.08, 0.18, 0.32, 0.5, 0.75, 1.1, 1.6), off=0.13, down=0.35, strength=0.85)
+
+# letters as strokes of a brush, each a line of points in a square (right, up)
+STROKES = {'カ': (((.12, .70), (.86, .70), (.80, .12), (.66, .17)), ((.47, .95), (.45, .60), (.35, .30), (.12, .06))),
+           'モ': (((.18, .87), (.82, .87)), ((.08, .53), (.92, .53)), ((.46, .87), (.46, .20), (.56, .10), (.88, .10))),
+           'メ': (((.78, .93), (.62, .55), (.40, .26), (.10, .06)), ((.24, .68), (.55, .42), (.86, .13))),
+           '丸': (((.08, .66), (.70, .66), (.70, .20), (.76, .09), (.92, .09), (.95, .28)), ((.42, .95), (.40, .60), (.28, .28), (.06, .05)), ((.20, .47), (.50, .27)))}

@@ -14,7 +14,7 @@ from shapely.geometry import LineString, box
 
 import dlt
 import moved
-from island import ground as G, land as L, mesh as M, palette as P, rules, spec, terrain as T, world
+from island import fleet, ground as G, land as L, mesh as M, palette as P, rules, shade, spec, terrain as T, world
 from island.geo import spline
 from island.parts import flights as flights_
 from island.parts.stonework import footprint
@@ -91,12 +91,44 @@ def first_frame():
     return spec.FIRST_FRAME_YAW, spec.FIRST_FRAME_PITCH
 
 
+FERRIES = ((ferry.day_ferry, ferry.day_wash, dlt.NOON), (ferry.last_ferry, None, dlt.FESTIVAL))      # one ship in two places, each in one prop state
+
+
 def ferries(out, mats):
-    """The ferry, at noon and in the festival night in two places (parts/ferry.py): polygons with the mask of one prop state, which the game draws as the small batch of
-    its state and makes solid in it (docs/ARCHITECTURE.md, One island)."""
-    for make, state in ((ferry.day_ferry, dlt.NOON), (ferry.last_ferry, dlt.FESTIVAL)):
+    """What of the ferry (parts/ferry.py) is no art: her glass, which the shader knows by its polygon, her solids, and the sheets of her wash, with the mask of their one prop state (docs/ARCHITECTURE.md, One island)."""
+    for make, wash, state in FERRIES:
         V, C, _e, _k, _s, role, solid = make().arrays()
-        out.add_triangles(to_game(V), np.full(len(V), state, np.uint8), np.where(solid == M.COLLIDER, dlt.COLLIDER, dlt.OVERLAY).astype(np.uint8), mats.many(role, C))
+        own = (solid == M.COLLIDER) | np.isin(role, FLAT)
+        parts = [(V[own], C[own], role[own], solid[own])]
+        if wash is not None:
+            V, C, _e, _k, _s, role, solid = wash().arrays()
+            parts.append((V, C, role, solid))
+        for V, C, role, solid in parts:
+            out.add_triangles(to_game(V), np.full(len(V), state, np.uint8), np.where(solid == M.COLLIDER, dlt.COLLIDER, dlt.OVERLAY).astype(np.uint8), mats.many(role, C))
+
+
+FLAT = (M.ROLE_ID["glass"], M.ROLE_ID["lit"])
+
+
+def ferry_art():
+    """The ferry as two pieces of art on the ramp of shades (stone_art): normals that go round her hull and the shade of her own corners (island/shade.py), which polygons of the town have not."""
+    pieces = []
+    for make, _wash, state in FERRIES:
+        V, C, _e, _k, _s, role, solid = make().arrays()
+        own = (solid != M.COLLIDER) & ~np.isin(role, FLAT)
+        tris, colour, role = np.asarray(V[own], float), np.rint(np.asarray(C[own]) / 0.02).astype(int), role[own]
+        normals = shade.smooth_normals(tris, fleet.SHADE["crease"])
+        sky = shade.own_shade(tris, normals, fleet.SHADE)
+        meshes = []
+        for (kind, *rgb) in np.unique(np.column_stack([role, colour]), axis=0):
+            one = (role == kind) & (colour == rgb).all(1)
+            corners = np.concatenate([tris[one].reshape(-1, 3), normals[one].reshape(-1, 3), sky[one].reshape(-1, 1)], axis=1)
+            corners, index = np.unique(np.round(corners, 3), axis=0, return_inverse=True)
+            uv = np.stack([art.ramp_at(corners[:, 6]), np.full(len(corners), 0.5)], axis=1).astype(np.float32)
+            meshes.append(art.ArtMesh(corners[:, :3], corners[:, 3:6], uv, index.reshape(-1, 3).astype(np.uint32), tuple(c * 0.02 for c in rgb), int(kind), False, True, states=state))
+        pieces.append(("ferry %d" % state, meshes, ROOT / "build" / "art" / "rock_ramp.png"))
+        print("ferry: %d triangles, %d meshes" % (len(tris), len(meshes)))
+    return pieces
 
 
 HALF, UP, DOWN = dlt.EVENING | dlt.FESTIVAL | dlt.SAIL_HALF, dlt.FESTIVAL | dlt.SAIL_UP, dlt.INTACT | dlt.SAIL_DOWN      # the looks of the sail, each in the states that show it (src/scene/SceneData.h SailIn)
@@ -287,7 +319,7 @@ def make_town(record=None):
     out.yaw, out.pitch = first_frame()
     out.plan = plan_of(t, V, kinds, is_rock)
     out.rules = rules.cooked()                                         # the rules of the day (docs/DESIGN.md 3.14), read by src/scene/Ledger.h
-    art_of(out, mats, [rock_art(rock, skin, t["Hc"]), stone_art('island stairs', *stairs), stone_art('island quay', *quay)])
+    art_of(out, mats, [rock_art(rock, skin, t["Hc"]), stone_art('island stairs', *stairs), stone_art('island quay', *quay), *ferry_art()])
     of_the_night(out, mats, t, sh.by_moment)
     ferries(out, mats)                                                 # after the plan: the map on paper is the island's, without a ship
     plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()) + planting.borders(t, blds) + planting.falls(t) + planting.ledges(t))
@@ -436,7 +468,7 @@ def art_of(out, mats, made):
             materials[k] = material
     materials = [mats.night_glass(m.albedo) if n else material for m, material, n in zip(meshes, materials, night)]
     for m, material in zip(meshes, materials):
-        out.art.append((dlt.ALL_STATES, (dlt.ART_BOTH if m.both else 0) | (dlt.ART_MAPPED if m.mapped else 0), int(material), to_game(m.positions), to_game(m.normals), m.uvs,
+        out.art.append((m.states, (dlt.ART_BOTH if m.both else 0) | (dlt.ART_MAPPED if m.mapped else 0), int(material), to_game(m.positions), to_game(m.normals), m.uvs,
                         m.indices[:, [0, 2, 1]]))          # the swap of y and z mirrors: a triangle wound the other way faces the same side
     if any(m.mapped for m in meshes):
         path = ROOT / "build" / "art" / dlt.ART_MAP
