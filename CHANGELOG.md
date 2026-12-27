@@ -838,6 +838,8 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Five of the public in the boats before the stage are models that sit and clap, watch or speak to a neighbour; the still figures have the outline of a person (2026-12-27, DESIGN 8.9, `data/opening.tsv`).
 - The climb under the pennants: a ladder with a coat, a line half let down, lanterns that wait to be hung (2026-12-27, DESIGN 6.5, `data/left.tsv`).
 - The people in a picture of the story move by the distance of its camera; the singer and her public stood frozen while Nagi was on the hill (2026-12-27, DESIGN 8.9, `src/scene/CastList.h`).
+- The lighthouse's court paved in rings, its wall closed up to the road, 2026-12-27: DESIGN 7.13, `spec.BEACON`.
+- The lighthouse burns in the evening, dark again in the night after the title, 2026-12-27: DESIGN 5.1, `town::LanternBurns`.
 
 ## m1-models (done, 2026-11-17)
 
