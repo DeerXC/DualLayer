@@ -60,7 +60,7 @@ PARTS = [
          log=[("story: a new game", 1, None), ("the tin box is open", 1, None), ("the lantern hung under the eaves", 1, 1), ("seen in the night: lantern_saved", 1, 1),
               ("the opening: the evening she remembers", 1, 1), ("the opening is over", 1, 1)],
          reports=[("title", r"\| title"), ("box", "moment night"), ("noon1", "moment noon"), ("quay", "opening 1 festival"), ("stage", "opening 2 festival"), ("lintel", "opening 3 festival"),
-                  ("home", "opening 4 festival"), ("carried", "opening 4 festival"), ("dark", "opening 5 festival"), ("surge", "opening 5 festival"), ("fallen", "opening 6"), ("night", "moment night")]),
+                  ("home", "opening 4 festival"), ("carried", "opening 5 festival"), ("dark", "opening 5 festival"), ("surge", "opening 5 festival"), ("fallen", "opening 6"), ("night", "moment night")]),
     Part("aerial", "play_aerial", "the aerial's thread, start to end", 3020, chapter="first_thread",
          save=dict(flags="aerial names_copied remembered", facts="shelter_radio radio_noise aerial_bent bunting_tied aerial_askew kochi_noise", photos="N1 E2 N2"),
          # the photos (docs/DESIGN.md 12.1): drawn as she reads the board, and again in the night after the line was tied elsewhere at noon

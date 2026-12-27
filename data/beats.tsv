@@ -7,19 +7,21 @@
 # The opening is played in the order 8 (`gallery`), 9 and 10 (the lessons of the camera), the return, then 0 to 7: the evening as Nagi
 # remembers it after the first photo (DESIGN 5.1). She does not know in it what the player has seen. Every line of it that DESIGN 5.1 does not
 # quote is a draft, for the author to correct.
-# 0: from the lantern that burns to the dark town, and back four hours
+# 0: from the lantern that burns to the dark town, and in the same picture back four hours
 opening	0		lock				
 opening	0		fade_out	0.4			
 opening	0	time:0.5	shot	harbour			
 opening	0		fade_in	0.6			
 opening	0	time:0.5	line		nagi		……四時間前は、みんな、あそこにいた
-opening	0	time:4.4	fade_out	0.8			
+opening	0	time:4.4	fade_out	0.4			
+opening	0	time:0.5	props	light=festival			
+opening	0		fade_in	0.6			
+opening	0	time:0.4	caption	19:30			四時間前
+opening	0	time:2.2	fade_out	0.4			
 # 1: 19:30: the quay, off the ferry, the glowing sea framed
-opening	1	time:0.9	props	light=festival			
-opening	1		props	nagi=quay			
-opening	1		card	19:30			四時間前
-opening	1	time:1.8	fade_in	1.2			
+opening	1	time:0.5	props	nagi=quay			
 opening	1		shot	quay_glow			
+opening	1		fade_in	0.6			
 opening	1	time:0.8	line		nagi		久しぶりだ……。帰るって、誰にも言ってない
 opening	1	time:5	free				
 # he only calls out; what he has to say is said with E (data/talk.tsv opening.captain). The call is a draft (2026-12-25)
@@ -29,7 +31,8 @@ opening	2	place:stage	lock
 opening	2		shot	suzu_calls			
 opening	2		line		suzu	surprise	ナギ！？帰ってたの？
 opening	2	time:1.5	prompt	use			TALK
-opening	2	key:use	line		suzu	smile	ソラちゃん、今日ずっと灯台で待ってたよ
+opening	2	key:use	shot	suzu_waits			
+opening	2		line		suzu	smile	ソラちゃん、今日ずっと灯台で待ってたよ
 opening	2	time:4.6	line		nagi		……うん
 opening	2	time:2.2	line		suzu		……あとで聴きに来てよね
 opening	2	time:3.5	fade_out	0.4			
@@ -54,23 +57,24 @@ opening	4		props	afloat=here
 opening	4	time:0.4	line		nagi		『おねえちゃんへ』……ソラの字だ
 opening	4	time:1.1	prompt	use			TAKE
 opening	4	key:use	props	tin_box=carried			
-opening	4	time:0.2	line		nagi		この箱は、ソラと一緒に開けよう
-opening	4	time:4	fade_out	0.4			
+# said over the cut to the island
+opening	4		fade_out	0.3			
+opening	4		line		nagi		この箱は、ソラと一緒に開けよう
 # 5: the island puts its lights out, in the picture of beat 0, and the sea is at its brightest; the sail alone stays lit, and the song comes up
 # from the quay (docs/DESIGN.md 8.9); over her song the wind and the rain come, then the surge
-opening	5	time:0.5	shot	harbour			
+opening	5	time:0.4	shot	harbour			
 opening	5		fade_in	0.6			
-opening	5	time:0.8	props	island_lights=off			
+opening	5	time:3.6	props	island_lights=off			
 opening	5		sound	lights_out			
-opening	5	time:3.4	sound	song_quay			
-opening	5	time:0.8	line		nagi		……スズの歌だ
+opening	5	time:2.4	sound	song_quay			
+opening	5	time:0.4	line		nagi		……スズの歌だ
 opening	5	time:3.2	fade_out	0.3			
 opening	5	time:0.4	props	nagi=market_high			
 opening	5		props	light=storm_comes			
 opening	5		shot	suzu_sings			
 opening	5		fade_in	0.4			
 opening	5	time:1.6	shot	suzu_near			
-opening	5	time:4.4	shot	sea_behind			
+opening	5	time:3.2	shot	sea_behind			
 opening	5	time:1.2	props	stair_crowd=here			
 opening	5		sound	surge			
 opening	5		props	water=surge			
@@ -87,7 +91,7 @@ opening	5		props	audience=gone
 opening	5		props	afloat=gone			
 opening	5		props	sail=down			
 opening	5	time:1.55	line		nagi	surprise	歌が……スズ！
-opening	5	time:3.8	free				
+opening	5	time:2.7	free				
 opening	5		line		nagi	surprise	海が……！ みんな、上へ！
 # 6: the foot of the stair: the prop breaks and the stair falls, set off there. The picture blinks as it falls: the standing stair
 # and the fallen one change place in one frame. From here to the gallery it is one run of pictures, without a walk between them: she
@@ -245,10 +249,13 @@ ending	6	time:4	props	scene=title
 # Beat 8 of the opening, 23:30 on the lighthouse gallery: a new game begins with it. Beats 9 and 10 are the lessons of the camera (scene/ScenePlay.h), which follow the box.
 gallery	8		lock				
 gallery	8		fade_out	0			
-gallery	8		sound	waves			
-gallery	8	time:1	card	23:30			……間に合わなかった
-gallery	8	time:2	fade_in	1			
-gallery	8		shot	tin_close			
+gallery	8	time:0.1	sound	waves			
+gallery	8		shot	harbour			
+gallery	8	time:0.3	fade_in	0.8			
+gallery	8	time:0.8	caption	23:30			……間に合わなかった
+gallery	8	time:3.4	fade_out	0.5			
+gallery	8	time:0.6	shot	tin_close			
+gallery	8		fade_in	1			
 gallery	8	time:1	free				
 gallery	8		line		nagi		灯台まで、来たのに……父さんも、いない
 gallery	8	place:tin_box	prompt	use			

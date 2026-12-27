@@ -58,7 +58,7 @@ void TownSession::StartGallery()
     {
         m_boxShut = true;
         m_beat.Start(*gallery);
-        std::vector<const beats::Step*> none; // its first steps stop her and make the picture black
+        std::vector<const beats::Step*> none; // its first steps stop her and make the picture black; what the game does (a shot, a sound) waits for the next frame in the table
         m_beat.Update(0.0f, {}, {}, none);    // WHY now: after the opening's black the picture would show for one frame
     }
 }
@@ -210,7 +210,7 @@ void TownSession::PlayBeats(Frame& frame)
             const Vec3 eye{box.x + kChurchOut * (church.x - box.x) / away, box.y + kChurchUp, box.z + kChurchOut * (church.z - box.z) / away};
             LookTo(LookAt(eye, {church.x, church.y + kChurchAt, church.z}), 1.0f, beats::BeatPlay::kLineSeconds, 1.0f);
         }
-        else if (const beats::Shot* shot = s->act == beats::Act::Shot ? m_endPlaces.FindShot(s->arg) : nullptr; shot != nullptr)
+        else if (const beats::Shot* shot = s->act == beats::Act::Shot ? ShotOf(s->arg) : nullptr; shot != nullptr)
         {
             LookTo(LookAt(shot->eye, shot->at), shot->in, shot->hold, shot->out);
         }
@@ -275,6 +275,12 @@ void TownSession::SayInPassing(const Frame& frame)
         m_beat.Start(*s);
         DL_LOG_INFO("Stage", "in passing: %s", said->c_str());
     }
+}
+
+const beats::Shot* TownSession::ShotOf(const std::string& name) const
+{
+    const beats::Shot* shot = m_endPlaces.FindShot(name);
+    return shot != nullptr ? shot : m_places.FindShot(name); // the harbour as the title has it, before the gallery
 }
 
 const aim::Aim* TownSession::NoteAim()
@@ -416,6 +422,10 @@ void TownSession::DrawBeats()
         const float timeScale = subtitle::DotScale(std::max(1.0f, std::round(height / 180.0f)));
         const float lineScale = subtitle::DotScale(std::max(1.0f, std::round(height / 360.0f)));
         const OverlayColor paper{0.94f, 0.93f, 0.89f, 1.0f};
+        if (card->act == beats::Act::Caption) // the picture gives way a little, so that the words are read on a window as well as on the sky
+        {
+            m_hud->AddRect(0.0f, 0.0f, width, height, {0.0f, 0.0f, 0.0f, 0.3f});
+        }
         m_hud->AddText(0.5f * (width - OverlayBatch::TextWidth(card->arg.c_str(), timeScale)), 0.44f * height, timeScale,
                        card->arg.c_str(), paper);
         m_hud->AddText(0.5f * (width - OverlayBatch::TextWidth(card->line.c_str(), lineScale)), 0.56f * height, lineScale,

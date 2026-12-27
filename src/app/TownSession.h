@@ -344,6 +344,7 @@ class TownSession
     void DrawBeats();
     /// What she is about, over the notebook's list, and said once as it changes (scene/Aims.h).
     void KeepAim(const Frame& frame);
+    const beats::Shot* ShotOf(const std::string& name) const; ///< by name from the tables of the ending and of the opening
     const aim::Aim* NoteAim(); ///< the aim of now, written over the list; nullptr for none
     bool PictureElsewhere() const;         ///< a framed shot shows something without her: she stands meanwhile
     void SayInPassing(const Frame& frame); ///< a line of data/passing.tsv where she comes past, while it is quiet

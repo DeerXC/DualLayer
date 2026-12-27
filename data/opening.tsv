@@ -4,8 +4,8 @@
 
 # behind the title: the harbour and the lighthouse over it, from the head of the pier
 shot	title	30 11 -56	-20 21 8	0 1 0
-# 0, 5: the same picture, in the storm night and as the island puts out its lights
-shot	harbour	30 11 -56	-20 24 8	0 17 0.1
+# 8, 0, 5: the same picture held: the storm night as the game begins, four hours before, and as the island puts out its lights
+shot	harbour	30 11 -56	-20 21 8	0 17 0.1
 
 # 1, 2: the foot of the pier, where the ferry lands; Suzu on the stage before the quay (tools/map/island/parts/stage.py), a few people early
 stand	quay	9 1.05 -32.5	0 0	
@@ -13,6 +13,7 @@ shot	quay_glow	22 6.5 -40	-4 1 -22	0 5 1.5
 figure	captain	9.6 1 -31.2	205	captain
 # the whole mouth of the pier: nobody walks up the hill past her
 place	stage	5.5 1 -26	5	
+shot	suzu_waits	-1.55 2.7 -31.1	-2.36 2.68 -33.1	0.6 60 0.8
 shot	suzu_calls	-1 2.75 -29.3	-2.36 2.75 -33.1	1.0 60 0.8
 figure	suzu	-2.4 1.42 -33.12	30	stage
 figure	crowd_a	-6.7 1.05 -27.2	120	early

@@ -99,6 +99,16 @@ void TestData()
     CheckNames(beats, "opening", places, "data/opening.tsv");
     CheckNames(beats, "finale", end, "data/ending.tsv");
     CheckNames(beats, "ending", end, "data/ending.tsv");
+    // a scene between them takes its shots from either table; two are worked out from the thing they show
+    for (const dl::beats::Sequence& s : beats.Sequences())
+    {
+        for (const Step& step : s.steps)
+        {
+            const bool known = step.act != Act::Shot || step.arg == "tin_close" || step.arg == "church_light" ||
+                               places.FindShot(step.arg) != nullptr || end.FindShot(step.arg) != nullptr;
+            CHECK(known);
+        }
+    }
     CHECK(end.FindPlace("studio_door") != nullptr);
     // the place that an aim names is a shot of the table of the ending
     dl::aim::Aims aims;

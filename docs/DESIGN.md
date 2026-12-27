@@ -395,7 +395,7 @@ For the program it is a table: each name belongs to a flag.
 Everything is played live in the engine and written as a table of beats in data (12.1).
 The player can walk except in the beats marked "no control"; key pictures use the framing camera (`FramedShot`).
 A jump in time is a fade to black, a time card and a fade in.
-A **time card** is a black screen with the time in one line of white (「21:00」) and a few words in small type below, held about 2 s: 23:30 and 19:30 in the opening, 20:30 and 01:00 in the ending.
+A **time card** is a black screen with the time in one line of white (「21:00」) and a few words in small type below, held about 2 s: 20:30 and 01:00 in the ending. In the opening 23:30 and 19:30 stand over a picture (`caption`), the same one of the harbour and the lighthouse each time (5.1).
 Cards for the first time noon and evening are entered (「12:00　祭りの日」) are not built.
 No voices; the lines are the subtitles of a talk (3.11).
 No physics simulation: each disaster is a swap of props with effects and sound.
@@ -404,22 +404,23 @@ Rejected: illustrated stills, because a live scene is the same picture as the ga
 
 ### 5.1 The opening
 
-The game begins at 23:30 on the lighthouse gallery, when all is lost, with the box and the camera: the first photo can be entered within half a minute. She hangs the lantern in the noon, finds it burning in the night, and only then remembers the evening (beats 0 to 7, about 100 s, most of it watched), and the night goes on where she stood. The numbers of the beats follow the hours of the story; the table stands in the order played.
+The game begins at 23:30 on the lighthouse gallery, when all is lost, with the box and the camera: the first photo can be entered within half a minute. She hangs the lantern in the noon, finds it burning in the night, and only then remembers the evening (beats 0 to 7, about 90 s, most of it watched), and the night goes on where she stood. The numbers of the beats follow the hours of the story; the table stands in the order played.
 So the first thing the player learns is the one rule, what is changed at noon is seen in the night, and the disaster is then shown to somebody who knows that it can be changed.
 
 Rejected (2026-12-27):
 - The order of the hours, 19:30 first, 2 min to the gallery: three blind reviews of a filmed run named the climb as the place to leave, and the camera, the one idea of the game, came after all that is lost.
 - The same evening kept short before the gallery: whatever its length, the player is told of a loss before he has a means against it.
 - The camera raised on the quay at 19:30 with an ordinary photo: it teaches the key and not the rule, and she has no camera before the box.
+- The times on black: said, and not seen. The harbour from the place of the title, with everything lit and with everything gone, tells what was lost without a word, and before the first photo the player knows it.
 - The memory before the lantern, straight from the noon: the evening then stands between the act and its result.
 
 | # | Time, place | What happens | Player | Camera, clue planted |
 |---|---|---|---|---|
-| 8 | 23:30, the lighthouse gallery | the first picture after the title: time card, 「……間に合わなかった」. The lamp is dark, and Teru is not there. She asks Sora's pardon and opens the tin box: photos and her mother's instant camera. She says whose camera it is, and reads the first back, ここから船が見える: it was taken right here. She is turned to the harbour, 20 degrees over the photo's view, so that the photo shows as the camera goes up | open the box (E) | close-up |
+| 8 | 23:30, the lighthouse gallery | the picture of the title from the same place, as the storm has left it: the lights out, nobody there, 23:30 and 「……間に合わなかった」 over it. Then the gallery: the lamp is dark, and Teru is not there. She asks Sora's pardon and opens the tin box: photos and her mother's instant camera. She says whose camera it is, and reads the first back, ここから船が見える: it was taken right here. She is turned to the harbour, 20 degrees over the photo's view, so that the photo shows as the camera goes up | open the box (E) | close-up |
 | 9 | the lighthouse gallery | prompt: the right button raises the camera. In the viewfinder the sunlight of noon lies over the downpour. Prompt: the left button | raise, shutter | the viewfinder's composite |
 | 10 | noon, the lighthouse gallery | white light, the bell, a clear sky, the noise of the festival. On the path below the gallery a small figure with a camera walks toward the town: Sora | the teaching starts | Sora seen; the rule of fading |
 | | noon, the lighthouse door, then the night | the lantern hung under the eaves, and the return that finds it burning (10.6) | the first act | the rule of rain |
-| 0 | the night, then black | from the lantern to the harbour of the title's picture in wind and rain, dark but for a window or two: 「……四時間前は、みんな、あそこにいた」. Black, and the card 19:30, 「四時間前」 | none | the memory is announced: a place, an hour and whose it is |
+| 0 | the night, then black | from the lantern to the harbour of the title's picture in wind and rain, dark but for a window or two: 「……四時間前は、みんな、あそこにいた」. A short black, and in the same picture the festival is there with all its lights: 19:30, 「四時間前」 | none | the memory is announced: a place, an hour and whose it is |
 | 1 | 19:30, the quay | Nagi steps off the ferry, and no one meets her. The captain on the pier calls 「足もと、気をつけてな」, and says with E: 「ちょっと揺れたな。祭り、楽しんでこいよ」. People gather on the quay; the sea glows blue | can walk | the framing camera on the glowing sea and the quay (the first picture is the signature picture, 6.10) |
 | 2 | the quay | Suzu calls from the stage: 「ナギ！？帰ってたの？」. E, and she says who has waited: Sora, at the lighthouse, the whole day; 「……あとで聴きに来てよね」. Nagi: 「……うん」 | E, once | Suzu alive, and a slightly awkward distance between them; the aim: home to Sora; the letters she means to give Nagi after singing (learned only in the night) |
 | 3 | up the hill | cut: Gou at his timber prop under the lintel, one line: 「ひびが入っててな。祭りが終わるまでは木でもたせる」 | none | the cause of the stair |

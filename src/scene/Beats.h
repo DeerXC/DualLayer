@@ -56,7 +56,8 @@ enum class Wait
 /// What a step does.
 enum class Act
 {
-    Card,
+    Card,    ///< a time on black
+    Caption, ///< a time over the picture, until the next fade
     FadeOut,
     FadeIn,
     Shot,
@@ -81,7 +82,7 @@ struct Step
     std::string arg;          ///< the card's time, the shot, THING=STATE, the sound (as written)
     std::string who;          ///< Act::Line: the speaker, empty for a caption
     talk::Face face = talk::Face::Neutral;
-    std::string line;         ///< Act::Line: the text; Act::Card: the line under the time; Act::Prompt: its verb
+    std::string line;         ///< Act::Line: the text; Act::Card, Act::Caption: the line under the time; Act::Prompt: its verb
     int row = 0;              ///< its line in the file
 };
 
@@ -307,7 +308,7 @@ class Beats
         {
             const char* word;
             Act act;
-        } kActs[] = {{"card", Act::Card},   {"fade_out", Act::FadeOut}, {"fade_in", Act::FadeIn},
+        } kActs[] = {{"card", Act::Card},   {"caption", Act::Caption}, {"fade_out", Act::FadeOut}, {"fade_in", Act::FadeIn},
                      {"shot", Act::Shot},   {"props", Act::Props},      {"sound", Act::Sound},
                      {"line", Act::Line},   {"prompt", Act::Prompt},    {"lock", Act::Lock},
                      {"free", Act::Free},   {"silence", Act::Silence}};
@@ -340,6 +341,7 @@ class Beats
         switch (step.act)
         {
         case Act::Card:
+        case Act::Caption:
             why = "a card is the time (H:MM) in arg and the line under it, with no speaker";
             return IsTime(step.arg) && noSpeaker;
         case Act::FadeOut:

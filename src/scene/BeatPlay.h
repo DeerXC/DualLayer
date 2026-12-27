@@ -1,8 +1,8 @@
 // BeatPlay.h - a sequence of beats as the picture shows it (docs/DESIGN.md 5, 12.1): the steps that scene/Beats.h gives
 // back are done here as far as they are a state of the screen (black, the card, the line, the prompt, the player
 // stopped); the things and the shots are given to the game, which has them (app/TownSessionBeats.cpp).
-// Black:  0 the picture, 1 black. A fade runs from where the black stands to its end in its own seconds; a card stays
-//         until a fade_in begins.
+// Black:  0 the picture, 1 black. A fade runs from where the black stands to its end in its own seconds; a card on it, and a
+//         caption over the picture, stay until the next fade begins.
 // Line:   shown for as long as it takes to read (LineSeconds), or until the next one; the last fade of it takes kLineFade.
 // Prompt: shown until its key is pressed. Of a place: a prompt whose step waited for a place belongs to it, so it is
 //         shown, and its key counts, only while the player stands there.
@@ -110,7 +110,7 @@ class BeatPlay
         return m_black;
     }
 
-    /// The time card on the black; null for none.
+    /// The time on the black or over the picture; null for none.
     const Step* Card() const
     {
         return m_card;
@@ -183,7 +183,11 @@ class BeatPlay
             m_card = &s;
             FadeTo(1.0f, 0.0f); // a card is on black
             break;
+        case Act::Caption:
+            m_card = &s;
+            break;
         case Act::FadeOut:
+            m_card = nullptr;
             FadeTo(1.0f, s.fade);
             break;
         case Act::FadeIn:

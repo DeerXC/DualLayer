@@ -234,7 +234,7 @@ void CheckReadable(const Beats& b)
             {
                 line = nullptr;
             }
-            if (step.act != Act::Line && step.act != Act::Card && step.act != Act::FadeOut)
+            if (step.act != Act::Line && step.act != Act::Card && step.act != Act::Caption && step.act != Act::FadeOut)
             {
                 continue;
             }

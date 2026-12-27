@@ -49,11 +49,11 @@ void TestReal()
     play.Update(kFrame, {}, {}, out);
     CHECK(play.Black() == 1.0f && play.Locked() && play.Card() == nullptr);
     Run(play, 1.5f, out);
-    CHECK(play.Card() != nullptr && play.Card()->arg == "23:30" && play.Black() == 1.0f);
-    Run(play, 5.0f, out);
+    CHECK(play.Card() != nullptr && play.Card()->arg == "23:30" && play.Black() == 0.0f); // over the picture of the title, as the storm has left it
+    Run(play, 7.0f, out);
     CHECK(play.Card() == nullptr && play.Black() == 0.0f && !play.Locked() && play.Prompt().empty());
     Run(play, 0.1f, out, {}, {"use"}); // far from the box E is not its key
-    CHECK(play.Playing() && out.size() == 2 && out[0]->act == dl::beats::Act::Sound && out[1]->act == dl::beats::Act::Shot); // the view shows her the box
+    CHECK(play.Playing() && out.size() == 3 && out[0]->act == dl::beats::Act::Sound && out[2]->arg == "tin_close"); // the view shows her the box
     out.clear();
     Run(play, 0.1f, out, {"tin_box"});
     CHECK(play.Prompt() == "use");
@@ -76,7 +76,7 @@ void TestReal()
     // opened again: a press in the first moment of a line is the box's own, the next one brings the next line at once; as soon as only
     // words are left the camera may go up
     play.Start(*gallery);
-    Run(play, 8.0f, out, {"tin_box"});
+    Run(play, 9.5f, out, {"tin_box"});
     Run(play, kFrame, out, {"tin_box"}, {"use"});
     Run(play, 0.6f, out);
     const Step* first = play.Line();
