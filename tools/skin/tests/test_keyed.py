@@ -324,6 +324,29 @@ class Motion(OnTheFigure):
         self.assertAlmostEqual(step(3.6)[0], 0.47)
         self.assertNotIn("idle_l", parts[0])                    # of the file it goes on from: not cooked again
 
+    def test_a_loop_like_that_of_another_file(self):
+        base = '[loop.stand]\nseconds = 2.0\n[loop.stand.keys]\nhip_y = [[0, 0.01]]\nl_on_z = [[0, -0.1]]\n'
+        with tempfile.TemporaryDirectory() as folder:
+            (pathlib.Path(folder) / "a.toml").write_text(base, encoding="utf-8")
+            path = pathlib.Path(folder) / "b.toml"
+            path.write_text('from = "a.toml"\n[loop.stand]\nlike = "stand"\n[loop.stand.keys]\nl_on_z = [[0, 0.2]]\n', encoding="utf-8")
+            controls = keyed.read_motion(path)["stand"].controls(0.3)
+            self.assertAlmostEqual(controls["hip_y"], 0.01)
+            self.assertAlmostEqual(controls["l_on_z"], 0.2)
+            path.write_text('from = "a.toml"\n[loop.stand]\nlike = "stood"\n', encoding="utf-8")
+            with self.assertRaisesRegex(keyed.KeyFileError, "stand.*stood"):
+                keyed.read_motion(path)
+
+    def test_the_hands_in_wide_sleeves_are_seen(self):
+        """A sleeve hangs past a hand behind the back, and is empty from the front (data/motion/suzu_stage.toml)."""
+        dress = keyed.read_motion(ROOT / "data/motion/suzu_stage.toml")
+        for name in ("stand", "talk"):
+            for phase in np.linspace(0.0, 1.0, 40, endpoint=False):
+                controls = dress[name].controls(phase)
+                for side in "lr":
+                    ahead = controls.get(side + "_on_z", controls.get(side + "_at_z"))
+                    self.assertGreater(ahead, 0.12, (name, side, phase))
+
     def test_a_wrong_file_is_refused(self):
         with tempfile.TemporaryDirectory() as folder:
             path = pathlib.Path(folder) / "m.toml"

@@ -31,7 +31,8 @@ motion is made of keys and in-betweens. The kinds:
         feet     keys in the WORLD of the move's start (seconds, across, ahead, up, pitch, yaw): two keys at one place
                  are a foot that stands there, however the body moves and turns over it (`turn`: keys of its heading).
 
-`like = NAME` in a move takes over whatever it does not say itself (its keys control by control).
+`like = NAME` in a loop or a move takes over whatever it does not say itself (its keys control by control) from that one of
+this file, or of the file named by `from`; so other clothes can hold the hands elsewhere in a motion that stays the same.
 
 A loop and a gait are cooked as keyed; of a move are cooked the poses nearest its keys that a body with weight can go through (dynamics.py).
 
@@ -467,9 +468,24 @@ def cook_frames(rig, poses, extra):
     return clip, reach
 
 
+def key_tables(path):
+    """The tables of a key file, every `like` filled in."""
+    data = tomllib.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    beside = key_tables(pathlib.Path(path).parent / data["from"]) if "from" in data else {}
+    for kind in ("loop", "move"):
+        for name, d in data.get(kind, {}).items():
+            if "like" in d:
+                here = data[kind] if d["like"] in data[kind] and d["like"] != name else beside.get(kind, {})
+                if d["like"] not in here:
+                    raise KeyFileError("%s: %s: like %s, which there is not" % (path, name, d["like"]))
+                base = here[d["like"]]
+                data[kind][name] = {**base, **d, "keys": {**base.get("keys", {}), **d.get("keys", {})}}
+    return data
+
+
 def read_motion(path):
     """{name: Loop, Gait or Move} of a key file, in its order: loops, gaits, moves."""
-    data = tomllib.loads(pathlib.Path(path).read_text(encoding="utf-8"))
+    data = key_tables(path)
     out = {}
     others = read_motion(pathlib.Path(path).parent / data["from"]) if "from" in data else {}
     try:
@@ -481,9 +497,6 @@ def read_motion(path):
         for name in [n for n in sources if n.endswith("_l")]:
             sources[name[:-1] + "r"] = Mirrored(sources[name])
         for name, d in data.get("move", {}).items():
-            if "like" in d:
-                base = data["move"][d["like"]]
-                d = {**base, **d, "keys": {**base.get("keys", {}), **d.get("keys", {})}}
             out[name] = sources[name] = Move(d, sources)    # a later one may go on from the middle of it
     except (KeyError, KeyFileError) as e:
         raise KeyFileError("%s: %s: %s" % (path, name, e)) from e
