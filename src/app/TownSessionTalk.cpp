@@ -323,7 +323,8 @@ void TownSession::DrawLine(const std::string& who, talk::Face face, const std::s
         picture = std::filesystem::exists(own) ? own : picture;
     }
     subtitle::Draw(*m_hud, layout, who, face, alpha, picture,
-                   photofan::Ease(std::min((now - m_cardSince) / kCardIn, 1.0f)));
+                   photofan::Ease(std::min((now - m_cardSince) / kCardIn, 1.0f)),
+                   subtitle::PortraitLight(m_gpu.models.Target().light, m_endPeople == "darkroom"));
 }
 
 } // namespace dl

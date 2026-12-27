@@ -14,6 +14,7 @@
 #pragma once
 
 #include "render/Hud.h"
+#include "render/LightingSet.h"
 #include "render/OverlayBatch.h"
 #include "scene/Talk.h"
 
@@ -255,11 +256,21 @@ inline OverlayColor PlaceholderColour(const std::string& name, talk::Face face)
     return c;
 }
 
+/// The light that a portrait is seen in, linear and multiplied on: the photos are taken at noon, and in the evening or the storm a blue
+/// noon sky stood beside the line. The figure takes it with the sky behind it, so the photo is one of this hour. `light`: the set of
+/// light (kLightNoon .. kLightClear); `red`: in the darkroom of the finale. TUNE by eye.
+inline OverlayColor PortraitLight(int light, bool red)
+{
+    static const OverlayColor kLights[kLightingCount] = {
+        {1.0f, 1.0f, 1.0f, 1.0f}, {1.0f, 0.64f, 0.56f, 1.0f}, {0.42f, 0.50f, 0.64f, 1.0f}, {0.42f, 0.50f, 0.74f, 1.0f}};
+    return red ? OverlayColor{1.0f, 0.24f, 0.18f, 1.0f} : kLights[std::clamp(light, 0, kLightingCount - 1)];
+}
+
 /// The subtitle of `layout` into `batch`, `alpha` of it (0 .. 1: its fade in and out): the name Arrange measured, the
 /// card of `who` with `face` when the layout has one: `picture` is its file, and while none is made (empty) a colour and the face's word
-/// stand there.
+/// stand there. `seenIn`: the light on the picture (PortraitLight).
 inline void Draw(OverlayBatch& batch, const Layout& arranged, const std::string& who, talk::Face face, float alpha, const std::string& picture = {},
-                 float cardIn = 1.0f)
+                 float cardIn = 1.0f, const OverlayColor& seenIn = {1.0f, 1.0f, 1.0f, 1.0f})
 {
     const float a = std::clamp(alpha, 0.0f, 1.0f);
     const float in = std::clamp(cardIn, 0.0f, 1.0f);
@@ -281,7 +292,7 @@ inline void Draw(OverlayBatch& batch, const Layout& arranged, const std::string&
     }
     if (layout.card.w > 0.0f && !picture.empty())
     {
-        batch.AddPicture(layout.photo.x, layout.photo.y, layout.photo.w, layout.photo.h, picture, {1.0f, 1.0f, 1.0f, card});
+        batch.AddPicture(layout.photo.x, layout.photo.y, layout.photo.w, layout.photo.h, picture, {seenIn.r, seenIn.g, seenIn.b, card});
     }
     else if (layout.card.w > 0.0f)
     {

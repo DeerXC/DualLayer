@@ -367,6 +367,15 @@ void TestPortraits(const dl::talk::Talks& talks)
         pictures += run.picture == "a.png" ? run.count : 0;
     }
     CHECK(pictures == 6);
+    // the light of the hour on it: none at noon, warm in the evening, dim and cool in the storm, red in the darkroom; a face still reads
+    const auto luma = [](const dl::OverlayColor& c) { return 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b; };
+    const dl::OverlayColor noon = dl::subtitle::PortraitLight(dl::kLightNoon, false);
+    const dl::OverlayColor evening = dl::subtitle::PortraitLight(dl::kLightEvening, false);
+    const dl::OverlayColor storm = dl::subtitle::PortraitLight(dl::kLightNight, false);
+    const dl::OverlayColor red = dl::subtitle::PortraitLight(dl::kLightNight, true);
+    CHECK(noon.r == 1.0f && noon.g == 1.0f && noon.b == 1.0f);
+    CHECK(evening.r > 1.4f * evening.b && storm.b > storm.r && red.r > 4.0f * red.g);
+    CHECK(luma(noon) > luma(evening) && luma(evening) > luma(storm) && luma(storm) > 0.25f && luma(red) > 0.25f);
     dl::portraits::Portraits p;
     std::string error;
     std::string four;
