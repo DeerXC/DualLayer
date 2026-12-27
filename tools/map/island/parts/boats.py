@@ -110,8 +110,7 @@ def rope(mesh, points, sag):
         before, t = a + back / np.linalg.norm(back) * R['bend'], np.linspace(0.0, 1.0, 5)[:, None]
         hung = np.concatenate([points[:1], (1 - t) ** 2 * before + 2 * t * (1 - t) * a + t * t * hung[1], hung[2:]])
     with mesh.part('cloth', False):
-        for p, q in zip(hung, hung[1:]):
-            mesh.tube(p, q, R['r'], R['r'], HEMP, n=5, cap=False)
+        mesh.line(hung, R['r'], HEMP)
 
 
 def turns(mesh, c, radius):
@@ -120,8 +119,7 @@ def turns(mesh, c, radius):
     ring = [(c[0] + radius * math.cos(k * math.pi / 5), c[1] + radius * math.sin(k * math.pi / 5)) for k in range(11)]
     with mesh.part('cloth', False):
         for z in (c[2], c[2] - 2 * r):
-            for p, q in zip(ring, ring[1:]):
-                mesh.tube((*p, z), (*q, z), r, r, HEMP, n=5, cap=False)
+            mesh.line([(*p, z) for p in ring], r, HEMP)
 
 
 def cleats(x, y, a):
