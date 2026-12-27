@@ -239,7 +239,7 @@ def shape_of(kind, rng, r=None):
     L = spec.STALL
     if kind == "lintel":
         size = (S["lintel"], L["depth"] * 0.62, L["lintel_top"] - L["lintel_bottom"])
-        s = Stone(size, 0.03, 0.032, rng).broken(rng, (1, 0, 0.25), (size[0] / 2 - 0.10, 0, 0), 0.22, 8).chipped(rng, 4, (0.04, 0.10))
+        s = Stone(size, 0.03, 0.032, rng).broken(rng, (1, 0, 0.25), (size[0] / 2 - 0.10, 0, 0), 0.3, 10).chipped(rng, 8, (0.04, 0.12))
     elif kind == "tread":
         size = (rng.uniform(0.5, 1.0), rng.uniform(0.36, 0.44), rng.uniform(0.15, 0.19))
         s = Stone(size, 0.02, 0.022, rng).broken(rng, (1, rng.normal(0, 0.35), rng.normal(0, 0.2)), (size[0] / 2 - rng.uniform(0.04, 0.12), 0, 0)).chipped(rng, rng.integers(0, 3))
@@ -320,6 +320,8 @@ def heap():
     for kind, count in (("rubble", S["counts"][0]), ("gravel", S["counts"][1])):
         for _ in range(count):
             lay(kind, 40, lambda a, b, h: rng.uniform(0, 1.6), lean=1.2, spot=lambda r: (r.normal(-0.3, 0.6), r.uniform(-1.1, 1.1)), top=lambda a, b: crown(a, b) - 0.1, proud=0.8, over=0.3, steep=0.3)
+    for _ in range(S["toe"]):                                               # and what ran out over the landing, small enough to be stepped over
+        lay("gravel" if rng.random() < 0.6 else "rubble", 40, lambda a, b, h: 2.5 * h + rng.uniform(0, 0.5), lean=1.0, spot=lambda r: (-0.72 - abs(r.normal(0, 0.24)), r.uniform(-1.1, 1.1)), top=lambda a, b: 0.45, proud=1.5, over=0.35)
     return out, H, body
 
 
@@ -360,7 +362,7 @@ STEP = 4                                       # cells of the map to one of the 
 
 def earth(body, rng):
     """The dirt and dust between the stones, heights on a coarse map: a mound a little under them, so that no light comes through the heap."""
-    E = minimum_filter(np.where(body > 5, S["floor"], body), 5)[::STEP, ::STEP] - 0.12
+    E = minimum_filter(body, 5)[::STEP, ::STEP] - 0.12
     return np.where(np.abs(B[::STEP, ::STEP]) > S["wide"] / 2 - 0.06, -0.2, np.minimum(E, np.interp(A[::STEP, ::STEP], *S["mound"]))) + rng.uniform(-0.03, 0.03, E.shape)
 
 
@@ -399,7 +401,7 @@ def bedded(E, F, rng):
                 c, X = stone.middle()
             except ValueError:
                 continue
-            if np.abs(X[:, 1] - c[1] + p[1]).max() > (S["wide"] / 2 if abs(p[0]) < 0.5 * spec.STALL["jamb"] else S["wall"]) - 0.01 or (X[:, 2] - c[2] + p[2]).max() < S["floor"]:
+            if np.abs(X[:, 1] - c[1] + p[1]).max() > (S["wide"] / 2 if abs(p[0]) < 0.5 * spec.STALL["depth"] else S["wall"]) - 0.01 or (X[:, 2] - c[2] + p[2]).max() < S["floor"]:
                 continue
             at, wide = np.vstack([at, p]), np.append(wide, r)
             out.append((stone.moved(np.eye(3), -c), p, "rubble"))
