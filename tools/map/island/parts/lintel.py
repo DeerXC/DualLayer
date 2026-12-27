@@ -121,10 +121,10 @@ def lintel_box(f):
     return at(f, 0.0, 0.0, f[3] + 0.5 * (S['lintel_bottom'] + S['lintel_top'])), (S['depth'] / 2, f[4] / 2 + S['jamb'], 0.5 * (S['lintel_top'] - S['lintel_bottom']))
 
 
-def lintel_look(half):
+def lintel_look(half, shade=tuple):
     """The lintel, one dressed stone broken in two (spec.STALL crack): behind, the whole stone; before it, a skin `skin` m thick in two halves that stop at the crack, so the
     crack is an open gap with a dark ground and sides of its own. Its edges are chipped and turned with it; a band runs along the top and the foot of each half.
-    A look has at most 32 parts (dlt.MAX_PARTS)."""
+    Each colour goes through `shade`. A look has at most 32 parts (dlt.MAX_PARTS)."""
     S = spec.STALL
     middle, skin, chip, band = 0.5 * (S['lintel_bottom'] + S['lintel_top']), S['skin'], S['chip'], S['band']
     hu, hv, hw = half
@@ -144,7 +144,7 @@ def lintel_look(half):
         for sg in (-1, 1):
             edge = at_b + sg * (wide + chip)
             out.append((CUBE, (-hu - 0.008, 0.5 * (edge + sg * hv), z), (0.03, abs(sg * hv - edge), band), 0.0, 0.0, tone(LINTEL, 1.09), 0.0))
-    return out
+    return [(*part[:5], shade(part[5]), *part[6:]) for part in out]
 
 
 def prop_look(half):
@@ -299,7 +299,7 @@ def stall_things(t, plan):
         *fill_boxes(f, ang),
         *((0, 'B', 'stone', c, half, ang, pieces.close_look(name)) for (c, half), name in zip(seat_boxes(f), ('seat right', 'seat left'))),
         (1, 'AB', 'block', at(f, S['under'], S['cart_b'], high), half, ang, cart_look(half, home=True)),
-        (1, 'B', 'stone', over, over_half, ang, lintel_look(over_half)),                                       # in the night the lintel stands
+        (1, 'B', 'stone', over, over_half, ang, lintel_look(over_half, at_night)),                                       # in the night the lintel stands
         *((1, 'B', 'stone', c, half, ang, seat_look(half, at_night)) for c, half in seat_boxes(f)),
     ])
     # --- the first plan: a crate of apples
