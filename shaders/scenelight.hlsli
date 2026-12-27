@@ -145,7 +145,7 @@ LampSum LampsAt(float3 p, float3 n, float3 v, float3 albedo, float shine, float 
         const LampLight one = LampShade(p, n, v, lampPos[i].xyz + float3(0.0, torch ? TORCH_LIFT : 0.0, 0.0), lampPos[i].w * lampCount.y,
                                         lampTint[i].xyz * (torch ? lampCount.w : 1.0), shine, power);
         sum.diffuse += own ? float3(0.0, 0.0, 0.0) : one.diffuse;
-        ownLight += own ? one.diffuse : float3(0.0, 0.0, 0.0);
+        ownLight += own ? one.diffuse * (torch ? 1.0 : LAMP_RED_ROOM) : float3(0.0, 0.0, 0.0);
         sum.specular += one.specular;
         sum.used = max(sum.used, LampUsed(distance(lampPos[i].xyz, p), lampPos[i].w));
     }
