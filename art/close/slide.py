@@ -438,6 +438,8 @@ def fallen():
         side.append(t[:, 0].mean() < 0)
         wood.append(False)
     tris, colours, side, wood = (np.array(q) for q in (tris, colours, side, wood))
+    seen = np.linalg.norm(np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]), axis=1) > 1e-7       # a sliver without width has no normal
+    tris, colours, side, wood = tris[seen], colours[seen], side[seen], wood[seen]
     out = []
     for half, middle in ((side, -0.5), (~side, 0.5)):
         shift, p = np.array([middle * S["half"][0], 0.0, S["middle"]]), Piece()
