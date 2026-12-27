@@ -206,7 +206,7 @@ NETS = dict(pole_every=1.5, pole_over=0.35, strip=0.32, sag=0.12, float_every=0.
                                                                      # cork each float_every metres on it
 GANGWAY = dict(a=(44.9, -30.7), b=(47.4, -33.9), width=1.6)          # A: the fair's timber gangway from the east end of the quay (on its coping) to the mole; gone in B,
                                                                     # where the mole is reached over the rocks of the east cove (harbour.gangway)
-FAIR_BOATS = [(11.4, -30.2), (11.4, -35.6)]           # A: the fair's boats moored along the east side of the pier, bow to the sea (drawn, not stood on); the west side looks at the stage
+FAIR_BOATS = [(11.62, -30.2), (11.62, -36.3)]         # A: the fair's boats moored along the east side of the pier, bow to the sea (drawn, not stood on); the west side looks at the stage
 ORCHARD = [dict(x0=35.6, x1=44.0, y0=-8.4, y1=-4.4, top=7.7), dict(x0=35.6, x1=44.0, y0=-4.4, y1=-0.4, top=9.4), dict(x0=35.6, x1=44.0, y0=-0.4, y1=2.6, top=11.1)]
 
 HALL_UPPER = dict(floor=16.0, wall=3.2, door=(14.4, 15.6), stair=(15.0, 2.8, 5.2),     # the upper hall: a floor 7.7 m over the square, a loggia on the square, a door and an outside stair on the hall lane
@@ -577,7 +577,7 @@ STAGE_STORM = dict(sail=dict(at=(-1.0, -38.2, 0.05), heading=255.0, heel=-17.0, 
                    thrown=dict(at=(-10.4, -25.0, 2.02), heading=8.0, heel=-52.0, trim=0.0, size=(4.8, 2.15, 1.85, 0.45), look=((0.16, 0.40, 0.42), (0.88, 0.82, 0.68), (0.52, 0.42, 0.31))),
                    raft=(4.6, -37.6, 24.0, (2.6, 2.2, 2.9, 1.8, 2.4, 1.5)), boards=((2.6, -35.4, 0.06, 1.9, -12.0), (7.0, -36.6, 0.06, 1.2, 70.0), (-5.6, -36.6, 0.06, 2.3, 35.0), (3.0, -40.0, 0.06, 1.4, -48.0), (-6.4, -25.3, 1.03, 1.8, 14.0), (-13.9, -25.9, 1.03, 1.3, 62.0)),
                    lanterns=((-8.9, -26.0, 35.0, 0.75), (-5.4, -25.9, -50.0, 0.3), (-13.6, -24.9, 10.0, 0.6)))
-BOAT = dict(length=5.0, beam=1.8, depth=0.9, mast=3.6)   # the fishing boats of the basin (island/parts/boats.py)
+BOAT = dict(length=5.0, beam=1.8, depth=0.9, bow=0.34, mast=3.6)   # the fishing boats of the basin (island/parts/boats.py)
 # the berths of the storm night in which the harbour heard the warning (parts/harbour.py berthed): the boats of that number, called back, lie along the quay: where (x, metres from
 # the line of the face to the middle of the boat) and the bollards that hold its stern and its bow (x). The other boats keep their places (harbour.BOAT_SPOTS)
 BERTHS = {7: (-16.4, 4.4, -20.0, -13.5), 0: (-10.0, 4.4, -13.5, -7.0), 1: (-3.4, 4.8, -7.0, -0.5), 2: (3.0, 5.0, -0.5, 6.0)}

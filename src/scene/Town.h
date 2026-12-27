@@ -355,7 +355,9 @@ class TownData
     /// `kCreaseDegrees` of its own: so a hill is lit as a round hill and not as a heap of flat triangles (the facets were the look of wax that the author saw), while a cliff, a cutting
     /// and the edge of a terrace (faces more than 55 degrees apart) stay sharp. Found once, when first asked for; the other vertices of the file have a zero normal here and use
     /// the face normal. The polygons of the ground are triangles of a grid, so the places are met by rounding to a millimetre.
+    /// The polygons of a boat (afloat) the same, by the side they are wound to and with `kBoatCrease`: a hull is lit as one round, its lapped planks and rails stay sharp.
     static constexpr float kCreaseDegrees = 55.0f;
+    static constexpr float kBoatCrease = 47.0f; ///< over the 45 degrees of an edge that is cut, under the 60 of a rod with six sides
     const std::vector<Vec3>& SmoothNormals() const;
     mutable std::vector<Vec3> m_smooth; ///< SmoothNormals
 

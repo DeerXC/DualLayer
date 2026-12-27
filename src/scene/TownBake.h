@@ -7,6 +7,7 @@
 #include "render/IslandLights.h"
 #include "scene/Town.h"
 
+#include <algorithm>
 #include <cmath>
 #include <map>
 #include <numeric>
@@ -313,7 +314,11 @@ inline void TownData::AddSide(BatchMesh& mesh, const Polygon& p, const Vec3& n, 
         v.position[0] = q.x;
         v.position[1] = q.y;
         v.position[2] = q.z;
-        const Vec3 vn = smooth != nullptr ? (*smooth)[p.first + static_cast<std::uint32_t>(k)] : n;
+        Vec3 vn = smooth != nullptr ? (*smooth)[p.first + static_cast<std::uint32_t>(k)] : n;
+        if (smooth != nullptr && !forward) // the back of a face
+        {
+            vn = {-vn.x, -vn.y, -vn.z};
+        }
         v.normal[0] = vn.x;
         v.normal[1] = vn.y;
         v.normal[2] = vn.z;
@@ -349,9 +354,14 @@ inline const std::vector<Vec3>& TownData::SmoothNormals() const
         return m_smooth;
     }
     m_smooth.assign(vertices.size(), Vec3{0.0f, 1.0f, 0.0f});
+    std::vector<char> rides(polygons.size(), 0); // a polygon of a boat
+    for (const Afloat& a : afloat)
+    {
+        std::fill_n(rides.begin() + a.first, a.count, static_cast<char>(1));
+    }
     struct Face
     {
-        Vec3 n;       // unit, facing up
+        Vec3 n;       // unit; of the ground, facing up
         float area2;  // twice the area
     };
     std::unordered_map<std::uint64_t, std::vector<Face>> at;
@@ -359,7 +369,7 @@ inline const std::vector<Vec3>& TownData::SmoothNormals() const
     for (std::size_t i = 0; i < polygons.size(); ++i)
     {
         const Polygon& p = polygons[i];
-        if (p.kind != Kind::Terrain)
+        if (p.kind != Kind::Terrain && !rides[i])
         {
             continue;
         }
@@ -370,7 +380,7 @@ inline const std::vector<Vec3>& TownData::SmoothNormals() const
             continue;
         }
         n = {n.x / len, n.y / len, n.z / len};
-        if (n.y < 0.0f)
+        if (n.y < 0.0f && !rides[i])
         {
             n = {-n.x, -n.y, -n.z};
         }
@@ -380,14 +390,16 @@ inline const std::vector<Vec3>& TownData::SmoothNormals() const
             at[PlaceKey(vertices[p.first + static_cast<std::uint32_t>(k)])].push_back(faces[i]);
         }
     }
-    const float cosCrease = std::cos(kCreaseDegrees * 3.14159265f / 180.0f);
+    const float cosGround = std::cos(kCreaseDegrees * 3.14159265f / 180.0f);
+    const float cosBoat = std::cos(kBoatCrease * 3.14159265f / 180.0f);
     for (std::size_t i = 0; i < polygons.size(); ++i)
     {
         const Polygon& p = polygons[i];
-        if (p.kind != Kind::Terrain || !(faces[i].area2 > 0.0f))
+        if (!(faces[i].area2 > 0.0f))
         {
             continue;
         }
+        const float cosCrease = rides[i] ? cosBoat : cosGround;
         for (int k = 0; k < p.count; ++k)
         {
             const std::uint32_t vi = p.first + static_cast<std::uint32_t>(k);
@@ -559,6 +571,7 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p) const
     BatchVertex look = LookOf(m, Painted(m.name), params);
     scene::Paint paint = p.kind == Kind::Terrain ? scene::Paint::None : PaintOf(m);
     const std::uint32_t at = static_cast<std::uint32_t>(&p - polygons.data());
+    const std::vector<Vec3>* smooth = nullptr;
     for (const Afloat& a : afloat)
     {
         // a boat: no polygon takes the occlusion map, so its place there says which water lifts it
@@ -567,6 +580,7 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p) const
             const bool person = m.name.rfind("cloth", 0) == 0 || m.name.rfind("plaster", 0) == 0; // or a sail: the shader asks which boat it is
             look.uv[0] = (person ? kSitsFrom : kRidesFrom) + a.x;
             look.uv[1] = a.z;
+            smooth = &SmoothNormals();
             paint = scene::Paint::None; // the paint stands still in the world: it would slide over a boat that is lifted
         }
     }
@@ -610,8 +624,8 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p) const
             GivePaint(v, FacePaint(paint, normal.y, normal.y), board);
             return v;
         };
-        AddSide(mesh, p, n, true, painted(n));
-        AddSide(mesh, p, back, false, painted(back));
+        AddSide(mesh, p, n, true, painted(n), smooth);
+        AddSide(mesh, p, back, false, painted(back), smooth);
     }
     ++mesh.objects;
 }

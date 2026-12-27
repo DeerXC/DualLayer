@@ -254,7 +254,7 @@ class BerthTest(unittest.TestCase):
         b, t = spec.BOAT, np.linspace(-1.0, 1.0, 11)
         half = np.array([boats.hull_section(s, b["beam"], b["depth"])[0] for s in t])
         q = np.linspace(-1.0, 1.0, 7)[1:-1]                             # the stern bulges aft between its corners
-        u = np.concatenate([np.concatenate([t, t[::-1]]) * b["length"] / 2, -b["length"] * (0.5 + boats.STERN * (1.0 - q * q))])
+        u = np.concatenate([np.concatenate([t, t[::-1]]) * b["length"] / 2, [-b["length"] / 2 - boats.stern(e) for e in q]])
         v = np.concatenate([half, -half[::-1], q * half[0]])
         return Polygon(np.stack([x + u * math.cos(way) - v * math.sin(way), y + u * math.sin(way) + v * math.cos(way)], axis=1))
 
