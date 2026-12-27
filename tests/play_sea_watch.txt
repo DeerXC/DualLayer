@@ -1,63 +1,57 @@
 # The sea watch (docs/DESIGN.md 8.9), played by tools/playthrough.py as the game goes on from the save of tests/play_aerial.txt.
-# She walks from the lighthouse to the upper hall of the market: the way to the hall lane is printed by test_route, the
+# She walks from the radio room, where that thread ended, to the upper hall of the market: the way to the hall lane is printed by test_route, the
 # short stair from the lane into the hall is tests/way_gallery.txt, as the solver does not take it. Later a put stands for
 # the ways that the aerial's thread has walked.
-300 walk build/check/way_hatch.txt
-470 put -3.15 58.4 12.55 -1.571 0
-480 tap E
-1480 walk build/check/way_trap.txt
-1600 put -3.05 54.8 14.35 1.571 0
-1610 tap E
-1690 walk build/check/way_hall.txt
-2970 walk tests/way_gallery.txt
+300 walk build/check/way_hall.txt
+1900 walk tests/way_gallery.txt
 # the bag on the west form: its letters are what lets Nagi say it (the fact suzu_letters);
 # the view looks closely at it for four seconds, and no camera is raised meanwhile
-3054 put 13.65 16 -0.15 -1.571 -0.2
-3064 tap E
-3310 report hall
+1984 put 13.65 16 -0.15 -1.571 -0.2
+1994 tap E
+2240 report hall
 # into N3: Suzu practises; the secret, then E1 shown, and what Nagi says once she has read the letters
-3320 put 11.4 16 0.4 1.955 -0.052
-3380 down MOUSERIGHT
-3420 tap MOUSELEFT
-3430 up MOUSERIGHT
-3590 report noon3
-3600 put 13.4 16 -0.5 1.6 -0.1
-3630 tap E
-3800 tap E
-4080 tap E
-4300 tap E
-4600 tap Q
-4634 tap D
-4642 tap D
-4650 tap D
-4658 tap D
-4666 tap D
-4674 tap D
-4710 tap E
-5010 tap E
-5230 tap E
-5450 tap E
-5700 tap E
+2250 put 11.4 16 0.4 1.955 -0.052
+2310 down MOUSERIGHT
+2350 tap MOUSELEFT
+2360 up MOUSERIGHT
+2520 report noon3
+2530 put 13.4 16 -0.5 1.6 -0.1
+2560 tap E
+2730 tap E
+3010 tap E
+3230 tap E
+3530 tap Q
+3564 tap D
+3572 tap D
+3580 tap D
+3588 tap D
+3596 tap D
+3604 tap D
+3640 tap E
+3940 tap E
+4160 tap E
+4380 tap E
+4630 tap E
 # a step away ends the talk, whichever of her lines the photo cut short: no way back while one runs
-5760 put 11.4 16 0.4 1.955 -0.052
-5780 report suzu
-5790 down TAB
-5860 up TAB
-6280 report back
+4690 put 11.4 16 0.4 1.955 -0.052
+4710 report suzu
+4720 down TAB
+4790 up TAB
+5210 report back
 # the view of the church is let go first: no camera is raised while it is on
 # N6 from the church square, and out of it straight into E1 on the quay
-6870 put -36.8 24.6 0.6 3.211 -0.209
-6930 down MOUSERIGHT
-6970 tap MOUSELEFT
-6980 up MOUSERIGHT
-7140 report noon6
-7150 put 0.6 1.05 -27.1 3.6495 0.0698
-7210 down MOUSERIGHT
-7250 tap MOUSELEFT
-7260 up MOUSERIGHT
-7420 report evening1
-7430 down TAB
-7500 up TAB
-7740 put -49.8 24.42 6.2 4.0 -0.1
-7800 report church
-7810 close
+5800 put -36.8 24.6 0.6 3.211 -0.209
+5860 down MOUSERIGHT
+5900 tap MOUSELEFT
+5910 up MOUSERIGHT
+6070 report noon6
+6080 put 0.6 1.05 -27.1 3.6495 0.0698
+6140 down MOUSERIGHT
+6180 tap MOUSELEFT
+6190 up MOUSERIGHT
+6350 report evening1
+6360 down TAB
+6430 up TAB
+6670 put -49.8 24.42 6.2 4.0 -0.1
+6730 report church
+6740 close

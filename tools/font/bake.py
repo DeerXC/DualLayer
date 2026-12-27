@@ -116,7 +116,7 @@ def table_chars():
     column_chars(PHOTOS, 6, "a photo has six columns split by tabs", seen, lines=2)
     column_chars(FACTS, 2, "a fact is a name, a tab and its line", seen)
     column_chars(HOMES, 4, "a home has four columns split by tabs", seen, lines=2)
-    column_chars(AIMS, 4, "an aim has four or five columns split by tabs", seen, lines=2, more=1)
+    column_chars(AIMS, 4, "an aim has four to six columns split by tabs", seen, lines=2, more=2)
     column_chars(QUESTIONS, 4, "a question has four columns split by tabs", seen)
     column_chars(HELP, 5, "a clue of help has five columns split by tabs", seen, lines=2)
     column_chars(MAPNAMES, 2, "a name on the map is a place, a tab and its name", seen)

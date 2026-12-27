@@ -20,7 +20,7 @@ way_radio.txt	night	-42 24.42 5 3.7 5.0 -17.7
 way_quay.txt	night	3.5 5.0 -18.0 5.2 1.0 -26.9
 way_back.txt	night	4.3 1.0 -23.5 3.7 5.0 -17.7
 # the sea watch (tests/play_sea_watch.txt) and the ending (tests/play_ending.txt)
-way_hall.txt	night	-1.9 40 14 15 17.3 5.6
+way_hall.txt	night	3.5 5.0 -18.0 15 17.3 5.6
 way_lighthouse.txt	night	5 39 14 -1.9 40 14
 way_ladder.txt	night	-3.05 54.8 14.35 -4 54.8 12.55
 way_photo.txt	night	-3.15 58.4 12.55 -3.2 58.4 10.7

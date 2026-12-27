@@ -30,6 +30,7 @@ CHECK = ROOT / "build" / "check"            # where the scripts look for the way
 OUT = CHECK / "playthrough"
 
 GALLERY = "-2.14 58.4 11.34 2.705 -0.3"     # where a game that goes on from a save starts: feet, yaw, pitch
+RADIO_ROOM = "3.5 5.0 -18.0 3.14 0"           # where the thread before it ends
 GAP = 120                                   # frames between two parts: a put settles
 BEFORE_KEY = 3                              # frames before a key: the picture of what the player sees when it is pressed
 
@@ -64,9 +65,9 @@ PARTS = [
          # the photos (docs/DESIGN.md 12.1): drawn as she reads the board, and again in the night after the line was tied elsewhere at noon
          log=[(WALKED, 7, 7), ("the lantern hung under the eaves", 1, 1), ("in vain: bunting_line_late", 1, 1), ("seen in the night: aerial_saved", 1, 1), ("log paper clear: read", 1, None), ("the photos show the world as it is", 2, None)]),
     # E1 is entered after the change: Suzu is off the stage by then, so her dress cannot be seen there (data/clues.tsv)
-    Part("sea_watch", "play_sea_watch", "the sea watch, start to end", 300, start=GALLERY,
+    Part("sea_watch", "play_sea_watch", "the sea watch, start to end", 300, start=RADIO_ROOM,
          save=dict(flags="sea_watch", facts="suzu_letters suzu_practice sea_from_square", talked="suzu:noon", photos="N3 N6 E1"),
-         never=dict(facts="stage_dress"), log=[(WALKED, 4, 4), ("E1 shown to suzu", 1, None)]),
+         never=dict(facts="stage_dress"), log=[(WALKED, 2, 2), ("E1 shown to suzu", 1, None)]),
     Part("stair", "play_stair", "the stair, start to end", 290,
          save=dict(flags="aerial sea_watch stair", facts="broken_prop stone_arch lintel_crack gou_timber handcart_stone", talked="gou:noon", photos="N4"), log=[(WALKED, 2, 2)]),
     Part("family", "play_family", "the family's clues, played", 290,

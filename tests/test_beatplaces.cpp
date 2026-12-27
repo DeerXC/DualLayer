@@ -8,6 +8,7 @@
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "scene/Aims.h"
 #include "scene/BeatPlaces.h"
 #include "scene/Beats.h"
 #include "scene/Prompts.h"
@@ -99,6 +100,13 @@ void TestData()
     CheckNames(beats, "finale", end, "data/ending.tsv");
     CheckNames(beats, "ending", end, "data/ending.tsv");
     CHECK(end.FindPlace("studio_door") != nullptr);
+    // the place that an aim names is a shot of the table of the ending
+    dl::aim::Aims aims;
+    CHECK(aims.Load("data/aims.tsv", error));
+    for (const dl::aim::Aim& a : aims.Rows())
+    {
+        CHECK(a.shot.empty() || end.FindShot(a.shot) != nullptr);
+    }
     CHECK(places.FindShot("title") != nullptr && places.FindStand("quay") != nullptr && places.FindStand("tin_box") != nullptr);
     // the captain and Suzu, who speak, are drawn
     for (const char* who : {"captain", "suzu"})

@@ -347,6 +347,7 @@ pass_pole	14		props	recall=E2
 pass_pole	14		line		nagi		この柱、ソラの写真にあった。……どこから撮ったんだろう
 pass_mum	14		line		nagi		母さんだ。……雨でも、消えてない
 pass_no_boats	14		shot	harbour_again			
+pass_no_boats	14	time:2.6	shot	radio_window			
 pass_boats	14		shot	harbour_again			
 pass_teru	14		line		teru	sorrow	ソラー！　……返事をしてくれ
 pass_stair	14		line		nagi		ここで、みんな……。今度は、落ちない

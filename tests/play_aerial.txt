@@ -82,14 +82,14 @@
 11270 down TAB
 11340 up TAB
 11520 report back3
-# the radio again: the warning, then the list
+# the radio again: the warning, then the list, after the look at the hall that comes with the next aim
 12150 walk build/check/way_back.txt
-12750 put 3.7 5.0 -17.7 0.4 -0.3
-12840 tap E
-12880 report clear
-12930 tap Q
-13030 tap D
-13060 tap D
-13130 tap Q
-13180 report end
-13190 close
+13080 put 3.7 5.0 -17.7 0.4 -0.3
+13170 tap E
+13210 report clear
+13260 tap Q
+13360 tap D
+13390 tap D
+13460 tap Q
+13510 report end
+13520 close

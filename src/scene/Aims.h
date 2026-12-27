@@ -29,6 +29,7 @@ struct Aim
     std::string line;
     std::string stuck; ///< "" for a row without one
     std::string photo; ///< the photo she thinks of with it, shown beside the line; "" for none
+    std::string shot;  ///< the place she names, a shot of data/ending.tsv that is seen as she first says the line; "" for none
 };
 
 class Aims
@@ -118,11 +119,11 @@ class Aims
 
     static bool Add(std::vector<Aim>& aims, const std::vector<std::string>& cells, int number, std::string& error)
     {
-        if (cells.size() < 4 || cells.size() > 5 || !day::IsName(cells[0]) || cells[1].empty() || cells[2].empty())
+        if (cells.size() < 4 || cells.size() > 6 || !day::IsName(cells[0]) || cells[1].empty() || cells[2].empty())
         {
-            return tsv::Fail(error, number, "an aim has four columns split by tabs: name, when, line, stuck (may be empty), and a photo or no fifth");
+            return tsv::Fail(error, number, "an aim has four columns split by tabs: name, when, line, stuck (may be empty), and a photo and a shot, or neither");
         }
-        Aim a{cells[0], {}, cells[2], cells[3], cells.size() > 4 ? cells[4] : std::string()};
+        Aim a{cells[0], {}, cells[2], cells[3], cells.size() > 4 ? cells[4] : std::string(), cells.size() > 5 ? cells[5] : std::string()};
         if (!a.photo.empty() && std::find(day::Photos().begin(), day::Photos().end(), a.photo) == day::Photos().end())
         {
             return tsv::Fail(error, number, "there is no photo " + a.photo);
