@@ -691,8 +691,9 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
     }
     for (GpuSkinned& model : m_skinnedModels)
     {
+        const bool lifted = model.rides && m_surge > 0.0f; // by metres, in the vertex shader: its position does not say where it is
         if ((model.states & picture.stateBit) == 0 || (model.shown == Shown::InPhotos) != m_inPhoto ||
-            (!(model.rides && m_surge > 0.0f) && FigureOutside(frustum, model.position.x, model.position.y, model.position.z))) // the surge lifts it by metres
+            (!lifted && FigureOutside(frustum, model.position.x, model.position.y, model.position.z)))
         {
             continue;
         }
@@ -713,7 +714,8 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
         {
             // PSTextured, a plain part, asks a lamp up to its whole range and kTorchLift more (scenelight.hlsli LampsAt)
             const float middle[3] = {model.position.x, model.position.y + kFigureMiddle, model.position.z};
-            UploadLamps(context, picture, LampsNear(m_lamps, middle, kFigureRadius, model.allToon ? LampPool() : 1.0f, model.allToon ? 0.0f : kTorchLift));
+            const LampBatch reaching = LampsNear(m_lamps, middle, kFigureRadius, model.allToon ? LampPool() : 1.0f, model.allToon ? 0.0f : kTorchLift);
+            UploadLamps(context, picture, lifted ? m_lamps : reaching);
         }
         const FaceFrame face = FaceFrameOf(model, world);
         ID3D11Buffer* vertexBuffers[2] = {model.vertexBuffer.Get(), model.hullBuffer.Get()};
