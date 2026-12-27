@@ -21,7 +21,7 @@ saved.kare	kare	night	flag:stair		kare	smile	うちのタイ、階段で転ん�
 saved.tai	tai	night	flag:stair		tai	smile	転んだんじゃない。……座ったんだ、石の上に
 saved.ana	ana	night	flag:stair		ana	smile	花、階段で落としてきました。……あした拾います
 saved.hira	hira	night	flag:awning		hira	smile	日よけ、出したままだったよ。……誰だい、結んだの
-saved.haze	haze	night	flag:candles		haze	smile	もう少しで、壁にぶつかるところだった。……灯りが、あったから
+saved.haze	haze	night	flag:candles		haze	smile	もう少しで、壁にぶつかるところだったよ。……灯りが、あったからねえ
 
 # the secret, the first time Nagi meets each person, at noon or in the evening; never at night, when Sora is missing
 # (person *: everyone but Nagi and Sora; speaker *: the person met). A moment is one word, so it stands once for each. In full to
@@ -137,7 +137,7 @@ sora.teru					teru	smile	嘘つけ。腹、鳴ってるぞ
 first.suzu	suzu	evening			suzu	smile	もうすぐ、本番。……ちょっとだけ、緊張してる
 day.crowd_a	crowd_a	noon			crowd_a	smile	祭りの日に帰ってくるなんて、いいねえ
 buns.crowd_b	crowd_b	noon			crowd_b	smile	じゃあ、パン三つ食べたのも、内緒な
-day.crowd_c	crowd_c	noon			crowd_c	smile	今年も、広間に人がいっぱいだよ
+day.crowd_c	crowd_c	noon			crowd_c	smile	りんご、甘いよ。……今夜は早じまいして、歌を聴くんだ
 day.crowd_d	crowd_d	noon			crowd_d		海が、やけに静かだなあ
 dusk.crowd_a	crowd_a	evening			crowd_a	smile	スズちゃんの歌、毎年これが楽しみでね
 dusk.crowd_b	crowd_b	evening			crowd_b	smile	いい席、取っておいたよ
@@ -146,7 +146,7 @@ dusk.crowd_d	crowd_d	evening			crowd_d		雲が、低いなあ
 dusk.crowd_e	crowd_e	evening			crowd_e	smile	一番前で聴くんだ。子どものころから、ずっとそう
 dusk.crowd_f	crowd_f	evening			crowd_f		灯台の灯が入ったな。……いい夜になりそうだ
 dusk.crowd_g	crowd_g	evening			crowd_g		潮の匂いが、いつもより強いねえ
-dusk.crowd_h	crowd_h	evening			crowd_h		うちの船も、もうすぐ戻るよ。歌に間に合うといいけど
+dusk.crowd_h	crowd_h	evening			crowd_h		教会の前で歌うなんて、初めてだねえ。……いい声だ
 dusk.crowd_i	crowd_i	evening			crowd_i	smile	旗、きれいだろう。昼から、みんなで掛けたんだ
 dusk.crowd_j	crowd_j	evening			crowd_j	smile	最後の歌まで、いるつもりさ
 dusk.crowd_k	crowd_k	evening			crowd_k	smile	待ってるだけで、わくわくするね

@@ -41,31 +41,32 @@ void TestRows()
 {
     const std::vector<dl::pages::Lost> lost = {
         {"boats", "aerial", "aji", "Aji"}, {"boats", "aerial", "sawa", "Sawa"}, {"stair", "stair", "tai", "Tai"}};
-    const std::string shared = "none.evening\t\tnobody in\t\nnone.night\t\tno answer\t\n";
+    const std::string shared = "none.noon\t\tall out\t\nnone.evening\t\tnobody in\t\nnone.night\t\tno answer\t\n";
     Homes h;
     std::string error;
     CHECK(h.Parse(shared + "aji\tsawa\tbusy\tback\ntai\t\tflowers\tdry\n", lost, error));
     CHECK(h.Rows().size() == 2 && h.Find("sawa") == nullptr && h.Find("nobody") == nullptr);
 
-    // each fault stands in line 3, after the two shared rows; `names` is what the error has to say
+    // each fault stands in line 4, after the three shared rows; `names` is what the error has to say
     struct Fault
     {
         const char* row;
         const char* names;
     };
-    for (const Fault& f : {Fault{"aji\t\tbusy\n", "four columns"}, Fault{"aji\t\t\tback\n", "four columns"},
+    for (const Fault& f : {Fault{"aji\t\tbusy\n", "four columns"}, Fault{"none.noon\t\t\t\n", "four columns"},
                            Fault{"\t\tbusy\tback\n", "no person"},
                            Fault{"koi\t\tbusy\tback\n", "koi"}, Fault{"aji\tkoi\tbusy\tback\n", "koi"},
                            Fault{"aji\ttai\tbusy\tback\n", "tai is saved by stair"},
                            Fault{"aji\taji\tbusy\tback\n", "aji has a home"},
                            Fault{"none.night\t\tagain\t\n", "none.night"}})
     {
-        CHECK(!h.Parse(shared + f.row, lost, error) && error.find("line 3:") == 0 && error.find(f.names) != std::string::npos);
+        CHECK(!h.Parse(shared + f.row, lost, error) && error.find("line 4:") == 0 && error.find(f.names) != std::string::npos);
         CHECK(h.Rows().size() == 2);
     }
-    CHECK(!h.Parse(shared + "aji\tsawa\ta\tb\nsawa\t\ta\tb\n", lost, error) && error.find("line 4: sawa") == 0);
-    CHECK(!h.Parse("none.night\t\tno answer\t\n", lost, error) && error == "no row none.evening");
-    CHECK(!h.Parse("none.evening\t\tnobody in\t\n", lost, error) && error == "no row none.night");
+    CHECK(!h.Parse(shared + "aji\tsawa\ta\tb\nsawa\t\ta\tb\n", lost, error) && error.find("line 5: sawa") == 0);
+    CHECK(!h.Parse("none.noon\t\tall out\t\nnone.night\t\tno answer\t\n", lost, error) && error == "no row none.evening");
+    CHECK(!h.Parse("none.noon\t\tall out\t\nnone.evening\t\tnobody in\t\n", lost, error) && error == "no row none.night");
+    CHECK(!h.Parse("none.evening\t\tnobody in\t\nnone.night\t\tno answer\t\n", lost, error) && error == "no row none.noon");
     CHECK(!h.Load("data/no_such_file.tsv", lost, error) && h.Rows().size() == 2);
 
     const Home* aji = h.Find("aji");
@@ -89,6 +90,12 @@ void TestRows()
         out.saved.clear(); // saved, and somewhere else on the island
         CHECK(h.Knock(out, Moment::Night, day).line == "no answer");
         CHECK(noon.who == "aji" && noon.line == "busy");
+        out.noon = "sawa: he is at sea"; // another of the house, as the first one is out
+        CHECK(h.Knock(out, Moment::Noon, day).who == "sawa" && h.Knock(out, Moment::Noon, day).line == "he is at sea");
+        out.noon = "kare: no";           // nobody of this house: a line like any other
+        CHECK(h.Knock(out, Moment::Noon, day).who == "aji");
+        out.noon.clear();
+        CHECK(h.Knock(out, Moment::Noon, day).who.empty() && h.Knock(out, Moment::Noon, day).line == "all out");
         CHECK(evening.who.empty() && evening.line == "nobody in");
         CHECK(night.who == (saved ? "aji" : "") && night.line == (saved ? "back" : "no answer"));
         CHECK(!Homes::Lit(*aji, Moment::Noon, day) && !Homes::Lit(*aji, Moment::Evening, day));
@@ -130,7 +137,9 @@ void TestData()
             CHECK(people.FindPerson(person) != nullptr);
             CHECK(flags.count(person) == 1 && flags[person] == home.flag);
         }
-        for (const std::string& line : {home.noon, home.saved})
+        Day saved;
+        saved.Set(home.flag);
+        for (const std::string& line : {home.noon.empty() ? home.noon : h.Knock(home, Moment::Noon, saved).line, home.saved.empty() ? home.saved : h.Knock(home, Moment::Night, saved).line})
         {
             CHECK(Characters(line) <= kLongest);
             CHECK(line.empty() || lines.insert(line).second); // empty: they stand elsewhere then
@@ -142,6 +151,7 @@ void TestData()
         CHECK(homes[person] == (without ? 0 : 1));
     }
     const Day none;
+    CHECK(Characters(h.Knock(*h.Find("iwa"), Moment::Noon, none).line) <= kLongest);
     for (Moment m : {Moment::Evening, Moment::Night})
     {
         const Answer a = h.Knock(h.Rows().front(), m, none);
@@ -173,7 +183,7 @@ void TestDoors()
     std::string error;
     const std::vector<dl::pages::Lost> lost = {{"shop", "awning", "hira", "Hira"}, {"stair", "stair", "kare", "Kare"}};
     Homes homes;
-    CHECK(homes.Parse("none.evening\t\tnobody in\t\nnone.night\t\tno answer\t\nhira\t\ta\tb\nkare\t\ta\tb\n", lost, error));
+    CHECK(homes.Parse("none.noon\t\tall out\t\nnone.evening\t\tnobody in\t\nnone.night\t\tno answer\t\nhira\t\ta\tb\nkare\t\ta\tb\n", lost, error));
     dl::home::Doors doors;
     CHECK(doors.Parse("door\thira\t1 5 2\npane\thira\t1 6.5 3\t0.8 1 90\ndoor\tkare\t2 5 2\n", homes, error));
     CHECK(doors.InReach({1.2f, 5.0f, 2.0f}) != nullptr && doors.InReach({1.2f, 5.0f, 2.0f})->home == "hira");
