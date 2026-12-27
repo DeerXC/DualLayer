@@ -1302,7 +1302,7 @@ void TestSurge()
                 static_cast<double>(lifted), static_cast<double>(thrown), static_cast<double>(leaned));
     CHECK(lifted > SURGE_RISE && lifted < dl::kRideHigh - 0.3f && thrown < 0.35f);
     CHECK(leaned > 0.2f && leaned <= SURGE_LEAN + 1.0e-4f);
-    // the everyday swell: the boats at their moorings heave and roll a little, under 8 degrees also in the storm; the five of the stage
+    // the everyday swell: the boats at their moorings heave and roll a little, under 9 degrees also in the storm; the five of the stage
     // and its public (tools/map/island/spec.py STAGE, STAGE_PUBLIC), on which people stand and sit, never move
     int still = 0;
     int tied = 0;
@@ -1326,7 +1326,7 @@ void TestSurge()
         most = std::max(most, storm);
     }
     std::printf("  the swell leans a boat by a slope of %.3f at least, %.3f at most in the storm\n", static_cast<double>(rolls), static_cast<double>(most));
-    CHECK(still == 5 && tied == 2 && rolls > 0.03f && most < 0.14f);
+    CHECK(still == 5 && tied == 2 && rolls > 0.03f && most < 0.16f);
 }
 
 } // namespace

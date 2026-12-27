@@ -27,7 +27,7 @@
 #define SURGE_MURK 30.0f
 #define SURGE_HULL 1.6f    // from the middle of a boat to where the water that carries it is read
 #define SURGE_LEAN 0.4f    // the steepest a boat leans: 22 degrees
-#define SURGE_ROLLS 1.7f   // how much more a boat leans than the swell under it, as it rolls on. TUNE: 1 .. 2.5
+#define SURGE_ROLLS 2.1f   // how much more a boat leans than the swell under it, as it rolls on. TUNE: 1 .. 2.5
 // The circle round the stage of the festival (tools/map/island/spec.py STAGE c) whose boats the swell does not move; tests/test_sea.cpp
 // holds it against the boats of the town.
 #define SURGE_STAGE_X -2.2f
