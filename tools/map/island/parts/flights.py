@@ -673,10 +673,15 @@ def pier(heap, c, along, low, top, w, rng, cap=True, base=None, edge=0.02):
     n = max(1, int(round((top - low) / w['pier_course'])))
     hs = np.linspace(low, top, n + 1)
     for z0, z1 in zip(hs, hs[1:]):
-        heap.box(((*c, (z0 + z1) / 2), ax), (s + rng.uniform(-0.008, 0.012), s + rng.uniform(-0.008, 0.012), z1 - z0 - 0.008), w['stone'], float(tones(rng, w)), edge)
-    if base:
-        heap.box(((*c, (low + base[1]) / 2), ax), (base[0], base[0], base[1] - low), w['stone'], float(tones(rng, w)) * 0.96, 0.025)
-    heap.box(((*c, (low + top) / 2), ax), (s - 0.03, s - 0.03, top - low), 'joint', 1.05)
+        heap.box(((*c, (z0 + z1) / 2), ax), (s + rng.uniform(-0.008, 0.012), s + rng.uniform(-0.008, 0.012), z1 - z0 - 0.008), w['stone'], float(tones(rng, w)), edge, (-1, 1) if cap or z1 < top else (-1,))
+    if base:                                                                               # in courses of its own, the highest whole, over a core for their joints
+        tone, m = float(tones(rng, w)) * 0.96, max(1, int(round((base[1] - low) / (1.15 * w['pier_course']))))
+        zs = np.linspace(base[1], low, m + 1)
+        for i, (z1, z0) in enumerate(zip(zs, zs[1:])):
+            wide = base[0] - 0.006 * (i % 2)
+            heap.box(((*c, (z0 + z1) / 2), ax), (wide, wide, z1 - z0 - 0.008), w['stone'], tone * (1.0, 0.93, 1.05)[i % 3], 0.025, (-1, 1) if i else (-1,))
+        heap.box(((*c, (low + base[1]) / 2), ax), (base[0] - 0.05, base[0] - 0.05, base[1] - low - 0.03), 'joint', 1.05, covered=(-1, 1))
+    heap.box(((*c, (low + top) / 2), ax), (s - 0.03, s - 0.03, top - low), 'joint', 1.05, covered=(-1, 1))
     if not cap:
         return
     cap, lip = w['pier_cap'], s + 2 * w['lip']
