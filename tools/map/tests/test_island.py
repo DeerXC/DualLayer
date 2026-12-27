@@ -225,6 +225,16 @@ class IslandTest(unittest.TestCase):
                 self.assertIn(p.z, [o["top"] for o in spec.ORCHARD], p.key)
         self.assertEqual(sum(p.key.startswith("placed") for p in soil), len(land.PLANTS["placed"]))
 
+    def test_the_ground_of_a_flight_lies_on_its_line(self):
+        """The body walks the ground and the treads are laid on the line of the way (DESIGN 7.13): a ground 3 cm off it lifts the feet from the stones of a whole stair. At the ends and
+        where it turns the ground is eased over some centimetres, so the middle of all its points is held, and each point to 7 cm."""
+        for w in self.t["ways"]:
+            if w["kind"] != "stair" or w.get("aloft"):
+                continue
+            off = [float(terrain.surface(self.t["Hc"], *p)) - z for p, z in zip(w["p"][1:-1], w["z"][1:-1])]
+            self.assertLess(abs(np.median(off)), 0.002, w["id"])
+            self.assertLess(np.abs(off).max(), 0.07, w["id"])
+
     def test_the_walls_beside_a_flight_meet_at_every_turn(self):
         """Two cheeks that go on from each other share the two corners between them and the height of their tops (edges.mitred), and none is turned inside out."""
         cheeks = [item for item in edges.plan_stairs_walls(self.t, self.blds) if item[0] == "cheek"]
