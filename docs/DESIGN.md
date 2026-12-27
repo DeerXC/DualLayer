@@ -833,7 +833,7 @@ Made: the trees, the shrubs, the grass, the flowers and the climbers, in the win
 
 #### Near the eye, and cost
 
-- The camera behind the walker backs into crowns, and a leaf there would cover half the picture. So the leaves fade from 1.8 m to 0.8 m, the core and the boughs under them farther out, or they would stand bare. Once the eye is in a crown all its wood is gone; the trunk of a tree the walker only passes stays. The shadow does not fade.
+- The camera behind the walker backs into crowns, and a leaf there would cover half the picture. So while the camera follows her, 3 m behind, the leaves fade from 2.6 m to 1.4 m, and those between it and her open from her head to her shins; a table or a low wall may still hide her legs. In a set view they fade from 1.8 m to 0.8 m, so a picture keeps the leaves it was composed with. The core and the boughs under them go farther out, or they would stand bare. Once the eye is in a crown all its wood is gone; the trunk of a tree the walker only passes stays. The shadow does not fade.
 - For a slow GPU `grass_quality` in the config draws a part of the tufts, wider and nearer to the eye. The trees and the flowers keep to one quality, because they hold the picture together.
 - The leaf picture is drawn by a script (`art/plants/leaves.py`) and may be painted over by hand; its colour is a value only, the green comes from the plant.
 

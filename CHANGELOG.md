@@ -915,6 +915,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The things the story shows from close by made anew with round edges and real writing: the note and the supper, the tin box, the log papers, the notice, the bag, the plaque (2026-12-27, DESIGN 6.14, `art/close`).
 - The paper lanterns that the storm threw on the quay have hoops, caps and a dent; they were plain grey solids (2026-12-27, `island/parts/stage.py`).
 - Who is saved and who listens in the church stand and sit each in an act of their own, nobody hidden behind another (2026-12-27, DESIGN 3.11, `data/stands.tsv`, `data/ending.tsv`).
+- The leaves beside the camera fade from 2.6 m while it follows the traveller, and never hide her legs; the set views keep theirs (2026-12-27, DESIGN 6.13).
 - The twelve fishing boats laid plank by plank in three kinds, with names, loads and colours of their own; the wreck and the lost hulls of the storm night built alike (2026-12-27, DESIGN 6.5 and 8.8, `parts/boats.py`, `fleet.py`).
 - The ferry カモメ丸 rebuilt as a wooden coaster, by day and at 19:30 (2026-12-27, DESIGN 5.1, `parts/ferry.py`).
 - A kind of polygon for boats, drawn from outside alone, lit round and welded: version 35 of the town file (2026-12-27, ARCHITECTURE, `src/scene/TownBake.h`).
