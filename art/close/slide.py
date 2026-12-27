@@ -546,7 +546,8 @@ def apple_crate():
     """The fair's crate of apples: slats with gaps on four posts, a hand hole in each end, apples heaped in it. The origin is the middle of its foot."""
     side, high = S["crate"]
     p, rng, half = Piece(), np.random.default_rng(5), side / 2
-    woods = [tuple(np.array((0.56, 0.42, 0.28)) * t) for t in (0.88, 1.0, 1.1)]
+    # WHY the wood of the broken prop, never lighter: a lighter crate draws the eye from the fallen stair; the apples alone say that it is there
+    woods = [tuple(np.array(S["colours"]["beam"][0]) * t) for t in (0.84, 0.92, 1.0)]
     for a in (-1, 1):
         for b in (-1, 1):
             solid(p, Stone((0.035, 0.035, high - 0.015), 0.004).moved(np.eye(3), (a * (half - 0.032), b * (half - 0.032), high / 2)), woods[0])
