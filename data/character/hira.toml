@@ -1,0 +1,98 @@
+# A man of 72 who keeps the fish shop and has a bad back: a bald brow, thick white eyebrows, an indigo apron with the mark of the trade.
+# Put together by tools/skin/person.py from VRoid files that exist (docs/DESIGN.md 6.7), which says what the tables are; the values of [face] are in
+# features.py, of [build] in build.py, of the marks in painted.py and bands.py. Colours are sRGB.
+
+[files]
+body = "teru_v2.vrm"
+hair = "kochi_v2.vrm"
+off = ["Tie", "Shoes"]
+feet_under = 0.1
+lashes = false
+
+[[take]]
+file = "crowd_h2.vrm"
+cloth = "Shoes"
+name = "Boots_Shoes"
+sole = true
+
+[kin]                               # a face of its own (tools/skin/kin.py)
+faces = [["kochi_v3.vrm", 1.0], ["crowd_b_v3.vrm", -0.45]]
+
+[face]
+eye = [0.95, 0.72]
+tilt = -6
+iris = 0.85
+brow = [1.12, 2.3]
+brow_up = 0.012
+brow_tilt = -9
+nose = 1.45
+nose_up = -0.012
+mouth = 1.1
+jaw = -0.05
+chin = 0.03
+cheek = 0.03
+
+[build]
+height = 1.57
+head = 0.96
+hips = 0.545
+torso = [0.9, 0.95]
+arm = 0.89
+arm_thick = 0.88
+leg_thick = 0.9
+hand = 0.92
+neck = 0.85
+
+[rest]
+blink = 0.08
+relaxed = 0.3
+
+[colours]
+skin = [0.8, 0.64, 0.54]
+iris = ["3A3C42", "8E929A"]
+years = 1.0
+
+[[dye]]
+cloth = "_HAIR"
+colour = "D2CFCA"
+detail = 0.28
+
+[[dye]]
+cloth = "FaceBrow"
+colour = "E4E2DC"
+detail = 0.1
+
+[[dye]]
+cloth = "FaceEyeline"
+colour = "6B5650"
+detail = 0.2
+
+[[dye]]
+cloth = "Tops"
+colour = "C9CDD0"
+detail = 0.8
+
+[[dye]]
+cloth = "Bottoms"
+colour = "4C4A48"
+detail = 0.8
+
+[[dye]]
+cloth = "Boots"
+colour = "26282B"
+detail = 0.5
+
+[[mark]]
+kind = "apron"
+low = 0.36
+high = 0.915
+half = 0.132
+colour = "27406B"
+hem = "EFE8D8"
+crest = "魚"
+
+[motion]                            # whose motions they are, solved for this body
+clips = [
+    ["player", "walk,idle_l"],
+    ["hira", "stand,stand_1,talk,saved"],
+]
