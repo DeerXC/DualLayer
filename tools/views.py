@@ -7,7 +7,7 @@ starts the game once and reads the town once, where a run of --shot for each sta
 LIGHTS are names of sceneries (src/scene/Scenery.h SceneryByName: noon, evening, night, clear, calm; clear=0.5: the lights of the island half out; clear=1+0.6: and the sail of the stage up, lit by 0.6), or
 FROM>TO, the ripple between two of them held part open, with commas between; the numbers are those of --start (feet x, height,
 island y, yaw, pitch), left out for the town's own start. A picture goes to OUT/NAME_LIGHT.png (FROM-TO for a ripple).
-Each has GPU objects of its own and time in fixed steps (src/main.cpp, --shots).
+Each has GPU objects of its own and time in fixed steps (src/app/CommandLine.h, --shots).
 """
 import argparse
 import re
@@ -16,7 +16,7 @@ import time
 
 from shots import EXE, ROOT, game_shots
 
-MOMENTS = ("noon", "evening", "night", "clear", "calm")   # src/main.cpp ReadMoment
+MOMENTS = ("noon", "evening", "night", "clear", "calm")   # src/app/CommandLine.cpp ReadMoment
 
 
 def jobs_of(lines, folder):

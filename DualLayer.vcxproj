@@ -85,6 +85,8 @@
   <ItemGroup>
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\app\AppConfig.cpp" />
+    <ClCompile Include="src\app\CommandLine.cpp" />
+    <ClCompile Include="src\app\PerfLine.cpp" />
     <ClCompile Include="src\sound\Sound.cpp" />
     <ClCompile Include="src\render\BlockColour.cpp" />
     <ClCompile Include="src\render\PhotoTargets.cpp" />
@@ -164,6 +166,8 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\app\AppConfig.h" />
+    <ClInclude Include="src\app\CommandLine.h" />
+    <ClInclude Include="src\app\PerfLine.h" />
     <ClInclude Include="src\app\GameStart.h" />
     <ClInclude Include="src\app\Gpu.h" />
     <ClInclude Include="src\app\Input.h" />

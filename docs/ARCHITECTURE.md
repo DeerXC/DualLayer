@@ -64,7 +64,8 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 
 | Module | Job |
 |---|---|
-| `main.cpp` | the command line read once into one struct (`ParseOptions`, `Options`), the test of one part when an option asks for it, the town and the GPU objects, then a session for each start |
+| `main.cpp` | the test of one part when an option asks for it, the town and the GPU objects, then a session for each start or each shot |
+| `app/CommandLine`, `app/PerfLine` | the command line read once into one struct (`ParseOptions`, `Options`) and the lists of shots it names, without Windows, so `test_commandline` reads every kind; the line of a measured view, from the counters of Windows |
 | `app/TownSession` | the frame loop, in named steps; `TownSessionInput.cpp` the keys, the mouse and the played run, `TownSessionMap.cpp` the map and the notebook, `TownSessionScene.cpp` the step into a photo and back as `ScenePlay` decides it, `TownSessionPeople.cpp` everybody but Nagi as one list a frame, `TownSessionTalk.cpp` their talks, `TownSessionSight.cpp` Sora's sight, `TownSessionPhotos.cpp` the photos drawn again, `TownSessionSound.cpp` the sounds, `TownSessionDraw.cpp` the draw table, the render and the title bar, `TownSessionMenu.cpp` the start of a game, the title and the pause, `TownSessionBeats.cpp`, `TownSessionOpening.cpp` and `TownSessionEnding.cpp` the scenes that play by themselves |
 | `app/Cast`, `app/CastPlay`, `scene/CastList.h` | the people drawn as models, by the rows of `data/cast.tsv`, and what they play (The people below) |
 | `scene/LastPhoto.h` | the photos of the finale and the ending in time: the tin box's that turn white, the last one that comes up and is laid on the list |

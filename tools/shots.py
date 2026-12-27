@@ -8,7 +8,7 @@ view of the piece in the evening and in the storm night, and the pictures are la
 The pictures and the sheet go to build/art/PIECE/ (shot_VIEW_evening.png, shot_VIEW_night.png, shots.jpg). The exe draws data/town.dlt, so the piece is baked
 first (tools/harbour.ps1 -Only PIECE -Shots does both). Frame 120 of a run in fixed steps: the body has landed and the camera has settled.
 
-All the pictures come from one run of the exe (--shots, src/main.cpp), whose window is never shown: the author keeps the screen and the focus while it
+All the pictures come from one run of the exe (--shots, src/app/CommandLine.h), whose window is never shown: the author keeps the screen and the focus while it
 draws. tools/same.py frame and tools/views.py shoot through game_shots too.
 """
 import argparse

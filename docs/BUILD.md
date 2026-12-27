@@ -46,7 +46,7 @@ The options of the game, all optional:
 | `--size WxH` | makes the window's client W by H pixels in place of `[window] width` and `height` |
 | `--done NAME` | starts with that thing done, as by her hand before the storm |
 | `--shot FILE [N]` | writes frame N (120) to FILE and quits, without showing the window |
-| `--shots LIST` | writes the shots of a list file in one run, without showing the window (the lines in the args comment of `src/main.cpp`): each line names a scenery (noon, evening, night, clear, calm) with its own props and light, or `FROM>TO`, the ripple between two held part open |
+| `--shots LIST` | writes the shots of a list file in one run, without showing the window (the lines at the top of `src/app/CommandLine.h`): each line names a scenery (noon, evening, night, clear, calm) with its own props and light, or `FROM>TO`, the ripple between two held part open |
 | `--perf LIST OUT` | measures the views of a list file in one run, without showing the window (`tools/perf.ps1`) |
 | `--play SCRIPT OUT` | plays the game hidden in fixed steps from a script of keys, resizes and reports (`src/app/Script.h`) and writes each report of the state to OUT: the game check of `tools/check.ps1` |
 | `--from-eye` | with `--shot` or `--shots`: from her eye through the viewfinder's lens, no figure and no overlay |

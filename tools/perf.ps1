@@ -18,7 +18,7 @@
 #   (the game crashed, a line is missing) fails the run (exit 1): the verdict counts every view asked for.
 # Old lines of build/perf.log: the layers A, B and S before 2026-12-17 are the evening, the storm night and the photo
 #   step at 1600x900 (the window's size then); before 2026-12-13 a column counted the ink lines.
-# How: one run of the game with --perf LIST OUT --size WxH (src/main.cpp): every view in its state on GPU objects of its
+# How: one run of the game with --perf LIST OUT --size WxH (src/app/CommandLine.h): every view in its state on GPU objects of its
 #   own, $Settle seconds each, then the game writes a line per view: the GPU memory ("GPU Process Memory" counter of
 #   Windows), the private memory and the title bar. About 9 s a view. The hidden window has the budget's client size;
 #   the size the game made is read back from logs/dual.log and written with the table.
@@ -45,7 +45,7 @@ Set-Location $root
 #   script holds these numbers.
 $budget = @{ Width = 1920; Height = 1080; PlayMs = 6.0; PhotoMs = 9.0 }
 
-# state, the MOMENT of its --perf line (src/main.cpp ReadRunList), its budget
+# state, the MOMENT of its --perf line (src/app/CommandLine.cpp ReadRunList), its budget
 $states = @(
     @{ Name = "noon";    Moment = "noon";    Ms = $budget.PlayMs },
     @{ Name = "evening"; Moment = "evening"; Ms = $budget.PlayMs },

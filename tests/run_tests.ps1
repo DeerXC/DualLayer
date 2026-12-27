@@ -158,6 +158,7 @@ $tests = @(
     @{ Name = "playedrun"; Sources = @("tests\test_playedrun.cpp");                                                          Flags = @("/WX") }
     @{ Name = "artmap";    Sources = @("tests\test_artmap.cpp");                                                             Flags = @("/WX") }
     @{ Name = "script";    Sources = @("tests\test_script.cpp");                                                             Flags = @("/WX") }
+    @{ Name = "commandline"; Sources = @("tests\test_commandline.cpp", "src\app\CommandLine.cpp", "src\core\Config.cpp", "src\core\Log.cpp"); Flags = @("/WX") }
 )
 
 # WHY: a test file without a row was never built here, and the run said that all had passed (tools/run_tests.py finds the files itself)

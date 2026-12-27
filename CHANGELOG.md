@@ -803,6 +803,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Developer views named by moment: `--moment evening|noon|night` for `--layer A|B|N`, the prop state in the title bar (2026-12-27, BUILD)
 - The colour pictures of the people packed in BC7 blocks as they load, those of all of them side by side (2026-12-27, ARCHITECTURE Colour textures)
 - The lists of the developer views name their moments: `evening`, `night` and `evening>night` in place of the letters A, B and S (2026-12-27, BUILD, `tools/shots.py`, `tools/perf.ps1`).
+- The options of a run and the lists of shots have a file of their own and a test (2026-12-27, ARCHITECTURE, `app/CommandLine.h`, `tests/test_commandline.cpp`).
 
 ## m1-models (done, 2026-11-17)
 

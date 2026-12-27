@@ -2,7 +2,7 @@
 // Why two numbers: the props and the light change apart. The storm of the opening and the calm of the ending show the same
 //            props, the first in the light of the storm night, the second in that of the clear night.
 // Who reads: render/Models.h GoTo (the picture); scene/Moments.h and scene/Things.h take its `state` (the solids, the things).
-// Names:     the sceneries by name are for the developer views (--shots, --perf: src/main.cpp) and the tests.
+// Names:     the sceneries by name are for the developer views (--shots, --perf: src/app/CommandLine.h) and the tests.
 // Plain data: tested without a window (tests/test_ripple.cpp).
 #pragma once
 
