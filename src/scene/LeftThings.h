@@ -79,6 +79,19 @@ inline bool Parse(const std::string& table, std::vector<Left>& out, std::string&
     return ok;
 }
 
+/// The first thing of the name that is there in `moment`, or nullptr.
+inline const Left* Find(const std::vector<Left>& rows, const std::string& name, day::Moment moment)
+{
+    for (const Left& l : rows)
+    {
+        if (l.thing == name && l.moments[static_cast<std::size_t>(moment)])
+        {
+            return &l;
+        }
+    }
+    return nullptr;
+}
+
 /// Adds to `out` the ends of the firm things of `moment`, each the middle of a circle.
 inline void AddFirm(const std::vector<Left>& rows, day::Moment moment, std::vector<Vec3>& out)
 {

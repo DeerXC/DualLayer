@@ -64,6 +64,19 @@ void LeftFigures::AddFirm(int state, std::vector<Vec3>& out) const
     }
 }
 
+const Vec3* LeftFigures::At(const std::string& name, int state) const
+{
+    for (const day::Moment moment : {day::Moment::Night, day::Moment::Noon, day::Moment::Evening})
+    {
+        const left::Left* thing = scene::SceneryOf(moment).state == state ? left::Find(m_rows, name, moment) : nullptr;
+        if (thing != nullptr)
+        {
+            return &thing->at;
+        }
+    }
+    return nullptr;
+}
+
 void LeftFigures::Place(Models& models, float dt, const Vec3& eye, unsigned states)
 {
     m_seconds += dt;

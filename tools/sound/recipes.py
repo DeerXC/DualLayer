@@ -153,6 +153,28 @@ def paper(seconds, p, rng):
     return s.round_filter(creases * np.sqrt(speed) + p["air"] * air * speed, None, p["high_hz"]) * s.ease(n, 0.004, 0.03)
 
 
+def bubble(low, high, rng):
+    """A bubble rings, and rises as it comes up."""
+    n = s.count(rng.uniform(0.02, 0.07))
+    t = np.arange(n) / s.RATE
+    hz = np.exp(rng.uniform(np.log(low), np.log(high)))
+    return np.sin(2 * np.pi * hz * (t + 3.0 * t * t)) * np.exp(-5.0 * np.arange(n) / n) * s.ease(n, 0.002, 0.004)
+
+
+def gull_cry(length, base, p, rng):
+    """One cry of a gull: a tone that jumps up and slides down, its overtones shaped by a throat."""
+    n = s.count(length)
+    u = np.arange(n) / n
+    slide = base * (0.72 + 0.42 * np.sin(np.pi * np.minimum(u * 2.4, 1.0) / 2) - 0.42 * np.maximum(u - 0.35, 0.0))
+    phase = 2 * np.pi * np.cumsum(slide * (1 + 0.012 * s.slow(n, 0.02, -1, 1, rng))) / s.RATE
+    cry = np.zeros(n)
+    for k in range(1, 9):
+        throat = np.exp(-0.5 * ((slide * k - p["throat_hz"]) / 900.0) ** 2) + 0.15 / k
+        cry += throat * np.sin(k * phase)
+    cry += 0.15 * s.noise(n, [[800, -20], [2500, 0], [6000, -10], [12000, -30]], rng)
+    return cry * s.ease(n, 0.03, length * 0.45)
+
+
 def rope(seconds, p, rng):
     """A rope drawn over itself: a rasp whose strands catch one after another, faster in the middle of the pull."""
     n = s.count(seconds)
@@ -259,12 +281,8 @@ def quay_sea(p, rng):
         s.lay(slaps, s.burst(length, [[60, -8], [180, 0], [600, -4], [1500, -14], [4000, -26], [9000, -48]],
                              rng.uniform(0.06, 0.16), length, rng), at,
               size, loop=True)
-        for _ in range(rng.poisson(p["bubbles"] * size)):          # a bubble rings, and rises as it comes up
-            m = s.count(rng.uniform(0.02, 0.07))
-            t = np.arange(m) / s.RATE
-            hz = np.exp(rng.uniform(np.log(260.0), np.log(1100.0)))
-            tone = np.sin(2 * np.pi * hz * (t + 3.0 * t * t)) * np.exp(-5.0 * np.arange(m) / m) * s.ease(m, 0.002, 0.004)
-            s.lay(slaps, tone, at + rng.uniform(0.05, 0.9), size * rng.uniform(0.1, 0.5), loop=True)
+        for _ in range(rng.poisson(p["bubbles"] * size)):
+            s.lay(slaps, bubble(260.0, 1100.0, rng), at + rng.uniform(0.05, 0.9), size * rng.uniform(0.1, 0.5), loop=True)
         at += rng.uniform(*p["every"])
     return out + s.unit(slaps)
 
@@ -273,6 +291,55 @@ def quay_sea(p, rng):
 def rock_sea(p, rng):
     """The sea on rock: the wave breaks with a thud and falls back as spray."""
     return s.mono(sea(s.count(p["seconds"]), p["sea"], rng))
+
+
+@recipe
+def gulls_fish(p, rng):
+    """Gulls over the drying fish: short mews to one another, now and then a long cry, and still between them."""
+    n = s.count(p["seconds"])
+    out = np.zeros(n)
+    voices = [(rng.uniform(*p["hz"]), rng.uniform(0.35, 1.0)) for _ in range(p["birds"])]
+    at = 0.4
+    while at < p["seconds"] - 1.0:
+        base, gain = voices[rng.integers(len(voices))]
+        if rng.random() < p["long"]:
+            s.lay(out, gull_cry(rng.uniform(0.6, 0.85), base, p, rng), at, gain, loop=True)
+        else:
+            for _ in range(rng.integers(2, 5)):
+                length = rng.uniform(0.12, 0.2)
+                s.lay(out, gull_cry(length, base * rng.uniform(0.86, 0.96), p, rng), at, 0.6 * gain, loop=True)
+                at += length + rng.uniform(0.04, 0.12)
+        at += rng.uniform(*p["every"])
+    return s.unit(out) + s.db(p["air_db"]) * s.noise(n, [[150, -10], [500, 0], [2000, -8], [9000, -30]], rng)
+
+
+@recipe
+def pot_boil(p, rng):
+    """A pot that simmers: many small bubbles, now and then a large one under the broth, and the steam."""
+    n = s.count(p["seconds"])
+    out = np.zeros(n)
+    busy = s.slow(n, 1.6, 0.4, 1.0, rng)
+    for low, high, rate, gain in p["bubbles"]:
+        for _ in range(rng.poisson(rate * p["seconds"])):
+            at = rng.uniform(0.0, p["seconds"])
+            s.lay(out, bubble(low, high, rng), at, gain * rng.uniform(0.3, 1.0) * busy[int(at * s.RATE)], loop=True)
+    return s.unit(out) + s.db(p["steam_db"]) * s.noise(n, [[800, -26], [3000, -6], [7000, 0], [14000, -10]], rng)
+
+
+@recipe
+def windmills(p, rng):
+    """Paper windmills: each blade flutters as it passes the stick, every wheel at a pace of its own, all faster in a gust."""
+    n = s.count(p["seconds"])
+    t = np.arange(n) / n
+    gust = s.slow(n, p["gust_seconds"], 0.0, 1.0, rng)
+    swing = np.cumsum(gust - gust.mean()) / s.RATE                 # comes back to nothing at the end: the loop has no seam
+    out = np.zeros(n)
+    for _ in range(p["wheels"]):
+        turns = round(rng.uniform(*p["turns"]) * p["seconds"])
+        blade = (4 * (turns * t + 0.5 * swing) + rng.uniform()) % 1.0
+        rasp = s.noise(n, [[400, -14], [1500, -2], [3500, 0], [8000, -9], [14000, -24]], rng)
+        out += rng.uniform(0.4, 1.0) * rasp * (0.08 + np.exp(-blade / 0.16) * np.minimum(blade / 0.03, 1.0))
+    return s.unit(out * s.db(-p["range_db"] * (1.0 - gust)))
 
 
 def static(n, p, rng):
@@ -430,7 +497,7 @@ def thunder(p, rng):
 
 @recipe
 def gulls(p, rng):
-    """Two or three gulls: a cry is a tone that jumps up and slides down, its overtones shaped by a throat."""
+    """Two or three gulls, each with a few cries."""
     out = np.zeros((2, s.count(p["seconds"])))
     for _ in range(p["birds"]):
         pan, gain, base = rng.uniform(-0.8, 0.8), rng.uniform(0.4, 1.0), rng.uniform(*p["hz"])
@@ -439,16 +506,7 @@ def gulls(p, rng):
             length = rng.uniform(0.22, 0.42) if call else rng.uniform(0.5, 0.75)
             if at + length > p["seconds"]:
                 break
-            n = s.count(length)
-            u = np.arange(n) / n
-            slide = base * (0.72 + 0.42 * np.sin(np.pi * np.minimum(u * 2.4, 1.0) / 2) - 0.42 * np.maximum(u - 0.35, 0.0))
-            phase = 2 * np.pi * np.cumsum(slide * (1 + 0.012 * s.slow(n, 0.02, -1, 1, rng))) / s.RATE
-            cry = np.zeros(n)
-            for k in range(1, 9):
-                throat = np.exp(-0.5 * ((slide * k - p["throat_hz"]) / 900.0) ** 2) + 0.15 / k
-                cry += throat * np.sin(k * phase)
-            cry += 0.15 * s.noise(n, [[800, -20], [2500, 0], [6000, -10], [12000, -30]], rng)
-            s.lay(out, cry * s.ease(n, 0.03, length * 0.45), at, gain, pan)
+            s.lay(out, gull_cry(length, base, p, rng), at, gain, pan)
             at += length + rng.uniform(0.05, 0.16)
     return s.room(out, 1.4, p["wet"], 4500.0, rng)
 

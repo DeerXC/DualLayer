@@ -3,14 +3,18 @@
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only sources
 // What is checked:
 //   1. the rows; each fault refused with its line, nothing changed; a flag and its opposite; the festival night of the opening
-//   2. the real table on the real town: every thing is there; of the radio's two sounds of the night one is heard, by the
-//      aerial; the noise reaches the end of the net loft lane well, before the office's window is in sight
+//   2. the real table on the real town: every thing is there, on the map or among the things left, once in a moment;
+//      of the radio's two sounds of the night one is heard, by the aerial; the noise reaches the end of the net loft lane well, before the office's window is in sight
 // Returns 1 when a check fails.
 #include "check.h"
+#include "scene/LeftThings.h"
 #include "scene/Things.h"
 #include "sound/Sources.h"
 
+#include <algorithm>
 #include <cstdio>
+#include <string>
+#include <vector>
 
 namespace
 {
@@ -58,6 +62,9 @@ void TestReal()
     CHECK(town.Load(dl::town::kPath, error));
     dl::town::Things things;
     things.Init(town);
+    std::string rows;
+    std::vector<dl::left::Left> left;
+    CHECK(dl::tsv::ReadFile("data/left.tsv", rows, error) && dl::left::Parse(rows, left, error));
     dl::day::Day before;
     dl::day::Day mended;
     mended.Set("aerial");
@@ -68,7 +75,12 @@ void TestReal()
         {
             ++i;
         }
-        CHECK((i < town.things.size()) != (town.PlaceOf(r.thing) != nullptr)); // the one or the other, or the place would hide the thing
+        const bool lies = std::any_of(left.begin(), left.end(), [&r](const dl::left::Left& l) { return l.thing == r.thing; });
+        CHECK((i < town.things.size()) + (town.PlaceOf(r.thing) != nullptr) + lies == 1); // one of the three, or the first would hide the others
+        for (std::size_t m = 0; lies && m < 3; ++m) // one of a name in a moment: the sound has one place
+        {
+            CHECK(std::count_if(left.begin(), left.end(), [&](const dl::left::Left& l) { return l.thing == r.thing && l.moments[m]; }) <= 1);
+        }
         if (i == town.things.size())
         {
             continue;

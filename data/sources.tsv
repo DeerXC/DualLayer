@@ -1,7 +1,8 @@
 # Where the point sounds come from (docs/DESIGN.md 10.8; sound/Sources.h checks the rows). A row is five columns split by
 # tabs:
 #   sound  a point sound of data/sounds.tsv, which also names its moment
-#   thing  the thing of the map it comes from, or a place of the plan by its name
+#   thing  the thing of the map it comes from, or a place of the plan by its name, or a thing of data/left.tsv, heard in the
+#          moments it is there in
 #   inner  metres: heard in full within this
 #   outer  metres: silent from here
 #   when   empty: always; one flag of the day, or ! and a flag; festival: in the festival night of the opening
@@ -21,3 +22,8 @@ festival_night	aerial evening	6	60	festival
 song_quay	aerial evening	6	170	played
 song_church	church board	6	170	played
 ferry_engine	pier end	4	35	festival
+
+# What the town left standing (data/left.tsv) says itself before it is seen.
+gulls_fish	drying	3	26	
+pot_boil	pot	1	9	
+windmills	rack	1	10	

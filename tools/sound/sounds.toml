@@ -84,6 +84,45 @@ seed = 22
 seconds = 32.0
 sea = { period = 6.7, rise = 0.35, body_fall = 0.9, foam_fall = 1.5, fizz_fall = 1.7, body_db = 3.0, foam_db = 0.0, fizz_db = -12.0, rest_db = -14.0, body = [[35, -6], [70, 0], [200, -2], [700, -12], [3000, -30], [12000, -52]], foam = [[150, -16], [500, -3], [1700, 0], [5000, -6], [12000, -18]], fizz = [[1000, -24], [3000, -5], [6500, 0], [12000, -9]] }
 
+[gulls_fish]
+loop = true
+loud = -27.0
+rate = 32000
+channels = 1
+centre = [1000, 3800]
+seed = 24
+seconds = 19.0
+birds = 3
+hz = [760.0, 1050.0]
+throat_hz = 2300.0
+long = 0.3
+every = [0.7, 2.6]
+air_db = -26.0
+
+[pot_boil]
+loop = true
+loud = -30.0
+rate = 32000
+channels = 1
+centre = [250, 3000]
+seed = 25
+seconds = 9.0
+bubbles = [[180, 420, 5.0, 1.0], [400, 1300, 26.0, 0.45]]     # low hz, high hz, a second, gain
+steam_db = -17.0
+
+[windmills]
+loop = true
+loud = -31.0
+rate = 32000
+channels = 1
+centre = [1500, 6000]
+seed = 26
+seconds = 13.0
+wheels = 7
+turns = [1.0, 1.5]
+gust_seconds = 4.0
+range_db = 12.0
+
 [radio_noise]
 loop = true
 loud = -25.0

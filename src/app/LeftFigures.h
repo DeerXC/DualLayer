@@ -5,6 +5,7 @@
 #include "render/LeftBody.h"
 #include "scene/LeftThings.h"
 
+#include <string>
 #include <vector>
 
 namespace dl
@@ -22,6 +23,8 @@ public:
 
     /// Adds the places nobody walks through in the scenery `state` to `out` (scene/Crowd.h).
     void AddFirm(int state, std::vector<Vec3>& out) const;
+    /// Where the thing `name` is in the scenery `state`, for its sound (data/sources.tsv); nullptr: it is not there.
+    const Vec3* At(const std::string& name, int state) const;
 
 private:
     std::vector<left::Left> m_rows;

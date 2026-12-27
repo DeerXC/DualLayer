@@ -854,6 +854,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - One list of sources for the logic tests, read by both compilers; the hosted Linux run had failed since the morning (2026-12-27, `tools/run_tests.py`).
 - Those in the boats and the singer see the surge come: they point, grip and duck, the song breaks off as she looks round, over the boats to the open sea (2026-12-27, DESIGN 5.1 and 8.9, `data/beats.tsv`).
 - Three of the town greet Nagi as she comes near, each in a way of their own (2026-12-27, DESIGN 6.5, `src/app/CastPlay.h`).
+- Gulls over the drying fish, the pot and the paper windmills of the evening are heard from their places (2026-12-27, DESIGN 10.8, `data/sources.tsv`).
 
 ## m1-models (done, 2026-11-17)
 

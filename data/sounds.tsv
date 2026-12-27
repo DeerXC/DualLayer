@@ -21,6 +21,9 @@ suzu_song	point	music	*			Suzu's song: a Taisho-era seaside song, sung by synthe
 church_voices	point	music	night			voices in the church at night
 quay_sea	point	ambience	*		quay_sea.wav	the sea against the quay: by the distance to the nearest quay wall
 rock_sea	point	ambience	*		rock_sea.wav	the sea on the rocks: by the distance to the nearest rock of the coast
+gulls_fish	point	ambience	*		gulls_fish.wav	gulls over the fish that dries on the way to the church
+pot_boil	point	effects	*		pot_boil.wav	the pot of the evening market simmers
+windmills	point	effects	*		windmills.wav	the rack of paper windmills in the wind of the evening
 # played once
 bell	once	effects	noon	4	bell.wav	the opening bell, rung at noon and heard over the island
 gulls	once	effects	noon	12-35	gulls.wav	two gulls, far off

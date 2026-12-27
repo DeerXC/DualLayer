@@ -1,4 +1,4 @@
-// Sources.h - the places of the point sounds (docs/DESIGN.md 10.8): data/sources.tsv ties a sound to a thing or a place of the map,
+// Sources.h - the places of the point sounds (docs/DESIGN.md 10.8): data/sources.tsv ties a sound to a thing or a place of the map, or a thing of data/left.tsv,
 // with the distances of its fall-off and a flag of the day that lets it be heard (or the word festival: the opening's night; or the
 // word played: from the step of a beat that plays it to the one that silences it).
 // Threading: none. Plain C++, no Windows: tested without a device (tests/test_sources.cpp).
