@@ -61,7 +61,9 @@ def hold(t):
             if b - a < 3 or LineString(q).length < c['length']:
                 continue
             tall = gaussian_filter1d(np.minimum(high - low, c['most'])[a:b], 1.5, mode='nearest')
-            out.append(dict(p=q, low=gaussian_filter1d(low[a:b], 1.0, mode='nearest'), top=low[a:b] + tall, front=c['off'] + T.RES, off_house=c['ground']))
+            top = low[a:b] + tall                                             # a coping does not sag between two higher places: a hollow is filled to the lower of them, `sag` m at most
+            top = np.minimum(np.minimum(np.maximum.accumulate(top), np.maximum.accumulate(top[::-1])[::-1]), top + c['sag'])
+            out.append(dict(p=q, low=gaussian_filter1d(low[a:b], 1.0, mode='nearest'), top=top, front=c['off'] + T.RES, off_house=c['ground']))
     for w in c['placed']:
         p = shapely.get_coordinates(LineString([w['a'], w['b']]).segmentize(c['every']))
         out.append(dict(p=p, low=np.linspace(*np.broadcast_to(w['low'], 2), len(p)), top=np.linspace(*np.broadcast_to(w['top'], 2), len(p)), front=w['front'], off_house=c['house']))

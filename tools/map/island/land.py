@@ -413,10 +413,10 @@ TERRACE_WALL = dict(front=0.3, back=0.3, batter=0.1, foot=0.3, shade=0.3, cap=0.
 # every `every` m, in pieces of at least `length`: where the ground rises `rise` m or more within `reach` m, and at most `most` m high; behind it a ledge `ledge` m deep; `house`, `flight`, `plant`: metres kept
 # off each, `ground`: off a house, whose floor is laid on the ground round it, the ground keeps its height; `placed`: the walls the rule does not find, from a to b with the bank on the left, the ground level `front` m
 # before them, `low` and `top` one height or that at each end; `batter`: less than a terrace's, for its face is higher and its foot must stay off the way
-CUT_WALL = dict(off=0.75, round=0.8, simplify=0.3, every=1.6, length=2.2, rise=1.2, reach=1.6, most=4.2, ledge=1.0, house=0.3, ground=1.3, flight=0.45, plant=1.8, batter=0.06,
+CUT_WALL = dict(off=0.75, sag=1.5, round=0.8, simplify=0.3, every=1.6, length=2.2, rise=1.2, reach=1.6, most=4.2, ledge=1.0, house=0.3, ground=1.3, flight=0.45, plant=1.8, batter=0.06,
                 placed=(dict(a=(29.0, -12.45), b=(33.8, -12.45), low=5.1, top=7.1, front=1.3),        # the lane over the roofs of the sheds, left of the little stair
                         dict(a=(-5.2, -7.3), b=(-2.0, -4.7), low=8.6, top=11.6, front=2.2),          # the court over the west steps
-                        dict(a=(16.0, 33.75), b=(13.0, 33.56), low=13.2, top=17.5, front=0.3),        # the flight over the path to the north landing
+                        dict(a=(19.0, 33.94), b=(13.0, 33.56), low=13.2, top=17.5, front=0.3),        # the flight over the path to the north landing
                         dict(a=(-30.7, -4.05), b=(-25.4, -0.65), low=(15.7, 18.3), top=24.6, front=0.6),     # the church square over the mule road
                         dict(a=(-4.3, 2.2), b=(0.8, 2.6), low=13.2, top=17.2, front=1.2),        # the lane over the court of the west steps
                         dict(a=(37.1, -13.75), b=(39.6, -13.75), low=4.4, top=5.9, front=0.6),        # the lane right of the little stair
