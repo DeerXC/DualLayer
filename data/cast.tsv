@@ -38,7 +38,7 @@ walker_d	build/cast/crowd_d.dls	quiet
 shelter	build/cast/crowd_b.dls	quiet
 # the four of the boats (data/lost.tsv), who are seen once they live
 aji	build/cast/crowd_h.dls	quiet
-sawa	build/cast/crowd_e.dls	quiet
+sawa	build/cast/sawa.dls	quiet
 buri	build/cast/crowd_l.dls	quiet
 masu	build/cast/crowd_k.dls	quiet
 # the three of the stair, the one of the fish shop and the one of the candles; the last has the face of one of the boats, who stands on the quay, never in one view with this one

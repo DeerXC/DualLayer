@@ -1,0 +1,123 @@
+# A woman of 38 who fishes with her husband Aji: sunburnt, a towel round the brow, an indigo jacket with woven crosses, rolled work trousers, boots.
+# Put together by tools/skin/person.py from VRoid files that exist (docs/DESIGN.md 6.7), which says what the tables are; the values of [face] are in
+# features.py, of [build] in build.py, of the marks in painted.py and bands.py. Colours are sRGB.
+
+[files]
+body = "crowd_f2.vrm"
+hair = "crowd_a.vrm"
+off = ["Shoes", "Bottoms"]
+feet_under = 0.1
+
+[[take]]
+file = "crowd_j2.vrm"
+cloth = "Bottoms"
+name = "Monpe_Bottoms"
+
+[[take]]
+file = "crowd_h2.vrm"
+cloth = "Shoes"
+name = "Boots_Shoes"
+sole = true
+
+[kin]                               # a face of its own (tools/skin/kin.py)
+faces = [["suzu_v2.vrm", 0.95], ["crowd_c_v3.vrm", -0.25]]
+
+[face]
+eye = [1.02, 0.72]
+tilt = 4
+iris = 0.88
+brow = [1.0, 1.3]
+brow_up = 0.004
+brow_tilt = -5
+nose = 1.1
+mouth = 1.22
+jaw = 0.05
+chin = 0.04
+cheek = -0.03
+
+[build]
+height = 1.58
+head = 0.93
+hips = 0.555
+shoulder = 0.076
+torso = [0.88, 0.92]
+arm = 0.86
+arm_thick = 0.92
+leg_thick = 0.95
+hand = 0.88
+foot = 0.9
+neck = 0.85
+
+[rest]
+relaxed = 0.3
+
+[colours]
+skin = [0.8, 0.65, 0.54]
+iris = ["2A1B14", "9A6A3C"]
+years = 0.34
+line = [0.8, 0.66, 0.6]
+
+[[dye]]
+cloth = "_HAIR"
+colour = "2E211C"
+detail = 0.9
+
+[[dye]]
+cloth = "FaceBrow"
+colour = "33241E"
+detail = 0.3
+
+[[dye]]
+cloth = "Tops_01_CLOTH_02"
+colour = "2F4468"
+detail = 0.7
+
+[[dye]]
+cloth = "Tops_01_CLOTH_01"
+colour = "2F4468"
+detail = 0.5
+
+[[dye]]
+cloth = "Monpe"
+colour = "4A3B40"
+detail = 0.8
+
+[[dye]]
+cloth = "Boots"
+colour = "3A3532"
+detail = 0.6
+
+[[mark]]
+kind = "crosses"
+on = "Tops_01_CLOTH_02"
+size = 0.04
+colour = "D9DCE0"
+
+[[mark]]
+kind = "collar"
+on = "Tops_01_CLOTH_02"
+width = 0.026
+colour = "22334F"
+seam = "18243A"
+
+[[mark]]
+kind = "band"
+name = "Tenugui"
+on = ["_HAIR", "Body_00_SKIN"]
+over_eyes = 0.335
+tall = 0.03
+clear = 0.001
+colour = "F1EBDD"
+stripe = [0.42, 0.56, "B8483A"]
+within = 0.14
+tilt = -14
+joint = "head"
+thick = 0.0018
+folds = 0.22
+off_skin = 0.015
+
+[motion]                            # whose motions they are, solved for this body
+clips = [
+    ["player", "walk,idle_l"],
+    ["crowd_e", "stand,stand_1,stand_2,talk,saved,saved_1,saved_2"],
+]
