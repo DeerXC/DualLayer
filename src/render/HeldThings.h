@@ -218,13 +218,13 @@ inline PropMesh Rod(const Part& part, int sides = 10)
     {
         const std::uint32_t j = (i + 1) % n;
         // clockwise seen from outside, in the left-handed axes of the game (docs/CONVENTIONS.md)
-        for (const std::uint32_t corner : {i, n + i, n + j, i, n + j, j})
+        for (const std::uint32_t corner : {i, n + j, n + i, i, j, n + j})
         {
             mesh.indices.push_back(corner);
         }
         if (i > 0 && j > 0)
         {
-            for (const std::uint32_t corner : {2u * n, 2u * n + i, 2u * n + j, 3u * n, 3u * n + j, 3u * n + i})
+            for (const std::uint32_t corner : {2u * n, 2u * n + j, 2u * n + i, 3u * n, 3u * n + i, 3u * n + j})
             {
                 mesh.indices.push_back(corner);
             }

@@ -110,10 +110,38 @@ void TestShipped()
         }
     }
 }
+/// A rod shows its outside, whichever way it runs: one of a single colour looks almost the same with its back shown.
+void TestRodFaces()
+{
+    for (const Vec3 to : {Vec3{0, 1, 0}, Vec3{0, -1, 0}, Vec3{1, 0, 0}, Vec3{0.3f, 0.6f, 0.5f}})
+    {
+        held::Part part;
+        part.b[0] = to.x;
+        part.b[1] = to.y;
+        part.b[2] = to.z;
+        part.r[0] = 0.06f;
+        part.r[1] = 0.05f;
+        const PropMesh rod = held::Rod(part);
+        int outside = 0;
+        for (std::size_t i = 0; i + 2 < rod.indices.size(); i += 3)
+        {
+            const SkinnedVertex& p = rod.vertices[rod.indices[i]];
+            const SkinnedVertex& q = rod.vertices[rod.indices[i + 1]];
+            const SkinnedVertex& r = rod.vertices[rod.indices[i + 2]];
+            const Vec3 e{q.position[0] - p.position[0], q.position[1] - p.position[1], q.position[2] - p.position[2]};
+            const Vec3 f{r.position[0] - p.position[0], r.position[1] - p.position[1], r.position[2] - p.position[2]};
+            const Vec3 front{e.y * f.z - e.z * f.y, e.z * f.x - e.x * f.z, e.x * f.y - e.y * f.x}; // left-handed, clockwise: out of the front
+            outside += front.x * p.normal[0] + front.y * p.normal[1] + front.z * p.normal[2] > 0.0f ? 1 : 0;
+        }
+        CHECK(outside == static_cast<int>(rod.indices.size() / 3));
+    }
+}
+
 } // namespace
 
 int main()
 {
+    TestRodFaces();
     TestTable();
     TestTurns();
     TestFirm();
