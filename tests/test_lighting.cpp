@@ -845,6 +845,10 @@ void TestLightsGoOut()
         }
         CHECK(dl::LightLeft(moment, dl::kLightsOn) == 1.0f && (last == 0.0f) == (moment <= 1.0f));
     }
+    for (const float moment : {dl::kOutBefore, dl::kOutFirst, 1.0f, dl::kNeverOut}) // by day none burns, not even those that stay
+    {
+        CHECK(dl::LightLeft(moment, dl::kLightsDay) == 0.0f && ::LightLeft(moment, dl::kLightsDay) == 0.0f);
+    }
     CHECK(dl::LightLeft(dl::kOutFirst, 0.0f) == 1.0f && dl::LightLeft(dl::kOutBefore, 0.0f) == 0.0f);
 
     // a light of the festival's stage has its own share, out of the island's way

@@ -79,6 +79,10 @@ void Models::SetStormNear(float part)
 
 float Models::LightsOutOf(const scene::Scenery& scenery) const
 {
+    if (scenery.light == kLightNoon)
+    {
+        return kLightsDay;
+    }
     // the festival's lamps stay as they are when the storm's light comes over them (6.11); the night after has its own few lamps
     return scenery.light == kLightClear || scenery.state == scene::kStateFestival ? m_lightsOut : kLightsOn;
 }

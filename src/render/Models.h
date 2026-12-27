@@ -206,7 +206,7 @@ class Models
     {
         return m_sail;
     }
-    /// How far they are out in a picture of `scenery`: kLightsOn where neither the clear night nor the festival is.
+    /// How far they are out in a picture of `scenery`: kLightsDay at noon, kLightsOn where neither the clear night nor the festival is.
     float LightsOutOf(const scene::Scenery& scenery) const;
 
     /// How near the storm is on the clear night: 0 the clear night .. 1 the light, the rain and the wind of the storm night. The caller

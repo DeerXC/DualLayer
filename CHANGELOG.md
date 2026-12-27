@@ -858,6 +858,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The ending's beam sweeps as one over the sea, the church and the eye, seen from higher up with the town in the picture; the glow of the lamp without a rim, 2026-12-27: DESIGN 5.4, `scene/Clockwork.h`, `scene/Lamps.h` StormGlow.
 - No spikes of ground between a flight and the lane beside it, 2026-12-27: `tools/map/island/carve.py` drop_shoulders.
 - The hall arch's tablet on its pier, seen from the head of the stair, 2026-12-27: `finds.py`.
+- The glass of the lamps is dark at noon, 2026-12-27: `render/IslandLights.h` kLightsDay.
 - The paving of the lighthouse's court ends in whole flags, 2026-12-27: `parts/floors.py`.
 - The beam of the ending long and narrow, its light on the foam and the walls it passes; the storm's clouds one tone at the horizon, 2026-12-27: DESIGN 5.4, `scene/Clockwork.h`, `shaders/water.hlsli`.
 - Every stair of the island is laid stone by stone, in seven kinds by place, with walls, copings and posts; four long flights have a landing (2026-12-27, DESIGN 7.13 Flights, `island/parts/flights.py`).
