@@ -6,7 +6,7 @@
 #   does    stands, drinks or works
 # buri and tobi sleep: their windows are lit and nobody is seen
 aji	1	aji	-0.238 0.60	drinks
-aji	1	sawa	0.215 0.60	stands
+aji	1	sawa	0.206 0.60	stands
 masu	0	masu	-0.20 1.12	drinks
 hamo	0	hamo	-0.22 0.95	stands
 hamo	0	kisu	0.155 0.90	stands
