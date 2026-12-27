@@ -568,14 +568,16 @@ STAGE_PUBLIC = dict(high=0.40, wide=0.27, apart=0.58, feet=0.45, thwarts=(-1.45,
                            ((0.8, -32.3), 0.0, 5.0, 2.1, 1.85, 0.45, (0.86, 0.58, 0.24), (0.46, 0.26, 0.17), 1.0), ((0.7, -29.9), 22.5, 4.6, 2.0, 1.85, 0.40, (0.24, 0.42, 0.60), (0.90, 0.86, 0.76), 1.0)))
 # what the storm night has left of it, in the words of WRECK (axes of the island; `size`: length, beam, depth, the bow's rise; `look`: strake, bottom, inside): the outer boat thrown with her bow against the mole, her mast up, the
 # `yard` hanging by its peak into the water (its way, degrees from east; how long; what is left of the cloth: from, to along it, how long it falls); the inner one full of water, her stern down; a boat of the public capsized
-# east of the pier, one thrown on the quay behind the bollards, solid; the `raft`: a piece of the floor, adrift (x, y, turn), the lengths of its planks; loose `boards` (x, y, height, long, turn); fallen `lanterns` on the quay
+# east of the pier, one thrown on the quay behind the bollards, solid, lying as its weight settles it (the pose in which its middle is lowest), open to who walks the quay; the `raft`: a piece of the floor, adrift (x, y, the height of the sea in the game, turn), the lengths of its planks; loose `boards` (x, y, height, long, turn); `crates` washed under the bow of the thrown one (x, y, turn, size, kind as parts/fair.py has them) and the `nets` that fell out of it, packed where its round side leaves the paving (x, y, turn, half length, half width and height, seed); fallen `lanterns` on the quay
 # (x, y, turn, the share of their height they are pressed to). The line of the ending's view over the boats that came home, by x 0, y -30, stays free, and so do their berths.
 STAGE_STORM = dict(sail=dict(at=(-1.0, -38.2, 0.05), heading=255.0, heel=-17.0, trim=12.0, size=(9.4, 2.9, 2.3, 0.75), look=((0.93, 0.88, 0.76), (0.18, 0.34, 0.28), (0.52, 0.42, 0.31)), mast=(1.0, 8.4, 0.12)),
-                   yard=dict(way=28.0, long=8.75, low=-0.35, rags=((0.03, 0.12, 2.6), (0.18, 0.23, 1.7), (0.32, 0.93, 4.4))),
+                   yard=dict(way=28.0, long=8.75, low=-0.85, rags=((0.03, 0.12, 2.6), (0.18, 0.23, 1.7), (0.32, 0.93, 4.4))),
                    sunk=dict(at=(-10.0, -38.6, -0.55), heading=-28.0, heel=-19.0, trim=14.0, size=(9.0, 2.9, 2.3, 0.85), look=((0.70, 0.24, 0.18), (0.88, 0.82, 0.70), (0.50, 0.40, 0.30))),
                    capsized=dict(at=(15.0, -33.4, 0.42), heading=76.0, heel=164.0, trim=3.0, size=(5.4, 2.2, 1.85, 0.40), look=((0.94, 0.80, 0.46), (0.42, 0.24, 0.16), (0.52, 0.42, 0.31))),
-                   thrown=dict(at=(-10.4, -25.0, 2.02), heading=8.0, heel=-52.0, trim=0.0, size=(4.8, 2.15, 1.85, 0.45), look=((0.16, 0.40, 0.42), (0.88, 0.82, 0.68), (0.52, 0.42, 0.31))),
-                   raft=(4.6, -37.6, 24.0, (2.6, 2.2, 2.9, 1.8, 2.4, 1.5)), boards=((2.6, -35.4, 0.06, 1.9, -12.0), (7.0, -36.6, 0.06, 1.2, 70.0), (-5.6, -36.6, 0.06, 2.3, 35.0), (3.0, -40.0, 0.06, 1.4, -48.0), (-6.4, -25.3, 1.03, 1.8, 14.0), (-13.9, -25.9, 1.03, 1.3, 62.0)),
+                   thrown=dict(at=(-10.4, -24.6, 2.03), heading=-12.0, heel=79.0, trim=1.0, size=(4.8, 2.15, 1.85, 0.45), look=((0.16, 0.40, 0.42), (0.88, 0.82, 0.68), (0.52, 0.42, 0.31))),
+                   raft=(4.6, -37.6, -0.2, 24.0, (2.6, 2.2, 2.9, 1.8, 2.4, 1.5)), boards=((2.6, -35.4, -0.17, 1.9, -12.0), (7.0, -36.6, -0.17, 1.2, 70.0), (-5.6, -36.6, -0.17, 2.3, 35.0), (3.0, -40.0, -0.17, 1.4, -48.0), (-6.4, -25.3, 1.03, 1.8, 14.0), (-13.9, -25.9, 1.03, 1.3, 62.0)),
+                   crates=((-9.0, -25.0, 24.0, (0.62, 0.44, 0.37), 'plank'), (-8.45, -24.75, -17.0, (0.58, 0.42, 0.66), 'slat')),
+                   nets=((-9.75, -25.2, -20.0, (0.85, 0.62, 0.42), 11), (-11.5, -25.72, -8.0, (1.0, 0.42, 0.24), 4), (-9.7, -24.15, 12.0, (0.75, 0.45, 0.40), 7)),
                    lanterns=((-8.9, -26.0, 35.0, 0.75), (-5.4, -25.9, -50.0, 0.3), (-13.6, -24.9, 10.0, 0.6)))
 BOAT = dict(length=5.0, beam=1.8, depth=0.9, bow=0.34, mast=3.6)   # the fishing boats of the basin (island/parts/boats.py)
 # the berths of the storm night in which the harbour heard the warning (parts/harbour.py berthed): the boats of that number, called back, lie along the quay: where (x, metres from
@@ -585,12 +587,12 @@ BERTHS = {7: (-16.4, 4.4, -20.0, -13.5), 0: (-10.0, 4.4, -13.5, -7.0), 1: (-3.4,
 # far over the coping it runs and how far from the edge its bend begins
 ROPE = dict(r=0.014, sag=0.055, slack=0.07, round=0.185, high=(0.34, 0.27), over=0.05, bend=0.3)
 # the wrecked boat of the night of a broken aerial (parts/wreck.py, DESIGN 8.8), sunk before the quay, the gunwale of the stern under the sea, which fills it: `scale` times spec.BOAT, its waterline's middle `at`, the bow's
-# `heading`, the `heel` (toward the quay) and the `trim` of the bow (degrees); the panels of its `hole` (station from the stern, side) and the `ends` of the planks in it, two to a face of the hull from the bilge up, with the teeth of their `splinter`, and the tops of its `ribs`;
+# `heading`, the `heel` (toward the quay) and the `trim` of the bow (degrees); its `hole` (the side, the stations of fleet.YARD it goes from and to, how many strakes from the gunwale down are broken) and the `ends` of the planks in it, one pair to a strake (shares of the hole, from aft, from ahead), with the teeth of their `splinter`, and the tops of its `ribs`;
 # the `mast` in the boat's own frame, the break and the fallen top, and the `fibres` at the break; the `sail` on the mast (`from` .. `to` a share of it), `wide` to the side, `sand` the height it lies at, under the sea (-0.2), the columns `torn` open (column, from this row down)
-WRECK = dict(at=(-10.0, -32.6, -0.25), heading=200.0, heel=14.0, trim=15.0, scale=1.35, strake=(0.93, 0.90, 0.82), bottom=(0.80, 0.70, 0.56), inside=(0.74, 0.66, 0.54),
-             hole=((7, -1.0), (8, -1.0)), ends=((0.12, 0.28), (0.32, 0.14), (0.06, 0.22), (0.20, 0.08)), splinter=(0.02, 0.05, 0.0, 0.035, 0.01), ribs=(0.90, 0.72, 0.84),
+WRECK = dict(at=(-10.0, -32.6, -0.25), heading=200.0, heel=14.0, trim=15.0, scale=1.35, look=dict(hull=(0.93, 0.90, 0.82), sheer=(0.24, 0.47, 0.50), inside=(0.62, 0.66, 0.60)),
+             hole=(-1, 9, 12, 5), ends=((0.20, 0.08), (0.06, 0.22), (0.32, 0.14), (0.10, 0.30), (0.24, 0.12)), splinter=(0.02, 0.05, 0.0, 0.035, 0.01), ribs=(0.90, 0.72, 0.84),
              mast=((1.18, 0.0, 3.6), (-0.04, -1.64, 2.43)), fibres=((0.05, -0.03, 0.18), (-0.04, -0.05, 0.12), (0.02, 0.05, 0.09)),
-             sail={'from': 0.05, 'to': 0.97, 'wide': 2.4, 'fall': 3.4, 'fold': 0.2, 'sand': -0.45, 'cells': (14, 4), 'torn': ((1, 3), (4, 2), (5, 1), (7, 3), (9, 2), (12, 2)), 'colour': (0.88, 0.85, 0.78)},
+             sail={'from': 0.05, 'to': 0.97, 'wide': 2.4, 'fall': 4.0, 'fold': 0.16, 'sand': -1.1, 'cells': (14, 4), 'torn': ((1, 3), (4, 2), (5, 1), (7, 3), (9, 2), (12, 2)), 'colour': (0.88, 0.85, 0.78)},
              seed=71)
 WATER_Z = 0.0                      # the water of the harbour (town/__init__.py sea(); the game's sea plane lies 0.2 m under it)
 SQUARE_Z = 8.3

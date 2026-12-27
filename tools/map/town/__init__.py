@@ -188,19 +188,26 @@ def of_the_stage(out, mats, put):
 def of_the_night(out, mats, t, by_moment):
     """The flames of the church's candles and what the people of the shelter brought, the line of the water on the studio's wall, in the storm night, and the stage, whole before the storm and broken after it, the lintel of the stall stair and its prop before it; and what depends on whether the aerial was mended (docs/DESIGN.md 8.8): the boats of the harbour, there before the storm and in the night of a mended aerial, some of
     them nearer the quay in that night, and the wreck of the night of a broken one; and `by_moment`, the keeper's bench, which the storm moves (world.Shared). The game stores each once and draws it by its mask (src/scene/TownBake.h Bake)."""
-    def put(m, states, solid_kind=dlt.OVERLAY):
+    def put(m, states, solid_kind=dlt.OVERLAY, drawn_kind=dlt.OVERLAY):
         """Adds a mesh in `states` (a mask, or one for each triangle), what it says is solid as `solid_kind`; which of its triangles were added."""
         V, C, _e, _k, _s, role, solid = m.arrays()
         kept = np.linalg.norm(np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]), axis=1) > 1e-9   # a hull has triangles of no area at its bow
-        kinds = np.select([solid == M.COLLIDER, solid == 1], [dlt.COLLIDER, solid_kind], dlt.OVERLAY).astype(np.uint8)
-        out.add_triangles(to_game(V[kept]), np.broadcast_to(np.asarray(states, np.uint8), len(V))[kept], kinds[kept], mats.many(role, C)[kept])
+        kinds = np.select([solid == M.COLLIDER, solid == 1], [dlt.COLLIDER, solid_kind], drawn_kind).astype(np.uint8)
+        tris = to_game(V[kept])
+        shell = kinds[kept] == dlt.SHELL
+        tris[shell] = tris[shell][:, [0, 2, 1]]                           # the swap of y and z mirrors, and the game goes by the side a shell is wound to
+        out.add_triangles(tris, np.broadcast_to(np.asarray(states, np.uint8), len(V))[kept], kinds[kept], mats.many(role, C)[kept])
         return kept
     for make, states in ((church.nave_shelter, dlt.STORM), (studio.mud_line, dlt.STORM), (home.pale_trace, dlt.INTACT),
-                         (harbour.fair_ropes, dlt.INTACT | dlt.NIGHT_MENDED), (harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN),
+                         (harbour.fair_ropes, dlt.INTACT | dlt.NIGHT_MENDED), (wreck.sail, dlt.NIGHT_BROKEN),
                          (functools.partial(q2.propped_lintel, t=t), dlt.INTACT), (stage.solids, dlt.INTACT), (stage.ashore, dlt.INTACT), (stage.quay_benches, dlt.INTACT), (stage.made_ready, HALF), (stage.crowd, UP), (stage.broken, dlt.STORM), (fish_shop.awning_whole, dlt.INTACT)):
         m = M.Mesh()
         make(m)
         put(m, states)
+    for make, states in ((harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN), (stage.lost_hulls, dlt.STORM)):
+        m = M.Mesh()
+        make(m)
+        put(m, states, drawn_kind=dlt.SHELL)
     for moment, m in by_moment.items():
         put(m, states_of(moment), dlt.SOLID)
     m, runs = M.Mesh(), []
@@ -209,7 +216,7 @@ def of_the_night(out, mats, t, by_moment):
         harbour.float_all(m, [boat])
         runs.append((boat, dlt.INTACT | (dlt.NIGHT_MENDED if nightly else 0), len(m.V) - start))
     first = out.triangle_count()
-    kept = put(m, np.concatenate([np.full(n, states, np.uint8) for _boat, states, n in runs]))
+    kept = put(m, np.concatenate([np.full(n, states, np.uint8) for _boat, states, n in runs]), drawn_kind=dlt.SHELL)
     ends = np.cumsum(kept)[np.cumsum([n for _boat, _states, n in runs]) - 1]
     for (boat, _states, _n), a, b in zip(runs, [0, *ends[:-1]], ends):
         out.afloat.append((boat[1], boat[2], first + int(a), int(b - a)))

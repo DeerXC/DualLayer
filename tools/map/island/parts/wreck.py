@@ -1,7 +1,7 @@
 """The wrecked boat of the storm night (docs/DESIGN.md 8.8): a fishing boat sunk by its stern before the quay, where the harbour's boats lie in the other night. It is
 there in the night of a broken aerial only (town/__init__.py of_the_night).
 
-It is one of the harbour's boats, lofted by the same rows (boats.py) and larger: heeled toward the quay, its planks broken in on that side, the mast snapped and
+It is one of the harbour's boats, built by the same hands (boats.py) and larger: heeled toward the quay, its planks broken in on that side, the mast snapped and
 fallen over it with its sail. The hull is made level at the origin, u toward the bow, v to port, w up from the waterline, then turned and set down (`turned`);
 the sail hangs into the water and is made there. The numbers are spec.WRECK's.
 """
@@ -9,13 +9,15 @@ import math
 
 import numpy as np
 
-from .. import spec
+from .. import fleet, spec
 from ..mesh import P, Mesh
-from .boats import FLOOR, SECTION, STATIONS, hull_section, lofted_hull, raked
+from .boats import FLOOR, Hull, POST, POSTS, STATIONS, row_faces, hull_section, lofted_hull, planks_inside, planks_outside, round_pole, rudder
 from .blocks import tone
 
 W = spec.WRECK
-SCALE = {k: spec.BOAT[k] * W['scale'] for k in ('length', 'beam', 'depth')}
+SCALE = {k: spec.BOAT[k] * W['scale'] for k in ('length', 'beam', 'depth', 'bow')}
+HULL = Hull(0.0, 0.0, 0.0, fleet.YARD, SCALE)
+LOOK = dict(fleet.BASE, seed=W['seed'], gone=W['hole'], **W['look'])
 PLANK = tone(P['wood'], 0.9)
 PLANK_THICK = 0.045
 
@@ -29,85 +31,64 @@ def turned(points, w=W):
     return np.asarray(points, float) @ (about_w @ about_v @ about_u).T + w['at']
 
 
-def side(u, up, s):
-    """The point of the hull's side `s` (1 port, -1 starboard) at `u` (-1 the stern, 1 the bow) and `up` (0 the keel .. 1 the gunwale), on the faces of
-    boats.lofted_hull."""
-    half, gunwale, keel = hull_section(u, SCALE['beam'], SCALE['depth'])
-    j = min(int((1.0 - up) * (len(SECTION) - 1)), len(SECTION) - 2)
-    f = (1.0 - up) * (len(SECTION) - 1) - j
-    points = [(raked(u, h) * SCALE['length'] / 2, a * half, h * (gunwale if h > 0 else keel)) for a, h in SECTION[j:j + 2]]
-    along, v, w = ((1 - f) * p + f * q for p, q in zip(*points))
-    return along, s * v, w
-
-
-def station(i):
-    return -1.0 + 2.0 * i / STATIONS
-
-
-def inner(u, up, s):
-    """The point of the planks' inner side behind side(u, up, s)."""
-    along, v, w = side(u, up, s)
-    return along, v - s * PLANK_THICK * min(1.0, abs(v) / 0.2), w + PLANK_THICK * (1.0 - up)
-
-
 def hole(m):
-    """What is left where the planks are broken in: their ends, long and short, from both sides, each as thick as a plank and torn across in teeth; behind them the
-    keel, which held, and the ribs that stand on it, broken at their own heights."""
-    s = W['hole'][0][1]
-    u0, u1 = station(min(i for i, _s in W['hole'])), station(max(i for i, _s in W['hole']) + 1)
-    n, teeth = len(W['ends']), W['splinter']
-    pale = tone(PLANK, 1.35)                                            # the wood inside a torn plank
-    bilge = 1.0 / (len(SECTION) - 1)
-    for i in sorted(i for i, _s in W['hole']):                          # the planks under the bilge held
-        a, b = station(i), station(i + 1)
-        m.quad(side(a, 0.0, s), side(b, 0.0, s), side(b, bilge, s), side(a, bilge, s), W['bottom'])
-    for k, (a, b) in enumerate(W['ends']):                              # from the bilge up; how far each end reaches in, a share of the hole
-        ups = bilge + (1.0 - bilge) * np.linspace((k + 0.03) / n, (k + 0.97) / n, len(teeth))
-        colour = W['strake'] if ups[-1] > 1.0 - 1.0 / (len(SECTION) - 1) else W['bottom']
-        for edge, reach in ((u0, a), (u1, -b)):
-            tips = [edge + reach * (u1 - u0) + math.copysign(teeth[(j * (1 + k % 2) + k) % len(teeth)], reach) for j in range(len(teeth))]
-            for (t0, up0), (t1, up1) in zip(zip(tips, ups), zip(tips[1:], ups[1:])):
-                m.quad(side(edge, up0, s), side(t0, up0, s), side(t1, up1, s), side(edge, up1, s), colour)
-                m.quad(inner(edge, up1, s), inner(t1, up1, s), inner(t0, up0, s), inner(edge, up0, s), W['inside'])
-                m.quad(side(t0, up0, s), inner(t0, up0, s), inner(t1, up1, s), side(t1, up1, s), pale)
-            for tip, up in ((tips[0], ups[0]), (tips[-1], ups[-1])):    # the long edges
-                m.quad(side(edge, up, s), inner(edge, up, s), inner(tip, up, s), side(tip, up, s), tone(colour, 0.7))
+    """What is left where the planks are broken in: the ends of each strake, long and short, from both sides, as thick as a plank and torn across in teeth; behind them the keel, which held, and the ribs
+    that stand on it, broken at their own heights."""
+    s, i0, i1, broken = W['hole']
+    t0, t1 = HULL.t[i0], HULL.t[i1]
+    teeth = W['splinter']
+    pale = tone(fleet.BARE, 1.1)                                        # the wood inside a torn plank
+    face = lambda t, k: HULL.side(t, k, s, 0.012)
+    back = lambda t, k: HULL.side(t, k, s, 0.012 - PLANK_THICK)
+
+    def quad(points, col, turn):
+        m.quad(*(points if turn else points[::-1]), col)
+    for j, ends in zip(range(broken), W['ends']):
+        ks = np.linspace(j + 0.03, j + 0.97, len(teeth))
+        colour = LOOK['sheer'] if j == 0 else LOOK['hull'] if j < fleet.YARD['boot'] else LOOK['boot']
+        for edge, reach, fore in ((t0, ends[0], True), (t1, -ends[1], False)):
+            tips = [edge + reach * (t1 - t0) + math.copysign(teeth[(e * (1 + j % 2) + j) % len(teeth)], reach) for e in range(len(teeth))]
+            turn = (s > 0) == fore
+            for (a, k0), (b, k1) in zip(zip(tips, ks), zip(tips[1:], ks[1:])):
+                quad([face(edge, k0), face(a, k0), face(b, k1), face(edge, k1)], colour, turn)
+                quad([back(edge, k1), back(b, k1), back(a, k0), back(edge, k0)], LOOK['inside'], turn)
+                quad([face(a, k0), back(a, k0), back(b, k1), face(b, k1)], pale, turn)
+            for tip, k, upper in ((tips[0], ks[0], True), (tips[-1], ks[-1], False)):      # the long edges
+                quad([face(edge, k), back(edge, k), back(tip, k), face(tip, k)], tone(colour, 0.7), turn == upper)
+    around = HULL.t[max(i0 - 4, 0):i1 + 5]                              # the bilge that shows behind the hole: the far side from the rail, the near one from under the break
+    for far, top, off in ((-s, 0.3, -0.05), (s, broken, -0.012)):
+        row_faces(m, HULL, [[HULL.side(t, k, far, off) for k in np.linspace(top, 7.0, 6)] for t in around], lambda i, j: tone(LOOK['inside'], (0.62, 0.52, 0.45, 0.4, 0.36)[j]), turned=far > 0)
     dark = tone(PLANK, 0.75)
-    keel = [(x, 0.0, w + 0.05) for x, _v, w in (side(u, 0.0, s) for u in (u0 - 0.1, u1 - 0.06))]
-    m.tube(*keel, 0.09, 0.09, dark, n=6)
-    for u, top in zip(np.linspace(u0, u1, len(W['ribs']) + 2)[1:-1], W['ribs']):
-        rib = [(x, v * 0.86, w + 0.09 * (1.0 - up)) for up in (0.0, 0.17, 0.34, 0.5, 0.67, top) for x, v, w in (side(u, up, s),)]
+    for t, top in zip(np.linspace(t0, t1, len(W['ribs']) + 2)[1:-1], W['ribs']):
+        rib = [HULL.side(t, k, s, -0.09) for k in np.linspace(6.0, 7.0 * (1.0 - top), 6)]
         for p, q in zip(rib, rib[1:]):
-            m.tube(p, q, 0.05, 0.05, dark, n=5)
+            round_pole(m, HULL, p, q, 0.045, 0.045, dark, n=6)
         lean = np.subtract(rib[-1], rib[-2]) / np.linalg.norm(np.subtract(rib[-1], rib[-2]))
         for off, high in ((-0.02, 0.10), (0.02, 0.05)):                 # the torn wood on the break
-            m.tube(np.add(rib[-1], (off, 0.0, 0.0)), np.add(rib[-1], (off, 0.0, 0.0)) + lean * high, 0.025, 0.012, pale, n=4)
+            round_pole(m, HULL, np.add(rib[-1], (off, 0.0, 0.0)), np.add(rib[-1], (off, 0.0, 0.0)) + lean * high, 0.022, 0.006, pale, n=5)
 
 
 def broken_hull(m):
     """The boat in its own frame: what is drawn, and as its collider the closed hull, so that no foot gets into it."""
-    size = SCALE['length'], SCALE['beam'], SCALE['depth']
-    lofted_hull(m, (0, 0, 0), *size, 0.0, W['strake'], W['bottom'], W['inside'], gone=W['hole'])
+    planks_outside(m, HULL, LOOK)
+    planks_inside(m, HULL, LOOK)
     hole(m)
-    us = [station(i) for i in range(STATIONS)]                          # on the hull's own sections, so that no line leaves its faces
-    for s in (1, -1):                                                   # the wale under the gunwale and a seam of the planks
-        for up, r in ((0.80, 0.035), (0.50, 0.018)):
-            for a, b in zip(us, us[1:]):
-                if not any(h == s and a < station(i + 1) - 1e-6 and b > station(i) + 1e-6 for i, h in W['hole']):
-                    m.tube(side(a, up, s), side(b, up, s), r, r, tone(PLANK, 0.7), n=3, cap=False)
-    for u in (-0.45, 0.0):                                              # the thwarts
-        x, v, w = side(u, 0.86, 1)
-        m.box((x, 0.0, w), (0.28, 2 * v * 0.92, 0.07), 0.0, tone(PLANK, 1.1))
+    rudder(m, HULL, LOOK)
+    for t in POSTS:
+        top = HULL.edge(t)[1]
+        round_pole(m, HULL, (t * SCALE['length'] / 2, 0.0, FLOOR * SCALE['depth']), (t * SCALE['length'] / 2, 0.0, top + 0.26), 1.3 * POST, 1.3 * POST, LOOK['rail'], n=8)
     foot, end = W['mast']
     m.box((foot[0], 0.0, FLOOR * SCALE['depth'] + 0.07), (0.55, 0.36, 0.14), 0.0, tone(PLANK, 0.8))      # the step the mast stands in
-    m.tube((foot[0], 0.0, -0.1), foot, 0.10, 0.08, tone(PLANK, 1.1))
-    m.tube(foot, end, 0.08, 0.05, tone(PLANK, 1.1))
+    m.tube((foot[0], 0.0, -0.1), foot, 0.10, 0.08, LOOK['spar'], n=8)
+    m.tube(foot, end, 0.08, 0.05, LOOK['spar'], n=8)
     for u, v, high in W['fibres']:                                      # the torn wood that stands at the break
-        m.tube((foot[0] + u, v, foot[2] - 0.12), (foot[0] + 1.6 * u, 1.6 * v, foot[2] + high), 0.035, 0.004, tone(PLANK, 1.4), n=3)
+        m.tube((foot[0] + u, v, foot[2] - 0.12), (foot[0] + 1.6 * u, 1.6 * v, foot[2] + high), 0.035, 0.004, tone(fleet.BARE, 1.1), n=4)
+    size = SCALE['length'], SCALE['beam'], SCALE['depth']
     with m.collider(), m.part('wood', True):
-        lofted_hull(m, (0, 0, 0), *size, 0.0, W['strake'], W['bottom'], PLANK)
-        for i in range(STATIONS):                                       # the lid, gunwale to gunwale
-            m.quad(side(station(i), 1.0, 1), side(station(i), 1.0, -1), side(station(i + 1), 1.0, -1), side(station(i + 1), 1.0, 1), PLANK)
+        put = lofted_hull(m, (0, 0, 0), *size, 0.0, PLANK, PLANK, PLANK, bow=SCALE['bow'])
+        rims = [(t * size[0] / 2, *hull_section(t, *size[1:], SCALE['bow'])[:2]) for t in np.linspace(-1.0, 1.0, STATIONS + 1)]
+        for (u0, h0, g0), (u1, h1, g1) in zip(rims, rims[1:]):          # the lid, gunwale to gunwale
+            m.quad(put(u0, h0, g0), put(u0, -h0, g0), put(u1, -h1, g1), put(u1, h1, g1), PLANK)
 
 
 def sail(mesh):
@@ -122,12 +103,12 @@ def sail(mesh):
     points = np.zeros((along + 1, down + 1, 3))
     for i in range(along + 1):
         s = S['from'] + (S['to'] - S['from']) * i / along
-        wide = S['wide'] * (1.0 - 0.45 * i / along) * rng.uniform(0.6, 1.0)
+        wide = S['wide'] * (1.0 - 0.45 * i / along) * rng.uniform(0.8, 1.0)
         for j in range(down + 1):
             t = j / down
             p = a + (b - a) * s + out * wide * t
             hang = p[2] - S['fall'] * (1.0 - math.exp(-3.0 * t))          # steep at the mast, flat under the water
-            points[i, j] = (p[0], p[1], max(hang, S['sand']) + S['fold'] * t * (i % 2))      # a fold is a column up and a column down
+            points[i, j] = (p[0], p[1], max(hang, S['sand']) + S['fold'] * math.sin(math.pi * min(1.3 * t, 1.0)) * (i % 2))      # a fold is a column up and a column down; it is gone where the cloth floats
     with mesh.part('cloth', False):
         for i in range(along):
             for j in range(down):
@@ -143,9 +124,8 @@ def set_down(mesh, local, w=W):
 
 
 def boat(mesh):
-    """The wreck where it lies: the hull and the sail."""
+    """The wreck where it lies; its sail is a thing of its own, a cloth seen from both sides."""
     local = Mesh()
     with local.part('wood', False):
         broken_hull(local)
     set_down(mesh, local)
-    sail(mesh)

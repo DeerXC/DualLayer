@@ -12,11 +12,12 @@ from pathlib import Path
 
 import numpy as np
 
-from .. import spec
+from .. import fleet, spec
 from ..mesh import P, Mesh
 from ..terrain import quay_face
 from .blocks import tone
-from .boats import FLOOR, SECTION, STATIONS, hull_section, lofted_hull, raked, rope
+from .boats import FLOOR, Hull, SECTION, STATIONS, hull_section, lofted_hull, net_heap, planks_inside, planks_outside, raked, rope, round_pole
+from .fair import fair_crate
 from .wreck import set_down, turned
 
 OPENING = Path(__file__).resolve().parents[4] / "data" / "opening.tsv"
@@ -560,22 +561,38 @@ def lights():
 # ---------------------------------------------------------------------------------------------------- the storm night
 
 def lost_hull(m, w, solid=False):
-    """A boat of spec.STAGE_STORM where it lies; `solid`: its closed hull stops a body."""
+    """A boat of spec.STAGE_STORM where it lies, built as the fishing boats are (boats.py); `solid`: its closed hull stops a body."""
     long, beam, depth, bow = w["size"]
-    local = Mesh()
+    strake, bottom, inner = w["look"]
+    thick, local = fleet.LOST["timber"], Mesh()
+    kind = dict(fleet.YARD, thwarts=fleet.LOST["thwarts"], **{k: thick * fleet.YARD[k] for k in ("lap", "rail", "rail_thick", "rub", "stem", "stem_out", "head")})
+    seams, cut = fleet.YARD["seams"], fleet.LOST["split"]
+    kind["seams"] = (seams[0], *(tuple(a + (b - a) * e / cut for a, b in zip(p, q)) for p, q in zip(seams[1:], seams[2:]) for e in range(cut)), seams[-1])
+    kind.update({k: 1 + cut * (kind[k] - 1) for k in ("dry", "boot")})
+    h = Hull(0.0, 0.0, 0.0, kind, dict(length=long, beam=beam, depth=depth, bow=bow))
+    look = dict(fleet.BASE, sheer=strake, hull=bottom, boot=tone(bottom, 0.8), inside=inner, seed=int(10 * long), gone=(0, 0, 0, 0))      # whole, and seen from below too
     with local.part("wood", False):
-        put = lofted_hull(local, (0, 0, 0), long, beam, depth, 0.0, *w["look"], bow=bow)
+        planks_outside(local, h, look)
+        planks_inside(local, h, look)
         if "mast" in w:
             u, high, r = w["mast"]
-            local.tube((u, 0, -0.2), (u, 0, high), r, 0.6 * r, POST, n=10)
+            floor = FLOOR * depth
+            local.box((u, 0.0, floor + 0.09), (0.9, 0.5, 0.18), 0.0, tone(POST, 0.85))                   # the step it stands in
+            round_pole(local, h, (u, 0, floor), (u, 0, high), r, 0.6 * r, POST, n=10)
     if solid:
         with local.collider(), local.part("wood", True):
-            lofted_hull(local, (0, 0, 0), long, beam, depth, 0.0, *w["look"], bow=bow)
+            put = lofted_hull(local, (0, 0, 0), long, beam, depth, 0.0, *w["look"], bow=bow)
             t = np.linspace(-1.0, 1.0, 7)
             rims = [(0.5 * q * long, *hull_section(q, beam, depth, bow)[:2]) for q in t]
             for (u0, h0, g0), (u1, h1, g1) in zip(rims, rims[1:]):                   # the lid, gunwale to gunwale
                 local.quad(put(u0, -h0, g0), put(u1, -h1, g1), put(u1, h1, g1), put(u0, h0, g0), POST)
     set_down(m, local, w)
+
+
+def lost_hulls(m):
+    """The four boats of the storm night, drawn as the fishing boats are."""
+    for name in ("sail", "sunk", "capsized", "thrown"):
+        lost_hull(m, STORM[name], solid=name == "thrown")
 
 
 def torn_sail(m):
@@ -607,17 +624,38 @@ def torn_sail(m):
                     m.quad(*q, tone((0.62, 0.50, 0.32), (1.0, 0.92, 1.05)[i % 3]))
 
 
+def washed_crates(m):
+    """The crates of the fair that the wave left under the bow of the thrown boat; solid."""
+    rng = np.random.default_rng(5)
+    for x, y, turn, size, kind in STORM["crates"]:
+        t = math.radians(turn)
+        place = lambda u, v, x=x, y=y, t=t: (x + u * math.cos(t) - v * math.sin(t), y + u * math.sin(t) + v * math.cos(t))
+        foot = quay_top(x, y)
+        fair_crate(m, (place, t, foot), size, kind, tone(PLANK, 0.8), None, (True,) * 4, True, rng)
+        with m.collider():
+            m.box((x, y, foot + 0.5 * size[2]), size, t, PLANK)
+
+
+def spilled_nets(m):
+    """The nets of the thrown boat, wet, heaped along the line on which it lies."""
+    for x, y, turn, size, seed in STORM["nets"]:
+        local, h = Mesh(), Hull(0.0, 0.0, 0.0, fleet.YARD, dict(length=5.0, beam=1.8, depth=0.9, bow=0.34))
+        with local.part("wood", False):
+            net_heap(local, h, fleet.BASE, (0.0, 0.0), size, seed)
+        set_down(m, local, dict(at=(x, y, quay_top(x, y) - FLOOR * h.b["depth"] - 0.04), heading=turn, heel=0.0, trim=0.0))
+
+
 def driftwood(m):
     """A piece of the floor adrift on its bearers and the loose boards, on the water and on the quay."""
-    x, y, turn, longs = STORM["raft"]
+    x, y, sea, turn, longs = STORM["raft"]
     t = math.radians(turn)
     wide = 0.24
     with m.part("wood", False):
         for a in (-0.6, 0.6):
-            m.box((x + a * math.cos(t), y + a * math.sin(t), 0.03), (0.14, wide * len(longs), 0.14), t, tone(POST, 0.85))
+            m.box((x + a * math.cos(t), y + a * math.sin(t), sea + 0.03), (0.14, wide * len(longs), 0.14), t, tone(POST, 0.85))
         for k, long in enumerate(longs):
             b = wide * (k - 0.5 * (len(longs) - 1))
-            m.box((x - b * math.sin(t), y + b * math.cos(t), 0.125), (long, wide - 0.015, S["plank"]), t, tone(PLANK, (0.95, 0.85, 1.0, 0.9)[k % 4]))
+            m.box((x - b * math.sin(t), y + b * math.cos(t), sea + 0.125), (long, wide - 0.015, S["plank"]), t, tone(PLANK, (0.95, 0.85, 1.0, 0.9)[k % 4]))
         for k, (bx, by, z, long, turn) in enumerate(STORM["boards"]):
             m.box((bx, by, z), (long, 0.2, S["plank"]), math.radians(turn), tone(PLANK, 0.8 + 0.05 * (3 * k % 5)))
 
@@ -663,12 +701,10 @@ def fallen_lantern(m, x, y, turn, press):
 
 
 def broken(m):
-    """What the storm night has left of the stage (spec.STAGE_STORM)."""
-    lost_hull(m, STORM["sail"])
+    """What the storm night has left of the stage (spec.STAGE_STORM) beside its hulls."""
     torn_sail(m)
-    lost_hull(m, STORM["sunk"])
-    lost_hull(m, STORM["capsized"])
-    lost_hull(m, STORM["thrown"], solid=True)
     driftwood(m)
+    washed_crates(m)
+    spilled_nets(m)
     for lantern in STORM["lanterns"]:
         fallen_lantern(m, *lantern)

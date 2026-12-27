@@ -13,7 +13,7 @@ import numpy as np
 from .. import fleet, spec
 from ..mesh import P, Mesh
 from .blocks import bollard, tone
-from .boats import HEMP, bar, coil, hose, rod, sheet
+from .boats import HEMP, row_faces, hose, painted_name, rope_mat, round_pole, timber
 from .harbour import gangway
 
 F, LAST, FIT = spec.DAY_FERRY, spec.LAST_FERRY, fleet.FERRY
@@ -109,29 +109,29 @@ def hull(m, f):
                 lo, hi = along(e, a), along(e, b)
                 cut = 1.0 - groove / max(hi[2] - lo[2], 1e-6)
                 rows.append([lo, tuple(p + (q - p) * cut for p, q in zip(lo, hi)), hi] if groove else [lo, hi])
-            sheet(m, f, rows, lambda _i, j: tone(c, 0.72) if j else c)
+            row_faces(m, f, rows, lambda _i, j: tone(c, 0.72) if j else c)
         rows = [[along(e, w, -0.10) for w in ('1.0', '0.5', deck)] for e in ROUND]
-        sheet(m, f, rows, lambda _i, j: tone(WHITE, (0.97, 0.90)[j]), turned=False)
+        row_faces(m, f, rows, lambda _i, j: tone(WHITE, (0.97, 0.90)[j]), turned=False)
         for t in np.arange(-0.92, 0.95, 0.09):                            # the stanchions inside the bulwark
             if not F['saloon']['u'][0] < t * F['length'] / 2 < F['saloon']['u'][1]:
                 for s in (1, -1):
                     a, b = side(t, deck, s, -0.13), side(t, top_at(t), s, -0.13)
                     if abs(a[1]) > 0.25:
-                        bar(m, f, (a[0], a[1], deck), (a[0], a[1] + s * 0.04, deck), 0.07, b[2] - deck, tone(WHITE, 0.95))
+                        timber(m, f, (a[0], a[1], deck), (a[0], a[1] + s * 0.04, deck), 0.07, b[2] - deck, tone(WHITE, 0.95))
     with m.part('wood', False):
         cuts = np.linspace(-1.0, 1.0, FIT['planks'] + 1)
         plank = lambda _i, j: tone(FIT['deck'], (1.0, 0.93, 1.04, 0.97)[j % 4])
-        sheet(m, f, [[(side(t, deck, 1, -0.10)[0], side(t, deck, 1, -0.10)[1] * q, deck) for q in cuts] for t in STATIONS], plank)
-        sheet(m, f, [[(u - FIT['round'] * (1.0 - abs(q) ** 2.4) * k, v * q, deck) for q in cuts] for u, v, _w in (side(-1.0, deck, 1, -0.10),) for k in (0.9, 0.0)], plank)
+        row_faces(m, f, [[(side(t, deck, 1, -0.10)[0], side(t, deck, 1, -0.10)[1] * q, deck) for q in cuts] for t in STATIONS], plank)
+        row_faces(m, f, [[(u - FIT['round'] * (1.0 - abs(q) ** 2.4) * k, v * q, deck) for q in cuts] for u, v, _w in (side(-1.0, deck, 1, -0.10),) for k in (0.9, 0.0)], plank)
         rub, high = FIT['rub'], FIT['rub_high']                           # the rubbing strake at the deck, the rail on the bulwark
         shape = ((0.0, -high / 2), (rub * 0.75, -high / 2), (rub, -high / 4), (rub, high / 4), (rub * 0.75, high / 2), (0.0, high / 2))
-        sheet(m, f, [[lift(along(e, deck, o), up) for o, up in shape] for e in ROUND], lambda _i, j: tone(RAIL, (0.6, 0.8, 1.0, 1.15, 1.2)[j]))
+        row_faces(m, f, [[lift(along(e, deck, o), up) for o, up in shape] for e in ROUND], lambda _i, j: tone(RAIL, (0.6, 0.8, 1.0, 1.15, 1.2)[j]))
         shape = ((-0.15, -0.01), (0.05, -0.01), (0.065, 0.015), (0.065, 0.045), (0.045, 0.065), (-0.13, 0.065), (-0.15, 0.045), (-0.15, -0.01))
-        sheet(m, f, [[lift(along(e, '1.0', o), up) for o, up in shape] for e in ROUND], lambda _i, j: tone(TEAK, (0.6, 0.8, 1.0, 1.1, 1.06, 1.1, 0.9)[j]))
+        row_faces(m, f, [[lift(along(e, '1.0', o), up) for o, up in shape] for e in ROUND], lambda _i, j: tone(TEAK, (0.6, 0.8, 1.0, 1.1, 1.06, 1.1, 0.9)[j]))
         line = [side(1.0, w, 1)[::2] for w in (-F['draught'], -0.2, F['boot'], 1.0, 1.6, top_at(1.0))]      # the stem, its head over the rail
         line.append((line[-1][0] + 0.06, line[-1][1] + 0.22))
         rows = [[(u - 0.12, 0.07, w), (u + 0.05, 0.07, w), (u + 0.08, 0.035, w), (u + 0.08, -0.035, w), (u + 0.05, -0.07, w), (u - 0.12, -0.07, w)] for u, w in line]
-        sheet(m, f, rows, lambda i, j: tone(RAIL if i > 1 else FIT['boot'], (0.9, 1.05, 1.15, 1.05, 0.9)[j]))
+        row_faces(m, f, rows, lambda i, j: tone(RAIL if i > 1 else FIT['boot'], (0.9, 1.05, 1.15, 1.05, 0.9)[j]))
         m.quad(*(f.put(p) for p in (rows[-1][0], rows[-1][5], rows[-1][3], rows[-1][2])), tone(RAIL, 1.2))
         m.quad(*(f.put(p) for p in (rows[-2][0], rows[-2][5], rows[-1][5], rows[-1][0])), tone(RAIL, 0.9))
 
@@ -141,30 +141,16 @@ def on_side(s, off):
     return lambda u, w: side(2.0 * u / F['length'], w, s, off)
 
 
-def letters(m, f, text, at, size, col, paper, way):
-    """A name, stroke by stroke (fleet.STROKES), on `paper`; `at` its first corner, `way` -1 where the reader's right is toward the stern (or starboard)."""
-    half, x = 0.055 * size, at[0]
-    for letter in text:
-        for stroke in fleet.STROKES[letter]:
-            p = np.array(stroke) * size
-            for a, b in zip(p, p[1:]):
-                d = (b - a) / np.linalg.norm(b - a) * half
-                n = np.array([-d[1], d[0]])
-                q = [f.put(paper(x + way * g[0], at[1] + g[1])) for g in (a - d - n, b + d - n, b + d + n, a - d + n)]
-                m.quad(*q, col)
-        x += way * 1.12 * size
-
-
-def marks(m, f):
+def bow_marks(m, f):
     """What is on the planks: the name on both bows and the stern, the portholes, the ports that let the sea off the deck, the anchor."""
     N = FIT['name']
     wide = 1.12 * N['size'] * len(N['text'])
     with m.part('trim', False):
         for s in (1, -1):
-            letters(m, f, N['text'], (N['u'] + (wide / 2) * s, N['w']), N['size'], ACCENT, on_side(s, 0.012), -s)
+            painted_name(m, f, N['text'], (N['u'] + (wide / 2) * s, N['w']), N['size'], ACCENT, on_side(s, 0.012), -s)
         base = side(-1.0, F['deck'] + 0.3, 1)
         aft = lambda v, w: (base[0] - FIT['round'] * (1.0 - abs(v / base[1]) ** 2.4) - 0.014, v, w)
-        letters(m, f, N['text'], (0.5 * 1.12 * N['stern'] * len(N['text']), F['deck'] + 0.20), N['stern'], ACCENT, aft, -1)
+        painted_name(m, f, N['text'], (0.5 * 1.12 * N['stern'] * len(N['text']), F['deck'] + 0.20), N['stern'], ACCENT, aft, -1)
         for u in FIT['scuppers']:
             for s in (1, -1):
                 on = on_side(s, 0.008)
@@ -175,13 +161,13 @@ def marks(m, f):
             q = np.linspace(0.0, 2 * math.pi, 13)
             rows = [[on_side(s, o)(u + r * math.cos(e), FIT['ports_at'] + r * math.sin(e)) for e in q] for r, o in ((0.0, 0.015), (0.10, 0.015), (0.11, 0.035), (0.145, 0.035), (0.155, 0.0))]
             with m.part('trim', False):
-                sheet(m, f, rows, lambda i, _j: tone(GLASS, 0.7) if i == 0 else BRASS, turned=s > 0)
+                row_faces(m, f, rows, lambda i, _j: tone(GLASS, 0.7) if i == 0 else BRASS, turned=s > 0)
     u, w = FIT['anchor']
     with m.part('iron', False):
         for s in (1, -1):                                                 # drawn up into its pipe over the rubbing strake, flat against the planks
             on = on_side(s, 0.06)
             q = np.linspace(0.0, 2 * math.pi, 13)
-            sheet(m, f, [[on_side(s, o)(u + r * math.cos(e), w + r * math.sin(e)) for e in q] for r, o in ((0.0, 0.01), (0.09, 0.02), (0.10, 0.06), (0.15, 0.06), (0.17, 0.0))], lambda i, _j: tone(DARK, 0.5) if i == 0 else BRASS, turned=s > 0)
+            row_faces(m, f, [[on_side(s, o)(u + r * math.cos(e), w + r * math.sin(e)) for e in q] for r, o in ((0.0, 0.01), (0.09, 0.02), (0.10, 0.06), (0.15, 0.06), (0.17, 0.0))], lambda i, _j: tone(DARK, 0.5) if i == 0 else BRASS, turned=s > 0)
             hose(m, f, [on(u, w + 0.02), on(u, w - 0.2), on(u, w - 0.46)], 0.036, DARK, n=6)
             hose(m, f, [on(u + dx, w - 0.46 + dz) for dx, dz in ((-0.25, 0.22), (-0.17, 0.05), (0.0, -0.03), (0.17, 0.05), (0.25, 0.22))], np.array([0.02, 0.05, 0.055, 0.05, 0.02]), DARK, n=6)
 
@@ -195,7 +181,7 @@ def plan_of_house(u, half, front, bow, back=0.10):
     return [(a + bow * max(0.0, (a - u[1] + front) / front) * (1.0 - (v / half) ** 2), v) for a, v in line] + [line[0]]
 
 
-def grown(line, by):
+def spread(line, by):
     """The outline `by` further out."""
     p = np.array(line[:-1])
     d = np.roll(p, -1, 0) - np.roll(p, 1, 0)
@@ -211,27 +197,27 @@ def even(line, step):
     return np.stack([np.interp(at, far, p[:, 0]), np.interp(at, far, p[:, 1])], 1)
 
 
-def wall(m, f, line, bands):
+def house_wall(m, f, line, bands):
     """The wall over an outline in `bands`: (from, to, how far it stands out, its colour); a band that stands out has its upper and lower edge."""
     for a, b, out, col in bands:
-        g = grown(line, out) if out else line
-        sheet(m, f, [[(*p, a), (*p, b)] for p in g], col)
+        g = spread(line, out) if out else line
+        row_faces(m, f, [[(*p, a), (*p, b)] for p in g], col)
         if out:
-            sheet(m, f, [[(*p, b), (*q, b)] for p, q in zip(g, line)], tone(col, 1.1))
-            sheet(m, f, [[(*q, a), (*p, a)] for p, q in zip(g, line)], tone(col, 0.6))
+            row_faces(m, f, [[(*p, b), (*q, b)] for p, q in zip(g, line)], tone(col, 1.1))
+            row_faces(m, f, [[(*q, a), (*p, a)] for p, q in zip(g, line)], tone(col, 0.6))
 
 
-def lid(m, f, line, w, thick, col, edge, under, camber=0.05):
+def house_roof(m, f, line, w, thick, col, edge, under, camber=0.05):
     """A roof over an outline: its edge, its upper face a little domed, its lower face."""
     c = np.mean(np.array(line[:-1]), axis=0)
     ring = lambda k, z: [(*(c + (np.array(p) - c) * k), z) for p in line]
-    sheet(m, f, [[(*p, w), (*p, w + thick)] for p in line], edge)
+    row_faces(m, f, [[(*p, w), (*p, w + thick)] for p in line], edge)
     rows = [ring(1.0, w + thick)] + [ring(k, w + thick + camber * (1 - k * k)) for k in (0.9, 0.6, 0.0)]
-    sheet(m, f, rows, col, turned=True)
-    sheet(m, f, [ring(1.0, w), ring(0.0, w)], under)
+    row_faces(m, f, rows, col, turned=True)
+    row_faces(m, f, [ring(1.0, w), ring(0.0, w)], under)
 
 
-def window(m, f, at, right, wide, w, frame, bars=(), seat=False, proud=0.012):
+def cabin_window(m, f, at, right, wide, w, frame, bars=(), seat=False, proud=0.012):
     """A window on a wall: its pane, a rounded frame over the pane's edge, `bars` across it (parts of its width). `at` (u, v) the middle on the wall, `right` its direction as seen from outside."""
     r, half = np.array([*right, 0.0]), wide / 2
     out = np.array([-r[1], r[0], 0.0]) * -1.0
@@ -254,7 +240,7 @@ def window(m, f, at, right, wide, w, frame, bars=(), seat=False, proud=0.012):
         away = np.array([(mx > 0) * 2 - 1 if abs(abs(mx) - half) < 0.03 else 0, (mz > 0) * 2 - 1 if abs(abs(mz) - (w[1] - w[0]) / 2) < 0.03 else 0], float)
         away /= max(np.linalg.norm(away), 1.0)
         rows.append([spot(*(np.array((x, z)) + away * a), o) for a, o in ((-0.035, 0.0), (-0.03, 0.035), (0.025, 0.035), (0.032, 0.0))])
-    sheet(m, f, rows, lambda _i, j: tone(frame, (0.75, 1.08, 0.9)[j]), turned=True)
+    row_faces(m, f, rows, lambda _i, j: tone(frame, (0.75, 1.08, 0.9)[j]), turned=True)
     for x in bars:
         q = [spot(x * wide + a, z, 0.02) for a, z in ((-0.018, w[0]), (0.018, w[0]), (0.018, w[1]), (-0.018, w[1]))]
         m.quad(*(f.put(p) for p in q), frame)
@@ -270,15 +256,15 @@ def door(m, f, at, right, wide, w, col, frame):
     h, mid = wide / 2, w[0] + 0.52 * (w[1] - w[0])
     flat(-h, h, *w, 0.012, col)
     for a, b in ((-h, -h), (h, h)):
-        bar(m, f, tuple(c + r * a + out * 0.02 + (0, 0, w[0])), tuple(c + r * a + out * 0.021 + (0, 0, w[0])), 0.08, w[1] - w[0], frame)
-    bar(m, f, tuple(c - r * (h + 0.04) + out * 0.03 + (0, 0, w[1])), tuple(c + r * (h + 0.04) + out * 0.03 + (0, 0, w[1])), 0.07, 0.08, frame)
+        timber(m, f, tuple(c + r * a + out * 0.02 + (0, 0, w[0])), tuple(c + r * a + out * 0.021 + (0, 0, w[0])), 0.08, w[1] - w[0], frame)
+    timber(m, f, tuple(c - r * (h + 0.04) + out * 0.03 + (0, 0, w[1])), tuple(c + r * (h + 0.04) + out * 0.03 + (0, 0, w[1])), 0.07, 0.08, frame)
     flat(-0.68 * h, 0.68 * h, w[0] + 0.15, mid - 0.12, 0.016, tone(col, 0.82))
-    window(m, f, at, right, 1.25 * h, (mid, w[1] - 0.18), frame, proud=0.022)
+    cabin_window(m, f, at, right, 1.25 * h, (mid, w[1] - 0.18), frame, proud=0.022)
     with m.part('iron', False):
-        rod(m, f, tuple(c + r * 0.74 * h + out * 0.05 + (0, 0, mid - 0.16)), tuple(c + r * 0.74 * h + out * 0.05 + (0, 0, mid - 0.02)), 0.018, 0.018, BRASS)
+        round_pole(m, f, tuple(c + r * 0.74 * h + out * 0.05 + (0, 0, mid - 0.16)), tuple(c + r * 0.74 * h + out * 0.05 + (0, 0, mid - 0.02)), 0.018, 0.018, BRASS)
 
 
-def ring(m, f, c, a, b, r, thick, col, n=20, k=7):
+def hoop(m, f, c, a, b, r, thick, col, n=16, k=6):
     """A ring round `c` in the plane of the directions a, b."""
     c, a, b = (np.asarray(x, float) for x in (c, a, b))
     out = np.cross(a, b)
@@ -286,16 +272,16 @@ def ring(m, f, c, a, b, r, thick, col, n=20, k=7):
     for e in np.linspace(0.0, 2 * math.pi, n + 1):
         d = a * math.cos(e) + b * math.sin(e)
         rows.append([tuple(c + d * (r + thick * math.cos(g)) + out * thick * math.sin(g)) for g in np.linspace(0.0, 2 * math.pi, k + 1)])
-    sheet(m, f, rows, col)
+    row_faces(m, f, rows, col)
 
 
 def buoy(m, f, c, a):
     """A life ring, its plane upright along the direction `a`."""
     with m.part('cloth', False):
-        ring(m, f, c, (*a, 0.0), (0.0, 0.0, 1.0), 0.27, 0.06, lambda i, _j: FIT['buoy'] if i % 5 > 1 else (0.96, 0.95, 0.90))
+        hoop(m, f, c, (*a, 0.0), (0.0, 0.0, 1.0), 0.27, 0.06, lambda i, _j: FIT['buoy'] if i % 4 > 0 else (0.96, 0.95, 0.90))
 
 
-def rail(m, f, line, foot, cap=True):
+def hand_rail(m, f, line, foot, cap=True):
     """A rail along the points (u, v): posts, two rods, and a handrail of wood on them."""
     high = FIT['rail_high']
     for a, b in zip(line, line[1:]):
@@ -303,9 +289,9 @@ def rail(m, f, line, foot, cap=True):
         with m.part('trim', False):
             for k in range(n + (b is line[-1])):
                 p = tuple(np.array(a) + (np.array(b) - a) * k / n)
-                rod(m, f, (*p, foot), (*p, foot + high), 0.028, 0.024, WHITE, n=6, cap=False)
+                round_pole(m, f, (*p, foot), (*p, foot + high), 0.028, 0.024, WHITE, n=6, cap=False)
             for h in (0.34, 0.68):
-                rod(m, f, (*a, foot + h * high), (*b, foot + h * high), 0.016, 0.016, WHITE, n=5, cap=False)
+                round_pole(m, f, (*a, foot + h * high), (*b, foot + h * high), 0.016, 0.016, WHITE, n=5, cap=False)
     with m.part('wood', False):
         hose(m, f, [(*p, foot + high) for p in line], 0.036, TEAK, n=8)
 
@@ -317,18 +303,18 @@ def houses(m, f):
     top = roof + F['roof']
     line = plan_of_house(s['u'], s['half'], 0.45, FIT['bow_front'])
     with m.part('trim', False):
-        wall(m, f, line, ((deck, deck + 0.82, 0.0, FIT['cream']), (deck + 0.82, roof, 0.0, WHITE)))
+        house_wall(m, f, line, ((deck, deck + 0.82, 0.0, FIT['cream']), (deck + 0.82, roof, 0.0, WHITE)))
         for u in np.arange(s['u'][0] + 0.3, s['u'][1] - 0.5, 0.27):        # the joints of the boards under the windows
             for v in (1, -1):
                 q = [(u + a, v * (s['half'] + 0.004), w) for a, w in ((-0.008, deck + 0.1), (0.008, deck + 0.1), (0.008, deck + 0.80), (-0.008, deck + 0.80))]
                 m.quad(*(f.put(p) for p in (q if v < 0 else q[::-1])), tone(FIT['cream'], 0.7))
         over = plan_of_house((s['aft'], s['u'][1] + 0.30), s['half'] + 0.45, 0.6, FIT['bow_front'], 0.35)
-        lid(m, f, over, roof, F['roof'], tone(WHITE, 0.95), WHITE, tone(WHITE, 0.86), camber=0.0)
-        wall(m, f, over, ((roof, roof + 0.07, 0.03, ACCENT),))
+        house_roof(m, f, over, roof, F['roof'], tone(WHITE, 0.95), WHITE, tone(WHITE, 0.86), camber=0.0)
+        house_wall(m, f, over, ((roof, roof + 0.07, 0.03, ACCENT),))
         for v in (1, -1):                                                 # the posts under the after end of the open deck
-            rod(m, f, (s['aft'] + 0.2, v * (s['half'] + 0.25), deck), (s['aft'] + 0.2, v * (s['half'] + 0.25), roof), 0.055, 0.045, WHITE, n=8, cap=False)
+            round_pole(m, f, (s['aft'] + 0.2, v * (s['half'] + 0.25), deck), (s['aft'] + 0.2, v * (s['half'] + 0.25), roof), 0.055, 0.045, WHITE, n=8, cap=False)
     with m.part('wood', False):
-        wall(m, f, line, ((deck, deck + 0.09, 0.03, RAIL), (deck + 0.80, deck + 0.87, 0.035, TEAK), (deck + 1.93, deck + 1.99, 0.03, TEAK)))
+        house_wall(m, f, line, ((deck, deck + 0.09, 0.03, RAIL), (deck + 0.80, deck + 0.87, 0.035, TEAK), (deck + 1.93, deck + 1.99, 0.03, TEAK)))
         n = 18
         for k in range(n):                                                # the open deck
             a, b = ((k + e) / n * 2 - 1 for e in (0.03, 0.97))
@@ -339,11 +325,11 @@ def houses(m, f):
     for k in range(s['windows']):
         u = s['u'][0] + 0.15 + (k + 0.5) * step
         for v in (1, -1):
-            window(m, f, (u, v * s['half']), (-v, 0.0), 0.80 * step, (deck + 0.96, deck + 1.84), TEAK, (0.0,), seat=True)
+            cabin_window(m, f, (u, v * s['half']), (-v, 0.0), 0.80 * step, (deck + 0.96, deck + 1.84), TEAK, (0.0,), seat=True)
     facing(m, f, s, (-1.0, 0.0, 1.0), 0.78, (deck + 0.96, deck + 1.80), TEAK)
     with m.part('trim', False):
         door(m, f, (s['u'][0], FIT['door']), (0.0, -1.0), 0.8, (deck + 0.06, deck + 1.98), ACCENT, TEAK)
-        window(m, f, (s['u'][0], -FIT['door']), (0.0, -1.0), 0.8, (deck + 0.96, deck + 1.84), TEAK)
+        cabin_window(m, f, (s['u'][0], -FIT['door']), (0.0, -1.0), 0.8, (deck + 0.96, deck + 1.84), TEAK)
     # the wheelhouse
     line, end = plan_of_house(h['u'], h['half'], 0.4, FIT['bow_front'] * 0.8), top + h['h']
     with m.part('wood', False):
@@ -351,17 +337,17 @@ def houses(m, f):
         for k, (p, q) in enumerate(zip(boards, boards[1:])):
             col = tone(FIT['varnish'], (1.0, 0.94, 1.05, 0.97, 1.02)[k % 5])
             d = np.subtract(q, p) * 0.05
-            sheet(m, f, [[(*p, top), (*p, end)], [(*(q - d), top), (*(q - d), end)]], col)
-            sheet(m, f, [[(*(q - d), top), (*(q - d), end)], [(*q, top), (*q, end)]], tone(FIT['varnish'], 0.6))
-        wall(m, f, line, ((top, top + 0.10, 0.03, RAIL), (top + 0.84, top + 0.90, 0.035, RAIL)))
+            row_faces(m, f, [[(*p, top), (*p, end)], [(*(q - d), top), (*(q - d), end)]], col)
+            row_faces(m, f, [[(*(q - d), top), (*(q - d), end)], [(*q, top), (*q, end)]], tone(FIT['varnish'], 0.6))
+        house_wall(m, f, line, ((top, top + 0.10, 0.03, RAIL), (top + 0.84, top + 0.90, 0.035, RAIL)))
     with m.part('trim', False):
         over = plan_of_house((h['u'][0] - 0.3, h['u'][1] + 0.40), h['half'] + 0.25, 0.6, FIT['bow_front'], 0.3)
-        lid(m, f, over, end, F['roof'], WHITE, WHITE, tone(WHITE, 0.84), camber=0.10)
-        wall(m, f, over, ((end, end + 0.07, 0.03, ACCENT),))
+        house_roof(m, f, over, end, F['roof'], WHITE, WHITE, tone(WHITE, 0.84), camber=0.10)
+        house_wall(m, f, over, ((end, end + 0.07, 0.03, ACCENT),))
         for v in (1, -1):
             door(m, f, (h['u'][0] + 0.62, v * h['half']), (-v, 0.0), 0.66, (top + 0.06, top + 1.92), tone(FIT['varnish'], 1.12), WHITE)
-            window(m, f, (h['u'][0] + 1.85, v * h['half']), (-v, 0.0), 1.15, (top + 0.98, top + 1.80), WHITE, (0.0,))
-        window(m, f, (h['u'][0], 0.0), (0.0, -1.0), 0.9, (top + 1.0, top + 1.75), WHITE)
+            cabin_window(m, f, (h['u'][0] + 1.85, v * h['half']), (-v, 0.0), 1.15, (top + 0.98, top + 1.80), WHITE, (0.0,))
+        cabin_window(m, f, (h['u'][0], 0.0), (0.0, -1.0), 0.9, (top + 1.0, top + 1.75), WHITE)
     with m.part('trim', False):
         facing(m, f, h, (-0.72, 0.0, 0.72), 0.62, (top + 0.98, top + 1.80), WHITE)
 
@@ -372,14 +358,14 @@ def facing(m, f, house, places, wide, w, frame):
     for v in places:
         lean = -2.0 * bow * v / house['half'] ** 2
         d = np.array([lean, 1.0]) / math.hypot(lean, 1.0)
-        window(m, f, (house['u'][1] + bow * (1.0 - (v / house['half']) ** 2), v), tuple(d), wide, w, frame)
+        cabin_window(m, f, (house['u'][1] + bow * (1.0 - (v / house['half']) ** 2), v), tuple(d), wide, w, frame)
 
 
 # ---------------------------------------------------------------------------------------------------- what stands on her
-def oval(m, f, rows, col, n=20):
+def oval_drum(m, f, rows, col, n=20):
     """A thing of ovals one over the other: (u, v, w, half length, half width, tone)."""
     q = np.linspace(0.0, 2 * math.pi, n + 1)
-    sheet(m, f, [[(u + a * math.cos(e), v + b * math.sin(e), w) for e in q] for u, v, w, a, b, _t in rows], lambda i, _j: rows[i + 1][5] if isinstance(rows[i + 1][5], tuple) else tone(col, rows[i + 1][5]), turned=True)
+    row_faces(m, f, [[(u + a * math.cos(e), v + b * math.sin(e), w) for e in q] for u, v, w, a, b, _t in rows], lambda i, _j: rows[i + 1][5] if isinstance(rows[i + 1][5], tuple) else tone(col, rows[i + 1][5]), turned=True)
 
 
 def funnel(m, f, foot):
@@ -389,43 +375,43 @@ def funnel(m, f, foot):
     at = lambda k, g=1.0, c=1.0: (u - lean * k, 0.0, foot + high * k, a * g * (1 - 0.06 * k), b * g * (1 - 0.06 * k), c)
     cream = tone(WHITE, 0.98)
     with m.part('trim', False):
-        oval(m, f, [at(0.0, 1.25), at(0.10, 1.25, 0.9), at(0.10, 1.0, 1.15), at(0.50), at(0.50, 1.02, cream), at(0.68, 1.02, cream), at(0.68, 1.0), at(0.80), at(0.80, 1.0, DARK), at(1.0, 1.0, DARK), at(1.0, 1.07, DARK), at(1.04, 1.07, DARK),
+        oval_drum(m, f, [at(0.0, 1.25), at(0.10, 1.25, 0.9), at(0.10, 1.0, 1.15), at(0.50), at(0.50, 1.02, cream), at(0.68, 1.02, cream), at(0.68, 1.0), at(0.80), at(0.80, 1.0, DARK), at(1.0, 1.0, DARK), at(1.0, 1.07, DARK), at(1.04, 1.07, DARK),
                      at(1.04, 0.86, tone(DARK, 1.3)), at(0.9, 0.84, (0.05, 0.05, 0.06)), at(0.9, 0.0, (0.05, 0.05, 0.06))], ACCENT)
     with m.part('iron', False):
         pipe = u + a + 0.06
         hose(m, f, [(pipe, 0.0, foot), (pipe - 0.5 * lean, 0.0, foot + 0.5 * high), (pipe - 1.08 * lean, 0.0, foot + 1.08 * high)], 0.04, BRASS, n=8)
         for e in (45, 135, 225, 315):
             c, s = math.cos(math.radians(e)), math.sin(math.radians(e))
-            rod(m, f, (u - 0.8 * lean + a * c, b * s, foot + 0.8 * high), (u + 1.5 * c, 1.7 * s, foot), 0.009, 0.009, DARK, n=3, cap=False)
+            round_pole(m, f, (u - 0.8 * lean + a * c, b * s, foot + 0.8 * high), (u + 1.5 * c, 1.7 * s, foot), 0.009, 0.009, DARK, n=3, cap=False)
     for cu, cv in FIT['vents']:
         with m.part('trim', False):
             hose(m, f, [(cu, cv, foot), (cu, cv, foot + 0.62), (cu + 0.03, cv, foot + 0.80), (cu + 0.12, cv, foot + 0.92), (cu + 0.27, cv, foot + 0.96)], np.array([0.11, 0.11, 0.13, 0.18, 0.23]), WHITE, n=12)
             q = np.linspace(0.0, 2 * math.pi, 13)
-            sheet(m, f, [[(cu + x, cv + r_ * math.cos(e), foot + 0.96 + r_ * math.sin(e)) for e in q] for x, r_ in ((0.272, 0.205), (0.272, 0.18), (0.16, 0.13), (0.14, 0.0))], lambda i, _j: WHITE if i == 0 else (0.72, 0.28, 0.18), turned=True)
+            row_faces(m, f, [[(cu + x, cv + r_ * math.cos(e), foot + 0.96 + r_ * math.sin(e)) for e in q] for x, r_ in ((0.272, 0.205), (0.272, 0.18), (0.16, 0.13), (0.14, 0.0))], lambda i, _j: WHITE if i == 0 else (0.72, 0.28, 0.18), turned=True)
 
 
-def mast(m, f, over):
+def ship_mast(m, f, over):
     """The mast behind the wheelhouse roof's middle, its yard, its lamp, the stays; the staff at the stern with the line's flag; the lamp and the horn before it."""
     u, high = F['wheelhouse']['u'][0] + 0.5, F['mast']
     head = (u - 0.18, 0.0, over + high)
     with m.part('wood', False):
-        rod(m, f, (u, 0.0, over), head, 0.065, 0.035, TEAK, n=8)
-        rod(m, f, (u - 0.12, -0.85, over + 0.66 * high), (u - 0.12, 0.85, over + 0.66 * high), 0.03, 0.03, TEAK, n=6)
-        rod(m, f, (-10.75, 0.0, F['deck'] + 0.75), (-11.35, 0.0, F['deck'] + 2.6), 0.032, 0.022, TEAK, n=6)
+        round_pole(m, f, (u, 0.0, over), head, 0.065, 0.035, TEAK, n=8)
+        round_pole(m, f, (u - 0.12, -0.85, over + 0.66 * high), (u - 0.12, 0.85, over + 0.66 * high), 0.03, 0.03, TEAK, n=6)
+        round_pole(m, f, (-10.75, 0.0, F['deck'] + 0.75), (-11.35, 0.0, F['deck'] + 2.6), 0.032, 0.022, TEAK, n=6)
     with m.part('cloth', False):
         bow = (F['length'] / 2 - 0.25, 0.0, top_at(1.0) + 0.05)
         for a, b in ((head, bow), (head, (F['funnel'][0] - FIT['lean'], 0.0, over - F['wheelhouse']['h'] - F['roof'] + 1.03 * F['funnel'][2])), *(((u - 0.12, v * 0.85, over + 0.66 * high), (u, v * 1.4, over + 0.05)) for v in (1, -1)), *((head, (u - 0.12, v * 0.85, over + 0.66 * high)) for v in (1, -1))):
-            rod(m, f, a, b, 0.010, 0.010, tone(HEMP, 0.6), n=3, cap=False)
+            round_pole(m, f, a, b, 0.010, 0.010, tone(HEMP, 0.6), n=3, cap=False)
         staff = lambda k, x, lap: (-10.75 - 0.6 * k - x, lap * math.sin(7.0 * x + 1.5 * k) * min(x * 2, 1.0), F['deck'] + 0.75 + 1.85 * k - 0.28 * x * x - 0.05 * math.sin(7.0 * x))
         first = len(m.V)
-        sheet(m, f, [[staff(k, x, 0.17) for x in np.linspace(0.03, 1.0, 15)] for k in (0.62, 0.70, 0.79, 0.88, 0.96)], lambda i, _j: (ACCENT, WHITE)[i // 2])      # the flag: two stripes
+        row_faces(m, f, [[staff(k, x, 0.17) for x in np.linspace(0.03, 1.0, 15)] for k in (0.62, 0.70, 0.79, 0.88, 0.96)], lambda i, _j: (ACCENT, WHITE)[i // 2])      # the flag: two stripes
         for (a, b, c), col in list(zip(m.V[first:], m.C[first:])):        # and its other side, on the same triangles: two sheets a little apart cut through each other in the folds
             m.tri(a, c, b, col)
     front = F['wheelhouse']['u'][1]
     with m.part('iron', False):
-        rod(m, f, (front - 0.1, 0.0, over), (front - 0.1, 0.0, over + 0.28), 0.03, 0.03, DARK, n=6)
-        rod(m, f, (front - 0.22, 0.0, over + 0.40), (front + 0.06, 0.0, over + 0.42), 0.13, 0.17, tone(WHITE, 0.8), n=12)
-        rod(m, f, (front - 0.5, -0.6, over + 0.16), (front + 0.1, -0.6, over + 0.18), 0.03, 0.09, BRASS, n=10)
+        round_pole(m, f, (front - 0.1, 0.0, over), (front - 0.1, 0.0, over + 0.28), 0.03, 0.03, DARK, n=6)
+        round_pole(m, f, (front - 0.22, 0.0, over + 0.40), (front + 0.06, 0.0, over + 0.42), 0.13, 0.17, tone(WHITE, 0.8), n=12)
+        round_pole(m, f, (front - 0.5, -0.6, over + 0.16), (front + 0.1, -0.6, over + 0.18), 0.03, 0.09, BRASS, n=10)
     lamp = LIT if f.lit else (0.92, 0.90, 0.80)
     with m.part('trim', False):
         f.box(m, (head[0] + 0.03, head[0] + 0.17), (-0.07, 0.07), (head[2] - 0.38, head[2] - 0.20), lamp, e=float(f.lit))
@@ -441,7 +427,7 @@ def open_deck(m, f, top):
     edge, aft = s['half'] + 0.32, s['aft'] + 0.12
     gap = 0.36
     for v in (1, -1):
-        rail(m, f, [(F['wheelhouse']['u'][0] + 0.2, v * edge), (aft + 0.3, v * edge), (aft + 0.09, v * (edge - 0.09)), (aft, v * (edge - 0.3)), (aft, v * gap)], top)
+        hand_rail(m, f, [(F['wheelhouse']['u'][0] + 0.2, v * edge), (aft + 0.3, v * edge), (aft + 0.09, v * (edge - 0.09)), (aft, v * (edge - 0.3)), (aft, v * gap)], top)
         for u in FIT['buoys']:
             buoy(m, f, (u, v * (edge + 0.09), top + 0.52), (1.0, 0.0))
         with m.part('trim', False):                                       # a chest
@@ -459,7 +445,7 @@ def open_deck(m, f, top):
                     f.box(m, (u + x - 0.02, u + x + 0.02), (v - 0.8, v + 0.8), (top + z, top + z + 0.105), tone(BENCH, (1.0, 0.94, 1.05)[k]))
             with m.part('iron', False):
                 for y in (v - 0.62, v + 0.62):
-                    rod(m, f, (u + 0.2, y, top), (u + 0.16, y, top + 0.42), 0.02, 0.02, DARK, cap=False)
+                    round_pole(m, f, (u + 0.2, y, top), (u + 0.16, y, top + 0.42), 0.02, 0.02, DARK, cap=False)
                     hose(m, f, [(u - 0.12, y, top), (u - 0.12, y, top + 0.42), (u - 0.31, y, top + 0.97)], 0.02, DARK, n=5)
     u0, u1 = A['u']
     n, v = A['stripes'], A['half']
@@ -468,24 +454,24 @@ def open_deck(m, f, top):
     colour = lambda i, _j: (ACCENT, tone(WHITE, 0.99))[i % 2]
     with m.part('cloth', False):
         us = np.linspace(u0, u1, n + 1)
-        sheet(m, f, [[(u, v * q, roof(q)) for q in cross] for u in us], colour)
-        sheet(m, f, [[(u, v * q, roof(q) - 0.015) for q in cross] for u in us], lambda i, j: tone(colour(i, j), 0.75), turned=True)
+        row_faces(m, f, [[(u, v * q, roof(q)) for q in cross] for u in us], colour)
+        row_faces(m, f, [[(u, v * q, roof(q) - 0.015) for q in cross] for u in us], lambda i, j: tone(colour(i, j), 0.75), turned=True)
         for y in (v, -v):                                                 # its hem in tongues, a stripe each
             for i, (a, b) in enumerate(zip(us, us[1:])):
                 for back in (False, True):
                     o = 0.006 if back else 0.0
                     q = np.linspace(0.0, 1.0, 6)
                     hem = [[(a + (b - a) * k, y - o * np.sign(y), roof(1.0)) for k in q], [(a + (b - a) * k, y - o * np.sign(y), roof(1.0) - 0.10 - 0.11 * math.sin(math.pi * k) ** 0.6) for k in q]]
-                    sheet(m, f, hem, colour(i, 0) if not back else tone(colour(i, 0), 0.75), turned=(y > 0) != back)
+                    row_faces(m, f, hem, colour(i, 0) if not back else tone(colour(i, 0), 0.75), turned=(y > 0) != back)
     with m.part('trim', False):
         for y in (v - 0.03, -v + 0.03):
-            rod(m, f, (u0, y, roof(1.0) - 0.03), (u1, y, roof(1.0) - 0.03), 0.022, 0.022, WHITE, cap=False)
+            round_pole(m, f, (u0, y, roof(1.0) - 0.03), (u1, y, roof(1.0) - 0.03), 0.022, 0.022, WHITE, cap=False)
             for u in np.linspace(u0 + 0.05, u1 - 0.05, A['posts']):
-                rod(m, f, (u, y, top), (u, y, roof(1.0)), 0.028, 0.024, WHITE, n=6, cap=False)
+                round_pole(m, f, (u, y, top), (u, y, roof(1.0)), 0.028, 0.024, WHITE, n=6, cap=False)
     with m.part('wood', False):                                           # the ladder
         foot, head = np.array([s['aft'] - 0.85, 0.0, F['deck']]), np.array([s['aft'] + 0.02, 0.0, top])
         for y in (0.34, -0.34):
-            bar(m, f, tuple(foot + (0, y, 0)), tuple(head + (0, y, -0.1)), 0.05, 0.14, TEAK)
+            timber(m, f, tuple(foot + (0, y, 0)), tuple(head + (0, y, -0.1)), 0.05, 0.14, TEAK)
         for k in range(1, 9):
             p = foot + (head - foot) * k / 9
             f.box(m, (p[0] - 0.11, p[0] + 0.11), (-0.34, 0.34), (p[2] + 0.02, p[2] + 0.055), tone(TEAK, 1.1))
@@ -493,7 +479,7 @@ def open_deck(m, f, top):
         for y in (0.36, -0.36):                                           # its handrails, on posts from the strings and as steep as they are, up to the rail of the deck
             low, high, up = foot + (head - foot) * 0.14 + (0, y, 0), foot + (head - foot) * 0.9 + (0, y, 0), np.array([0.0, 0.0, 0.72])
             for p in (low, high):
-                rod(m, f, tuple(p), tuple(p + up), 0.02, 0.02, WHITE, n=6, cap=False)
+                round_pole(m, f, tuple(p), tuple(p + up), 0.02, 0.02, WHITE, n=6, cap=False)
             hose(m, f, [tuple(low + up - (0.10, 0, 0.03)), tuple(low + up), tuple(high + up), (aft, y, top + FIT['rail_high'])], 0.026, WHITE, n=6)
 
 
@@ -503,12 +489,12 @@ def bitts(m, f, u, v, turn=True):
     with m.part('iron', False):
         f.box(m, (u - 0.32, u + 0.32), (v - 0.16, v + 0.16), (deck, deck + 0.05), DARK)
         for x in (-0.17, 0.17):
-            oval(m, f, [(u + x, v, deck + w, r, r, 1.0) for w, r in ((0.04, 0.09), (0.36, 0.09), (0.40, 0.12), (0.46, 0.12), (0.48, 0.10), (0.48, 0.0))], tone(DARK, 1.2), n=10)
+            oval_drum(m, f, [(u + x, v, deck + w, r, r, 1.0) for w, r in ((0.04, 0.09), (0.36, 0.09), (0.40, 0.12), (0.46, 0.12), (0.48, 0.10), (0.48, 0.0))], tone(DARK, 1.2), n=10)
     if turn:
         with m.part('cloth', False):
-            q = np.linspace(0.0, 2 * math.pi, 25)[:-1]
+            q = np.linspace(0.0, 2 * math.pi, 17)[:-1]
             for w in (0.14, 0.20, 0.26):
-                hose(m, f, [(u + 0.30 * math.cos(e), v + 0.125 * math.sin(e), deck + w) for e in q], 0.03, tone(HEMP, 1.15), n=5, shut=True)
+                hose(m, f, [(u + 0.30 * math.cos(e), v + 0.125 * math.sin(e), deck + w) for e in q], 0.03, tone(HEMP, 1.15), n=4, shut=True)
 
 
 def fender(m, f, u):
@@ -517,7 +503,7 @@ def fender(m, f, u):
     r, thick, w = 0.27, 0.085, 0.72
     face = side(t, w, 1)[1] + thick + 0.03
     with m.part('iron', False):
-        ring(m, f, (u, face, w), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), r, thick, (0.17, 0.17, 0.18), n=18, k=8)
+        hoop(m, f, (u, face, w), (1.0, 0.0, 0.0), (0.0, 0.0, 1.0), r, thick, (0.17, 0.17, 0.18), n=14, k=7)
     clear, rail_ = thick + 0.015, side(t, top_at(t), 1)[1]
     with m.part('cloth', False):
         for x in (-0.03, 0.03):
@@ -540,14 +526,14 @@ def gear(m, f):
             f.box(m, (u - 0.13, u + 0.13), (y - 0.05, y + 0.05), (deck, deck + 0.62), RAIL)
     with m.part('iron', False):
         for a, b, r0, r1 in ((-0.70, -0.47, 0.15, 0.10), (-0.36, 0.0, 0.17, 0.10), (0.0, 0.36, 0.10, 0.17), (0.47, 0.70, 0.10, 0.15)):
-            rod(m, f, (u, a, deck + 0.42), (u, b, deck + 0.42), r0, r1, tone(DARK, 1.15), n=12)
+            round_pole(m, f, (u, a, deck + 0.42), (u, b, deck + 0.42), r0, r1, tone(DARK, 1.15), n=12)
         hose(m, f, [(u + 0.10, 0.0, deck + 0.56), (u + 0.5, 0.0, deck + 0.30), (u + 0.9, 0.06, deck + 0.05), (u + 1.3, 0.08, deck + 0.04)], 0.035, DARK, n=5)
     for (bu, bv), _post in LAST['lines']:
         for y in (bv, -bv) if bv > 1.0 else (0.0,):
             bitts(m, f, bu, y)
     for cu, cv, r in FIT['coils']:
-        coil(m, f, (cu, cv, deck + 0.004), r, 5, tone(HEMP, 1.2))
-        coil(m, f, (cu + 0.02, cv + 0.01, deck + 0.034), 0.86 * r, 4, tone(HEMP, 1.1))
+        rope_mat(m, f, (cu, cv, deck + 0.004), r, 5, tone(HEMP, 1.2))
+        rope_mat(m, f, (cu + 0.02, cv + 0.01, deck + 0.034), 0.86 * r, 4, tone(HEMP, 1.1))
     with m.part('wood', False):
         for k, (cu, cv, lu, lv, h, turn) in enumerate(FIT['freight']):    # chests and crates for the island
             ca, sa = math.cos(turn), math.sin(turn)
@@ -556,10 +542,10 @@ def gear(m, f):
             for e in range(rows):
                 z, high = h * e / rows, h / rows - 0.012
                 for a, b in (((-lu, -lv), (lu, -lv)), ((lu, -lv), (lu, lv)), ((lu, lv), (-lu, lv)), ((-lu, lv), (-lu, -lv))):
-                    bar(m, f, p(*a, z), p(*b, z), 0.03, high, tone(FIT['crate'], (1.0, 0.92, 1.06)[(e + k) % 3]))
+                    timber(m, f, p(*a, z), p(*b, z), 0.03, high, tone(FIT['crate'], (1.0, 0.92, 1.06)[(e + k) % 3]))
             for e in range(4):
                 y = -lv + (e + 0.5) * lv / 2
-                bar(m, f, p(-lu - 0.02, y, h - 0.02), p(lu + 0.02, y, h - 0.02), lv / 2 - 0.012, 0.03, tone(FIT['crate'], (1.12, 1.0, 1.06, 0.98)[e]))
+                timber(m, f, p(-lu - 0.02, y, h - 0.02), p(lu + 0.02, y, h - 0.02), lv / 2 - 0.012, 0.03, tone(FIT['crate'], (1.12, 1.0, 1.06, 0.98)[e]))
         s = F['saloon']
         f.box(m, (s['aft'] + 0.5, s['u'][0] - 0.35), (-2.27, -1.83), (deck + 0.42, deck + 0.46), tone(BENCH, 0.95))      # a bench on the after deck, under the deck above
     with m.part('trim', False):
@@ -591,10 +577,10 @@ def ship(mesh, f):
     """The ferry at `f`: what is drawn, and as colliders the hull up to its rail and the two houses."""
     top = F['deck'] + F['saloon']['h'] + F['roof']
     hull(mesh, f)
-    marks(mesh, f)
+    bow_marks(mesh, f)
     houses(mesh, f)
     funnel(mesh, f, top)
-    mast(mesh, f, top + F['wheelhouse']['h'] + F['roof'])
+    ship_mast(mesh, f, top + F['wheelhouse']['h'] + F['roof'])
     open_deck(mesh, f, top)
     gear(mesh, f)
     s, h = F['saloon'], F['wheelhouse']

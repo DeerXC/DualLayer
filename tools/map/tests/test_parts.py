@@ -313,7 +313,7 @@ class WreckTest(unittest.TestCase):
         hull = V[solid == COLLIDER].reshape(-1, 3)
         self.assertLess(hull[:, 2].min(), -0.8)
         for s in (1, -1):
-            edge = [wreck.turned([wreck.side(wreck.station(i), 1.0, s)])[0][2] for i in range(boats.STATIONS + 1)]
+            edge = [wreck.turned([wreck.HULL.side(t, 0, s)])[0][2] for t in wreck.HULL.t]
             self.assertLess(edge[0], SEA)
             self.assertGreater(edge[-1], SEA + 1.0)
         self.assertGreater(hull[:, 2].max(), 1.0)
