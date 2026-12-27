@@ -137,7 +137,7 @@ void TestCat()
     {
         cat.Update(1.0f / 60.0f, {0, 0, -1.2f});
     }
-    CHECK(cat.heed > 0.9f && cat.beside > 0.9f && cat.Now().turns[Tail2].pitch > 0.3f); // but heard, when she is beside it
+    CHECK(cat.heed > 0.9f && cat.beside > 0.9f && cat.Now().turns[Tail4].pitch < -0.2f); // but heard, when she is beside it
     for (int i = 0; i < 60 * 8; ++i)
     {
         cat.Update(1.0f / 60.0f, {0, 0, -1.2f});
@@ -169,15 +169,12 @@ void TestWary()
 
 void TestBodies()
 {
-    std::string rows;
     std::string error;
-    std::vector<BodyModel> bodies;
-    CHECK(tsv::ReadFile("data/animal_parts.tsv", rows, error) && MakeBodies(rows, bodies, error));
-    CHECK(bodies.size() == 4);
-    CHECK(!MakeBodies("gull\tfoot\tright\tball\tffffff\t0 0 0 1 1 1\n", bodies, error));
-    MakeBodies(rows, bodies, error);
-    for (const BodyModel& b : bodies)
+    BodyModel b;
+    CHECK(!ReadBody("no_such_cat", b, error) && !error.empty());
+    for (const char* name : {"cat_red", "cat_black", "cat_grey", "gull"})
     {
+        CHECK(ReadBody(name, b, error));
         const SkinModel& m = b.model;
         std::uint32_t at = 0;
         for (const SkinPart& p : m.parts)
@@ -185,7 +182,7 @@ void TestBodies()
             CHECK(p.firstIndex == at);
             at += p.indexCount;
         }
-        CHECK(at == m.indices.size() && m.parts.size() <= 8 && m.indices.size() / 3 < 9000);
+        CHECK(at == m.indices.size() && m.parts.size() <= 9 && m.indices.size() / 3 < 9000);
         std::printf("  %s: %zu triangles, %zu draws\n", b.name.c_str(), m.indices.size() / 3, m.parts.size());
         // every triangle's front is the side its normals face (clockwise, left-handed: the cross of two edges points out)
         int wrong = 0;
@@ -205,12 +202,12 @@ void TestBodies()
             const float c[3] = {e[0][1] * e[1][2] - e[0][2] * e[1][1], e[0][2] * e[1][0] - e[0][0] * e[1][2], e[0][0] * e[1][1] - e[0][1] * e[1][0]};
             wrong += c[0] * n[0] + c[1] * n[1] + c[2] * n[2] < -1e-7f ? 1 : 0;
         }
-        CHECK(wrong < static_cast<int>(m.indices.size() / 3 / 10)); // the flat end of a loft, and a feather as thin as a sheet
+        CHECK(wrong < static_cast<int>(m.indices.size() / 3 / 100));
         std::printf("  %s: %d faces against their normals, lowest %.3f\n", b.name.c_str(), wrong, static_cast<double>(low));
         CHECK(low > -0.02f && low < 0.02f);
         Pose rest;
         const std::vector<Affine> skin = MatricesOf(m, rest);
-        CHECK(std::fabs(skin[Head].m[3][1]) < 1e-5f && std::fabs(skin[Tail4].m[3][0]) < 1e-5f && skin[LeftOuter].m[0][0] == 0.0f);
+        CHECK(std::fabs(RestOf(m, Head).y) > 0.2f && std::fabs(skin[Head].m[3][1]) < 1e-5f && std::fabs(skin[Tail4].m[3][0]) < 1e-5f && skin[LeftOuter].m[0][0] == 0.0f);
     }
 }
 } // namespace

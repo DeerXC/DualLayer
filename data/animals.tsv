@@ -1,5 +1,5 @@
 # animals.tsv - the cats and gulls of the town (docs/DESIGN.md 6.5); read by src/scene/Animals.h. One tab between the columns:
-#   body    of data/animal_parts.tsv
+#   body    a file of data/animals, of tools/art/animals.py
 #   moment  night, noon or evening
 #   does    sit: a cat; stand: a gull on its feet, which flies to `to` when Nagi comes too near; circle: a gull in the air round `at`
 #   at      x y z in metres, the game's axes (y up)
@@ -12,9 +12,9 @@ cat_grey	noon	sit	12.3 8.77 -8.05	190
 gull	noon	stand	12.5 1.57 -25.3	150	17.9 1.54 -31.4
 gull	noon	stand	19.0 1.57 -25.5	215	20.6 1.42 -34.6
 gull	noon	stand	10.1 1.46 -36.4	120	6.0 1.57 -25.4
-gull	noon	circle	17 7.5 -37	0	14 13 1.6
-gull	noon	circle	-4 13 -43	140	20 -18 2
-gull	noon	circle	31 6.5 -36	60	10 11 1.2
+gull	noon	circle	17 6.8 -35	0	8 8 1.2
+gull	noon	circle	-2 10 -40	140	13 -13 1.6
+gull	noon	circle	31 6.6 -35	60	7 8 1
 # the evening: the fish is fried, and the gulls come in
 cat_red	evening	sit	31.3 1 -23.1	-55	
 cat_black	evening	sit	6.8 1 -21.9	165	
