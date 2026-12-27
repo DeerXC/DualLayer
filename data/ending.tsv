@@ -63,7 +63,7 @@ stand	boat_lamp_4	4.02 2.75 -31.17	0 0
 # the four of the boats on the quay, the harbour behind them (data/stands.tsv)
 shot	crew_night	-4.75 2.6 -24.6	-7.1 2.05 -26.0	0.9 7 1
 # the bent pole from the quay's edge, whole, and what hangs on it: the try that did not help (data/beats.tsv bunting_line_*)
-shot	aerial_bent	-3.4 2.5 -27.6	-0.1 4.6 -21.6	0.3 4 0.3
+shot	aerial_pole	-3.4 2.5 -27.6	-0.1 4.6 -21.6	0.3 4 0.3
 # the harbour from the bend of the slope road
 shot	harbour_again	3 44 2	8 10 -38	1 4.5 1
 shot	teru_night	14.6 9.7 -10.3	13.8 9.15 -7.0	1 5 1
