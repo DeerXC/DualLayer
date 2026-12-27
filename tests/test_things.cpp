@@ -751,8 +751,8 @@ void TestShoveRules()
     town::TriMesh island;
     island.Add({-3.0f, 0.0f, -20.0f}, {-3.0f, 0.0f, 20.0f}, {20.0f, 0.0f, 20.0f}); // a floor, facing up, its edge at x -3
     island.Add({-3.0f, 0.0f, -20.0f}, {20.0f, 0.0f, 20.0f}, {20.0f, 0.0f, -20.0f});
-    town::Things::AddBoxTo(island, Box(0, kBoth, {3.1f, 1.0f, 0.0f}, {0.3f, 1.0f, 3.0f})); // a wall east of the goal: its face at x 2.8
-    town::Things::AddBoxTo(island, Box(0, kBoth, {0.0f, 0.1f, 2.0f}, {0.5f, 0.1f, 0.5f})); // a tread, 0.2 m, north of the start
+    town::AddBox(island, Box(0, kBoth, {3.1f, 1.0f, 0.0f}, {0.3f, 1.0f, 3.0f})); // a wall east of the goal: its face at x 2.8
+    town::AddBox(island, Box(0, kBoth, {0.0f, 0.1f, 2.0f}, {0.5f, 0.1f, 0.5f})); // a tread, 0.2 m, north of the start
     island.Build();
     town::Moments moments(&island);
     town::Things things;
@@ -864,7 +864,7 @@ void TestShoveRules()
     town::TriMesh wa;
     wa.Add({-20.0f, 0.0f, -20.0f}, {-20.0f, 0.0f, 20.0f}, {20.0f, 0.0f, 20.0f});
     wa.Add({-20.0f, 0.0f, -20.0f}, {20.0f, 0.0f, 20.0f}, {20.0f, 0.0f, -20.0f});
-    town::Things::AddBoxTo(wa, Box(0, kBoth, {at.x + body.radius + 0.16f, 1.0f, 0.0f}, {0.15f, 1.0f, 2.0f})); // a wall at the body's back, 1 cm off it
+    town::AddBox(wa, Box(0, kBoth, {at.x + body.radius + 0.16f, 1.0f, 0.0f}, {0.15f, 1.0f, 2.0f})); // a wall at the body's back, 1 cm off it
     wa.Build();
     town::Moments walled(&wa);
     things.ApplyTo(walled);
@@ -982,13 +982,13 @@ void TestLooks()
     part.at = {1.0f, 0.5f, 0.0f};
     part.size = {0.2f, 0.3f, 0.2f};
     part.yaw = 0.5f;
-    const dl::scene::SceneObject o = town::Things::Part(box, part, dl::scene::kStorm);
+    const dl::scene::SceneObject o = town::LookPart(box, part, dl::scene::kStorm);
     CHECK(std::fabs(o.position[0] - 10.0f) < 1e-4f && std::fabs(o.position[1] - 2.5f) < 1e-4f && std::fabs(o.position[2] - 21.0f) < 1e-4f);
     CHECK(o.shape == dl::scene::ShapeKind::Cylinder && std::fabs(o.yaw + 2.0707963f) < 1e-4f && o.states == dl::scene::kStorm);
     // a rod that hangs 0.4 m under its pivot leans by 0.1 radians along x: its middle goes that way, and its top stays at the pivot
     dl::scene::SceneObject rod{};
     rod.position[1] = -0.2f;
-    town::Things::Lean(rod, {0.0f, 0.0f, 0.0f}, {0.1f, 0.0f, 0.0f});
+    town::Lean(rod, {0.0f, 0.0f, 0.0f}, {0.1f, 0.0f, 0.0f});
     CHECK(std::fabs(rod.position[0] - 0.02f) < 1e-4f && std::fabs(rod.position[2]) < 1e-4f);
     const float upX = std::sin(rod.tilt) * std::sin(rod.yaw); // its axis, turned as the renderer turns it: the tilt round X, then the yaw round Y
     CHECK(std::fabs(rod.position[0] + 0.2f * upX) < 1e-3f && std::fabs(rod.position[1] + 0.2f * std::cos(rod.tilt)) < 2e-3f);
@@ -1070,7 +1070,7 @@ void TestLooks()
 
 // What the picture does not show is not in reach. Each thing to read of the town, from the place of its handle: looked at where its sheet or
 // mark is, it is offered; with the back to it, never.
-/// A leaf turns round its hinge, which no file names: it is found from the two places (Things::Swung).
+/// A leaf turns round its hinge, which no file names: it is found from the two places (ThingBoxes.h Swung).
 void TestSwing()
 {
     town::ThingBox shut; // a leaf of 2 m on the hinge (10, 20), along +x, then a quarter on: along +z
@@ -1078,10 +1078,10 @@ void TestSwing()
     town::ThingBox open = shut;
     open.centre = {10.0f, 1.0f, 21.0f};
     open.yaw = 1.5707963f;
-    const town::ThingBox half = town::Things::Swung(shut, open, 0.5f);
+    const town::ThingBox half = town::Swung(shut, open, 0.5f);
     CHECK(std::fabs(half.centre.x - 10.7071f) < 1e-3f && std::fabs(half.centre.z - 20.7071f) < 1e-3f && std::fabs(half.yaw - 0.7854f) < 1e-3f);
     open.yaw = 0.0f; // no turn: it slides
-    CHECK(std::fabs(town::Things::Swung(shut, open, 0.5f).centre.x - 10.5f) < 1e-4f);
+    CHECK(std::fabs(town::Swung(shut, open, 0.5f).centre.x - 10.5f) < 1e-4f);
 
     const town::TownData& t = Town();
     town::Things things;

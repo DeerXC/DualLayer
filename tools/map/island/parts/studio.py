@@ -99,7 +99,7 @@ def splinters(z):
 
 def leaf_boxes(state, moment, degrees):
     """The leaf turned `degrees` into the house round its hinge, as two boxes of the thing, under and over the lock. WHY two: a box keeps its look farther the bigger it is
-    (Things.h LookDistance), and the whole leaf as one was drawn part by part as far as the market, over the 512 parts near an eye."""
+    (ThingLooks.h LookDistance), and the whole leaf as one was drawn part by part as far as the market, over the 512 parts near an eye."""
     D = S["door"]
     w, hinge = D["u"][1] - D["u"][0] - 0.03, D["u"][0] + 0.015
     a = math.radians(degrees)

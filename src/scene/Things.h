@@ -38,6 +38,8 @@
 #include "scene/Moments.h"
 #include "scene/Picture.h"
 #include "scene/SceneData.h"
+#include "scene/ThingBoxes.h"
+#include "scene/ThingLooks.h"
 #include "scene/Town.h"
 #include "scene/TriMesh.h"
 #include "scene/Words.h"
@@ -52,13 +54,6 @@ namespace dl::town
 {
 inline constexpr float kHandleReach =
     1.6f; ///< UNITS: metres between the feet and a handle (on the ground plane), for E
-/// UNITS: metres from the camera beyond which a thing is drawn as its box and not as its look: a part of a look is a few
-/// centimetres (a stroke of chalk is 5 cm), a pixel or less out there, and the looks of the whole island at once fill
-/// the table of what is drawn one by one (app/TownSession.h kDrawCapacity) before the figure is put in it
-inline constexpr float kLookDistance = 30.0f;
-/// UNITS: metres of a box's largest half extent up to which kLookDistance holds; a bigger box keeps its look farther, in
-/// proportion (LookDistance): the bars of a portcullis 5 m high are seen across the harbour, and its box there is a wall
-inline constexpr float kLookSpan = 0.5f;
 /// UNITS: metres the floor under a pushed thing may lie over or under its bottom, at any corner: a seam or a worn flag, not a tread (0.15 m and
 /// more): a heavy thing is not pushed up a stair, nor over an edge
 inline constexpr float kPushSill = 0.06f;
@@ -311,12 +306,6 @@ class Things
     {
         return i < m_open.size() && m_open[i];
     }
-    /// The 12 triangles of box `b` added to `m` (the tests build their walls with it, so that every box is made one way).
-    static void AddBoxTo(TriMesh& m, const ThingBox& b)
-    {
-        AddBox(m, b);
-    }
-
     /// A wall or a thing to push is solid; a paper to take and a mark to read are only seen.
     static bool IsSolid(Verb verb)
     {
@@ -578,32 +567,6 @@ class Things
         m_swinging = m_swung < 1.0f ? m_swinging : -1;
     }
 
-    /// The leaf `share` (0 .. 1) of the way from its box `shut` to its box `open`. Two places of a stiff body on a floor and the turn
-    /// between them leave one point that did not move: the hinge. It lies on the middle line between the two centres, half their
-    /// distance times cot(turn / 2) off it, so the town file needs no hinge of its own.
-    static ThingBox Swung(const ThingBox& shut, const ThingBox& open, float share)
-    {
-        ThingBox b = open;
-        const float turn = std::remainder(open.yaw - shut.yaw, 6.2831853f);
-        const float dx = open.centre.x - shut.centre.x;
-        const float dz = open.centre.z - shut.centre.z;
-        if (std::fabs(turn) < 0.01f) // no turn, no hinge: it slides
-        {
-            b.centre = {shut.centre.x + share * dx, shut.centre.y + share * (open.centre.y - shut.centre.y), shut.centre.z + share * dz};
-            return b;
-        }
-        const float off = 0.5f / std::tan(0.5f * turn);
-        const float hingeX = shut.centre.x + 0.5f * dx - off * dz;
-        const float hingeZ = shut.centre.z + 0.5f * dz + off * dx;
-        const float c = std::cos(share * turn);
-        const float s = std::sin(share * turn);
-        const float x = shut.centre.x - hingeX;
-        const float z = shut.centre.z - hingeZ;
-        b.yaw = shut.yaw + share * turn;
-        b.centre = {hingeX + x * c - z * s, shut.centre.y + share * (open.centre.y - shut.centre.y), hingeZ + x * s + z * c};
-        return b;
-    }
-
     /// Every thing shut again, the hands empty: the tests begin again with it.
     void Reset(Moments& moments, Traces& traces)
     {
@@ -619,13 +582,6 @@ class Things
             traces.Undo(static_cast<int>(i));
         }
         ApplyTo(moments);
-    }
-
-    /// UNITS: metres. How far from the camera box `b` is drawn as its look: kLookDistance, farther for a box bigger than kLookSpan.
-    static float LookDistance(const ThingBox& b)
-    {
-        const float extent = std::fmax(b.half.x, std::fmax(b.half.y, b.half.z));
-        return kLookDistance * std::fmax(1.0f, extent / kLookSpan);
     }
 
     /// The things as drawn: each box of the state now, as its look within LookDistance of `eye` (every look when it
@@ -674,7 +630,7 @@ class Things
                     const float reach = LookDistance(b);
                     if (b.parts.empty() || dx * dx + dy * dy + dz * dz > reach * reach)
                     {
-                        out[count++] = Box(b, states);
+                        out[count++] = LookBox(b, m_town->materials[b.material], states);
                         continue;
                     }
                     for (const ThingPart& part : b.parts) // its look: drawn in place of the box, which stays what is solid
@@ -683,7 +639,7 @@ class Things
                         {
                             break;
                         }
-                        out[count++] = Part(b, part, states);
+                        out[count++] = LookPart(b, part, states);
                         if (carried)
                         {
                             Lean(out[count - 1], {b.centre.x, b.centre.y + b.half.y, b.centre.z}, m_carriedLean);
@@ -693,52 +649,6 @@ class Things
             }
         }
         return count;
-    }
-
-    /// A part of the look of a box: its place turned with the box (the turn of the model: x' = x cos - z sin,
-    /// z' = x sin + z cos) and moved to the centre of the box; its own turn added to the box's. In the prop states `states`.
-    static scene::SceneObject Part(const ThingBox& b, const ThingPart& p, unsigned states)
-    {
-        scene::SceneObject o{};
-        o.shape = p.shape == 1 ? scene::ShapeKind::Sphere : p.shape == 2 ? scene::ShapeKind::Cylinder : scene::ShapeKind::Cube;
-        const float c = std::cos(b.yaw);
-        const float s = std::sin(b.yaw);
-        o.position[0] = b.centre.x + p.at.x * c - p.at.z * s;
-        o.position[1] = b.centre.y + p.at.y;
-        o.position[2] = b.centre.z + p.at.x * s + p.at.z * c;
-        o.scale[0] = p.size.x;
-        o.scale[1] = p.size.y;
-        o.scale[2] = p.size.z;
-        o.tilt = p.tilt;
-        for (int k = 0; k < 3; ++k)
-        {
-            o.colorSrgb[k] = p.colour[k];
-        }
-        o.glow = p.glow;
-        o.shineStrength = 0.08f;
-        o.shininess = 16.0f;
-        o.states = states;
-        o.yaw = -(b.yaw + p.yaw); // as Box: the turn of a SceneObject goes the other way round Y
-        return o;
-    }
-
-    /// Turns a drawn part round `pivot` by the small angles `lean`, whose x and z the foot of what hangs there goes to. The turn is
-    /// v + r x v with r = (-lean.z, 0, lean.x): right to half a percent up to 6 degrees. A SceneObject has a tilt and a yaw and no third angle,
-    /// so a part keeps its axis and loses a turn round it: nothing is lost on a cylinder or a sphere, which is what a lantern is made of.
-    static void Lean(scene::SceneObject& o, const Vec3& pivot, const Vec3& lean)
-    {
-        if (lean.x == 0.0f && lean.z == 0.0f)
-        {
-            return;
-        }
-        const auto turned = [&lean](const Vec3& v) { return Vec3{v.x - lean.x * v.y, v.y + lean.x * v.x + lean.z * v.z, v.z - lean.z * v.y}; };
-        const Vec3 at = turned({o.position[0] - pivot.x, o.position[1] - pivot.y, o.position[2] - pivot.z});
-        o.position[0] = pivot.x + at.x;
-        o.position[1] = pivot.y + at.y;
-        o.position[2] = pivot.z + at.z;
-        const Vec3 axis = turned({std::sin(o.tilt) * std::sin(o.yaw), std::cos(o.tilt), std::sin(o.tilt) * std::cos(o.yaw)});
-        o.tilt = std::atan2(std::hypot(axis.x, axis.z), axis.y);
-        o.yaw = std::atan2(axis.x, axis.z);
     }
 
     /// Whether the thing has a box, so a body to be seen, in the prop state.
@@ -837,13 +747,6 @@ class Things
         }
     }
 
-    static ThingBox Moved(const ThingBox& b, const Vec3& d)
-    {
-        ThingBox m = b;
-        m.centre = {b.centre.x + d.x, b.centre.y + d.y, b.centre.z + d.z};
-        return m;
-    }
-
     /// UNITS: metres on the ground from the offset `to` to the goal.
     float GoalDistance(std::size_t i, const Vec3& to) const
     {
@@ -904,112 +807,13 @@ class Things
             for (int state = 0; state < scene::kStateCount; ++state)
             {
                 if (m_mover[i][k] && scene::IsIntact(state) && scene::HasState(boxes[k].states, state) &&
-                    !Free(Moved(boxes[k], to), moments, state))
+                    !IsFree(Moved(boxes[k], to), moments, state))
                 {
                     return false;
                 }
             }
         }
         return true;
-    }
-
-    // The nine places a box is asked about the floor at, by (ku, kv) from -1 to 1: its middle, its corners and the middles of its sides,
-    // as a part of the way out.
-    static constexpr float kFloorPart = 0.85f; ///< for the floor: a little further in, as the ground's grid rounds the edge of a way
-    static constexpr float kSidePart = 0.97f;  ///< for what it would run into
-    static Vec3 PlaceUnder(const ThingBox& b, int ku, int kv, float part)
-    {
-        const float c = std::cos(b.yaw);
-        const float s = std::sin(b.yaw);
-        const float u = b.half.x * static_cast<float>(ku);
-        const float v = b.half.z * static_cast<float>(kv);
-        return {b.centre.x + part * (u * c - v * s), b.centre.y - b.half.y, b.centre.z + part * (u * s + v * c)};
-    }
-
-    /// Box `b` has the floor of `state` under each of its nine places, from `below` under its bottom to `over` over it.
-    /// `rise`: how far the highest of them is over its bottom (it stands on that one).
-    static bool FloorUnderBox(const ThingBox& b, const Moments& moments, int state, float below, float over, float& rise)
-    {
-        const float bottom = b.centre.y - b.half.y;
-        float hi = -1.0e9f;
-        for (int ku = -1; ku <= 1; ++ku)
-        {
-            for (int kv = -1; kv <= 1; ++kv)
-            {
-                const Vec3 at = PlaceUnder(b, ku, kv, kFloorPart);
-                float y = 0.0f;
-                if (!moments.FloorAt(at.x, at.z, bottom + over, bottom - below, state, y))
-                {
-                    return false;
-                }
-                hi = std::fmax(hi, y);
-            }
-        }
-        rise = hi - bottom;
-        return true;
-    }
-
-    /// No floor of `state` lies inside box `b` more than `over` over its bottom: a tread or a kerb it would run into, which the
-    /// round balls of Free miss at the corners.
-    static bool NothingInTheWay(const ThingBox& b, const Moments& moments, int state, float over)
-    {
-        const float bottom = b.centre.y - b.half.y;
-        const float top = b.centre.y + b.half.y;
-        for (int ku = -1; ku <= 1; ++ku)
-        {
-            for (int kv = -1; kv <= 1; ++kv)
-            {
-                const Vec3 at = PlaceUnder(b, ku, kv, kSidePart);
-                float y = 0.0f;
-                if (moments.FloorAt(at.x, at.z, top, bottom + over, state, y))
-                {
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
-
-    static constexpr float kFreeSide = 0.01f;   ///< UNITS: metres: the balls of Free stop this short of the sides of the box,
-    static constexpr float kFreeTop = 0.03f;    ///< UNITS: metres: of its top
-    static constexpr float kFreeBottom = 0.08f; ///< UNITS: metres: and of its bottom, which is on the floor
-
-    /// Nothing solid of `state` stands in box `b`: balls that fill it touch nothing.
-    static bool Free(const ThingBox& b, const Moments& moments, int state)
-    {
-        const float r = std::fmax(0.08f, std::fmin(0.2f, std::fmin(std::fmin(b.half.x, b.half.z), b.half.y) - 0.04f));
-        const float c = std::cos(b.yaw);
-        const float s = std::sin(b.yaw);
-        for (float u : BallRow(b.half.x, r, kFreeSide, kFreeSide))
-        {
-            for (float v : BallRow(b.half.z, r, kFreeSide, kFreeSide))
-            {
-                for (float w : BallRow(b.half.y, r, kFreeBottom, kFreeTop))
-                {
-                    Vec3 ball{b.centre.x + u * c - v * s, b.centre.y + w, b.centre.z + u * s + v * c};
-                    if (moments.PushOut(ball, r, state) > 0.01f)
-                    {
-                        return false;
-                    }
-                }
-            }
-        }
-        return true;
-    }
-
-    /// The centres of the balls of radius `r` along one axis of a box, no more than `r` apart, from its middle: the first and the last end
-    /// `lowCut` and `highCut` inside its ends at -`half` and `half`. One in the middle when there is no room for two.
-    static std::vector<float> BallRow(float half, float r, float lowCut, float highCut)
-    {
-        std::vector<float> out;
-        const float a = -half + lowCut + r;
-        const float z = half - highCut - r;
-        const int n = z > a ? static_cast<int>(std::ceil((z - a) / r)) : 0;
-        for (int k = 0; k <= n; ++k)
-        {
-            out.push_back(n == 0 ? 0.5f * (a + z) : a + (z - a) * static_cast<float>(k) / static_cast<float>(n));
-        }
-        return out;
     }
 
     /// The thing whose handle is nearest to the feet and in reach; only a thing that is used or read in the prop state
@@ -1085,59 +889,6 @@ class Things
     static std::size_t MovingSlot(std::size_t thing, int state)
     {
         return thing * scene::kStateCount + static_cast<std::size_t>(state);
-    }
-
-    /// The 8 corners of a box (bottom 0..3, top 4..7), turned like the model's rect.
-    static void Corners(const ThingBox& b, Vec3 out[8])
-    {
-        const float c = std::cos(b.yaw);
-        const float s = std::sin(b.yaw);
-        const float u[4][2] = {
-            {-b.half.x, -b.half.z}, {b.half.x, -b.half.z}, {b.half.x, b.half.z}, {-b.half.x, b.half.z}};
-        for (int k = 0; k < 4; ++k)
-        {
-            const float x = b.centre.x + u[k][0] * c - u[k][1] * s;
-            const float z = b.centre.z + u[k][0] * s + u[k][1] * c;
-            out[k] = {x, b.centre.y - b.half.y, z};
-            out[k + 4] = {x, b.centre.y + b.half.y, z};
-        }
-    }
-
-    static void AddBox(TriMesh& m, const ThingBox& b)
-    {
-        Vec3 p[8];
-        Corners(b, p);
-        const int quads[6][4] = {{0, 1, 2, 3}, {4, 5, 6, 7}, {0, 1, 5, 4}, {1, 2, 6, 5}, {2, 3, 7, 6}, {3, 0, 4, 7}};
-        for (const auto& q : quads)
-        {
-            m.Add(p[q[0]], p[q[1]], p[q[2]]);
-            m.Add(p[q[0]], p[q[2]], p[q[3]]);
-        }
-    }
-
-    /// The box as a cube, in the prop states `states` (some before the storm, or the storm night).
-    scene::SceneObject Box(const ThingBox& b, unsigned states) const
-    {
-        scene::SceneObject o{};
-        o.shape = scene::ShapeKind::Cube;
-        o.position[0] = b.centre.x;
-        o.position[1] = b.centre.y;
-        o.position[2] = b.centre.z;
-        o.scale[0] = 2.0f * b.half.x;
-        o.scale[1] = 2.0f * b.half.y;
-        o.scale[2] = 2.0f * b.half.z;
-        const Material& m = m_town->materials[b.material];
-        for (int k = 0; k < 3; ++k)
-        {
-            o.colorSrgb[k] = states == scene::kStorm ? m.b[k] : m.a[k];
-        }
-        o.shineStrength = 0.08f;
-        o.shininess = 16.0f;
-        o.states = states;
-        // WHY minus: the model turns x toward +z by its angle (rect); a SceneObject's yaw turns the other way round Y
-        // (DirectX, left-handed). All the boxes of the model so far have yaw 0; tests/test_things.cpp keeps it so.
-        o.yaw = -b.yaw;
-        return o;
     }
 };
 } // namespace dl::town
