@@ -252,7 +252,7 @@ class Motion(OnTheFigure):
         idles = {}
         for row in rows:
             idles.setdefault(row[0], set()).add(row[4].strip())
-        scenes = {line.split("\t")[4] for line in (ROOT / "data/ending.tsv").read_text(encoding="utf-8").splitlines()
+        scenes = {line.split("\t")[4].split(":")[0] for line in (ROOT / "data/ending.tsv").read_text(encoding="utf-8").splitlines()
                   if line.startswith("figure\t")}
         scenes |= set(re.findall(r"\bstage=(\w+)", (ROOT / "data/beats.tsv").read_text(encoding="utf-8")))
         for person in ("teru", "suzu", "kochi", "gou"):
