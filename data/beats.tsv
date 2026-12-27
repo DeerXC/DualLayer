@@ -342,6 +342,7 @@ studio_line	13		line		nagi	sorrow	……待って。旗の綱が、あのまま�
 studio_faces	13		line		nagi		……その前に、みんなの顔を見ておこう
 
 # In passing: what data/passing.tsv has said on the ways that are walked again and again (docs/DESIGN.md 10.1). At most 6 s each. Drafts (2026-12-25)
+pass_lamp	14		shot	lantern_out			
 pass_lamp	14		line		nagi		このランプ、出しっぱなしだ。……夜には、雨で消えてしまう
 pass_pole	14		props	recall=E2			
 pass_pole	14		line		nagi		この柱、ソラの写真にあった。……どこから撮ったんだろう

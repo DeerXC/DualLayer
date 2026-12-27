@@ -44,6 +44,8 @@ shot	beam_sea	8 74 48	-8 50 -14	0 14 0
 
 # the gallery before the first photo: her place in it, and her eyes 20 degrees over its view (data/beats.tsv gallery)
 stand	first_photo	-2.14 58.4 11.34	155 -20	
+# the same lantern at noon, out on its stone, with the empty hook beside the door in one picture: what to do is seen as she says why (data/beats.tsv pass_lamp)
+shot	lantern_out	3.3 41.9 16.5	0.8 40.9 15.45	0.6 3.2 0.6
 # the lantern under the hood of the lighthouse door, from the road (data/beats.tsv lantern_saved)
 shot	lantern_night	4.9 41.5 12.9	0.4 41.5 14.4	0.01 4 0.01
 

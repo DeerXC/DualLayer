@@ -12,7 +12,7 @@
 # down at the lighthouse's door: the lantern taken off its stone, carried over and hung under the eaves. She walks and turns by herself
 1200 put 1.95 40.0 14.85 5.56 -0.1
 # whoever walks down to it has heard both lines by then
-1660 tap E
+1800 tap E
 2090 report lantern
 2110 down TAB
 2180 up TAB

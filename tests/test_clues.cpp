@@ -29,7 +29,7 @@ void TestRows()
     std::string error;
     CHECK(c.Parse("# a note\n\na\tread:the paper\nb\tphoto:N2\nb\tnear:the pole\n", error) && c.All().size() == 3);
     CHECK(c.All()[0].name == "the paper" && c.All()[2].by == dl::clue::By::Near);
-    for (const char* bad : {"a\n", "a b\tread:x\n", "a\tread:\n", "a\tread\n", "a\tsmell:x\n", "a\tphoto:X9\n", "a\tread:x\tb c\n", "a\tread:x\tb\tc\n", "a\tread:x\tb\tnoon\td\n"})
+    for (const char* bad : {"a\n", "a b\tread:x\n", "a\tread:\n", "a\tread\n", "a\tsmell:x\n", "a\tphoto:X9\n", "a\tread:x\tb c\n", "a\tread:x\tb\tc\n", "a\tread:x\tb\tnoon\td e\n", "a\tread:x\tb\tnoon\td\te\n"})
     {
         CHECK(!c.Parse(bad, error) && error.find("line 1:") == 0 && c.All().size() == 3);
     }
@@ -59,6 +59,12 @@ void TestLearn()
     const auto here = [](const std::string&) { return true; };
     CHECK(c.Learn(walked, dl::day::Moment::Evening, "", here).empty() && !walked.Knows("tied"));
     CHECK(c.Learn(walked, dl::day::Moment::Noon, "", here) == std::vector<std::string>{"tied"});
+    // after: not looked at before the flag or the fact is there
+    CHECK(c.Parse("open\tnear:candles\tlit\t\tsaved\n", error));
+    dl::day::Day early;
+    CHECK(c.Learn(early, dl::day::Moment::Night, "", here).empty());
+    early.Learn("saved");
+    CHECK(c.Learn(early, dl::day::Moment::Night, "", here) == std::vector<std::string>{"open"});
 }
 
 void TestReal()

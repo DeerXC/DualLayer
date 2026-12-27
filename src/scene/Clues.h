@@ -30,6 +30,7 @@ struct Clue
     std::string name; ///< of the thing or the photo
     std::string until; ///< a flag from which it is no longer there to be seen; empty: always
     std::optional<day::Moment> moment; ///< the only moment that shows it; none: any
+    std::string after; ///< a flag or a known fact from which on it is seen; empty: from the start
 };
 
 class Clues
@@ -67,7 +68,8 @@ class Clues
         std::vector<std::string> out;
         for (const Clue& c : m_rows)
         {
-            if (day.Knows(c.fact) || (!c.until.empty() && day.Has(c.until)) || (c.moment && *c.moment != now))
+            const bool early = !c.after.empty() && !day.Has(c.after) && !day.Knows(c.after);
+            if (early || day.Knows(c.fact) || (!c.until.empty() && day.Has(c.until)) || (c.moment && *c.moment != now))
             {
                 continue;
             }
@@ -83,9 +85,9 @@ class Clues
   private:
     static bool Add(std::vector<Clue>& rows, const std::vector<std::string>& cells, int number, std::string& error)
     {
-        if (cells.size() < 2 || cells.size() > 4)
+        if (cells.size() < 2 || cells.size() > 5)
         {
-            return tsv::Fail(error, number, "a row has two to four columns: fact, shown, until, moment");
+            return tsv::Fail(error, number, "a row has two to five columns: fact, shown, until, moment, after");
         }
         if (!day::IsName(cells[0]))
         {
@@ -113,7 +115,7 @@ class Clues
                 return tsv::Fail(error, number, "until is not a flag: " + c.until);
             }
         }
-        if (cells.size() == 4)
+        if (cells.size() >= 4 && !cells[3].empty())
         {
             day::Moment moment{};
             if (!day::MomentOf(cells[3], moment))
@@ -121,6 +123,14 @@ class Clues
                 return tsv::Fail(error, number, "moment is night, noon or evening: " + cells[3]);
             }
             c.moment = moment;
+        }
+        if (cells.size() == 5)
+        {
+            c.after = cells[4];
+            if (!day::IsName(c.after))
+            {
+                return tsv::Fail(error, number, "after is not a flag or a fact: " + c.after);
+            }
         }
         rows.push_back(c);
         return true;
