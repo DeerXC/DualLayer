@@ -286,9 +286,9 @@ def steps_of(a, changed, msbuild, cl):
             has("E opens the tin box", "log", "the tin box is open"),
             has("begins a new game", "log", "story: a new game"),
             *in_photo, written("save.txt")], "tests/play_photo.txt", makes=(photo_save,)),
-        # the Release build goes on from a copy of the save that the Debug one wrote
+        # the Release build goes on from the save of a game that has the evening behind it: the one the Debug build wrote would play it again, from its beginning
         game("photo, Release", "Release", [*photo, (folder_of("photo, Release") / "save.txt").relative_to(ROOT).as_posix()], [
-            ends(), *CLEAN, has("goes on from the save", "log", "story: goes on from the save"), *in_photo], "tests/play_photo.txt", needs=("photo, Debug",), brings=photo_save),
+            ends(), *CLEAN, has("goes on from the save", "log", "story: goes on from the save"), *in_photo], "tests/play_photo.txt", brings="data/chapters/first_thread.txt"),
         # a composite of the two moments reaches the screen (DrawRipple logs its first one)
         game("ripple (--moment night)", "Release", ["--moment", "night"], [
             ends(), *CLEAN, report("start", "props night", "ends in the storm night"), has("a composite is drawn", "log", "ripple drawn: the first composite")], "tests/play_ripple.txt"),
