@@ -44,6 +44,8 @@ void TestRows()
     CHECK(p.FindStand("quay") != nullptr && std::fabs(p.FindStand("quay")->yaw - 1.5708f) < 1e-3f && p.FindStand("sea") == nullptr);
     CHECK(p.FindShot("sea") != nullptr && p.FindShot("sea")->at.x == 4.0f && p.FindShot("sea")->hold == 2.0f);
     CHECK(p.Figures().size() == 1 && p.Figures()[0].with == "stage");
+    CHECK(p.Parse("figure\tsuzu\t1 2 3\t180\tsong:sit:hear\n", error) && p.Figures()[0].with == "song" && p.Figures()[0].idle == dl::stand::Idle::Sit && p.Figures()[0].does == "hear");
+    CHECK(!p.Parse("figure\tsuzu\t1 2 3\t180\tsong:sleep\n", error));
     const std::string good = "place\tstage\t1 2 3\t2\t\n";
     for (const char* fault : {"place\tstage\t1 2 3\t2\n", "place\tthe stage\t1 2 3\t2\t\n", "place\tstage\t1 2\t2\t\n", "place\tstage\t1 2 3 4\t2\t\n",
                               "place\tstage\t1 2 3\t0\t\n", "stand\tquay\t1 2 3\t90\t\n", "shot\tsea\t1 2 3\t4 5 6\t0 0 1\n",

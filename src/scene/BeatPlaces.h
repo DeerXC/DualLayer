@@ -9,6 +9,7 @@
 //            shot    a pose of the camera: the eye x y z, the point looked at x y z, seconds to it, on it and back
 //            figure  a person of the scene, a placeholder until the characters are made: x y z of the feet, the yaw, the props
 //                    whose change takes the person away (crowd); in data/ending.tsv the group that people=GROUP brings on
+//                    after a colon what they do, as in data/stands.tsv (song:sit:hear)
 //          A line that starts with # is a comment. A fault is refused with its line, and nothing is kept.
 // Plain C++, no Windows: tested without a window (tests/test_beatplaces.cpp).
 // UNITS: metres, seconds; degrees in the file (yaw 0 north, 90 east), radians here.
@@ -16,6 +17,7 @@
 
 #include "scene/Day.h"
 #include "scene/FramedShot.h"
+#include "scene/Stands.h"
 #include "scene/Tsv.h"
 
 #include <cmath>
@@ -57,6 +59,8 @@ struct Figure
     Vec3 feet{};
     float yaw = 0.0f;
     std::string with; ///< the props that take the person away
+    stand::Idle idle = stand::Idle::Stand;
+    std::string does = {}; ///< a loop of their own; "": that of the idle
 };
 
 class BeatPlaces
@@ -143,9 +147,13 @@ class BeatPlaces
             m_shots.push_back({name, at, {b[0], b[1], b[2]}, c[0], c[1], c[2]});
             return true;
         }
-        if (kind == "figure" && tsv::Numbers(cells[3], 1, b) && (cells[4].empty() || day::IsName(cells[4])))
+        const std::size_t colon = cells[4].find(':');
+        Figure figure{name, at, 0.0f, cells[4].substr(0, colon)};
+        if (kind == "figure" && tsv::Numbers(cells[3], 1, b) && (cells[4].empty() || day::IsName(figure.with)) &&
+            (colon == std::string::npos || stand::ReadIdle(cells[4].substr(colon + 1), figure.idle, figure.does)))
         {
-            m_figures.push_back({name, at, b[0] * kRadians, cells[4]});
+            figure.yaw = b[0] * kRadians;
+            m_figures.push_back(figure);
             return true;
         }
         return tsv::Fail(error, number, "a place has a radius, a stand yaw and pitch, a shot a point and three times, a figure a yaw; "

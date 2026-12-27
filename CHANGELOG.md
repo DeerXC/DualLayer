@@ -907,6 +907,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The game begins on the lighthouse gallery at 23:30; the evening of the storm is remembered after the first photo (2026-12-27, DESIGN 5.1, `src/app/TownSessionOpening.cpp`).
 - The things the story shows from close by made anew with round edges and real writing: the note and the supper, the tin box, the log papers, the notice, the bag, the plaque (2026-12-27, DESIGN 6.14, `art/close`).
 - The paper lanterns that the storm threw on the quay have hoops, caps and a dent; they were plain grey solids (2026-12-27, `island/parts/stage.py`).
+- Who is saved and who listens in the church stand and sit each in an act of their own, nobody hidden behind another (2026-12-27, DESIGN 3.11, `data/stands.tsv`, `data/ending.tsv`).
 
 ## m1-models (done, 2026-11-17)
 

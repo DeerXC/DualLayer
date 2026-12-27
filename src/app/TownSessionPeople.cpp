@@ -154,7 +154,7 @@ std::vector<cast::Placed> TownSession::PeopleNow() const
     {
         p.glad = p.glad || p.does == "boat";
     }
-    const std::size_t ending = people.size(); // those of its group `song` listen
+    const std::size_t ending = people.size(); // what those do who listen to the song is in their row
     for (const beats::Figure& f : m_endPlaces.Figures())
     {
         if (!m_ending.empty() && f.with == m_endPeople)
@@ -162,8 +162,12 @@ std::vector<cast::Placed> TownSession::PeopleNow() const
             // who stands before Nagi looks at her, as she does at them; on the gallery the two stand side by side and look into the lens
             const bool looks = FaceToFace(f);
             const float turn = looks ? stand::HeadTurn(f.feet, f.yaw, m_player.Feet()) : 0.0f;
-            people.push_back({f.name, f.feet, f.yaw, turn, looks, ~0u,
-                              f.with == "song" ? stand::Idle::Listen : stand::Idle::Stand, false, f.with});
+            stand::Stand at;
+            at.feet = f.feet;
+            at.yaw = f.yaw;
+            at.idle = f.idle;
+            people.push_back({f.name, stand::BodyOf(at), f.yaw, turn, looks, ~0u, f.idle, false, f.with});
+            people.back().does = f.does;
         }
     }
     Watching(people, ending);
