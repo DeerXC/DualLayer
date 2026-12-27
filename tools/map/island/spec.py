@@ -67,8 +67,8 @@ CHURCH_DOOR = (3.0, 5.0, 3.4)        # the door of the church in its east wall: 
 CHURCH_LEAF = dict(thick=0.06, off=0.02, low=0.02, short=0.05)      # its two leaves, open into the nave: how thick, how far inside the reveal, over the floor and under the lintel
 # The pews (parts/scenes.py pews): rows across the nave that face the altar, on both sides of an aisle on the door's line; `rows` the x of each row,
 # `aisle` its y from, to, `clear` from a pew's end to the wall, `deep` a seat front to back, `seat` and `back` their tops over the floor (a
-# nave of 14 m by 7 m with six short benches read as an empty hall)
-PEWS = dict(rows=(-50.1, -48.7, -47.3, -45.9, -44.5, -43.1), aisle=(3.2, 4.8), clear=0.25, deep=0.5, seat=0.45, back=1.1)
+# nave of 14 m by 7 m with six short benches read as an empty hall; a back of 1.1 hid who sits up to the eyes)
+PEWS = dict(rows=(-50.1, -48.7, -47.3, -45.9, -44.5, -43.1), aisle=(3.2, 4.8), clear=0.25, deep=0.5, seat=0.45, back=0.86)
 # its windows (houses.church_walls; art/church/nave.py and parts/church.py nave_panes), heights over its floor: the rose over the door (the height of its middle, its radius, its segments); two lights in the front
 # `off` m to each side of the door, from `z` to `z`; on the sides lights every `every` m at the least (but no fewer than `least`), their glass from `z` to `z`
 CHURCH_WINDOWS = dict(rose=(6.2, 1.1, 12), front=dict(off=2.6, half=0.25, z=(2.2, 5.4)), side=dict(every=2.6, least=2, half=0.3, z=(2.3, 6.4)),

@@ -920,6 +920,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - A kind of polygon for boats, drawn from outside alone, lit round and welded: version 35 of the town file (2026-12-27, ARCHITECTURE, `src/scene/TownBake.h`).
 - The cats have almond eyes, a muzzle that stands out and a small nose, and each a face of its own shares (2026-12-27, DESIGN 6.5, `art/animals/cat.py`).
 - A sheet or a plaque that is read lies in the part of the picture over the words (2026-12-27, DESIGN 6.14, `scene/SheetView.h`).
+- The backs of the pews are 0.86 m high in place of 1.1, and who sits in the church is seen from behind (2026-12-27, `spec.PEWS`).
 
 ## m1-models (done, 2026-11-17)
 
