@@ -552,7 +552,7 @@ STAGE = dict(c=(-2.2, -32.5), turn=40.0, deck=1.42, plank=0.05, floor=(-2.9, 2.9
              pool=(0.51, 0.74, 0.46, 0.80, 0.40), shade=(0.24, 0.022), rail=(-4.0, 4.0, 10), line=(11, 0.7), posts=((-9.5, -26.9, 3.5), (-16.2, -27.3, 3.3)), between=(7, 0.32),
              benches=((-1.2, -26.0, 256.0), (2.4, -25.7, 240.0), (-4.2, -24.9, 262.0)), bench=(2.0, 0.34, 0.40, 0.04, 0.16), board=(-3.7, -26.75, 35.0), tools=(2.45, 0.75),
              cable=((8.0, -1.6), (5.7, -0.95), (2.9, -0.95), (2.2, -1.45), (0.1, -1.5)), ladder=((-8.75, -26.35), 2.9),
-             drum=dict(ahead=0.56, high=0.50, long=0.46, head=0.205, belly=0.25, tilt=38.0, staves=16, wood=((0.50, 0.22, 0.13), (0.44, 0.19, 0.11)), skin=(0.92, 0.68, 0.36), worn=(0.58, 0.80), stand=(0.30, 0.19, 0.13)),
+             drum=dict(ahead=0.56, high=0.62, long=0.46, head=0.205, belly=0.25, tilt=38.0, staves=16, wood=((0.50, 0.22, 0.13), (0.44, 0.19, 0.11)), skin=(0.92, 0.68, 0.36), worn=(0.58, 0.80), stand=(0.30, 0.19, 0.13)),
              singer=(-0.35, -0.55), listener=(2.15, -0.45), players=((-2.25, -0.45, 14.0, 'guitar'), (-1.55, -1.0, 10.0, 'drum'), (1.35, -1.15, -14.0, 'accordion')),
              lamps=((0.05, -1.35, 2.75, 15.0, 15.0, ('noon', 'evening', 'storm')), (-0.1, 1.6, 2.7, 7.0, 5.0, ('noon', 'evening', 'storm'))))
 # the cloth of the sail: sewn of `cloths` widths, a `seam` (a share of the yard) between two; bands `reef` m wide at these parts of its height; the `patches` (u, w, half their size along both); what of the light
