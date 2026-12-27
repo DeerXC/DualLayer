@@ -46,10 +46,11 @@ STAIR_KIND = dict(
                 spread=(0.2, 0.05, 0.35)),
     timber=dict(tones=(0.86, 0.95, 1.0, 1.08), spread=(0.0, 0.0, 0.0), reach=0.0))
 # UNITS: metres: the walls beside a kind of stair: `thick` as the solid (edges.plan_stairs_walls), courses, which go with the `slope` or lie level, no stone thinner than `sliver`, the blocks' length, joint, chamfer and how far they stand out, the share of `stone_b`; the coping: its slabs' length,
-# thickness, how far it stands out (`lip`) and lies over the wall's top (`seat`); the post at each end, `over` the wall's top, with `tufts` of grass at its foot
+# thickness, how far it stands out (`lip`) and lies over the wall's top (`seat`); the post at each end, `over` the wall's top, with `tufts` of grass at its foot;
+# two walls of a side whose ends are nearer than `corner` meet in one post, and a wall shorter than `stub` beside another is that post (flights.jointed)
 STAIR_WALL = dict(
     all=dict(thick=0.30, slope=False, sliver=0.14, tufts=4, course=(0.17, 0.27), long=(0.32, 0.62), joint=0.012, chamfer=0.016, relief=(0.010, 0.026), rough=0.004, cool=0.3, stone='block', stone_b='block_b', tones=(0.88, 0.95, 1.0, 1.06),
-             cap=0.10, cap_long=(0.75, 1.15), cap_stone='cap', cap_tone=1.0, lip=0.05, seat=-0.01, pier=0.44, pier_course=0.3, pier_cap=0.09, pier_over=0.24),
+             cap=0.10, cap_long=(0.75, 1.15), cap_stone='cap', cap_tone=1.0, lip=0.05, seat=-0.01, corner=0.6, stub=0.7, pier=0.44, pier_course=0.3, pier_cap=0.09, pier_over=0.24),
     rock=dict(slope=True, course=(0.18, 0.34), long=(0.25, 0.75), joint=0.025, chamfer=0.02, relief=(0.010, 0.032), rough=0.006, stone='rough', stone_b='rough_b', cap=0.13, cap_long=(0.4, 0.8), cap_stone='rough', cap_tone=1.08, lip=0.03),
     garden=dict(slope=True, course=(0.16, 0.3), long=(0.25, 0.6), joint=0.02, chamfer=0.03, relief=(0.010, 0.032), rough=0.006, stone='rough', stone_b='rough_b', cap=0.12, cap_long=(0.4, 0.8), cap_stone='rough', cap_tone=1.08, lip=0.03))
 # the shade of the corners of these stones (parts/stonework.py seen): rays over a relief of `cell` m, the metres out along each, what is lost by a ray that goes down, how much all of it counts
@@ -567,6 +568,7 @@ GROUND = dict(
     beside_steps=((33.2, -15.45, 34.45, -13.8), (36.45, -15.45, 38.4, -13.8)),
     bank_under=0.1,        # metres: the grass of a bank goes this far under the ends of the steps
     pave_wider=0.15,       # metres: paving and the stone of a stair reach this far past the edge of their way
+    stair_ends=0.6,        # metres: ... and the stone of a stair ends this far before the ends of its way
     earth_narrower=0.2,    # metres: an earth path is this much narrower than its way on each side
     # the ways outside the town, of earth (the olive path, the mule and lighthouse roads and the paths to the cliffs); the `lanes` that run through the courts are of grey sand like
     # them, every other way is paved

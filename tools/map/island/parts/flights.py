@@ -2,6 +2,7 @@
 blocks.flight_treads, which the feet, the cut of the ground and the audit of sense read too, between walls whose bodies are the cheeks of the plan (edges.plan_stairs_walls).
 Drawn, not solid.
 """
+import copy
 import math
 
 import numpy as np
@@ -407,6 +408,15 @@ class Run:
     def height(self, s):
         return float(np.interp(s, self.s, self.top))
 
+    def part(self, s0, s1):
+        """The run from s0 to s1 m along it."""
+        out = copy.copy(self)
+        s = np.r_[s0, [v for v in self.s if s0 + 0.02 < v < s1 - 0.02], s1]
+        out.c, out.n, out.top = np.array([self.at(v) for v in s]), np.array([self.at(v, 1.0) - self.at(v) for v in s]), np.array([self.height(v) for v in s])
+        out.s = s - s0
+        out.bends, out.kinks = ([v - s0 for v in vs if s0 + 0.02 < v < s1 - 0.02] for vs in (self.bends, self.kinks))
+        return out
+
     def passes(self, z):
         """Where the top of the wall passes the height z."""
         out = []
@@ -433,14 +443,46 @@ def runs_of(plan, wid):
     return out
 
 
+def jointed(runs, w):
+    """The walls of a flight with their corners made: ([(side, Run, (whether its start, its end is joined))], [(the middle of a post, the way of a wall there, its top, its lowest)]). Where two
+    walls of a side meet, in a sharp turn or at a step in their height, each went on through the other. One post stands there and both end in it; a stub shorter than `stub` m is that post."""
+    walls = [[side, run, [False, False]] for side, run in runs]
+    posts = []
+    for side in (-1, 1):
+        mine = [e for e in walls if e[0] == side]
+        for one, two in zip(mine, mine[1:]):
+            a, b = one[1], two[1]
+            if a is None or b is None:
+                continue
+            ends = [(i, j, float(np.linalg.norm(a.c[i] - b.c[j]))) for i in (0, -1) for j in (0, -1)]
+            i, j, far = min(ends, key=lambda e: e[2])
+            if far > w['corner']:
+                continue
+            stub = next((r for r in (a, b) if r.s[-1] < w['stub']), None)
+            c = (a.c[i] + b.c[j]) / 2 if stub is None else stub.at(stub.s[-1] / 2)
+            longer = max((a, b), key=lambda r: r.s[-1])
+            posts.append((c, longer.along(0.0 if (i if longer is a else j) == 0 else longer.s[-1]), max(a.top[i], b.top[j]), min(a.low, b.low)))
+            for entry, end in ((one, i), (two, j)):
+                run = entry[1]
+                if run is stub:
+                    entry[1] = None
+                    continue
+                s = np.linspace(0.0, run.s[-1], int(run.s[-1] / 0.01) + 2)
+                clear = np.array([np.abs(run.at(v) - c).max() for v in s]) >= w['pier'] / 2 - 0.08     # it goes a little into the post
+                first = np.flatnonzero(clear)
+                entry[1] = run.part(s[first[0]], run.s[-1]) if end == 0 else run.part(0.0, s[first[-1]])
+                entry[2][0 if end == 0 else 1] = True
+    return [(side, run, tuple(joined)) for side, run, joined in walls if run is not None], posts
+
+
 def cut_at(cuts, bends, near=0.12):
     """The cuts of a course with one at every bend: a stone does not go round a corner."""
     cuts = [c for c in cuts if all(abs(c - b) > near for b in bends)] + list(bends)
     return np.sort(np.array(cuts))
 
 
-def stair_wall(heap, run, relief, w, rng):
-    """The two faces of a wall beside a flight in courses, over a dark core (land.STAIR_WALL)."""
+def stair_wall(heap, run, relief, w, rng, bare=()):
+    """The two faces of a wall beside a flight in courses, over a dark core (land.STAIR_WALL); at its `bare` ends (0 the start, 1 the end), which no post closes, the courses go round."""
     half = w['thick'] / 2
     total = run.s[-1]
     slope, courses = w['slope'], []
@@ -494,6 +536,17 @@ def stair_wall(heap, run, relief, w, rng):
         for i in range(len(run.c) - 1):                                                # the core that the joints show
             a, b = run.c[i] + run.n[i] * side * (half - 0.002), run.c[i + 1] + run.n[i + 1] * side * (half - 0.002)
             heap.face([(*a, run.low), (*b, run.low), (*b, run.top[i + 1]), (*a, run.top[i])], (*(run.n[i] * side), 0.0), w['stone_b'], 0.88, [0.62] * 4)
+    for end in bare:
+        s, sign = (0.0, -1) if end == 0 else (total, 1)
+        out, top, g = np.r_[run.along(s) * sign, 0.0], run.height(s), w['joint'] / 2
+        a, b = run.at(s, -half), run.at(s, half)
+        heights = [(max(top - z1, run.low), top - z0) for z0, z1 in courses] if slope else [(z0, min(z1, top)) for z0, z1 in courses]
+        heights = [(z0, z1) for z0, z1 in heights if z1 - z0 > w['sliver'] / 2]
+        if not slope and heights:
+            heights[-1] = (heights[-1][0], top)
+        q = np.array([[(*a, z0 + g), (*b, z0 + g), (*b, z1 - g), (*a, z1 - g)] for z0, z1 in heights])
+        heap.blocks(q, np.tile(out, (len(q), 1)), rng.uniform(*w['relief'], len(q)), w['chamfer'], w['stone'], np.array([tones(rng, w) for _ in q]), w['rough'], rng)
+        heap.face([(*a, run.low), (*b, run.low), (*b, top), (*a, top)], out, w['stone_b'], 0.88, [0.62] * 4)
 
 
 def coping(heap, run, w, rng, ends=(0.0, 0.0)):
@@ -615,11 +668,14 @@ def apron(heap, t, tr, k, rng):
         flag(heap, c, np.minimum(z, tr.top - 0.05), k, float(tones(rng, k)), rng, side=0.08)
 
 
-def head_of(item, treads):
-    """The row of slabs at the head of a flight as a tread, level with the way it reaches: the last riser is a half one, since the treads lie level with the ramp at their middles."""
+def head_of(item, treads, ground):
+    """The row of slabs at the head of a flight as a tread, level with the way it reaches: the last riser is a half one, since the treads lie level with the ramp at their middles. Where the ground
+    behind it is higher the row is too, up to a whole riser: it lay in a pit."""
     k, z, tr = {**L.STAIR_KIND['all'], **L.STAIR_KIND[L.FLIGHTS[item[1]]]}, item[3], treads[-1]
     a, b = tr.a1, tr.b1
-    return Tread(a, b, a + tr.up * k['border'], b + tr.up * k['border'], float(max(z[0], z[-1])) + 0.012, tr.top)
+    z = float(max(z[0], z[-1]))
+    behind = np.mean([ground(*(a + (b - a) * f + tr.up * k['border'])) for f in (0.2, 0.5, 0.8)])
+    return Tread(a, b, a + tr.up * k['border'], b + tr.up * k['border'], float(np.clip(behind, z, max(z, tr.top + 0.17))) + 0.012, tr.top)
 
 
 def head_row(heap, head, held, k, rng):
@@ -674,20 +730,26 @@ def stairs_of(t, blds, plan):
             if tr.deep > 0.8:
                 bay(heap, tr, runs, k, rng)
         apron(heap, t, treads[0], k, rng)
-        head_row(heap, head_of(item, treads), held[-1], k, rng)
+        head_row(heap, head_of(item, treads, ground), held[-1], k, rng)
         if L.FLIGHTS[wid] == 'timber':
             heap = Heap()
             timber_flight(heap, t, treads, runs, k, rng)
             runs = []
-        for _side, run in runs:
-            stair_wall(heap, run, relief, w, rng)
+        walls, posts = jointed(runs, w)
+        for c, along, top, low in posts:
+            low = min(low, min(float(ground(*q)) for q in Point(*c).buffer(0.5).exterior.coords) - 0.25)
+            pier(heap, c, along, low, top + w['pier_over'], w, rng)
+            relief.put(Point(*c).buffer(w['pier'] / 2, cap_style='square'), top + w['pier_over'])
+        for _side, run, joined in walls:
+            bare = []
             coping(heap, run, w, rng)
-            for s, sign in ((0.0, -1), (run.s[-1], 1)) if w['pier'] else ():
+            for i, (s, sign) in enumerate(((0.0, -1), (run.s[-1], 1))):
+                if joined[i]:
+                    continue
                 u = run.along(s) * sign
                 c = run.at(s) + u * (w['pier'] / 2 - 0.12)
                 if any(b['poly'].distance(Point(*c)) < 0.3 for b in blds) or steps.distance(Point(*c)) < 0.1:                    # no room for a post, before a house or at the inner side of a bend: the wall is closed by its own last stones
-                    end = run.at(s) - u * 0.13
-                    pier(heap, end, u, min(float(ground(*end)), run.height(s) - 1.0) - 0.3, run.height(s) - 0.02, {**w, 'pier': w['thick'] + 0.03}, rng, cap=False)
+                    bare.append(i)
                     continue
                 square = Point(*c).buffer(w['pier'] / 2, cap_style='square')
                 low = min(float(ground(*q)) for q in square.buffer(0.35).exterior.coords) - 0.25        # the ground falls away beside a flight: past that
@@ -699,6 +761,7 @@ def stairs_of(t, blds, plan):
                     q = c + np.array([math.cos(v), math.sin(v)]) * out * 1.15
                     if steps.distance(Point(*q)) > 0.08:
                         weed(heap, (*q, float(ground(*q)) - 0.01), rng.uniform(0.16, 0.36), rng)
+            stair_wall(heap, run, relief, w, rng, bare)
         tris, normals, dims, family, tone = heap.arrays()
         parts.append((tris, normals, corner_shade(relief, tris, normals, dims), family, tone))
         print('stair %s (%s): %d treads, %d triangles' % (wid, L.FLIGHTS[wid], len(treads), len(tris)))

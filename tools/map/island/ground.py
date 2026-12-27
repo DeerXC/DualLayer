@@ -14,7 +14,7 @@ import shapely
 from scipy.ndimage import binary_dilation, distance_transform_edt, gaussian_filter, map_coordinates
 from shapely import contains_xy
 from shapely.geometry import LineString, Point, Polygon, box
-from shapely.ops import unary_union
+from shapely.ops import substring, unary_union
 from shapely.strtree import STRtree
 
 from . import carve, land as L, spec, terrain as T
@@ -22,7 +22,7 @@ from .solids import beacon
 
 SQUARE_PAVED = box(*L.PAVED['square'])                     # the market square, paved
 CHURCH_PAVED = L.PAVED['church']                           # the church square, paved: centre, radius
-WALL_LEAN = 0.002                                          # metres: the lean of the walls of a cut under a flight (under_flights)
+WALL_LEAN = 0.004                                          # metres a metre of height: the lean of the walls of a cut under a flight (under_flights)
 RING = L.SEA_RING                                          # the ground is drawn this far out from the coast
 KIND = {k: i for i, k in enumerate(L.GROUND['kinds'])}    # the number of each kind in the map
 
@@ -103,6 +103,7 @@ def kinds(t):
     for w in ways:                                   # the stone of a stair, over everything
         if w['id'] not in g['earth'] and w['kind'] == 'stair':
             stair = LineString(w['p'])
+            stair = substring(stair, g['stair_ends'], stair.length - g['stair_ends'])           # not beyond its first and last stones, where it lay on the sand as a grey sheet
             paint(stair.buffer(w['w'] / 2 + g['pave_wider'], cap_style='flat', join_style='mitre'), 'stair')       # cut square at its ends: a round end lay before the first tread as a pale half disc
             for bank in g['banks']:                      # beside a bank the grass comes up to the steps: the stone past them ran down the slope in points
                 paint(box(*bank).intersection(stair.buffer(w['w'] / 2 + g['pave_wider'])).difference(stair.buffer(w['w'] / 2 - g['bank_under'])), 'grass')
@@ -328,7 +329,7 @@ def under_flights(V, treads, deep):
     at the same points of their common edge: no crack."""
     covers, sides, tops = zip(*treads)
     outline, tree = unary_union([c.buffer(0.01, join_style='mitre') for c in covers]).buffer(-0.01, join_style='mitre'), STRtree(covers)     # (a crack of some millimetres between two treads is no bank)
-    beside = unary_union(sides).intersection(outline.boundary.buffer(1e-6))
+    beside = unary_union(sides).intersection(outline.boundary.buffer(0.012))
     shapely.prepare(outline)
     hit = shapely.area(shapely.intersection(shapely.polygons(V[..., :2].astype(np.float64)), outline)) > 1e-6
     if not hit.any():
@@ -351,15 +352,24 @@ def under_flights(V, treads, deep):
                     edges += [(p, q, min(p[2], q[2], tops[k]) - deep) for p, q in zip(ring[:-1], ring[1:]) if np.hypot(*(q - p)[:2]) > 1e-6]
     a, b = np.array([p for p, _q, _foot in edges]), np.array([q for _p, q, _foot in edges])
     foot = np.array([f for _p, _q, f in edges])
+    long = np.linalg.norm((b - a)[:, :2], axis=1)
+    band = shapely.intersection(shapely.linestrings(np.stack([a[:, :2], b[:, :2]], 1)), outline.boundary.buffer(0.012))        # the stretches of each edge on the rim: the back of a step wider than
+    pieces, of = shapely.get_parts(band, return_index=True)                                 # the next lies half inside, and left out whole it was a hole in the bank
+    line = shapely.length(pieces) > 1e-9
+    pieces, of = pieces[line], of[line]
+    ends = shapely.get_coordinates(pieces).reshape(-1, 2, 2)
+    share = np.linalg.norm(ends - a[of, None, :2], axis=2) / long[of, None]
+    whole = shapely.length(pieces) > long[of] - 1e-6
+    keep = (shapely.length(pieces) > 0.03) | (whole & (shapely.distance(outline.boundary, shapely.points((a + b)[of, :2] / 2)) < 1e-6))       # (an edge that only crosses the rim is on it for a moment)
+    share, of = np.sort(share[keep], axis=1), of[keep]
+    a, b, foot = a[of] + (b - a)[of] * share[:, :1], a[of] + (b - a)[of] * share[:, 1:], foot[of]
     middle = shapely.points((a + b)[:, :2] / 2)
-    rim = shapely.distance(outline.boundary, middle) < 1e-6
-    at_end = shapely.distance(beside, middle)[rim] > 1e-6
-    a, b, foot = a[rim], b[rim], foot[rim]
+    at_end = shapely.distance(beside, middle) > 0.012
     along = (b - a)[:, :2] / np.linalg.norm((b - a)[:, :2], axis=1)[:, None]
-    into = WALL_LEAN * np.stack([-along[:, 1], along[:, 0]], 1)                             # the foot leans into the cut: the ground is drawn from above
-    behind = np.column_stack([-2.0 * into * at_end[:, None], np.zeros(len(a))])
+    into = WALL_LEAN * np.stack([-along[:, 1], along[:, 0]], 1)                             # the foot leans into the cut: the ground is drawn from above. As far as the wall is high, or two
+    behind = np.column_stack([-2.0 * into * at_end[:, None], np.zeros(len(a))])             # walls in one line, of two heights, would part in a hairline
     a, b = a + behind, b + behind
-    a0, b0 = np.column_stack([a[:, :2] + into, foot]), np.column_stack([b[:, :2] + into, foot])
+    a0, b0 = (np.column_stack([p[:, :2] + into * (p[:, 2] - foot)[:, None], foot]) for p in (a, b))
     walls = np.concatenate([np.stack([b0, a0, a], 1), np.stack([b0, a, b], 1)])             # seen from inside the cut
     return hit, np.array(out).reshape(-1, 3, 3), walls
 

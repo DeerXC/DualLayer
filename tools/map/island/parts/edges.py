@@ -494,7 +494,7 @@ def flight_covers(plan, H):
     for item in plan:
         if item[0] == 'flight':
             treads = flights.laid(plan, item, lambda x, y: T.surface(H, x, y))
-            treads += [flights.head_of(item, treads)] if land.FLIGHTS[item[1]] != 'timber' else []
+            treads += [flights.head_of(item, treads, lambda x, y: T.surface(H, x, y))] if land.FLIGHTS[item[1]] != 'timber' else []
             walls = [LineString(run.c) for _side, run in flights.runs_of(plan, item[1])]
             by = lambda *ends: 0.12 if any(w.distance(LineString(ends)) < 0.4 for w in walls) else 0.0        # under the wall beside it too, whose stones leave joints at its foot
             treads = [tr.widened(by(tr.a0, tr.a1), by(tr.b0, tr.b1)) for tr in treads]

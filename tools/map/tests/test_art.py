@@ -605,7 +605,7 @@ class ArtTest(unittest.TestCase):
             self.assertGreater(area(drawn), area(np.asarray(tris[cut], np.float64)) - 1e-2)                   # (but the cracks of some millimetres between two treads)
             shown.append(drawn)
             rim = outline.boundary.intersection(unary_union([Polygon(tri[:, :2]) for tri in np.asarray(tris[cut], np.float64)])).length
-            self.assertGreater(np.linalg.norm((walls[:, 1] - walls[:, 0])[:len(walls) // 2, :2], axis=1).sum(), 0.95 * rim)       # a wall all along the cut
+            self.assertGreater(np.linalg.norm((walls[:, 1] - walls[:, 0])[:len(walls) // 2, :2], axis=1).sum(), 0.995 * rim)      # a wall all along the cut
         shown = np.concatenate(shown)
         for item in (item for item in plan if item[0] == "flight"):
             for tr in flights.laid(plan, item, lambda x, y: terrain.surface(t["Hc"], x, y)):
