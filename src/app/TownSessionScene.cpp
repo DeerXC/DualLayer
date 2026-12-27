@@ -104,7 +104,7 @@ void TownSession::PlayScene(Frame& frame)
         frame.usePressed = false; // her hands are at a knot or the lantern
     }
     PlayBeats(frame);
-    LearnClues();
+    LearnClues(frame.dt);
     TalkToPeople(frame); // before the lines: a talk that runs has every press of E
     TieLines(frame);
     TakeLink(frame); // after those whose prompt goes before the link's

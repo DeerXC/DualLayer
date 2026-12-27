@@ -296,7 +296,7 @@ class TownSession
     int ShownPhoto() const; ///< the number of the photo in the viewfinder, -1 for none
     /// The line said now, as a film's subtitle.
     void DrawTalk();
-    void LearnClues(); ///< from what she has read, entered and stands close to
+    void LearnClues(float dt); ///< from what she has read, entered and looked at from near
     bool SoraNear() const;                    ///< she is there, on Nagi's level (3.15)
     void KeepFromSora(const Vec3& before);    ///< Nagi stops by herself; `before`: her feet before this frame's step
     void LookOfSora(float dt);
@@ -442,6 +442,7 @@ class TownSession
     ScenePlay m_scene;         ///< the progress, the moment, the camera at the eye
     talk::Talks m_talks;           ///< the people and all they can say
     clue::Clues m_clues;           ///< what a thing read, a photo or a sight teaches (data/clues.tsv)
+    clue::Looks m_looks;           ///< at the things that are clues
     std::string m_readNow;         ///< the thing read since the last look at the clues
     stand::Stands m_stands;        ///< where they stand in each moment
     rounds::Rounds m_rounds;       ///< and who goes about

@@ -901,6 +901,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The parts of the map named by what they hold: `lintel.py` and `headland.py` in place of `q2.py` and `q4.py`, 2026-12-27 (`docs/ARCHITECTURE.md`, the table of the map).
 - The game begins at 23:30, in the picture of the title with its lights out, then on the lighthouse gallery; the evening of the storm is remembered after the first photo (2026-12-27, DESIGN 5.1, `src/app/TownSessionOpening.cpp`).
 - Nagi's aim and the notebook's help follow the thread whose clue was found last; the lines take no order for granted (2026-12-27, DESIGN 10.1, `src/scene/Help.h` Followed).
+- What is only seen is noted after a look of 1.2 s from near, never by nearness alone (2026-12-28, DESIGN 4, `src/scene/Clues.h` Looks).
 - The still people in the public's boats duck as the surge nears, a boat at a time (2026-12-27, DESIGN 8.9, `shaders/surge.hlsli`).
 - The surge of the opening is a wall of water: the ferry behind it no longer shows through, its foam hangs in threads in place of bars, and the flooded quay costs 5.8 ms, 2026-12-27 (DESIGN 5.1, `shaders/surge.hlsli`).
 - Pennants up the climb behind the market hall, a rest on its landing, and the traces of the flight from the lighthouse to the square (2026-12-27, DESIGN 6.5, `data/left.tsv`).

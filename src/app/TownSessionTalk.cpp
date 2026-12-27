@@ -305,26 +305,31 @@ void TownSession::ShowPhoto()
     }
 }
 
-void TownSession::LearnClues()
+void TownSession::LearnClues(float dt)
 {
     if (m_opening || !m_ending.empty())
     {
         return; // the clues are of the night after
     }
     const Vec3 feet = m_player.Feet();
-    const auto close = [&](const std::string& name)
+    const Vec3 eye = m_camera.Position();
+    const Vec3 view = m_camera.Forward();
+    const auto looked = [&](const std::string& name)
     {
         for (std::size_t i = 0; i < m_town.things.size(); ++i)
         {
             if (m_town.things[i].name == name && !m_things.Open(i) && m_things.HasBoxIn(i, m_gpu.models.Target().state))
             {
                 const Vec3 at = m_things.HandleOf(i);
-                return std::hypot(feet.x - at.x, feet.z - at.z) < clue::kCloseMetres && std::fabs(feet.y + 1.0f - at.y) < 3.0f;
+                const bool close = std::hypot(feet.x - at.x, feet.z - at.z) < clue::kCloseMetres && std::fabs(feet.y + 1.0f - at.y) < 3.0f;
+                const Vec3 to{at.x - eye.x, 0.0f, at.z - eye.z}; // on the ground: a mast is seen whether she looks at its foot or its top
+                const float away = std::hypot(to.x, to.z) * std::hypot(view.x, view.z);
+                return m_looks.Held(name, close && to.x * view.x + to.z * view.z > std::cos(clue::kLookTurn) * away, dt);
             }
         }
-        return false;
+        return m_looks.Held(name, false, dt);
     };
-    for (const std::string& fact : m_clues.Learn(m_scene.Progress(), m_scene.Moment(), m_readNow, close))
+    for (const std::string& fact : m_clues.Learn(m_scene.Progress(), m_scene.Moment(), m_readNow, looked))
     {
         DL_LOG_INFO("Stage", "a clue: %s", fact.c_str());
     }
