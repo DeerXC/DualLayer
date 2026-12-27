@@ -5,10 +5,12 @@
 
 #include "render/Material.h"
 #include "render/MeshData.h"
+#include "render/ShadowMath.h"
 #include "render/SkinModel.h"
 #include "render/SlimThings.h"
 #include "render/StaticBatch.h"
 #include "scene/SceneData.h"
+#include "scene/Scenery.h"
 
 #include <DirectXMath.h>
 #include <d3d11_1.h>
@@ -127,6 +129,18 @@ struct BloomLevel
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> shaderView;
     UINT width = 0;
     UINT height = 0;
+};
+
+/// The shadow map of one light, and what it was drawn for. Models has two: a switch shows two pictures with a light each.
+struct ShadowMaps
+{
+    Microsoft::WRL::ComPtr<ID3D11Texture2D> texture;
+    Microsoft::WRL::ComPtr<ID3D11DepthStencilView> target[2]; ///< the wide box, the near one
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> view;
+    scene::Scenery scenery;
+    ShadowFit fit; ///< the wide box it was drawn with
+    ShadowFit fitNear;
+    unsigned frame = 0; ///< Models::m_frameNumber when it was drawn; 0: never, or for another camera
 };
 
 struct GpuPlants ///< a prototype and its plants

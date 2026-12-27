@@ -514,8 +514,11 @@ class Models
     /// depthState: nullptr draws with no depth test (most passes); the sky and the ripple's mask pass their own.
     void DrawFullScreen(ID3D11DeviceContext* context, ID3D11PixelShader* pixelShader,
                         ID3D11DepthStencilState* depthState = nullptr);
-    bool CreateShadowMap(int size);
-    void ReleaseShadowMap();
+    bool CreateShadowMaps(int size);
+    bool MakeShadowMap(int size, ShadowMaps& out);
+    void ReleaseShadowMaps();
+    /// The map to draw the shadows of `picture` into, or, `keep` true, one that holds them already.
+    ShadowMaps& ShadowMapFor(const Picture& picture, bool& keep);
     void DrawObject(ID3D11DeviceContext* context, const scene::SceneObject& object, int& drawCounter);
     bool CreateRippleResources();
     bool EnsureLayerTargets(UINT width, UINT height);
@@ -606,6 +609,7 @@ class Models
     /// The part of a lamp's range its pool of light reaches in this view.
     float LampPool() const;
     void DrawShadowPass(ID3D11DeviceContext* context, Picture& picture);
+    void BindShadowMap(ID3D11DeviceContext* context);
     bool DrawCasters(ID3D11DeviceContext* context, const Picture& picture, const ShadowFit& fit, ID3D11DepthStencilView* slice);
     /// The map of the cover: the height of the highest thing over each place of the ground, the town seen from straight above
     /// (ModelsShadow.cpp). Made at the first storm night drawn after a town is set, then kept.
@@ -691,9 +695,10 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_lampBuffer;
     Microsoft::WRL::ComPtr<ID3D11BlendState> m_additiveBlend; ///< the bloom's levels, added
     Microsoft::WRL::ComPtr<ID3D11BlendState> m_haloBlend;     ///< the halos: added; a covering one (kMatHaloOver) dims what is behind it
-    Microsoft::WRL::ComPtr<ID3D11Texture2D> m_shadowTexture;
-    Microsoft::WRL::ComPtr<ID3D11DepthStencilView> m_shadowDsv[2]; // the wide box, the near one
-    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_shadowSrv;
+    ShadowMaps m_shadowMaps[2];
+    ShadowMaps* m_shadow = &m_shadowMaps[0]; ///< the one of the picture being drawn (DrawShadowPass); points into m_shadowMaps
+    unsigned m_frameNumber = 0;              ///< the calls of Draw
+    unsigned m_shadowKept = 0;               ///< the last of them that kept a map of the one before (ShadowMapFor)
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_shadowSampler;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_shadowRaster;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_coverMap; // t22: what stands over the ground (DrawCoverMap)

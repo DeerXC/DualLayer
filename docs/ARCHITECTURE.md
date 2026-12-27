@@ -185,6 +185,7 @@ Rejected: a ripple that turns round, because the scenery asked for next need not
 During a ripple both sceneries are drawn into two off-screen pictures with their own depth and samples, and one full-screen triangle (`shaders/ripple.hlsl`) picks each pixel from one or the other and draws the glowing ring, or on the way into a photo the white edge of the print.
 Before each picture a mask (`MaskPS`) puts the near plane into its depth where that picture is not seen, past a margin for the ring's soft edge and bend.
 The depth test then turns those pixels away before they are shaded, and the sky is drawn only where the mask leaves it, so each moment is shaded on its own side only.
+Each of the two pictures needs the shadows of its own light, so there are two shadow maps, and a frame of a ripple draws one of them, by turns; the other is that of the frame before, read with the boxes it was drawn with (`ShadowMapFor` in `render/ModelsShadow.cpp`). A frame keeps one map at most: two kept together would be drawn together in the next frame, which would cost as much as before.
 The two pictures are made with the frame's own picture, and again when the window size changes.
 
 ### The things

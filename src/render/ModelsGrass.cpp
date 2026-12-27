@@ -51,7 +51,7 @@ void Models::DrawGrass(ID3D11DeviceContext* context, const Picture& picture)
     const GpuScope time(m_timer, context, GpuTimer::kGrass);
     const float eye[3] = {picture.eye.x, picture.eye.y, picture.eye.z};
     VisibleCells(m_grass.cells, [&](const BatchCell& cell) { return !BoxOutside(picture.cameraFrustum, cell.lo, cell.hi); }, eye, m_cellOrder);
-    ID3D11ShaderResourceView* shadowMap = picture.shadowOn ? m_shadowSrv.Get() : nullptr;
+    ID3D11ShaderResourceView* shadowMap = picture.shadowOn ? m_shadow->view.Get() : nullptr;
     ID3D11ShaderResourceView* groundMap = m_groundMap.Get();
     ID3D11Buffer* ground = m_groundBuffer.Get();
     ID3D11SamplerState* samplers[2] = {m_shadowSampler.Get(), m_sampler.Get()};

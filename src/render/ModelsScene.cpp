@@ -171,7 +171,7 @@ Models::Picture Models::BeginPicture(const XMMATRIX& view, const XMMATRIX& proje
     const LightingSet& light = LightingOf(scenery);
     XMFLOAT3 toLight{};
     XMStoreFloat3(&toLight, XMVector3Normalize(XMVectorSet(light.toLight[0], light.toLight[1], light.toLight[2], 0.0f)));
-    picture.wantShadow = m_lighting.shadows && m_shadowDsv[0] && m_shadowDsv[1] && m_shadowSrv && toLight.y > 0.05f;
+    picture.wantShadow = m_lighting.shadows && m_shadow->view && toLight.y > 0.05f;
     if (picture.wantShadow)
     {
         const float flat = std::sqrt(forward.x * forward.x + forward.z * forward.z);

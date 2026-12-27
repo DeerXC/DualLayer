@@ -3,6 +3,7 @@
 #include "render/Planes.h"
 #include "render/StateGuard.h"
 
+#include <cmath>
 #include <cstddef>
 #include <cstring>
 
@@ -14,11 +15,15 @@ namespace dl
 
 using scene::SceneObject;
 
-// The shadow map: a 32-bit depth texture of two slices, the wide box round the camera and the near one, that is drawn into (as depth buffers) and
-// then read by the model shader (as one array): typeless, with a depth view for each slice and a shader view of both.
-bool Models::CreateShadowMap(int size)
+namespace
 {
-    ReleaseShadowMap();
+constexpr float kShadowKept = 0.5f; // UNITS: metres: how far the near box may have moved in a frame for its map to be kept (ShadowMapFor)
+}
+
+// A shadow map: a 32-bit depth texture of two slices, the wide box round the camera and the near one, that is drawn into (as depth buffers) and
+// then read by the model shader (as one array): typeless, with a depth view for each slice and a shader view of both.
+bool Models::MakeShadowMap(int size, ShadowMaps& out)
+{
     D3D11_TEXTURE2D_DESC desc{};
     desc.Width = static_cast<UINT>(size);
     desc.Height = static_cast<UINT>(size);
@@ -28,39 +33,46 @@ bool Models::CreateShadowMap(int size)
     desc.SampleDesc.Count = 1;
     desc.Usage = D3D11_USAGE_DEFAULT;
     desc.BindFlags = D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE;
-    HRESULT hr = m_device->CreateTexture2D(&desc, nullptr, &m_shadowTexture);
+    HRESULT hr = m_device->CreateTexture2D(&desc, nullptr, &out.texture);
     for (UINT slice = 0; slice < 2 && SUCCEEDED(hr); ++slice)
     {
         const CD3D11_DEPTH_STENCIL_VIEW_DESC depthView(D3D11_DSV_DIMENSION_TEXTURE2DARRAY, DXGI_FORMAT_D32_FLOAT, 0, slice, 1);
-        hr = m_device->CreateDepthStencilView(m_shadowTexture.Get(), &depthView, &m_shadowDsv[slice]);
+        hr = m_device->CreateDepthStencilView(out.texture.Get(), &depthView, &out.target[slice]);
     }
     if (SUCCEEDED(hr))
     {
         const CD3D11_SHADER_RESOURCE_VIEW_DESC shaderView(D3D11_SRV_DIMENSION_TEXTURE2DARRAY, DXGI_FORMAT_R32_FLOAT, 0, 1, 0, 2);
-        hr = m_device->CreateShaderResourceView(m_shadowTexture.Get(), &shaderView, &m_shadowSrv);
+        hr = m_device->CreateShaderResourceView(out.texture.Get(), &shaderView, &out.view);
     }
     if (FAILED(hr))
     {
-        DL_LOG_WARN("Models", "the shadow map (%d x %d) could not be made (0x%08X): no shadows", size, size,
-                    static_cast<unsigned>(hr));
-        ReleaseShadowMap();
+        DL_LOG_WARN("Models", "the shadow map (%d x %d) could not be made (0x%08X): no shadows", size, size, static_cast<unsigned>(hr));
         return false;
     }
-    SetDebugName(m_shadowTexture.Get(), "Models.Shadow.Depth");
-    SetDebugName(m_shadowDsv[0].Get(), "Models.Shadow.Wide");
-    SetDebugName(m_shadowDsv[1].Get(), "Models.Shadow.Near");
-    SetDebugName(m_shadowSrv.Get(), "Models.Shadow.SRV");
-    m_shadowSize = size;
-    DL_LOG_INFO("Models", "shadow map: 2 x %d x %d", size, size);
+    SetDebugName(out.texture.Get(), "Models.Shadow.Depth");
+    SetDebugName(out.target[0].Get(), "Models.Shadow.Wide");
+    SetDebugName(out.target[1].Get(), "Models.Shadow.Near");
+    SetDebugName(out.view.Get(), "Models.Shadow.SRV");
     return true;
 }
 
-void Models::ReleaseShadowMap()
+bool Models::CreateShadowMaps(int size)
 {
-    m_shadowSrv.Reset();
-    m_shadowDsv[0].Reset();
-    m_shadowDsv[1].Reset();
-    m_shadowTexture.Reset();
+    ReleaseShadowMaps();
+    if (!MakeShadowMap(size, m_shadowMaps[0]) || !MakeShadowMap(size, m_shadowMaps[1]))
+    {
+        ReleaseShadowMaps();
+        return false;
+    }
+    m_shadowSize = size;
+    DL_LOG_INFO("Models", "shadow maps: 2 of 2 x %d x %d", size, size);
+    return true;
+}
+
+void Models::ReleaseShadowMaps()
+{
+    m_shadowMaps[0] = ShadowMaps{};
+    m_shadowMaps[1] = ShadowMaps{};
     m_shadowSize = 0;
 }
 
@@ -188,11 +200,39 @@ bool Models::DrawCasters(ID3D11DeviceContext* context, const Picture& picture, c
     return true;
 }
 
+// WHY a map is kept for one more frame: in a switch both pictures need the shadows of their own light, and drawing two maps a frame was a quarter
+// of the switch. The map of the frame before is taken as it is, with the boxes it was drawn with, so what stands still has its shadow in the very same
+// place, and what walks has it 1/60 s late. A map is kept once and then drawn, and a frame keeps one of the two at most: so each frame draws one,
+// by turns. (Without the second rule two maps drawn in one frame were kept in the next one together, and every other frame cost as much as before.)
+ShadowMaps& Models::ShadowMapFor(const Picture& picture, bool& keep)
+{
+    const auto of = [&](const ShadowMaps& map) { return map.frame != 0 && map.scenery == picture.scenery; };
+    ShadowMaps& map = of(m_shadowMaps[0]) ? m_shadowMaps[0] : of(m_shadowMaps[1]) ? m_shadowMaps[1] :
+                      m_shadowMaps[0].frame <= m_shadowMaps[1].frame ? m_shadowMaps[0] : m_shadowMaps[1]; // the older one is free
+    // the box lies ahead of the camera, so its middle tells a step and a turn alike: after a jump of the camera the old box would miss the picture
+    const float* was = map.fitNear.centre;
+    const float* now = picture.fitNear.centre;
+    const float moved = std::hypot(now[0] - was[0], now[1] - was[1], now[2] - was[2]);
+    keep = Switching() && !m_inPhoto && m_shadowKept != m_frameNumber && of(map) && map.frame + 1 == m_frameNumber && moved < kShadowKept;
+    m_shadowKept = keep ? m_frameNumber : m_shadowKept;
+    return map;
+}
+
 // The shadow pass: the casters of this moment into both slices of the map. Afterwards the
 // picture's own target, viewport and pipeline are bound again, and the map is bound to t0 for the model shader.
 void Models::DrawShadowPass(ID3D11DeviceContext* context, Picture& picture)
 {
     const GpuScope shadowTime(m_timer, context, GpuTimer::kShadow);
+    bool keep = false;
+    m_shadow = &ShadowMapFor(picture, keep);
+    if (keep)
+    {
+        picture.fit = m_shadow->fit;
+        picture.fitNear = m_shadow->fitNear;
+        picture.shadowOn = true;
+        BindShadowMap(context);
+        return;
+    }
     ComPtr<ID3D11RenderTargetView> savedView;
     ComPtr<ID3D11DepthStencilView> savedDepth;
     context->OMGetRenderTargets(1, savedView.GetAddressOf(), savedDepth.GetAddressOf());
@@ -204,8 +244,12 @@ void Models::DrawShadowPass(ID3D11DeviceContext* context, Picture& picture)
     const D3D11_VIEWPORT mapViewport{0.0f, 0.0f, static_cast<float>(m_shadowSize), static_cast<float>(m_shadowSize),
                                      0.0f, 1.0f};
     context->RSSetViewports(1, &mapViewport);
-    picture.shadowOn = DrawCasters(context, picture, picture.fit, m_shadowDsv[0].Get()) &&
-                       DrawCasters(context, picture, picture.fitNear, m_shadowDsv[1].Get());
+    picture.shadowOn = DrawCasters(context, picture, picture.fit, m_shadow->target[0].Get()) &&
+                       DrawCasters(context, picture, picture.fitNear, m_shadow->target[1].Get());
+    m_shadow->scenery = picture.scenery;
+    m_shadow->fit = picture.fit;
+    m_shadow->fitNear = picture.fitNear;
+    m_shadow->frame = picture.shadowOn && !m_inPhoto ? m_frameNumber : 0; // a photo has a camera of its own
     ID3D11RenderTargetView* renderView = savedView.Get();
     context->OMSetRenderTargets(1, &renderView, savedDepth.Get());
     if (savedViewports > 0)
@@ -215,11 +259,16 @@ void Models::DrawShadowPass(ID3D11DeviceContext* context, Picture& picture)
     BindScenePipeline(context); // the shaders, the states and the buffers of the picture again
     if (picture.shadowOn)
     {
-        ID3D11ShaderResourceView* map = m_shadowSrv.Get();
-        context->PSSetShaderResources(0, 1, &map);
-        ID3D11SamplerState* compare = m_shadowSampler.Get();
-        context->PSSetSamplers(0, 1, &compare);
+        BindShadowMap(context);
     }
+}
+
+void Models::BindShadowMap(ID3D11DeviceContext* context)
+{
+    ID3D11ShaderResourceView* map = m_shadow->view.Get();
+    context->PSSetShaderResources(0, 1, &map);
+    ID3D11SamplerState* compare = m_shadowSampler.Get();
+    context->PSSetSamplers(0, 1, &compare);
 }
 
 } // namespace dl

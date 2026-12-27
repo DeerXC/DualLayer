@@ -118,7 +118,7 @@ bool Models::WriteRipple(ID3D11DeviceContext* context, RippleConstants ripple, f
 // WHY the mask: without it a switch draws the whole town twice, every pixel of the screen in both sceneries, and the frames
 // of the second it lasts cost twice the GPU time of the others. The mask puts the near plane in the depth where a picture is
 // not seen, so the depth test turns those pixels away before they are shaded: the pixels of a switch cost about one picture
-// again. The shadow maps and the vertices are still drawn for both.
+// again. The vertices are still drawn for both, the shadow maps by turns (ShadowMapFor).
 void Models::DrawMaskedPicture(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMATRIX& projection, const XMFLOAT3& eye,
                                int side, const D3D11_VIEWPORT& viewport, const RippleConstants& ripple)
 {

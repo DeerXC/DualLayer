@@ -91,7 +91,7 @@ bool Models::Init(ID3D11Device* device, int segments)
     // the rain of the storm night: a pass that cannot be made is not an error either: the log says so and the picture has no rain
     CreateRainResources();
     // the shadow map: a map that cannot be made is not an error, the shadows are off and the log says so
-    if (m_lighting.shadows && !CreateShadowMap(m_lighting.shadowSize))
+    if (m_lighting.shadows && !CreateShadowMaps(m_lighting.shadowSize))
     {
         m_lighting.shadows = false;
     }
@@ -145,7 +145,7 @@ void Models::Shutdown()
     m_bloomBuffer.Reset();
     m_focusHalves = {};
     m_focusBuffer.Reset();
-    ReleaseShadowMap();
+    ReleaseShadowMaps();
     m_coverMap.Reset();
     m_coverTarget.Reset();
     m_coverBits = 0;
@@ -245,11 +245,11 @@ void Models::SetLighting(const LightingSettings& settings)
     }
     if (!m_lighting.shadows)
     {
-        ReleaseShadowMap(); // no shadows: the memory goes back
+        ReleaseShadowMaps(); // no shadows: the memory goes back
     }
-    else if (m_shadowSize != m_lighting.shadowSize || !m_shadowDsv[0])
+    else if (m_shadowSize != m_lighting.shadowSize || !m_shadow->view)
     {
-        if (!CreateShadowMap(m_lighting.shadowSize))
+        if (!CreateShadowMaps(m_lighting.shadowSize))
         {
             m_lighting.shadows = false;
         }
@@ -336,6 +336,7 @@ void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMA
     const GpuScope sceneTime(m_timer, context, GpuTimer::kScene);
     m_drawCalls = 0;
     m_batchTriangles = 0;
+    ++m_frameNumber;
 
     // ---- the screen that Device bound: the scene goes into the float picture first, the grade brings it back
     ComPtr<ID3D11RenderTargetView> screenView;
