@@ -531,7 +531,7 @@ void TownSession::WalkAndUse(const Frame& frame)
 void TownSession::ShowShove(float dt)
 {
     constexpr float kLong = 20.0f; // UNITS: seconds: until she lets go
-    constexpr float kStands = 1.8f; // UNITS: seconds more once it stands
+    constexpr float kStands = 2.5f; // UNITS: seconds once it stands in which nothing else is offered
     constexpr float kOver = 1.1f; // UNITS: metres over what is looked at: over the low walls of a landing
     const bool holds = m_shove.Holding();
     if (holds && m_shoveShown <= 0.0f && !m_shot.Active())
@@ -544,18 +544,8 @@ void TownSession::ShowShove(float dt)
     }
     if (m_shoveShown > 0.0f && !holds)
     {
-        if (m_shoveShown >= kStands && m_wordsLeft > 0.0f) // it stands: seen again from where it stands
-        {
-            const Vec3 feet = m_player.SolidFeet();
-            const Vec3 axis{std::sin(m_avatarYaw), 0.0f, std::cos(m_avatarYaw)};
-            ShowHands({feet.x + axis.x, feet.y + 1.3f, feet.z + axis.z}, feet, 3.4f, kOver, kLong);
-        }
-        m_shoveShown = m_words.empty() || m_wordsLeft <= 0.0f ? 0.0f : m_shoveShown - dt; // let go of before it stands: nothing to look at
-        if (m_shoveShown <= 0.0f)
-        {
-            m_shoveShown = 0.0f;
-            m_shot.Release();
-        }
+        m_shot.Release(); // WHY at once: from behind her the stone, the beam over it and its crack are in one picture; the first call counts
+        m_shoveShown = m_wordsLeft > 0.0f ? std::max(0.0f, m_shoveShown - dt) : 0.0f; // let go of before it stands: nothing to look at
     }
 }
 
