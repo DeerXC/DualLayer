@@ -12,6 +12,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <iterator>
 #include <string>
 
 using namespace dl;
@@ -112,9 +113,10 @@ void TestParts()
 
 void TestBeam()
 {
-    scene::SceneObject glows[40];
-    CHECK(town::AddBeam(0.0f, glows, 0, 40) == town::kBeamGlows);
-    CHECK(town::AddBeam(0.0f, glows, 20, 40) == 20);
+    static scene::SceneObject glows[town::kBeamGlows + 6];
+    constexpr int room = static_cast<int>(std::size(glows));
+    CHECK(town::AddBeam(0.0f, glows, 0, room) == town::kBeamGlows);
+    CHECK(town::AddBeam(0.0f, glows, 20, room) == 20);
     for (int i = 1; i < town::kBeamGlows; ++i)
     {
         const float apart = std::fabs(glows[i].position[2] - glows[i - 1].position[2]);

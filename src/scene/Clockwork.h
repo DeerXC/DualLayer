@@ -156,13 +156,13 @@ class Clockwork
     float m_beam = 0.0f;
 };
 
-inline constexpr int kBeamGlows = 34; ///< the last one 105 m out
+inline constexpr int kBeamGlows = 74; ///< the last one 350 m out, on the sea
 inline constexpr float kBeamFirst = 2.5f;   ///< UNITS: metres from the lens to the first glow
-inline constexpr float kBeamGrows = 1.12f;  ///< each glow stands this much farther out than the one before
-inline constexpr float kBeamDown = 0.10f;   ///< radians under the horizon. TUNE
-inline constexpr float kBeamWide = 0.42f;   ///< a glow is this much of its distance across: TUNE
-inline constexpr float kBeamCore = 0.12f;   ///< and its heart this much: as wide as the step to the next one, or the hearts are seen as a row of beads
-inline constexpr float kBeamGlow = 0.42f;   ///< at the lens: the sea is seen through it. It falls with the square of the way left. TUNE
+inline constexpr float kBeamGrows = 1.07f;  ///< each glow stands this much farther out than the one before
+inline constexpr float kBeamDown = 0.17f;   ///< radians under the horizon: it meets the sea before its last glow. TUNE
+inline constexpr float kBeamWide = 0.22f;   ///< a glow is this much of its distance across: TUNE
+inline constexpr float kBeamCore = 0.07f;   ///< and its heart this much: as wide as the step to the next one, or the hearts are seen as a row of beads
+inline constexpr float kBeamGlow = 0.22f;   ///< at the lens: the sea is seen through it. It falls with the square of the way left, or it ends in a ball. TUNE
 
 /// The beam of the lit lens toward `yaw`, as seen from outside. Returns the new count.
 inline int AddBeam(float yaw, scene::SceneObject* out, int count, int capacity)
