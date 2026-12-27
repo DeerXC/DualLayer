@@ -77,3 +77,14 @@ night	closed_red	-37.92 24.60 5.08	90 -19 0
 night	closed_blue	-37.90 24.60 5.28	90 -20 3	
 night	closed_straw	-37.93 24.60 5.48	90 -19 -3	
 night	lantern	7.88 15.39 3.60	84 -15 -6	
+# the first landing over the market: who carries apples up to the fair sat down there for a while
+noon evening	crate	6.20 15.19 4.95	65 11 -2	
+evening	apples	6.30 15.15 5.45	0 1 -2	
+evening	stool	6.80 15.14 4.75	250 -0 0	
+# the storm night, from the lighthouse down to the square of the church: the first who ran, and on the square lies a line of pennants
+night	lantern	8.10 38.40 19.20	40 13 17	
+night	suitcase	2.90 35.32 23.20	95 -24 4	
+night	sandal	1.90 34.89 22.90	-40 21 16	
+night	umbrella	-3.00 32.55 23.90	20 -10 22	light
+night	lantern	-11.50 28.61 20.30	-20 12 0	
+night	torn	-32.60 24.60 9.30	200 -0 0	

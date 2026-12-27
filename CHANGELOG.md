@@ -866,6 +866,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Three of the town greet Nagi as she comes near, each in a way of their own (2026-12-27, DESIGN 6.5, `src/app/CastPlay.h`).
 - Gulls over the drying fish, the pot and the paper windmills of the evening are heard from their places (2026-12-27, DESIGN 10.8, `data/sources.tsv`).
 - The still people in the public's boats duck as the surge nears, a boat at a time (2026-12-27, DESIGN 8.9, `shaders/surge.hlsli`).
+- Pennants up the climb behind the market hall, a rest on its landing, and the traces of the flight from the lighthouse to the square (2026-12-27, DESIGN 6.5, `data/left.tsv`).
 
 ## m1-models (done, 2026-11-17)
 
