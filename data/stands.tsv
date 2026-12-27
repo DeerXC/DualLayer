@@ -66,7 +66,6 @@ crowd_a	evening	-6.7 1.05 -27.2	120	stand
 crowd_b	evening	-1.31 1.05 -26.44	194	sit	
 crowd_e	evening	-2.6 1.05 -27.3	178	stand	!sea_watch
 crowd_f	evening	0.7 1.05 -27.0	212	stand	!sea_watch
-crowd_g	evening	-6.0 31.6 25.11	281.5	sit	!sea_watch
 crowd_k	evening	7.4 1 -25.9	58	talk	!sea_watch
 crowd_l	evening	8.2 1 -25.4	238	talk	!sea_watch
 crowd_c	evening	-8.4 1 -26.7	190	stand	

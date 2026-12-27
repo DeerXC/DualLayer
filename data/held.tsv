@@ -32,6 +32,9 @@ broom	rightHand	right	rod	4e3b26	0.522 1.203 -0.591 0.515 1.203 -0.660 0.021 0.0
 broom	rightHand	right	rod	4e3b26	0.510 1.203 -0.715 0.509 1.203 -0.725 0.045 0.047
 broom	rightHand	right	rod	8c6c3a	0.516 1.203 -0.650 0.491 1.203 -0.929 0.026 0.085
 broom	rightHand	right	rod	a98a55	0.598 1.203 0.266 0.516 1.203 -0.650 0.0125 0.0125
+cup	rightHand	right	rod	5b3a22	0.575 1.189 0.020 0.575 1.188 0.022 0.031 0.031
+cup	rightHand	right	rod	b0483c	0.589 1.196 -0.034 0.583 1.193 -0.011 0.0312 0.0336
+cup	rightHand	right	rod	efe6d2	0.597 1.200 -0.066 0.575 1.189 0.021 0.026 0.036
 bun	rightHand	right	ball	d9a35c	0.702 1.303 -0.005 0.125 0.095 0.125
 bun	rightHand	right	ball	f3e6c8	0.702 1.303 -0.005 0.129 0.046 0.129
 crate	hands	both	box	7d6140	-0.000 -0.042 0.045 0.455 0.014 0.32
