@@ -134,7 +134,7 @@ def grass_at_foot(t, k, XF, YF):
     dist, (iy, ix) = distance_transform_edt(~((k == KIND['rock']) | (skin > ground + 0.1)), return_indices=True)
     foot = np.maximum(ground, skin)[iy, ix] - ground > f['above']                    # and not the brim over a drop
     lumps = gaussian_filter(np.random.default_rng(f['seed']).standard_normal(k.shape), f['size'] / s)
-    wide = f['wide'] + f['wander'] * lumps / lumps.std()
+    wide = np.minimum(f['wide'] + f['wander'] * lumps / lumps.std(), f['most'])
     bare = np.isin(k, [KIND[name] for name in ('earth', 'sand', 'lane')])
     k[bare & foot & (wide > f['least']) & (dist * s <= wide)] = KIND['grass']
 

@@ -586,9 +586,9 @@ GROUND = dict(
     # them, every other way is paved
     earth=('olive', 'muleroad', 'lighthouseroad', 'cliffpath_n', 'keeperpath', 'm_ruin'),
     lanes=('halllane', 'northlow'),
-    # where earth or sand runs up to the foot of rock the grass comes back: a strip `wide` m from the rock, more or less by `wander` m over some `size` m, none where it is under `least` or the rock stands less than `above` m over it.
+    # where earth or sand runs up to the foot of rock the grass comes back: a strip `wide` m from the rock, more or less by `wander` m over some `size` m, `most` m at most, none where it is under `least` or the rock stands less than `above` m over it.
     # Before, the face stood on the bare ground along one clean line, beside stairs whose every stone is drawn
-    foot=dict(seed=71, wide=0.6, wander=0.35, size=1.1, least=0.2, above=0.3),
+    foot=dict(seed=71, wide=0.55, wander=0.2, most=0.85, size=1.1, least=0.2, above=0.3),
 )
 # how the shader draws the map (written into the town file with it, src/render/GroundMap.h)
 BRUSH = dict(grass=0.3, rock=0.3, wall=0.1, sand=0.3, earth=0.3, paving=0.12, stair=0.04, quay=0.04, lane=0.12)   # metres: how far a little noise moves the edge of a

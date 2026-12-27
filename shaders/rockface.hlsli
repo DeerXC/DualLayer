@@ -23,9 +23,9 @@
 #define ROCK_SLAB_TONE 0.07f // and the slabs: at more of it, a bed crossed by a slab read as a panel stuck on. TUNE
 #define ROCK_SLAB_WARM 0.05f // and how much warmer or cooler
 #define ROCK_SAG 0.07f       // how much darker a bed is at its foot, where the next one stands out under it
-#define ROCK_TURN 0.24f      // how far apart the ways are that the beds look, off the plane of the block: one plane has one light, and read as cardboard beside the cut stones. TUNE
+#define ROCK_TURN 0.13f      // how far apart the ways are that the beds look, off the plane of the block: one plane has one light, and read as cardboard beside the cut stones. TUNE
 #define ROCK_EDGE 0.09f      // UNITS: metres: the worn edge of a bed over and under a line ...
-#define ROCK_EDGE_TURN 0.42f // ... which looks up where the bed ends, down where the next begins
+#define ROCK_EDGE_TURN 0.28f // ... which looks up where the bed ends, down where the next begins
 #define ROCK_DARKEST 0.40f   // where the marks meet they do not add up to black, nor to white
 #define ROCK_LIGHTEST 1.32f
 #define ROCK_MEAN 0.004f     // added so that the mean of a face is its own colour (TestRockface), and on a level top, which has no cracks ...
