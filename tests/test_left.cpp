@@ -46,6 +46,13 @@ void TestTurns()
     l.yaw = 3.14159265f / 2.0f;
     TransformPoint(MatricesOf(l, 0.0f, 0.0f)[0], top, p);
     CHECK(p[2] > 0.4f && std::fabs(p[0]) < 1e-4f);
+    // a vane never turns back
+    l.spins = true;
+    for (float t = 0.0f; t < 20.0f; t += 0.1f)
+    {
+        CHECK(Rocked(l, t + 0.1f, 0.5f).z > Rocked(l, t, 0.5f).z);
+    }
+    l.spins = false;
     // the wind moves what is light alone, and never throws it over
     CHECK(Rocked(l, 5.0f, 1.0f).x == 0.0f);
     l.light = true;
@@ -93,8 +100,10 @@ void TestShipped()
                 continue;
             }
             const bool found = moments.FloorAt(l.at.x, l.at.z, l.at.y + 0.5f, l.at.y - 0.5f, scene::SceneryOf(moment).state, floor);
-            CHECK(found && std::fabs(floor - l.at.y) < 0.12f);
-            if (!found || std::fabs(floor - l.at.y) >= 0.12f)
+            const float off = 0.17f; // UNITS: metres: a doorstep, which is drawn and not walked
+            const bool lies = l.spins || (found && std::fabs(floor - l.at.y) < off); // a vane is on its stick
+            CHECK(lies);
+            if (!lies)
             {
                 std::printf("  %s at %.2f %.2f %.2f: the floor is at %.2f\n", l.thing.c_str(), static_cast<double>(l.at.x), static_cast<double>(l.at.y), static_cast<double>(l.at.z), static_cast<double>(floor));
             }

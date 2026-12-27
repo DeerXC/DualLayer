@@ -3,7 +3,7 @@
 #   thing   of data/left_things.tsv
 #   at      x y z in metres, the game's axes (y up)
 #   turns   yaw pitch roll in degrees: a pitch brings its top to its front, a roll to its left, so that it leans on a wall or lies on a slope
-#   last    light: it rocks in the wind; firm: Nagi goes round it; nothing: neither
+#   last    light: it rocks in the wind; firm: Nagi goes round it; spins: the wind turns it about its front; nothing: neither
 # noon and evening, the way up from the quay: who works and lives there
 noon evening	flowers	-10.98 7.02 -10.13	-8 0 0	
 noon evening	flowers	-10.75 7.01 -9.94	62 0 0	
@@ -16,8 +16,19 @@ noon evening	broom	-17.24 8.00 -9.13	176 -15 18
 noon evening	bundle	-2.35 32.87 24.40	23 -12 21	
 evening	stool	7.23 37.36 21.58	-163 0 0	
 evening	fan	-3.24 33.09 24.73	117 -19 -14	
-noon evening	sandals	-11.28 11.52 -2.61	-94 0 0	
-noon evening	sandals	-19.68 13.62 41.70	-98 0 0	
+# noon and evening, at the doors of the names, each after its line in data/homes.tsv
+noon evening	lunch	-11.42 11.65 -1.90	80 0 0	
+noon evening	boots	-8.74 11.52 -1.03	160 0 0	
+noon evening	floats	-37.08 13.80 -9.85	-175 0 0	
+noon evening	sash	-10.48 13.63 41.92	170 0 0	
+noon evening	apples	25.79 13.23 10.08	120 0 0	
+noon evening	toys	-19.80 13.75 42.45	60 0 0	
+noon evening	mill	-19.99 13.63 42.92	60 0 0	
+noon evening	vane	-19.95 14.23 42.95	60 0 0	spins
+noon evening	clogs	16.10 13.36 38.87	166 0 0	
+noon evening	chair3	-34.18 13.80 -7.40	-100 0 0	
+noon evening	festive	32.06 13.22 11.20	-140 0 0	
+noon evening	sandals	-19.59 13.62 41.48	-125 0 0	
 # the storm night, the way to the church: they ran
 night	sandal	-26.25 11.61 -10.99	-69 -20 -9	
 night	lantern	-30.18 13.16 -12.44	-17 -7 -17	

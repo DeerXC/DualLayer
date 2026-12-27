@@ -32,6 +32,7 @@ struct Left
     float roll = 0.0f;  ///< its top goes to its left
     bool light = false; ///< the wind rocks it
     bool firm = false;  ///< nobody walks through it
+    bool spins = false; ///< the wind turns it about its own front, as the vane of a paper windmill
 };
 
 /// The rows of data/left.tsv. On a fault: false, `error` names the line, and `out` is empty.
@@ -42,7 +43,7 @@ inline bool Parse(const std::string& table, std::vector<Left>& out, std::string&
     {
         constexpr float kDegree = 3.14159265f / 180.0f;
         Left row;
-        bool good = cells.size() == 5 && !cells[1].empty() && (cells[4].empty() || cells[4] == "light" || cells[4] == "firm");
+        bool good = cells.size() == 5 && !cells[1].empty() && (cells[4].empty() || cells[4] == "light" || cells[4] == "firm" || cells[4] == "spins");
         if (good)
         {
             std::istringstream words(cells[0]);
@@ -55,6 +56,7 @@ inline bool Parse(const std::string& table, std::vector<Left>& out, std::string&
             row.thing = cells[1];
             row.light = cells[4] == "light";
             row.firm = cells[4] == "firm";
+            row.spins = cells[4] == "spins";
             std::istringstream place(cells[2]);
             std::istringstream turns(cells[3]);
             std::string rest;
@@ -65,7 +67,7 @@ inline bool Parse(const std::string& table, std::vector<Left>& out, std::string&
         }
         if (!good)
         {
-            return tsv::Fail(error, number, "a thing left is its moments, its name, x y z, the turns yaw pitch roll in degrees, and light, firm or nothing");
+            return tsv::Fail(error, number, "a thing left is its moments, its name, x y z, the turns yaw pitch roll in degrees, and light, firm, spins or nothing");
         }
         out.push_back(row);
         return true;
@@ -96,6 +98,10 @@ inline void AddFirm(const std::vector<Left>& rows, day::Moment moment, std::vect
 /// How far the wind has turned a light thing about its foot at the second `t`: x the pitch, y the yaw, z the roll, in radians.
 inline Vec3 Rocked(const Left& l, float t, float wind)
 {
+    if (l.spins)
+    {
+        return {0.0f, 0.0f, wind * (7.0f * t + 4.0f * std::sin(0.9f * t))}; // faster and slower with the gusts, never back
+    }
     if (!l.light)
     {
         return {};
