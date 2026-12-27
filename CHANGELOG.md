@@ -950,6 +950,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The square before the church has the bench where the garlands of the festival are made, and the pews have the finished ones (2026-12-28, DESIGN 7.13, `parts/scenes.py`).
 - The mouths of the cats are made anew: two round pads, a chin, a groove, a nose with wings and whiskers (2026-12-28, DESIGN 6.5, `art/animals/cat.py`).
 - The heads of the cats are higher and narrower, with a dome for a forehead, a chin and ears that stand upright (2026-12-28, DESIGN 6.5, `art/animals/cat.py`).
+- A broken pose reads nothing beside the table of the sleeves' body: a number that is none got past the clamp (2026-12-28; render/Sleeve.cpp `Reach`).
 
 ## m1-models (done, 2026-11-17)
 

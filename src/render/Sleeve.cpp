@@ -460,6 +460,10 @@ bool BuildSleeves(const SkinModel& model, SleeveMesh& out, std::string& error)
 
 float Sleeves::Reach(float y, float turn) const
 {
+    if (!std::isfinite(y + turn))
+    {
+        return 0.0f; // a number that is none has no place in the table, and std::clamp lets it through
+    }
     const float row = std::clamp((y - kLow) / kHigh, 0.0f, static_cast<float>(kHeights - 1) - 0.001f);
     float column = turn / (2.0f * kPi) * static_cast<float>(kTurns);
     column -= std::floor(column / static_cast<float>(kTurns)) * static_cast<float>(kTurns);

@@ -365,6 +365,8 @@ void TestResets()
     sleeves.MakeRoom(mesh, model, rest, {}, 0);
     sleeves.Update(mesh, model, rest, At(5.0f, 0.0f, 0.0f), kCalm, kDt); // across the island in a frame
     CHECK(Apart(sleeves, fresh) < 1.0e-5f);
+    const float none = std::numeric_limits<float>::quiet_NaN();
+    CHECK(fresh.Reach(none, 0.0f) == 0.0f && fresh.Reach(1.0f, none) == 0.0f); // asked of a broken pose: nothing is read beside the table
     Skin broken = rest;
     broken[kLeftLower].m[3][0] = broken[kHips].m[3][1] = std::numeric_limits<float>::quiet_NaN();
     sleeves.MakeRoom(mesh, model, broken, {}, 0);
