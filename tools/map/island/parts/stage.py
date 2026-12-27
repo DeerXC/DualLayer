@@ -320,8 +320,8 @@ def public_hull(m, k):
             stow(m, h, look, thing, where)
 
 
-def public_lanterns(m, k):
-    """The lanterns on the rails and on the foredeck of the public's boat k, which are the island's lights."""
+def public_lanterns(k):
+    """The places of the lanterns on the rails and on the foredeck of the public's boat k, which are the island's lights."""
     (x, y), way, size = public_place(k)
     long, beam, depth, bow = size
     put = Hull(x, y, way, fleet.YARD).put
@@ -331,9 +331,7 @@ def public_lanterns(m, k):
     for t in PUBLIC["lanterns"]:
         half, gunwale, _keel = hull_section(t, beam, depth, bow)
         tops += [put((0.5 * t * long, side * (half + 0.18), gunwale - 0.02)) for side in (1, -1)]
-    for top in tops:
-        caps(m, top, 0.15)
-        lantern_paper(m, top, 0.15)
+    return tops
 
 
 # ---------------------------------------------------------------------------------------------------- on the quay, and what a foot meets
@@ -433,8 +431,8 @@ def solids(m):
 
 
 def lights():
-    """The lamps of the stage, as harbour.town_lamps gives a lamp: (x, y, z, range, intensity, flicker, the states it is dark in). They burn on the festival night alone, which makes them lights of the sail (src/scene/Lamps.h TownLamps)."""
-    return [(*on_stage(s, n, z), reach, strength, 0.03, dark) for s, n, z, reach, strength, dark in S["lamps"]]
+    """The lamps of the stage and the one of the public's boats, as harbour.town_lamps gives a lamp: (x, y, z, range, intensity, flicker, the states it is dark in). They burn on the festival night alone, which makes them lights of the sail (src/scene/Lamps.h TownLamps)."""
+    return [(*on_stage(s, n, z), reach, strength, 0.03, dark) for s, n, z, reach, strength, dark in S["lamps"]] + [(*PUBLIC["lamp"], 0.03, S["lamps"][0][5])]
 
 
 # ---------------------------------------------------------------------------------------------------- the storm night

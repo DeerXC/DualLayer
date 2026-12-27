@@ -500,6 +500,13 @@ class StageTest(unittest.TestCase):
                 top = m.arrays()[0].reshape(-1, 3)[:, 2].max()
                 self.assertLess(top, spec.WATER_Z + boats.hull_section(1.0, beam, depth, bow)[1] + 0.21)
 
+    def test_the_lanterns_of_the_public_hang_over_the_water(self):
+        """Every boat of the public has its lanterns, all above the water, and one of them on the foredeck."""
+        for k in range(len(spec.STAGE_PUBLIC["boats"])):
+            tops = stage.public_lanterns(k)
+            self.assertEqual(len(tops), 1 + 2 * len(spec.STAGE_PUBLIC["lanterns"]))
+            self.assertGreater(min(top[2] for top in tops) - 2.5 * 0.15, 0.1)
+
     def test_the_storm_leaves_boats_that_were_there(self):
         """The two hulls of the public that lie about in the storm night have the size and the colours of boats that lay before the stage."""
         there = [(*boat[2:6], *boat[6:8]) for boat in spec.STAGE_PUBLIC["boats"]]

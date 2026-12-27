@@ -20,7 +20,7 @@ import kept  # noqa: E402
 import town  # noqa: E402
 from island import checks, finds, ground, land, lots, net, sight, spec, terrain, ways, world  # noqa: E402
 from island.mesh import Mesh  # noqa: E402
-from island.parts import beacon, beds, church, edges, houses, lighthouse, planting, rockskin, scenes, terraces, tubs  # noqa: E402
+from island.parts import beacon, beds, church, edges, houses, lighthouse, planting, rockskin, scenes, stage, terraces, tubs  # noqa: E402
 from town import plants  # noqa: E402
 
 
@@ -528,7 +528,7 @@ class IslandTest(unittest.TestCase):
         self.assertEqual(len(candles), len(church.candle_lights()) + 1)
         self.assertEqual(sum(bool(s & dlt.STORM) for s in states), len(spec.LAMP_NIGHTS["storm_lit"]) + len(candles))
         self.assertEqual(sum(not s & dlt.FESTIVAL for s in states), len(spec.LAMP_NIGHTS["festival_dark"]) + len(candles))
-        self.assertEqual(sum(not s & dlt.EVENING for s in states), len(spec.LAMP_NIGHTS["strings_dark"]) + len(candles) + len(spec.STAGE["lamps"]))
+        self.assertEqual(sum(not s & dlt.EVENING for s in states), len(spec.LAMP_NIGHTS["strings_dark"]) + len(candles) + len(stage.lights()))
         names = [s[0] for s in summary["streets"]]
         self.assertIn("the pier", names)
         pier = next(s for s in summary["streets"] if s[0] == "the pier")

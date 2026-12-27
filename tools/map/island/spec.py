@@ -559,8 +559,8 @@ STAGE = dict(c=(-2.2, -32.5), turn=40.0, deck=1.42, plank=0.05, floor=(-2.9, 2.9
 SAIL_CLOTH = dict(cloths=11, seam=0.006, reefs=(0.30, 0.55), reef=0.012, patches=((0.70, 0.27, 0.030, 0.045), (0.33, 0.62, 0.026, 0.035), (0.86, 0.74, 0.024, 0.030)), through=(0.55, 0.72, 0.80), differ=0.14)
 # the boats of the public before the stage: the head of the stem (x, y), the way from it to the stern (degrees from east), length, beam, depth, the bow's rise, the colours of strake and bottom.
 # Each bow points to the singer within 25 degrees, each a little differently; none lies east of x 6, where the last ferry lands her people. The thwarts (along the hull from its middle, u) are `high` over flat bottom
-# boards, two people on each, `apart` from middle to middle; their feet stand `feet` before their hips. Lanterns hang on both rails and one stands on the foredeck; behind the last thwart lies a load (`stern`: as fleet.CARGO has them).
-STAGE_PUBLIC = dict(high=0.40, wide=0.27, apart=0.58, feet=0.45, thwarts=(-1.45, -0.50, 0.45), lanterns=(-0.62, -0.20, 0.22, 0.58),
+# boards, two people on each, `apart` from middle to middle; their feet stand `feet` before their hips. Lanterns hang on both rails and one stands on the foredeck, their paper at `glow` of the stage's; one `lamp` before the faces stands for the light of them all (x, y, z, range, strength); behind the last thwart lies a load (`stern`: as fleet.CARGO has them).
+STAGE_PUBLIC = dict(glow=0.87, lamp=(1.5, -31.0, 1.75, 6.5, 8.0), high=0.40, wide=0.27, apart=0.58, feet=0.45, thwarts=(-1.45, -0.50, 0.45), lanterns=(-0.62, -0.20, 0.22, 0.58),
                     stern=((('coil', -2.06, 0.26, 0.22), ('tub', -2.04, -0.30, 0.20)), (('net', -1.96, 0.0, 0.24, 0.38, 0.22),)),
                     boats=(((0.8, -32.3), 0.0, 5.0, 2.1, 1.85, 0.45, (0.86, 0.58, 0.24), (0.46, 0.26, 0.17)), ((0.7, -29.9), 22.5, 4.6, 2.0, 1.85, 0.40, (0.24, 0.42, 0.60), (0.90, 0.86, 0.76))))
 # what the storm night has left of it, in the words of WRECK (axes of the island; `size`: length, beam, depth, the bow's rise; `look`: strake, bottom, inside): the outer boat thrown with her bow against the mole, her mast up, the

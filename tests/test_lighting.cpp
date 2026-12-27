@@ -866,7 +866,7 @@ void TestLightsGoOut()
     {
         if (l.out == dl::kSailMoment)
         {
-            ++sail; // the lamp behind the sail and that of its lanterns
+            ++sail; // the lamp behind the sail, that of its lanterns and that of the boats of the public
             continue;
         }
         const bool inStorm = (l.states & dl::scene::kStorm) != 0u;
@@ -896,7 +896,7 @@ void TestLightsGoOut()
             CHECK(in(-18.5f, 1.0f, -23.2f) == 0.0f && in(-18.5f, 2.5f, -23.2f) == 0.0f);
         }
     }
-    CHECK(red == 1 && sail == 2);
+    CHECK(red == 1 && sail == 3);
     CHECK(right && dark <= 3 && stay == storm && storm == 3 + candles && candles > 0);
     // the choice of a frame and the halos follow it
     if (lamps.size() < 2)

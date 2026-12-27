@@ -187,8 +187,12 @@ def of_the_stage(out, mats, put):
         stage.public_hull(m, k)
         put(m, UP, drawn_kind=dlt.SHELL)
         m = M.Mesh()
-        stage.public_lanterns(m, k)
+        lit = M.Mesh()
+        for top in stage.public_lanterns(k):
+            stage.caps(m, top, 0.15)
+            stage.lantern_paper(lit, top, 0.15)
         put(m, UP)
+        shining([(tuple(spec.STAGE_PUBLIC["glow"] * c for c in stage.LANTERN), False, lit)], UP)
         out.afloat.append((*stage.public_place(k)[0], first, out.triangle_count() - first))
 
 
