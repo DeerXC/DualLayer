@@ -31,7 +31,7 @@ KNOCK	ノックする
 MOVE	動かす
 THE LINE IS TOO SHORT: BACK TO ITS PLACE	綱が届かない。……もとの場所に、結び直した
 TIED WHERE IT WAS: NOTHING IS CHANGED	……これじゃ、元のままだ
-THE BARREL STAYS WHERE IT WAS	……たるは、置いてきた
+THE BARREL STAYS WHERE IT WAS	……えさの樽は、置いてきた
 SHOW A PHOTO	写真を見せる
 NOTEBOOK	ノート
 
@@ -115,7 +115,7 @@ apple crate	りんご箱
 paper lantern	紙ちょうちん
 aerial	アンテナ
 awning	日よけ
-keg	たる
+keg	えさの樽
 candles	ろうそく
 lantern	ランタン
 gate	門
