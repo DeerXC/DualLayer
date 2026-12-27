@@ -396,12 +396,13 @@ void TownSession::LookAtSheet(const std::string& read)
     {
         const Vec3 feet = m_player.Feet();
         Vec3 eye{};
+        Vec3 looksAt{};
         if (read.empty() || thing.name != read || thing.boxes.empty() || m_book.IsOpen() ||
-            !town::SheetEye(thing.boxes[0], feet, m_fovDeg, m_picture.aspect, eye))
+            !town::SheetEye(thing.boxes[0], feet, m_fovDeg, m_picture.aspect, eye, looksAt))
         {
             continue;
         }
-        m_shot.Start(LookAt(eye, thing.boxes[0].centre), 0.4f, 3.0f, 0.5f);
+        m_shot.Start(LookAt(eye, looksAt), 0.4f, 3.0f, 0.5f);
         m_atSheet = true;
         m_sheetFeet = feet;
         return;
