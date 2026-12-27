@@ -31,6 +31,12 @@ noon evening	wiping	-1.92 40.00 19.20	125 0 0
 noon evening	tomato_young	0.92 39.79 18.40	20 0 0	
 noon evening	tomato	0.25 39.71 19.17	200 0 0	
 noon evening	can	0.42 40.00 18.62	60 0 0	
+# the store beside the stall stair: who shelled beans at its door swept the step and is away for a moment; by the evening the work is done
+noon	beans	25.90 8.32 -4.42	200 0 0	
+evening	husks	25.90 8.32 -4.42	200 0 0	
+noon evening	broom	24.16 8.32 -4.24	180 -12 5	
+noon	swept	24.52 8.32 -4.62	-15 0 0	
+noon	sandals	25.26 8.32 -4.12	168 0 0	
 # noon and evening, at the doors of the names, each after its line in data/homes.tsv
 noon evening	lunch	-11.42 11.65 -1.90	80 0 0	
 noon evening	boots	-8.74 11.52 -1.03	160 0 0	
