@@ -295,6 +295,55 @@ inline void GroundLampLight(const Vec3& foot, std::vector<PointLight>& out)
     l.range = 6.5f; // TUNE: 5 .. 9
 }
 
+/// One paper lantern of the stage, still burning, that comes up on the flood once the crests are past and drifts there (DESIGN 5.1 beat 5), `surge` seconds
+/// after the surge began. WHY: the picture after the wave had nothing left in it of the people it took. Its place is clear of the boats that ride the flood.
+inline bool Adrift(float surge, Vec3& at)
+{
+    constexpr float kComesUp = 6.7f; // UNITS: seconds: behind the third crest (shaders/surge.hlsli SURGE_CRESTS). TUNE
+    const float t = surge - kComesUp;
+    if (t <= 0.0f)
+    {
+        return false;
+    }
+    const float level = 2.6f - 0.52f * std::clamp((surge - 6.0f) / 5.0f, 0.0f, 1.0f); // SURGE_RISE, and SURGE_STAYS of it from 11 s on
+    const float up = 1.0f - std::exp(-3.0f * t);
+    at = {15.6f - 0.22f * t, level - 0.7f + 0.95f * up + 0.10f * std::sin(2.1f * t), -34.6f + 0.18f * t};
+    return true;
+}
+
+/// It and its light in the prop states `states`. Returns the new count.
+inline int AddAdrift(const Vec3& at, float surge, unsigned states, scene::SceneObject* out, int count, int capacity, std::vector<PointLight>& lights)
+{
+    if (out == nullptr || count < 0 || count + 3 > capacity)
+    {
+        return count;
+    }
+    const float lean = 0.35f * std::sin(1.7f * surge);
+    const auto part = [&](float up, float across, float high, scene::ShapeKind shape, const float (&color)[3], float glow)
+    {
+        scene::SceneObject o{};
+        o.shape = shape;
+        o.position[0] = at.x;
+        o.position[1] = at.y + up * std::cos(lean);
+        o.position[2] = at.z + up * std::sin(lean);
+        o.scale[0] = o.scale[2] = across;
+        o.scale[1] = high;
+        o.tilt = lean;
+        std::copy(std::begin(color), std::end(color), o.colorSrgb);
+        o.glow = glow;
+        o.states = states;
+        out[count++] = o;
+    };
+    constexpr float kPaper[3] = {1.0f, 0.80f, 0.42f};
+    constexpr float kRim[3] = {0.12f, 0.10f, 0.10f};
+    part(0.0f, 0.42f, 0.52f, scene::ShapeKind::Sphere, kPaper, 0.9f);
+    part(0.25f, 0.20f, 0.05f, scene::ShapeKind::Cylinder, kRim, 0.0f);
+    part(-0.25f, 0.20f, 0.05f, scene::ShapeKind::Cylinder, kRim, 0.0f);
+    DoorLantern({at.x, at.y + 0.3f, at.z}, states, lights);
+    lights.back().halo = 2.0f;
+    return count;
+}
+
 /// Adds a halo (a sphere of kMatHalo, its glow the strength, its shine strength the `core` in metres: shaders/atmosphere.hlsli
 /// HaloPS) for each of the nearest lamps within kHaloReach of `eye`, in the prop states the lamp shines in. Returns the new
 /// count. The strength of the picture's set of light and the lights of the island going out come in when it is drawn

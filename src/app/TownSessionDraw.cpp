@@ -290,6 +290,10 @@ void TownSession::BuildDrawTable(const Frame& frame)
     {
         town::GroundLampLight(fathersLamp, m_movingLamps);
     }
+    if (Vec3 adrift; m_opening && town::Adrift(m_surgeFor, adrift))
+    {
+        drawn = town::AddAdrift(adrift, m_surgeFor, ~0u, table, drawn, kDrawCapacity, m_movingLamps);
+    }
     m_gpu.models.SetMovingLamps(m_movingLamps);
     const LightingSettings& light = m_gpu.models.Lighting();
     drawn = town::AddLantern(lantern, eyeAt, table, drawn, kDrawCapacity, beam);

@@ -225,7 +225,10 @@ bool TownSession::DoOpening(const beats::Step& step)
 
 void TownSession::UpdateOpening(float dt)
 {
-    m_surgeFor = m_surgeFor < 0.0f || !m_opening ? -1.0f : m_surgeFor + dt;
+    // WHY slower until it breaks over the stage: at its own pace it was there and gone before it was understood (three reviews of the whole game)
+    constexpr float kHeld = 0.55f; // TUNE: 0.4 .. 1
+    const bool held = std::find(m_gone.begin(), m_gone.end(), "audience") == m_gone.end();
+    m_surgeFor = m_surgeFor < 0.0f || !m_opening ? -1.0f : m_surgeFor + (held ? kHeld : 1.0f) * dt;
     m_gpu.models.SetSurge(std::max(0.0f, m_surgeFor));
     m_gpu.models.SetStormNear(m_stormNear);
     if (!m_opening)

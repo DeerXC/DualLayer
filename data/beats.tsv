@@ -97,18 +97,19 @@ opening	5		props	nagi=market_high
 opening	5		sound	surge			
 opening	5		props	water=surge			
 # seen over those in the boats: the sea rises behind her. They see it first; the song breaks off in the word as she looks round (docs/DESIGN.md 5.1)
-opening	5	time:0.6	props	afloat=brace			
-opening	5	time:0.3	props	stage=brace			
-opening	5	time:0.6	silence	song_quay			
+# the surge runs at 0.55 of its pace until the cut (app/TownSessionOpening.cpp): 0.6, 0.3, 0.6 and 0.95 s of its own time
+opening	5	time:1.1	props	afloat=brace			
+opening	5	time:0.55	props	stage=brace			
+opening	5	time:1.1	silence	song_quay			
 # the water takes the stage under the black between two pictures (scene/FramedShot.h kBlink): the lights, the stage and who was there go out of sight
-opening	5	time:0.95	shot	quay_from_market			
+opening	5	time:1.7	shot	quay_from_market			
 opening	5	time:0.3	props	light=night			
 opening	5		props	stage=broken			
 opening	5		props	audience=gone			
 opening	5		props	afloat=gone			
 opening	5		props	sail=down			
 opening	5	time:1.55	line		nagi	surprise	歌が……スズ！
-opening	5	time:3	free				
+opening	5	time:5	free				
 opening	5		line		nagi	surprise	海が……！ みんな、上へ！
 # 6: the foot of the stair: the prop breaks and the stair falls, set off there. The picture blinks as it falls: the standing stair
 # and the fallen one change place in one frame. From here to the gallery it is one run of pictures, without a walk between them: she
