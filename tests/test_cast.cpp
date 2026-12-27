@@ -215,6 +215,12 @@ void TestListeners()
         CHECK((dl::cast::HeardBy(one, people) != nullptr) == (idle == Idle::Stand || idle == Idle::Watch || idle == Idle::Listen));
     }
     one.idle = Idle::Stand;
+    CHECK(dl::cast::Claps(one));
+    one.does = "hear"; // a loop of their own: they hear her still and do not clap, which would end in the standing loop
+    CHECK(!dl::cast::Claps(one) && dl::cast::HeardBy(one, people) == &people[1]);
+    one.does = "stand";
+    CHECK(dl::cast::Claps(one));
+    one.does = "";
     one.states = 2u; // in another moment
     CHECK(dl::cast::HeardBy(one, people) == nullptr);
     one.states = 1u;

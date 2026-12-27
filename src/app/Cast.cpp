@@ -400,7 +400,7 @@ void Cast::Tell(const Here& h, CastPlay::Begun begun)
     {
         for (const Here& o : m_here)
         {
-            if (o.seat != h.seat && o.singer == h.singer && o.seat->play.Free())
+            if (o.seat != h.seat && o.singer == h.singer && cast::Claps(o.p) && o.seat->play.Free())
             {
                 o.seat->play.Owe("listen_1", kJoinsFirst + (kJoinsLast - kJoinsFirst) * cast::PhaseOf(o.p.name));
             }
@@ -619,7 +619,7 @@ CastPlay::Begun Cast::Pose(Models& models, const Here& h, Detail detail, float d
     {
         const bool busy = cast::Attends(p, h.nagi) || actor.talks;
         const bool company = h.other != nullptr && cast::Chats(p) && h.other->seat->play.CanAnswer(h.other->actor->clips) && !cast::Attends(h.other->p, h.nagi) && !h.other->actor->talks;
-        begun = seat.play.MoveOn(actor.clips, {busy, h.singer != nullptr, company, h.rest, p.left}, moved, dt);
+        begun = seat.play.MoveOn(actor.clips, {busy, h.singer != nullptr && cast::Claps(p), company, h.rest, p.left}, moved, dt);
     }
     const Look look = LookOf(h);
     const bool looks = look.on && !inScene; // a keyed scene turns the heads itself

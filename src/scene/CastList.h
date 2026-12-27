@@ -299,6 +299,12 @@ inline bool Chats(const Placed& p)
     return p.idle != stand::Idle::Watch && p.idle != stand::Idle::Listen;
 }
 
+/// Whether `p` claps for the singer: that act is keyed from the standing loop, and out of a loop of their own it would end in a jump.
+inline bool Claps(const Placed& p)
+{
+    return p.does.empty() || p.does == "stand";
+}
+
 /// Who `p` listens to among `people`, nullptr: nobody. It is Suzu, in the same moment, up to 8 m away and before them.
 inline const Placed* HeardBy(const Placed& p, const std::vector<Placed>& people)
 {
