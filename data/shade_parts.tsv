@@ -116,32 +116,38 @@ shira.body	pane	both	loft	160d09	0 0.004 0 0.15 0.15 0 0.26 0 0.142 0.142 0 0.42
 shira.body	pane	both	rod	160d09	0 0.61 0 0.01 0.75 0 0.05 0.042
 shira.body	pane	both	ball	160d09	0 0.61 0 0.1 0.1 0.1
 shira.body	pane	both	ball	160d09	0.01 0.75 0 0.084 0.084 0.084
-shira.body	pane	both	rod	160d09	0 0.52 0 0.12 0.2 0 0.055 0.044
+shira.body	pane	both	rod	160d09	0 0.52 0 0.105 0.265 0 0.055 0.044
 shira.body	pane	both	ball	160d09	0 0.52 0 0.11 0.11 0.11
-shira.body	pane	both	ball	160d09	0.12 0.2 0 0.088 0.088 0.088
-shira.body	pane	both	rod	160d09	0.12 0.2 0 0.265 0.255 0 0.04 0.03
-shira.body	pane	both	ball	160d09	0.12 0.2 0 0.08 0.08 0.08
-shira.body	pane	both	ball	160d09	0.265 0.255 0 0.06 0.06 0.06
-shira.body	pane	both	rod	160d09	0.265 0.255 0 0.315 0.325 0 0.028 0.02
-shira.body	pane	both	ball	160d09	0.265 0.255 0 0.056 0.056 0.056
-shira.body	pane	both	ball	160d09	0.315 0.325 0 0.04 0.04 0.04
-shira.body	pane	both	rod	160d09	0.17 0.53 0 0.225 0.4 0 0.064 0.084
-shira.body	pane	both	ball	160d09	0.17 0.53 0 0.128 0.128 0.128
-shira.body	pane	both	ball	160d09	0.225 0.4 0 0.168 0.168 0.168
-shira.body	pane	both	rod	160d09	0.16 0.56 0 0.16 0.61 0 0.045 0.04
-shira.body	pane	both	ball	160d09	0.16 0.56 0 0.09 0.09 0.09
-shira.body	pane	both	ball	160d09	0.16 0.61 0 0.08 0.08 0.08
-shira.body	pane	both	ball	160d09	0.165 0.645 0 0.145 0.15 0.145
-shira.body	pane	both	ball	160d09	0.185 0.665 0 0.14 0.13 0.14
-shira.body	pane	both	rod	160d09	0.17 0.54 0 0.03 0.61 0 0.028 0.024
-shira.body	pane	both	ball	160d09	0.17 0.54 0 0.056 0.056 0.056
-shira.body	pane	both	ball	160d09	0.03 0.61 0 0.048 0.048 0.048
-shira.body	pane	both	rod	160d09	0.2 0.34 0 0.215 0.16 0 0.042 0.026
-shira.body	pane	both	ball	160d09	0.2 0.34 0 0.084 0.084 0.084
-shira.body	pane	both	ball	160d09	0.215 0.16 0 0.052 0.052 0.052
-shira.body	pane	both	rod	160d09	0.215 0.16 0 0.262 0.145 0 0.024 0.021
-shira.body	pane	both	ball	160d09	0.215 0.16 0 0.048 0.048 0.048
-shira.body	pane	both	ball	160d09	0.262 0.145 0 0.042 0.042 0.042
+shira.body	pane	both	ball	160d09	0.105 0.265 0 0.088 0.088 0.088
+shira.body	pane	both	rod	160d09	0.105 0.265 0 0.265 0.29 0 0.042 0.032
+shira.body	pane	both	ball	160d09	0.105 0.265 0 0.084 0.084 0.084
+shira.body	pane	both	ball	160d09	0.265 0.29 0 0.064 0.064 0.064
+shira.body	pane	both	rod	160d09	0.265 0.29 0 0.33 0.355 0 0.03 0.022
+shira.body	pane	both	ball	160d09	0.265 0.29 0 0.06 0.06 0.06
+shira.body	pane	both	ball	160d09	0.33 0.355 0 0.044 0.044 0.044
+shira.body	pane	both	rod	160d09	0.15 0.525 0 0.215 0.405 0 0.064 0.084
+shira.body	pane	both	ball	160d09	0.15 0.525 0 0.128 0.128 0.128
+shira.body	pane	both	ball	160d09	0.215 0.405 0 0.168 0.168 0.168
+shira.body	pane	both	rod	160d09	0.135 0.55 0 0.115 0.605 0 0.045 0.042
+shira.body	pane	both	ball	160d09	0.135 0.55 0 0.09 0.09 0.09
+shira.body	pane	both	ball	160d09	0.115 0.605 0 0.084 0.084 0.084
+shira.body	pane	both	ball	160d09	0.108 0.66 0 0.145 0.15 0.145
+shira.body	pane	both	ball	160d09	0.135 0.685 0 0.14 0.125 0.14
+shira.body	pane	both	rod	160d09	0.15 0.54 0 0.02 0.59 0 0.028 0.024
+shira.body	pane	both	ball	160d09	0.15 0.54 0 0.056 0.056 0.056
+shira.body	pane	both	ball	160d09	0.02 0.59 0 0.048 0.048 0.048
+shira.body	pane	both	rod	160d09	0.195 0.34 0 0.205 0.185 0 0.042 0.026
+shira.body	pane	both	ball	160d09	0.195 0.34 0 0.084 0.084 0.084
+shira.body	pane	both	ball	160d09	0.205 0.185 0 0.052 0.052 0.052
+shira.body	pane	both	rod	160d09	0.205 0.185 0 0.248 0.162 0 0.024 0.021
+shira.body	pane	both	ball	160d09	0.205 0.185 0 0.048 0.048 0.048
+shira.body	pane	both	ball	160d09	0.248 0.162 0 0.042 0.042 0.042
+shira.body	pane	both	rod	160d09	0.245 0.34 0 0.275 0.21 0 0.042 0.026
+shira.body	pane	both	ball	160d09	0.245 0.34 0 0.084 0.084 0.084
+shira.body	pane	both	ball	160d09	0.275 0.21 0 0.052 0.052 0.052
+shira.body	pane	both	rod	160d09	0.275 0.21 0 0.318 0.192 0 0.024 0.021
+shira.body	pane	both	ball	160d09	0.275 0.21 0 0.048 0.048 0.048
+shira.body	pane	both	ball	160d09	0.318 0.192 0 0.042 0.042 0.042
 shira.head	pane	both	ball	160d09	-0.03 0.86 0 0.185 0.225 0.185
 shira.head	pane	both	ball	160d09	0.068 0.848 0 0.04 0.032 0.04
 shira.head	pane	both	ball	160d09	0.032 0.775 0 0.075 0.06 0.075

@@ -129,10 +129,11 @@ inline Pose PoseAt(Does does, float t)
     if (does == Does::Laughs)
     {
         const float laugh = During(t, 5.3f, 0.8f, 3.0f, 0.5f);
-        p.y = 0.012f * laugh * std::fabs(std::sin(6.2831853f * 1.7f * t));
-        p.nod = -0.16f * laugh;
-        p.arm = 0.68f * During(t, 5.3f, 0.2f, 4.2f, 1.0f); // the hand goes before the mouth
-        p.lean -= 0.03f * laugh;
+        const float shakes = std::fabs(std::sin(6.2831853f * 1.4f * t)); // nearly three a second
+        p.y = 0.022f * laugh * shakes;
+        p.nod = (0.06f * shakes - 0.36f) * laugh; // the head goes back
+        p.arm = (0.26f + 0.10f * shakes) * laugh; // WHY not up to the mouth: with a hand there she drinks
+        p.lean -= 0.05f * laugh;
     }
     return p;
 }
