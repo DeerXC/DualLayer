@@ -169,7 +169,7 @@ bool Models::HoldsSlim(const BatchCell& cell) const
     });
 }
 
-std::array<const Models::GpuMesh*, 2> Models::TownParts(const Picture& picture) const
+std::array<const GpuMesh*, 2> Models::TownParts(const Picture& picture) const
 {
     return {&m_batch, &m_stateBatches[static_cast<std::size_t>(picture.scenery.state)]};
 }

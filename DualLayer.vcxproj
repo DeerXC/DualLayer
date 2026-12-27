@@ -208,6 +208,7 @@
     <ClInclude Include="src\render\MapMarks.h" />
     <ClInclude Include="src\render\MeshData.h" />
     <ClInclude Include="src\render\Models.h" />
+    <ClInclude Include="src\render\ModelsGpu.h" />
     <ClInclude Include="src\render\ModelsInternal.h" />
     <ClInclude Include="src\render\Material.h" />
     <ClInclude Include="src\render\StateGuard.h" />
@@ -271,11 +272,15 @@
     <ClInclude Include="src\scene\Camera.h" />
     <ClInclude Include="src\scene\Player.h" />
     <ClInclude Include="src\scene\PlayerStep.h" />
+    <ClInclude Include="src\scene\PlayerSteer.h" />
+    <ClInclude Include="src\scene\PlayerGround.h" />
     <ClInclude Include="src\scene\FollowCamera.h" />
     <ClInclude Include="src\scene\TownPlayer.h" />
     <ClInclude Include="src\scene\Moments.h" />
     <ClInclude Include="src\scene\Prompts.h" />
     <ClInclude Include="src\scene\Things.h" />
+    <ClInclude Include="src\scene\ThingBoxes.h" />
+    <ClInclude Include="src\scene\ThingLooks.h" />
     <ClInclude Include="src\scene\TriMath.h" />
     <ClInclude Include="src\scene\Town.h" />
     <ClInclude Include="src\scene\TownBake.h" />

@@ -819,6 +819,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The maths of one box and its look out of Things.h (2026-12-27, `src/scene/ThingBoxes.h`, `ThingLooks.h`).
 - The counters of the traces are gone: nothing had been drawn from them since the glow was dropped (2026-12-27, DESIGN 10.5).
 - The walking body's header in three by subject: the speed from the keys, the ground, the step (2026-12-27, `src/scene/PlayerSteer.h`, `PlayerGround.h`).
+- The records of what lies on the GPU out of Models.h (2026-12-27, `src/render/ModelsGpu.h`).
 
 ## m1-models (done, 2026-11-17)
 

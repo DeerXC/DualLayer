@@ -63,6 +63,7 @@
 #include "render/Lights.h"
 #include "render/Material.h"
 #include "render/MeshData.h"
+#include "render/ModelsGpu.h"
 #include "render/Plants.h"
 #include "render/RainSettings.h"
 #include "render/ShadowMath.h"
@@ -393,11 +394,7 @@ class Models
     int CopySkinnedModel(int index);
 
     /// Which pictures skinned model `index` is in. WHY the default leaves it out of the photos: Nagi is in none of them.
-    enum class Shown
-    {
-        InTheWorld,
-        InPhotos,
-    };
+    using Shown = SkinnedShown;
     void SetSkinnedShown(int index, Shown shown);
 
     /// Where skinned model `index` stands (its root at `position`, turned by `yaw` round Y), the prop states it is in, and
@@ -484,91 +481,11 @@ class Models
     struct FrameConstants; ///< cbuffer Frame of shaders/frame.hlsli (render/ModelsInternal.h)
     struct Picture;        ///< what the passes of one picture share (render/ModelsInternal.h)
 
-    /// Every shader object and input layout of Models: made together by BuildShaders, put in place by UseShaders.
-    struct ShaderSet
-    {
-        Microsoft::WRL::ComPtr<ID3D11VertexShader> sceneVS;      // models.hlsl VSMain: the objects
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> scenePS;       // models.hlsl PSMain: the light of everything
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> townHolePS;    // PSTownHole: the depth of what hides the traveller, seen through
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> townPS;        // PSTown: the light of the town
-        Microsoft::WRL::ComPtr<ID3D11InputLayout> sceneLayout;   // MeshVertex
-        Microsoft::WRL::ComPtr<ID3D11VertexShader> batchVS;      // models.hlsl VSBatched: the baked town
-        Microsoft::WRL::ComPtr<ID3D11InputLayout> batchLayout;   // BatchVertex
-        Microsoft::WRL::ComPtr<ID3D11VertexShader> shapeVS;      // models.hlsl VSTownShape: the town in a pass of depth alone
-        Microsoft::WRL::ComPtr<ID3D11InputLayout> shapeLayout;   // ShapeVertex
-        Microsoft::WRL::ComPtr<ID3D11VertexShader> plantVS;      // models.hlsl (plants.hlsli) VSPlant: a plant, an instance
-        Microsoft::WRL::ComPtr<ID3D11InputLayout> plantLayout;   // PlantVertex and, per instance, PlantInstance
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> plantNearPS;   // PSPlantNear: the same beside the eye, where they fade
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> plantPS;       // PSPlant: the wood and the core of a crown
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> leafPS;        // PSLeaf: the cards, cut by the leaf picture
-        Microsoft::WRL::ComPtr<ID3D11VertexShader> grassVS;      // models.hlsl (grass.hlsli) VSGrass: the blades of a tuft, an instance
-        Microsoft::WRL::ComPtr<ID3D11InputLayout> grassLayout;   // GrassTuft, per instance
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> grassPS;       // PSGrass
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> leafShadowPS;  // PSLeafShadow: the cards in the shadow pass
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> skyPS;         // models.hlsl PSSky
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> skyMapPS;      // models.hlsl PSSkyMap: the sky the sea mirrors
-        Microsoft::WRL::ComPtr<ID3D11VertexShader> fullScreenVS; // ripple.hlsl VSMain: one triangle over the screen
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> ripplePS;      // ripple.hlsl PSMain
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> rippleMaskPS;  // ripple.hlsl MaskPS
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> gradePS;       // post.hlsl PSGrade: the picture graded onto the screen
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> bloomPrefilterPS; // post.hlsl PSBloomPrefilter: what glows, at half size
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> bloomDownPS;      // post.hlsl PSBloomDown
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> bloomUpPS;        // post.hlsl PSBloomUp
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> focusTakePS;      // post.hlsl PSFocusTake: what is out of focus, at half size
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> focusBlurPS;      // post.hlsl PSFocusBlur
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> focusLayPS;       // post.hlsl PSFocusLay: over the sharp picture
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> nearestDepthPS;   // post.hlsl PSNearestDepth: the depth at one sample
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> resolveColourPS;  // post.hlsl PSResolveColour: the colour at one sample
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> wetGroundPS;      // models.hlsl PSWetGround: the town mirrored in the wet ground
-        Microsoft::WRL::ComPtr<ID3D11VertexShader> dropsVS;      // rain_drops.hlsl VSMain
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> dropsPS;       // rain_drops.hlsl PSMain
-        Microsoft::WRL::ComPtr<ID3D11VertexShader> splashVS;     // rain_drops.hlsl VSSplash
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> splashPS;      // rain_drops.hlsl PSSplash
-        Microsoft::WRL::ComPtr<ID3D11VertexShader> texturedVS;   // models.hlsl VSTextured: the models drawn with a material
-        Microsoft::WRL::ComPtr<ID3D11InputLayout> texturedLayout; // TexturedVertex
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> texturedPS;    // models.hlsl PSTextured
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> cutoutShadowPS; // models.hlsl PSCutoutShadow: the cut in the shadow pass
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> characterPS;    // models.hlsl PSCharacter: a skinned MToon material
-        Microsoft::WRL::ComPtr<ID3D11VertexShader> skinnedVS;    // models.hlsl VSSkinned: the skinned models
-        Microsoft::WRL::ComPtr<ID3D11InputLayout> skinnedLayout; // SkinnedVertex
-        Microsoft::WRL::ComPtr<ID3D11VertexShader> outlineVS;    // models.hlsl (character_pass.hlsli) VSOutline
-        Microsoft::WRL::ComPtr<ID3D11VertexShader> throughHairVS; // models.hlsl (character_pass.hlsli) VSThroughHair
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> outlinePS;     // PSOutline: the line round a figure
-        Microsoft::WRL::ComPtr<ID3D11PixelShader> seaStepPS;     // seaenergy.hlsl PSStep: a frame of the glowing sea's energy
-    };
-
     /// Compiles and makes every shader (render/ModelsShaders.cpp). True when all of them worked; what worked is in
     /// `out` either way.
     bool BuildShaders(ShaderSet& out) const;
     /// Puts the shaders of `set` in place of the current ones.
     void UseShaders(ShaderSet& set);
-
-    struct GpuMesh
-    {
-        Microsoft::WRL::ComPtr<ID3D11Buffer> vertexBuffer;
-        Microsoft::WRL::ComPtr<ID3D11Buffer> indexBuffer;
-        UINT indexCount = 0;
-        Microsoft::WRL::ComPtr<ID3D11Buffer> shapeVertices; ///< the same triangles by place alone (render/StaticBatch.h ShapeOf)
-        Microsoft::WRL::ComPtr<ID3D11Buffer> shapeIndices;
-        std::vector<BatchCell> cells; ///< the squares of the ground and their ranges (render/StaticBatch.h)
-        std::vector<SlimThing> slim;  ///< its posts, beams and rails (render/SlimThings.h)
-    };
-
-    /// One picture drawn into (the frame's, or one of the ripple's two): colour (the float picture before the grade,
-    /// kPictureFormat) and depth, both with m_samples samples a pixel, and the colour resolved to one sample, which is
-    /// what later passes read (MakePicture).
-    struct LayerTarget
-    {
-        Microsoft::WRL::ComPtr<ID3D11Texture2D> color;
-        Microsoft::WRL::ComPtr<ID3D11RenderTargetView> renderView;
-        Microsoft::WRL::ComPtr<ID3D11Texture2D> depth;
-        Microsoft::WRL::ComPtr<ID3D11DepthStencilView> depthView;
-        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> depthShaderView; ///< the depth with its samples (ResolveDepth)
-        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> samplesView;     ///< `color` with its samples (ResolveColour); none at 1
-        Microsoft::WRL::ComPtr<ID3D11Texture2D> resolved;                 ///< `color` itself when m_samples is 1
-        Microsoft::WRL::ComPtr<ID3D11RenderTargetView> resolvedView;      ///< `resolved` drawn into by ResolveColour; none at 1
-        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> shaderView;      ///< of `resolved`: the bloom, the grade, the ripple
-    };
 
     bool CreateMeshes(int segments);
     /// A vertex and an index buffer that never change; the HRESULT of the first call that fails.
@@ -784,32 +701,9 @@ class Models
     DirectX::XMFLOAT3 m_sailMiddle{};                 // SetSailPlace
     DirectX::XMFLOAT4 m_sailAcross{};                 // xyz to the side, w to the top
     // ---- the plants (render/Plants.h, ModelsPlants.cpp)
-    struct GpuPlants ///< a prototype and its plants
-    {
-        Microsoft::WRL::ComPtr<ID3D11Buffer> vertices; ///< slot 0: PlantVertex
-        Microsoft::WRL::ComPtr<ID3D11Buffer> plants;   ///< slot 1: PlantInstance, one row a plant
-        Microsoft::WRL::ComPtr<ID3D11Buffer> indices;  ///< the solid triangles, then the cards
-        UINT solidIndices = 0;
-        UINT leafIndices = 0;
-        float radius = 0.0f; ///< UNITS: metres: the farthest a corner lies from the axis
-        float height = 0.0f; ///< UNITS: metres
-        float pale = 0.0f;   ///< how pale the undersides of its leaves are; -1: a climber
-        DirectX::XMFLOAT4 woodA{}; ///< w: the height the crown begins at (metres)
-        DirectX::XMFLOAT4 woodB{};
-        std::vector<BatchCell> cells; ///< the squares and their ranges of plants
-    };
     std::vector<GpuPlants> m_plants;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_leafPicture; // t21, read with s1
     // ---- the grass (render/Grass.h, ModelsGrass.cpp)
-    struct GpuGrass
-    {
-        Microsoft::WRL::ComPtr<ID3D11Buffer> tufts;   ///< slot 0: GrassTuft, one row a tuft
-        Microsoft::WRL::ComPtr<ID3D11Buffer> indices; ///< the near shape of a tuft, then the far one
-        UINT nearIndices = 0;
-        UINT farIndices = 0;
-        std::vector<BatchCell> cells;   ///< the squares and their ranges of tufts
-        std::vector<GrassTuft> rows;    ///< kept: how many of a square to draw is read from their order
-    };
     GpuGrass m_grass;
     int m_drawCalls = 0;
     int m_batchTriangles = 0; ///< the triangles of the static batch drawn in the picture this frame (culled)
@@ -832,62 +726,10 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_skyMapView; // t20: every level
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_skyMapSampler;    // s5: wrapped across, clamped down, trilinear
     bool CreateSkyMap();
-    /// A material as drawn: what the file said and its texture.
-    struct GpuMaterial
-    {
-        Material material;
-        ID3D11ShaderResourceView* baseColor = nullptr; // BORROWS from m_textures, which lives as long as Models
-        ID3D11ShaderResourceView* bareColor = nullptr; // BORROWED: drawn in its place while `bare` (SkinModel.h BarePath), null: none
-        ID3D11ShaderResourceView* bareShade = nullptr; // BORROWED: the same for the toon texture of the shaded side (kToonShade)
-        bool bare = false;                             // the model's removable part is left out (HideSkinnedPart)
-        // a skinned MToon material (AddSkinnedModel): its MToon values and the textures t8 .. t12 of
-        // shaders/character_pass.hlsli (white where it has none). toon false: lit as the town is (PSTextured)
-        bool toon = false;
-        SkinToon toonValues;
-        std::array<ID3D11ShaderResourceView*, kToonSlots> toonTextures{}; // BORROWED as baseColor; by ToonSlot
-    };
     std::vector<GpuMaterial> m_materials;
     std::vector<MaterialModel> m_materialModels;
     std::array<GpuMesh, static_cast<std::size_t>(TexturedShape::Count)> m_texturedMeshes;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_materialBuffer;             // b4: cbuffer Material
-    /// A skinned model as drawn: its buffers, its draws (material numbers of m_materials), where it stands, its pose.
-    struct GpuSkinned
-    {
-        Microsoft::WRL::ComPtr<ID3D11Buffer> vertexBuffer;
-        Microsoft::WRL::ComPtr<ID3D11Buffer> hullBuffer; ///< the ways of the outline (render/OutlineHull.h), a vertex each
-        Microsoft::WRL::ComPtr<ID3D11Buffer> indexBuffer;
-        std::vector<SkinPart> parts;
-        Microsoft::WRL::ComPtr<ID3D11Buffer> shadowIndexBuffer; ///< the coarser triangles of the shadow pass (render/ShadowShape.h)
-        std::vector<SkinPart> shadowParts;                      ///< part by part as `parts`
-        int hiddenPart = -1; ///< a part that is not drawn (HideSkinnedPart), -1: none
-        bool Hides(const SkinPart& part) const
-        {
-            return &part - parts.data() == hiddenPart;
-        }
-        std::vector<Affine> skin;                   ///< one skinning matrix a joint; identity at rest
-        SkinFace face;                              ///< the sphere of the face (SkinModel::face)
-        Microsoft::WRL::ComPtr<ID3D11Buffer> moves; ///< t13: the face's moves, a float4 a vertex
-        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> movesView;
-        std::vector<float> pendingMoves; ///< SetSkinnedMoves's sums, written to `moves` before the next draw
-        bool movesChanged = false;
-        Microsoft::WRL::ComPtr<ID3D11Buffer> cloth; ///< t15: the cloth's place and normal, two float4 a vertex
-        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> clothView;
-        std::uint32_t clothFirst = 0; ///< the run of vertices the cloth moves; count 0: none
-        std::uint32_t clothCount = 0;
-        float clothSpan[2] = {0.0f, 0.0f}; ///< metres at rest: the hem and the top of the cloth
-        std::vector<float> pendingCloth; ///< SetSkinnedCloth's places, written to `cloth` before the next draw
-        bool clothChanged = false;
-        int legs[4] = {-1, -1, -1, -1}; ///< the joints of the left thigh and shin and of the right (LegBend.h); -1: none
-        float kneeHeight = 0.0f;        ///< metres at rest
-        float seen = 1.0f; ///< SetSkinnedSeen
-        bool outlined = false; ///< SetSkinnedOutline
-        float wet = 0.0f;      ///< SetSkinnedWet
-        float wetBefore = 0.0f;
-        DirectX::XMFLOAT3 position{0.0f, 0.0f, 0.0f};
-        float yaw = 0.0f;
-        unsigned states = scene::kAllStates;
-        Shown shown = Shown::InTheWorld;
-    };
     /// A face buffer of `vertices` moves, all 0, for `model`; false when it could not be made (logged).
     bool MakeMoves(GpuSkinned& model, std::size_t vertices, const char* name);
     // ---- the parts of DrawSkinnedModels, one model each (ModelsSkinned.cpp)
@@ -936,15 +778,6 @@ class Models
     // ---- the samples of a pixel (SetSamples)
     UINT m_samples = 1;
     // ---- the copies of the picture and its depth, one sample a pixel (CopyForReflection): the water, the halos
-    struct ReflectCopies
-    {
-        Microsoft::WRL::ComPtr<ID3D11Texture2D> colour;
-        Microsoft::WRL::ComPtr<ID3D11RenderTargetView> colourTarget; ///< written by ResolveColour at more than 1 sample
-        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> colourView;
-        Microsoft::WRL::ComPtr<ID3D11Texture2D> depth; ///< R32_FLOAT: written by ResolveDepth, or a copy at 1 sample
-        Microsoft::WRL::ComPtr<ID3D11RenderTargetView> depthTarget;
-        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> depthView;
-    };
     ReflectCopies m_reflect;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_resolveBuffer;            // post.hlsl cbuffer Resolve (b8): the exposure
     bool m_reflectWarned = false; // the log says once that the copies cannot be made
@@ -993,14 +826,6 @@ class Models
     UINT m_pictureHeight = 0;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_gradeBuffer;
     // ---- the bloom: its levels (half the picture, then each half the one before), its passes and its numbers
-    struct BloomLevel
-    {
-        Microsoft::WRL::ComPtr<ID3D11Texture2D> color;
-        Microsoft::WRL::ComPtr<ID3D11RenderTargetView> renderView;
-        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> shaderView;
-        UINT width = 0;
-        UINT height = 0;
-    };
     std::array<BloomLevel, kBloomLevels> m_bloomLevels;
     UINT m_bloomForWidth = 0; // the size of the picture the levels were made for
     UINT m_bloomForHeight = 0;
