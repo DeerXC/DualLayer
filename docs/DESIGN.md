@@ -347,7 +347,7 @@ Rejected: the changes of twelve years (growth, rot, rust), because twelve years 
 - Her sight is a cone ahead of her, of a set angle and distance. As soon as Nagi steps into it the photos start to fade; stepping back restores them; coming closer, Nagi stops by herself (「今はまだ……」). The photo she is in rises at the lower right and its picture goes down to the bare paper, so the danger is read from the picture alone.
 - She walks along the points of `data/sora.tsv`, one way for each of those four photos; she sets off when Nagi is near and stays at the end of it, beside the ways Nagi needs. Rejected: a Sora who stands still (4 m round her close a hill street of 4 m), and one who vanishes at the end (Nagi may be 4 m behind her).
 - At noon she stops for good: a meeting there would end the miracle with nothing after it. Once the three threads (aerial, sea watch, stair) are done she says where they will meet instead: the studio's door in the evening (5.2), which opens then.
-- The reason: once Sora knows her sister is back the miracle ends and no one else can be saved, so Nagi saves the others first and meets her sister last.
+- The reason: once Sora knows her sister is back the miracle ends and no one else can be saved, so Nagi saves the others first and meets her sister last. She says so the first time she is within reach of Sora's sight at noon (`near_sora` in `data/beats.tsv`). Rejected: the word at the stop alone, because whoever kept away never heard why (three reviews of the whole game).
 
 ## 4. Progress and the notebook
 
@@ -1276,7 +1276,7 @@ The teaching thread.
 | The night | the harbour is empty; a wrecked boat lies sunk by its stern before the quay, where the boats lie in the other night. Fishermen's names are on the list |
 | Clues | night: the log paper in the radio room holds only a run of noise (ザー). Night: the bent aerial pole on the quay, wound with torn bunting (as long as she has not untied it in the evening). N2: the bunting tied to the aerial pole. E2: the pole pulled askew by the wind. Kochi in the evening: 「昼すぎからザーザーうるさくてな。天気のせいだろ」 |
 | The act | at noon, untie the bunting line from the aerial pole and tie it to the street lamp pole beside it |
-| First tries that fail | 1: telling people a storm comes tonight; the sky is clear, and no one believes it. 2: untying without tying it elsewhere; festival people find the bunting on the ground and tie it again to the nearest tall pole, which is the aerial. 3: untying in the evening; the aerial is already bent, and untying it brings no signal back |
+| First tries that fail | 1: telling people a storm comes tonight; the sky is clear, and no one believes it (built: Nagi tells Kochi at their first meeting, `storm.noon` and `storm.dusk` in `data/talk.tsv`; rejected: a word to every person, because it lies over what each has to say). 2: untying without tying it elsewhere; festival people find the bunting on the ground and tie it again to the nearest tall pole, which is the aerial. 3: untying in the evening; the aerial is already bent, and untying it brings no signal back |
 | Result in the night | all the boats in harbour, the fishermen's names gone; the log paper holds a clear warning; "harbour closed" posted at the office's door; the last ferry did not sail; candles burn in the church, and people shelter there |
 | What it teaches | entering, changing, coming back to see the result; the fault lies in an earlier moment; people put things back where they were |
 

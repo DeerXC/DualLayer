@@ -268,6 +268,12 @@ void TownSession::SayInPassing(const Frame& frame)
     {
         return;
     }
+    if (m_soraWord == SoraWord::Due && m_scene.Moment() == day::Moment::Noon && m_beats.Find("near_sora") != nullptr)
+    {
+        m_soraWord = SoraWord::Told;
+        m_beat.Start(*m_beats.Find("near_sora"));
+        return;
+    }
     const std::string* said = m_passings.Said(m_player.Feet(), m_scene.Progress(), m_scene.Moment());
     if (const beats::Sequence* s = said != nullptr ? m_beats.Find(*said) : nullptr; s != nullptr)
     {

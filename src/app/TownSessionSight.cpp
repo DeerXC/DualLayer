@@ -47,6 +47,10 @@ void TownSession::LookOfSora(float dt)
     {
         DL_LOG_INFO("Stage", "Nagi stops before Sora, %.1f m from her", static_cast<double>(seen.distance));
     }
+    if (m_soraWord == SoraWord::Open && SoraNear() && seen.distance < m_sightSettings.distance && !sight::FinaleOpen(m_scene.Progress()))
+    {
+        m_soraWord = SoraWord::Due;
+    }
     m_leadLeft = m_wordsLeft > 0.0f ? m_leadLeft : std::max(0.0f, m_leadLeft - dt); // her words wait while something is read
     constexpr float kRecallRise = 0.35f; // UNITS: seconds the photo she thinks of takes to come up or to go
     const bool said = m_beat.Line() != nullptr || m_leadLeft > 0.0f;
