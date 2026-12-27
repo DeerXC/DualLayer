@@ -95,9 +95,10 @@ void TestWind()
     CHECK(Apply(t, Thing("a light thing"), open | tied) == kAsItWas);
     CHECK(Apply(t, Thing("the bunting line"), open) == Result("blown away"));
     CHECK(Apply(t, Thing("the bunting line"), open | tied) == kAsItWas);
-    // 8.6: the awning on its wooden pole smashes the window; tied to the iron ring it stays
+    // 8.6: the awning on its wooden pole smashes the window; tied it stays, but not where the wind blows to
     CHECK(Apply(t, Thing("the awning"), open) == Result("smashes something"));
     CHECK(Apply(t, Thing("the awning"), open | tied) == kAsItWas);
+    CHECK(Apply(t, Thing("the awning"), tied | Fact("on the lee side")) == Result("smashes something"));
 }
 
 void TestRadio()

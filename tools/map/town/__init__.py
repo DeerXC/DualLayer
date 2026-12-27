@@ -79,7 +79,7 @@ def things_of(t, blds, mats):
     out = []
     plan = world.shared(t, blds).plan
     walls = world.wall_faces(blds, plan)                                # the faces a drawn mark is put on
-    for th in scenes.read_things(walls, t["finds"]) + lintel.stall_things(t, plan) + lighthouse.keeper_things(blds)[0] + aerial.aerial_things() + fish_shop.awning_things() + [favours.candles_thing(), favours.lantern_thing()] + radio_room.room_things() + studio.door_things() + church.board_things() + lighthouse.tin_things() + [sea_watch.lines_thing(), sea_watch.bag_thing()] + home.things():
+    for th in scenes.read_things(walls, t["finds"]) + lintel.stall_things(t, plan) + lighthouse.keeper_things(blds)[0] + aerial.aerial_things() + fish_shop.awning_things() + [fish_shop.wind_cloth_thing()] + [favours.candles_thing(), favours.lantern_thing()] + radio_room.room_things() + studio.door_things() + church.board_things() + lighthouse.tin_things() + [sea_watch.lines_thing(), sea_watch.bag_thing()] + home.things():
         boxes = [(state, states_of(moment), mats.thing(mat), (c[0], c[2], c[1]), (hf[0], hf[2], hf[1]), (rest[0] if rest else 0.0), looks.in_game(rest[1] if len(rest) > 1 else '', hf))
                  for state, moment, mat, c, hf, *rest in th["boxes"]]           # rest: the yaw, and the look: its name (island/parts/looks.py) or its parts
         h = th["handle"]

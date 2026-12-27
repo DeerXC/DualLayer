@@ -435,8 +435,9 @@ class TownSession
     std::unique_ptr<OverlayBatch> m_hud; ///< WHY on the heap: 8.6 MB, too large for the stack
 
     // ---- the scene side (docs/DESIGN.md 3.1, 4)
+    bool m_leeTold = false;              ///< the same of the rope that went slack, until it is tied elsewhere
     bool m_crateTold = false;            ///< the crushed crate of apples has been shown: it lies there from then on
-    std::string m_vain;                  ///< the scene of a try that did not help (data/beats.tsv *_loose, *_late), shown once the night is back; "": none
+    std::string m_vain;                  ///< the scene of a try that did not help (data/beats.tsv *_loose, *_late, *_lee), shown once the night is back; "": none
     bool m_openingDue = false;           ///< and before it the evening that she remembers
     bool m_churchDue = false;            ///< the first return has still to show the light in the church (first_return)
     std::set<std::string> m_nightFlags; ///< the flags whose scene the night has shown (ShowSaved), and those of the save

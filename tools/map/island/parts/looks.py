@@ -196,7 +196,7 @@ MOUNTS = {'cap stone': ('floor', (0.4, 0.18, 0.06)), 'plaque': ('wall', (0.26, 0
 LABELS = {
     'prop stub': 'broken prop', 'hall arch': 'arch', 'mason wall': 'wall',
     'lintel block': 'stone block',
-    'apple crate': 'apple crate', 'aerial evening': 'aerial', 'aerial night': 'aerial', 'aerial flags': 'aerial', 'awning night': 'awning', 'door candles': 'candles', 'door lantern': 'lantern', 'office gate': 'gate', 'office door': 'door', 'studio door': 'door', 'studio storm': 'door', 'radio': 'radio', 'log paper noise': 'log paper',
+    'apple crate': 'apple crate', 'aerial evening': 'aerial', 'aerial night': 'aerial', 'aerial flags': 'aerial', 'awning night': 'awning', 'wind cloth': 'wind cloth', 'door candles': 'candles', 'door lantern': 'lantern', 'office gate': 'gate', 'office door': 'door', 'studio door': 'door', 'studio storm': 'door', 'radio': 'radio', 'log paper noise': 'log paper',
     'log paper clear': 'log paper', 'home note': 'note', 'home supper': 'supper', 'harbour notice': 'notice', 'church board': 'church board', 'storm marks': 'wall', 'suzu bag': "Suzu's bag", 'key hook': 'key hooks', 'chalk drawings': 'chalk drawing', 'tin box': 'tin box', "keeper's log": "keeper's log",
 }
 

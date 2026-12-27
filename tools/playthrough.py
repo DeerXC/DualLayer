@@ -88,11 +88,13 @@ FAVOURS = Part("favours", "play_favours", "the small favours and Teru's lamp, pl
                log=[("seen in the night: %s_saved" % flag, 1, 1) for flag in ("awning", "candles", "teru_light")])
 LOOSE = Part("loose", "play_loose", "the line left loose at noon, played", chapter="first_thread", save=dict(photos="N2"), never=dict(flags="aerial"),
              log=[("in vain: bunting_line_loose", 1, 1)])
+LEE = Part("lee", "play_lee", "the awning's rope on the lee side, played", chapter="free_part", save=dict(photos="N5 E2", facts="evening_wind"), never=dict(flags="awning"),
+           log=[("in vain: awning_rope_lee", 1, 1)])
 CRATE = Part("crate", "play_crate", "the crate of apples under the lintel, played", chapter="first_thread", save=dict(photos="N4"), never=dict(flags="stair"),
              log=[("in vain: apple_crate_late", 1, 1)])
 SKIP = Part("skip", "play_skip", "the evening remembered, passed over from the pause", log=[("the opening: the evening she remembers", 1, 1), ("the opening is over", 1, 1)],
             reports=[("remembered", "opening 0"), ("quay", "opening 1 festival"), ("night", "moment night"), ("after", "moment night")])
-SIDE = [LOOSE, CRATE, FAVOURS, MENUS, SKIP]
+SIDE = [LOOSE, LEE, CRATE, FAVOURS, MENUS, SKIP]
 
 
 def rows(path):

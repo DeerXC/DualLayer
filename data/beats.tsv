@@ -316,6 +316,10 @@ aerial_saved	12	time:1	line		aji	smile	無線が、帰れって言ってな。�
 # when the pole is bent already. She says what she sees; what follows from it is the player's to find. Drafts (2026-12-27)
 bunting_line_loose	12	time:0.4	shot	aerial_pole			
 bunting_line_loose	12	time:0.5	line		nagi	sorrow	旗が、また柱に……。誰かが、結び直したんだ
+# the awning's rope on the wall, the side the wind blows to: she sees that it is slack, and says no more: from where it blew is seen in the evening (8.6)
+awning_rope_lee	12	time:0.4	shot	awning_night			
+awning_rope_lee	12	time:1.8	shot	rope_night			
+awning_rope_lee	12	time:0.6	line		nagi	sorrow	結んだのに……。綱が、たるんだままだ
 bunting_line_late	12	time:0.4	shot	aerial_pole			
 bunting_line_late	12	time:0.5	line		nagi	sorrow	柱は、夕方にはもう曲がってたんだ。……遅かった
 # the crate of apples pushed under the lintel (DESIGN 8.10): crushed, and the stair is down. A draft (2026-12-28)

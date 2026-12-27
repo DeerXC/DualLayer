@@ -520,7 +520,7 @@ class IslandTest(unittest.TestCase):
     def test_the_town_file_is_read_back(self):
         self.assertFalse(kept.stale(), "data/town.dlt is missing or was not built from the island as it is: python tools/dlmap.py build")
         summary = dlt.read(kept.TOWN_FILE, geometry=True)
-        self.assertEqual(len(summary["things"]), 28)      # the marks and lines of the table of finds, the stair's two, the log of the lamp room, the aerial of the evening and of the night, the torn flags on it, the radio room, the notice at its door, the church board, the tin box, the door of the studio and what the storm left at it, the two of the sea watch, the two at home, the three of the favours
+        self.assertEqual(len(summary["things"]), 29)      # the marks and lines of the table of finds, the stair's two, the log of the lamp room, the aerial of the evening and of the night, the torn flags on it, the radio room, the notice at its door, the church board, the tin box, the door of the studio and what the storm left at it, the two of the sea watch, the two at home, the three of the favours, the wind cloth
         self.assertEqual(summary["start"], 0)                # the game opens in A
         self.assertGreater(summary["polygons"], 100000)
         states = [lamp[-1] for lamp in summary["lamp_list"]]  # the nights a lamp is dark (spec.LAMP_NIGHTS): in the storm only the church's burn

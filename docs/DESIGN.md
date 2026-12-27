@@ -1186,11 +1186,18 @@ A favour that saves a name is her aim between the sea watch and the stair, once 
 
 | Favour | Rule | Photo | Result in the night |
 |---|---|---|---|
-| The fish shop's awning stands on a wooden pole only: tie it to the iron ring on the wall | wind | N5 | the awning did not smash the window, and the old man inside is safe (one name fewer on the list) |
+| The fish shop's awning stands on a wooden pole only: tie it to the ring of the mooring post toward the water, the side the storm comes from | wind | N5, and an evening photo for the wind | the awning did not smash the window, and the old man inside is safe (one name fewer on the list) |
 | The candles at the church door: replace them with a lamp under glass | rain | none | the people in the shelter can see the way in the night (one name fewer on the list) |
 
 On the map each is a thing with a shut state, the result of doing nothing, and an open one (`parts/favours.py`, `parts/fish_shop.py`). Nagi changes it by hand, as a line of `data/ties.tsv` (`scene/Ties.h`).
-Untied, the pole of the awning lies through the shop's window and its cloth hangs in rags; tied, it stands with a rope to the ring. The ring hangs dark on a pale board with a rim in the awning's blue, so the two are seen to belong together from across the quay, in the shade too. It is in the middle of the 0.8 m between the bench and the steps, where a body stands square to it.
+Untied, the pole of the awning lies through the shop's window and its cloth hangs in rags; tied, it stands with a rope to the post. The ring hangs dark on a pale board with a rim in the awning's blue, so the two are seen to belong together from across the quay, in the shade too. It is in the middle of the 0.8 m between the bench and the steps, where a body stands square to it.
+
+The awning takes two photos, and the second gives knowledge: noon is where the rope can be tied, the evening is where the wind can be seen.
+
+- Two rings: one on the wall, near and plain to see, on the lee side; one on an old mooring post toward the water, to windward. The rope goes to either. On the wall it goes slack, and the night has the awning down all the same, with the rope over the stones from the ring; Nagi says only what she sees (`awning_rope_lee` in `data/beats.tsv`). She can go back and tie it anew.
+- The wind: a red strip of cloth on the post hangs at noon and is held out toward the hill in the evening, along the bearing of that moment's wind (`fish_shop.wind_cloth_thing`); looked at there, it is noted. In the night only its hem is left, so the evening is the place to look.
+- In the table of the storm the ring has the fact "on the lee side" (`rules.py`). Nothing asks for the evening first: who reasons it out or guesses right is not stopped.
+- Rejected: the knot refused until the wind is known, because a try with no result teaches nothing; a photo that shows two hours, because a photo is one moment at one place (3.1).
 The candles stand on two blocks before the porch, under the open sky, and two lamps under glass wait in the porch.
 Rejected: a third favour, a keg of bait carried from the quay to the roof of the net loft (built and taken out, 2026-12-27): it was the same gesture a third time, untying one thing and putting it elsewhere, it saved nobody on the list, and nothing asked for it. The rule of tide is learned from the lines of old water on the walls, and is used by the sea watch (8.9).
 

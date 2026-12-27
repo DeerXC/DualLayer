@@ -24,6 +24,7 @@ constexpr char kDoorLantern[] = "door lantern"; // tools/map/island/parts/favour
 constexpr char kStoneBlock[] = "lintel block"; // tools/map/island/parts/lintel.py: pushed under the lintel it holds the stair
 constexpr char kAppleCrate[] = "apple crate"; // of the same place: crushed there in the night, and the stair falls
 constexpr char kCrateScene[] = "apple_crate_late";
+constexpr char kLee[] = "_lee"; // a rope of a favour tied on the wrong side of the wind: its name and this (data/beats.tsv)
 
 const town::ThingDef* DoorLanternOf(const town::TownData& town)
 {
@@ -54,6 +55,7 @@ void TownSession::FollowStorm()
         if (const tie::Kept* k = line.placed ? line.Saves() : nullptr)
         {
             const bool moved = line.Tied(m_scene.Progress(), moment).name != line.places.front().name;
+            m_leeTold = m_leeTold && (line.bare || line.InVain(m_scene.Progress())); // tied anew, it is told anew
             m_things.Set(k->shown, line.bare && moment != day::Moment::Night ? moved : line.Kept(m_scene.Progress()), m_moments);
         }
     }
@@ -158,6 +160,7 @@ void TownSession::PlayScene(Frame& frame)
         if (!m_vain.empty() && !m_beat.Playing() && !m_shot.Active())
         {
             m_crateTold = m_crateTold || m_vain == kCrateScene;
+            m_leeTold = m_leeTold || m_vain.ends_with(kLee);
             m_beat.Start(*m_beats.Find(m_vain));
             DL_LOG_INFO("Stage", "in vain: %s", m_vain.c_str());
             m_vain.clear();
@@ -590,6 +593,13 @@ int TownSession::AddLines(scene::SceneObject* table, int count, const Vec3* hand
     {
         // each moment for its own states: during a ripple two are on the screen. Of the bunting the storm leaves nothing; a rope that held
         // is there in the night as it was tied, so what she did is seen again
+        if (line.placed && line.InVain(m_scene.Progress()) && !line.torn.empty())
+        {
+            const tie::Place& place = line.Tied(m_scene.Progress(), day::Moment::Night);
+            const unsigned night = 1u << scene::SceneryOf(day::Moment::Night).state;
+            count = town::AddFallen(place.knot, line.torn, night, m_gpu.models.Time(), table, count, kDrawCapacity, false);
+            count = town::AddKnot(place.knot, line.torn.front(), place.post, night, m_gpu.models.Time(), table, count, kDrawCapacity, 1.0f);
+        }
         for (const day::Moment moment : {day::Moment::Noon, day::Moment::Evening, day::Moment::Night})
         {
             if (line.placed && !line.bare && (moment != day::Moment::Night || line.Kept(m_scene.Progress())))
@@ -696,6 +706,10 @@ std::string TownSession::VainTry(const tie::Line* held, day::Moment left) const
         if (!day.Has("aerial") && (&line == held || (scene.empty() && moved)))
         {
             scene = tie::VainScene(line.name, &line == held, left);
+        }
+        if (scene.empty() && line.placed && line.InVain(day) && !m_leeTold)
+        {
+            scene = line.name + kLee;
         }
     }
     return m_beats.Find(scene) != nullptr ? scene : std::string();

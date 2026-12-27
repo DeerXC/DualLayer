@@ -904,6 +904,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - What is only seen is noted after a look of 1.2 s from near, never by nearness alone (2026-12-28, DESIGN 4, `src/scene/Clues.h` Looks).
 - A photo of the evening that a mended thread has changed is noted once and dotted in the album (2026-12-28, DESIGN 3.3, `data/changed.tsv`).
 - The crate of apples under the lintel is seen crushed on the first return, and is played by `tests/play_crate.txt` (2026-12-28, DESIGN 8.10).
+- The fish shop's awning takes two photos: two rings to tie it to, and a wind cloth that shows in the evening which one holds; a rope on the lee side is seen slack in the night (2026-12-28, DESIGN 8.6, `tests/play_lee.txt`).
 - The student of the crossing has a name, Haya, and is the one who shelters in the church; the captain has sailed before the wave (2026-12-28, DESIGN 1.3, 9).
 - A played script may wait until the game lets her walk (2026-12-28, `src/app/Script.h`).
 - The still people in the public's boats duck as the surge nears, a boat at a time (2026-12-27, DESIGN 8.9, `shaders/surge.hlsli`).

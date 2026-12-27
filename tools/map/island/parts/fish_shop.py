@@ -5,7 +5,8 @@ sky from the whole west quay.
 Drawn by the generator and not baked with the hut: the awning, the fish and the trays are those of the stalls (parts/goods.py), so the shop and the fair speak one
 language. The bench stops the body; the pole is as thin as a stall's and is only drawn.
 
-The awning is a favour (docs/DESIGN.md 8.6): on its pole alone the storm throws it into the window, tied to the iron ring on the wall it stands. So before the storm it is
+The awning is a favour (docs/DESIGN.md 8.6): on its pole alone the storm throws it into the window, tied to the ring of the old mooring post toward the water it stands: the
+storm comes from there. The ring on the wall is on the lee side, and a rope to it goes slack. A strip of cloth on the post shows the wind (wind_cloth_thing). So before the storm it is
 polygons (awning_whole), and in the storm night a thing of the town file (awning_things): shut, the pole lies through the broken pane and the cloth hangs in rags; open, whole.
 """
 import math
@@ -15,6 +16,7 @@ import numpy as np
 from .. import spec
 from ..solids import hut as HS
 from . import goods as G
+from .aerial import rag
 from .blocks import tone
 from .looks import CUBE, CYLINDER
 
@@ -26,6 +28,10 @@ KNOT = 1.3                                # over the quay, where the rope goes r
 CREAM = (0.95, 0.90, 0.78)
 WHITE = (1.0, 0.98, 0.91)                 # the board behind the ring, which hangs in the shade
 STRIPES = 11
+POST_RING = 0.93                          # the ring of the mooring post, over the quay
+CLOTH = (0.80, 0.27, 0.17)                # the wind cloth: the one red by the shop
+# the bearings the wind runs toward, degrees from north ([light ...] wind of config/default.ini), and how far under the level the cloth hangs then (radians)
+NOON, EVENING = (110.0, 1.38), (63.0, 0.22)
 REVEAL = 0.08                             # into the wall: before the pane and its bars, which art/harbour/hut.py draws at the back of a hole of 0.22
 
 
@@ -39,6 +45,7 @@ def fish_shop(mesh, rng):
     wall_ring(at)
     ice_bench(at, rng)
     hung_fish(mesh)
+    mooring_post(at)
 
 
 def wall_ring(at):
@@ -52,6 +59,36 @@ def wall_ring(at):
     turn = [(u + 0.13 * math.sin(a), -0.08, w - 0.02 + 0.13 * math.cos(a)) for a in np.linspace(0.0, 2.0 * math.pi, 15)]
     for p, q in zip(turn, turn[1:]):
         at.bar('iron', p, q, 0.026, IRON, n=6)
+
+
+def mooring_post(at):
+    """An old post of a boat's rope before the corner of the shop, on the side of the water: worn wood with an iron band and a ring as high as a hand, and a thin staff for the wind cloth."""
+    u, out, high, r = S['post']
+    top = S['staff'][0]
+    x, y, z = at.pt(u, -out, 0.0)
+    with at.mesh.part('wood'), at.mesh.collider():
+        at.mesh.box((x, y, z + 0.5 * high), (2.0 * r, 2.0 * r, high), 0.0, POLE)
+    at.lathe('wood', u, -out, ((r + 0.03, 0.0), (r, 0.25), (r, high - 0.05), (r - 0.04, high), (0.0, high)), POLE, n=10)
+    at.lathe('iron', u, -out, ((r + 0.012, POST_RING - 0.05), (r + 0.018, POST_RING), (r + 0.012, POST_RING + 0.05)), IRON, n=10)
+    turn = [(u + r + 0.07 + 0.065 * math.cos(a), -out, POST_RING - 0.03 + 0.065 * math.sin(a)) for a in np.linspace(0.0, 2.0 * math.pi, 11)]
+    for p, q in zip(turn, turn[1:]):
+        at.bar('iron', p, q, 0.014, IRON, n=5)
+    at.bar('wood', (u, -out, high - 0.05), (u, -out, top), 0.022, POLE, n=6)
+
+
+def wind_cloth_thing():
+    """The strip of cloth on the staff of the mooring post, which no hand uses: at noon it hangs, in the evening the wind holds it out, and the storm has torn it off but for its hem. It is
+    before her own work there, the same whatever she does, so the evening is where to look for the wind."""
+    u, out, _high, _r = S['post']
+    high, long, wide = S['staff']
+    top = np.array(wall_frame(None).pt(u, -out, high - 0.12))
+
+    def box(moment, bearing, fall, length, shade, fork):
+        parts = rag(top, math.radians(90.0 - bearing), fall, length, wide, tone(CLOTH, shade), fork=fork)
+        look = [(shape, tuple(np.subtract(p, top)), size, turn, tilt, colour, glow) for shape, p, size, turn, tilt, colour, glow in parts]
+        return 0, moment, 'awning', tuple(top), (0.03, 0.03, 0.10), 0.0, look
+    return dict(name='wind cloth', verb='open', handle=tuple(top), item='', after='', text='',
+                boxes=[box('noon', *NOON, long, 1.0, False), box('evening+festival', *EVENING, long, 1.0, False), box('B', *EVENING, 0.18, 0.72, True)])
 
 
 def awning_whole(m):

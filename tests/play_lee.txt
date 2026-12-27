@@ -1,0 +1,24 @@
+# The awning's rope tied to the ring on the wall, the side the wind blows to (docs/DESIGN.md 8.6), played by tools/playthrough.py from the chapter of
+# the free part: the awning falls all the same, the rope lies slack, and she says so.
+290 put -18.8 1 -26.2 5.2011 0.0698
+350 down MOUSERIGHT
+450 tap MOUSELEFT
+460 up MOUSERIGHT
+640 report noon5
+650 put -22.83 1.0 -25.9 0 0.1
+710 tap E
+900 put -23.4 1.0 -25.0 5.37 0.1
+940 tap E
+1430 report rope
+1440 down TAB
+1510 up TAB
+2000 report awning
+# E2: in the evening the strip of cloth on the mooring post tells where the wind comes from
+2400 put 5.2 1 -26.9 5.4803 0.3403
+2460 down MOUSERIGHT
+2560 tap MOUSELEFT
+2570 up MOUSERIGHT
+2750 report evening
+2760 put -21.2 1 -26.9 4.845 0.12
+2960 report wind
+2970 close
