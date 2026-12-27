@@ -122,6 +122,7 @@ import cap  # noqa: E402
 import carry  # noqa: E402
 import cast  # noqa: E402
 import faceshade  # noqa: E402
+import features  # noqa: E402
 import glb  # noqa: E402
 import collar  # noqa: E402
 import dress  # noqa: E402
@@ -132,6 +133,7 @@ import hang  # noqa: E402
 import parting  # noqa: E402
 import skirt  # noqa: E402
 import wear  # noqa: E402
+import wig  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
 MAGIC, VERSION = b"DLSK", 6
@@ -1013,7 +1015,7 @@ def tuck_under(cooked, cloth):
 
 HAIR_PICTURE = (4096, 768)      # texels: the locks side by side, half a millimetre a texel across
 HAIR_GROUP = 32.0       # degrees round the head: the locks within share a tone, so the bob reads as a few large groups
-LOOK_KEYS = {"factor": 4, "shade": 3, "emissive": 3, "shift": 1, "toony": 1, "gi": 1}    # and how many numbers each takes
+LOOK_KEYS = {"factor": 4, "shade": 3, "emissive": 3, "shift": 1, "toony": 1, "gi": 1, "rim": 3}    # and how many numbers each takes
 
 
 PAINTS = ("spots", "ramp", "hair")     # no values of MToon: kept for the paint_* below
@@ -1032,7 +1034,7 @@ def apply_look(materials, path):
     name, the later table over the earlier one; returns what is no material's: [rest] (rest_face), [springs] (set_springs), [ears] (flatten_ears) and the [[cast]] (cast.py). A table that names no material or a key it does not know is an error.
     The PAINTS are kept beside the material's values."""
     tables = look_tables(path)
-    for key in ("skirt", "part", "collar", "kin", "cap", "legs", "loose", "wear", "dye", "take_in", "camera", "face_shade", "hang", "dress"):            # cook_file's own
+    for key in ("skirt", "part", "collar", "kin", "face", "hair", "cap", "legs", "loose", "wear", "dye", "take_in", "camera", "face_shade", "hang", "dress"):            # cook_file's own
         tables.pop(key, None)
     whole = {key: tables.pop(key, empty) for key, empty in (("rest", {}), ("cast", []), ("springs", {}), ("ears", {}))}
     for part, keys in tables.items():
@@ -1306,6 +1308,26 @@ def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck
             parting.sew(cooked, **p)
         if "kin" in tables:                                           # the other faces lie beside the source
             kin.mix(cooked, [(cook(pathlib.Path(source).with_name(name), scale)[0], share) for name, share in tables["kin"]["faces"]])
+        if "face" in tables:                                          # its features one by one; `lashes = false` takes the lashes off
+            face = dict(tables["face"])
+            if not face.pop("lashes", True):
+                parting.leave_out(cooked, parting.part_of(cooked, "FaceEyelash"))
+            features.shape(cooked, features.Face(**face))
+        if "hair" in tables:                                          # of a file beside the source; `low`, `short`, `round`: wig.py
+            hair = tables["hair"]
+            wig.wear(cooked, images, *cook(pathlib.Path(source).with_name(hair["file"]), scale))
+            if "low" in hair:
+                wig.lower(cooked, *hair["low"])
+            if "short" in hair:
+                print("cook: %d locks cut shorter" % wig.shorten(cooked, *hair["short"]))
+            if "round" in hair:
+                wig.round_light(cooked, hair["round"])
+            cooked["tangents"] = tangents(cooked["positions"], cooked["normals"], cooked["uvs"], cooked["indices"])
+            if "colour" in hair:                                      # and the picture of its shade, which has the file's own colour
+                wear.redye(cooked, images, [{"cloth": "HAIR", "colour": hair["colour"], "detail": 0.9}])
+                for m in cooked["materials"]:
+                    if wig.is_hair(m["name"]):
+                        m["toon"]["shade_image"] = m["image"]
         if "dress" in tables:
             read = {}
 

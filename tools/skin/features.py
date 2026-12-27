@@ -26,6 +26,7 @@ class Face:
     brow: tuple = (1.0, 1.0)        # length and thickness
     brow_up: float = 0.0
     brow_tilt: float = 0.0          # above 0: the outer end up
+    brow_bend: float = 1.0          # of its arch; 0: straight
     nose: float = 1.0
     nose_up: float = 0.0
     mouth: float = 1.0
@@ -126,11 +127,12 @@ def shape(cooked, face):
 
 
 def shape_brow(done, k, side, face, high):
-    """A brow is a band about a bent line: the line is turned and lifted, the band made thicker about it."""
+    """A brow is a band about a bent line: the line is bent, turned and lifted, the band made thicker about it."""
     at = middle(done[k])
     x = done[k, 0] - at[0]
     line = np.polyval(np.polyfit(x, done[k, 1], 2), x)
-    done[k, 1] = line + (done[k, 1] - line) * face.brow[1] + face.brow_up * high + np.tan(np.radians(face.brow_tilt)) * side * x
+    level = line.mean()
+    done[k, 1] = level + (line - level) * face.brow_bend + (done[k, 1] - line) * face.brow[1] + face.brow_up * high + np.tan(np.radians(face.brow_tilt)) * side * x
     done[k, 0] = at[0] + x * face.brow[0]
 
 
