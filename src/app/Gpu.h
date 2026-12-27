@@ -150,6 +150,7 @@ struct Gpu
         float drive = 0.0f;         ///< loops done of the crank or the ladder she is at
         Holds holds = Holds::None;  ///< what she carries, as long as she does (render/HoldPose.h)
         LineHands line;             ///< and for a line, which hands
+        Vec3 wind{};                ///< UNITS: m/s: the air where she stands
     };
     /// With clips: moves the clips on, picks the state of motion (render/ClipStates.h) and its pose,
     /// cross-faded from the last (a start, stop or turn back by its move clip), leans the back into turns and changes of speed (render/Lean.h), sets the feet on the floor (render/FootIk.h) and swings the springs.

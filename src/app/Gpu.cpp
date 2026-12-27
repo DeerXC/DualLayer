@@ -296,8 +296,16 @@ void Gpu::LoadTraveller(const Config& config)
     const float hung = radians("camera_swing", 15.0f);
     const float collar = radians("collar_swing", 14.0f);
     const float scarf = radians("scarf_swing", 17.0f);
+    const float hem = radians("hem_swing", 25.0f);
+    const float bob = radians("bob_swing", 28.0f);
+    const float carried = config.GetFloat("motion", "swing_carried", 0.0f);
+    const float hairAir = config.GetFloat("motion", "hair_air", 0.0f);
+    const float hemAir = config.GetFloat("motion", "hem_air", 0.0f);
     for (SkinSpring& spring : playerSkin.springs)
     {
+        const bool cloth = spring.name == "Hem" || spring.name == "Collar" || spring.name == "Scarf";
+        spring.carried = carried;
+        spring.air = spring.name == "Hair" || spring.name == "Bob" ? hairAir : cloth ? hemAir : 0.0f; // the camera is too heavy for it
         for (std::size_t n = 0; n < spring.joints.size(); ++n)
         {
             float& most = spring.joints[n].swingMost;
@@ -305,6 +313,8 @@ void Gpu::LoadTraveller(const Config& config)
                    : spring.name == "Camera" ? hung
                    : spring.name == "Collar" ? collar
                    : spring.name == "Scarf"  ? scarf
+                   : spring.name == "Hem"    ? hem
+                   : spring.name == "Bob"    ? bob
                                              : most;
         }
     }

@@ -15,6 +15,13 @@
 // motion seen from that joint, so its own motion swings nothing. VRoid names the figure's root for every chain: hair
 // and a skirt swing with the body's animation and not with walking, where in the world a jog trails a strand of hair
 // about 66 degrees. Gravity still pulls in the world's axes, as the spec says.
+// The body's way. So a run stopped dead and a lock did not know it. What a rider feels in a car that brakes is given to such a chain as a push,
+// by a share that is the chain's own (SkinSpring::carried): next += -(acceleration of the body where the tail is) * carried * step^2.
+// And the air, still or a wind, takes along what goes against it (SkinSpring::air): next += (wind - speed there) * air * step.
+// The angle is that of the push against the stiffness: tan = push / (stiffness * step), so a stop at 20 m/s^2 lifts a lock of
+// stiffness 0.45 by 36 degrees and a jog against still air trails it by a few. The speed is smoothed over kFeels: a stair or a
+// frame's jolt is no stop. Both are 0 for the crowd, whose springs are as VRM has them.
+// Rejected: the chain's tails kept in the world (no centre). Its inertia is then whole and so is the trail, 66 degrees at a jog.
 // No Windows: tests/test_spring.cpp checks it as it is.
 #pragma once
 
@@ -50,6 +57,7 @@ class SpringBones
         m_tails.clear();
     }
 
+    float wind[3] = {0, 0, 0};   ///< UNITS: m/s, the world's axes: the air where the figure stands
     float teleportMetres = 2.0f; ///< UNITS: metres the model may move in one frame before the tails are set at rest
 
   private:
@@ -64,6 +72,8 @@ class SpringBones
     std::vector<Affine> m_lastTurns; ///< the joints' turns as the last frame drew them (springs swung)
     Affine m_lastWorld;              ///< the model's place in the world the last frame
     Affine m_lastShown;              ///< the turn by `heading` the last frame
+    float m_lastYaw = 0.0f;          ///< UNITS: radians: the way the figure was seen to face
+    float m_speed[4] = {0, 0, 0, 0}; ///< UNITS: m/s and radians a second round its up: the body's, smoothed
 };
 
 } // namespace dl

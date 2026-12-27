@@ -135,6 +135,9 @@ Affine TurnFromTo(V3 from, V3 to)
 /// authoring tools show it at.
 constexpr float kStepSeconds = 1.0f / 60.0f;
 
+constexpr float kFeels = 0.04f;   // UNITS: seconds the body's speed is smoothed over (SpringBones.h, The body's way). TUNE: 0.02 hard .. 0.08 dull
+constexpr float kPushMost = 30.0f; // UNITS: m/s^2: more than this is a jump of the place, not a stop
+
 /// How many rounds a tail is pushed out of a chain's colliders (Update). Four leave it under half a millimetre inside
 /// a capsule in random trials of capsules and bones, where one push left it up to 6 cm inside. Between two balls that
 /// overlap so deeply that the way out of each lies inside the other, the rounds end with the tail inside one of them.
@@ -268,6 +271,32 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
         m_lastWorld = world;
         m_lastShown = shown;
     }
+    // the body's speed and its change, as a speed of the feet and a turn round them
+    const V3 feet = place;
+    const float yaw = std::atan2(world.m[2][0], world.m[2][2]) + heading;
+    float gains[4] = {}; // UNITS: m/s^2 and radians/s^2
+    if (fresh)
+    {
+        std::fill(std::begin(m_speed), std::end(m_speed), 0.0f);
+    }
+    else if (dt > 0.0f)
+    {
+        const float went[4] = {place.x - m_lastPlace[0], place.y - m_lastPlace[1], place.z - m_lastPlace[2], std::remainder(yaw - m_lastYaw, 6.2831853f)};
+        for (int k = 0; k < 4; ++k)
+        {
+            const float before = m_speed[k];
+            m_speed[k] += (went[k] / dt - before) * (1.0f - std::exp(-dt / kFeels));
+            gains[k] = (m_speed[k] - before) / dt;
+        }
+    }
+    m_lastYaw = yaw;
+    const auto rigid = [&feet](const float of[4], V3 at) { return V3{of[0] + of[3] * (at.z - feet.z), of[1], of[2] - of[3] * (at.x - feet.x)}; };
+    const auto bodysPush = [&](const SkinSpring& spring, V3 at)
+    {
+        V3 felt = rigid(gains, at);
+        felt = Length(felt) > kPushMost ? WithLength(felt, kPushMost) : felt;
+        return felt * (-spring.carried * kStepSeconds * kStepSeconds) + (Of(wind) - rigid(m_speed, at)) * (spring.air * kStepSeconds);
+    };
     m_lastPlace[0] = place.x;
     m_lastPlace[1] = place.y;
     m_lastPlace[2] = place.z;
@@ -334,7 +363,7 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
                 // axes), times the pass's share of a step
                 const V3 move = (now - Transform(toWorld, Of(tail.before))) * (1.0f - std::clamp(sj.drag, 0.0f, 1.0f)) +
                                 restDirection * (sj.stiffness * kStepSeconds) +
-                                Of(sj.gravityDir) * (sj.gravityPower * kStepSeconds);
+                                Of(sj.gravityDir) * (sj.gravityPower * kStepSeconds) + (spring.centre >= 0 && dt > 0.0f ? bodysPush(spring, now) : V3{});
                 V3 next = now + move * share;
                 next = head + InCone(WithLength(next - head, length), restDirection, sj.swingMost);
                 // out of the colliders: the tail's sphere (hitRadius) is pushed out of each ball, and out of a

@@ -17,12 +17,15 @@
 //   8. one chain split in two, the lower listed first, swings as the whole chain does (parents first)
 //   9. at dt 0 a swinging tail stands still; a frame whose pose is not a number is forgotten the frame after
 //  10. a chain swung in its centre's space (the root): jogging, it hangs as it does standing; in the world it trails
+//      with a share of the body's way (SkinSpring::carried) a stop throws it ahead and it is at rest again; still air trails it in a jog, a
+//      wind leans it down the wind, a turn on the spot leaves it behind; an even breeze is never over its strength
 //  11. the fall of a strand is the same at 30, 60 and 240 frames a second (the springs step at 60 Hz); so is the
 //      swing of a strand on a swaying body (each step reads the body at its own time within the frame), also on the
 //      frames between two steps
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "render/Breeze.h"
 #include "render/SkinModel.h"
 #include "render/SpringBones.h"
 
@@ -389,6 +392,73 @@ void TestCentre()
     CHECK(std::fabs(trail[1]) < 1.0e-4f); // in the root's space: straight under the joint
 }
 
+void TestBodysWay()
+{
+    dl::SkinModel model = Strand(0.0f, -0.1f, 0.0f);
+    model.springs[0].centre = 0;
+    for (dl::SkinSpringJoint& sj : model.springs[0].joints)
+    {
+        sj.stiffness = 0.45f;
+        sj.drag = 0.3f;
+    }
+    dl::SpringBones springs;
+    std::vector<dl::Affine> turns;
+    float x = 0.0f;
+    float yaw = 0.0f;
+    const float up[3] = {0.0f, 1.0f, 0.0f};
+    // how far the end of the strand is ahead (+x) of its joint
+    const auto step = [&](float speed, float spin)
+    {
+        x += speed * kDt;
+        yaw += spin * kDt;
+        dl::Affine world = dl::RotationAxis(up, yaw);
+        world.m[3][0] = x;
+        turns.assign(model.joints.size(), dl::Affine{});
+        springs.Update(model, turns, world, kDt);
+        float tail[3];
+        float head[3];
+        TailOf(model, turns, world, 2, tail);
+        JointOf(model, turns, world, 1, head);
+        return tail[0] - head[0];
+    };
+    const auto most = [&](int frames, float speed, float spin)
+    {
+        float far = 0.0f;
+        for (int i = 0; i < frames; ++i)
+        {
+            const float now = step(speed, spin);
+            far = std::fabs(now) > std::fabs(far) ? now : far;
+        }
+        return far;
+    };
+    const auto afterJog = [&](float carried, float air)
+    {
+        model.springs[0].carried = carried;
+        model.springs[0].air = air;
+        springs.Reset();
+        most(60, 0.0f, 0.0f);
+        most(120, 4.4f, 0.0f);
+        const float trail = step(4.4f, 0.0f);
+        return std::pair{trail, most(20, 0.0f, 0.0f)};
+    };
+    const auto [none, still] = afterJog(0.0f, 0.0f);
+    CHECK(std::fabs(none) < 1.0e-4f && std::fabs(still) < 1.0e-4f); // as VRM has it
+    const auto [even, thrown] = afterJog(1.0f, 0.0f);
+    CHECK(std::fabs(even) < 1.0e-3f && thrown > 0.03f); // an even jog is no push, its end throws the strand ahead
+    most(60, 0.0f, 0.0f);
+    CHECK(std::fabs(step(0.0f, 0.0f)) < 1.0e-3f);
+    const auto [trail, back] = afterJog(0.0f, 0.018f);
+    CHECK(trail < -0.01f && trail > -0.08f && std::fabs(back) <= std::fabs(trail) + 1.0e-3f);
+    springs.wind[0] = 5.0f;
+    CHECK(most(120, 0.0f, 0.0f) > 0.01f);
+    springs.wind[0] = 0.0f;
+    for (float t = 0.0f; t < 60.0f; t += 0.1f)
+    {
+        const dl::Vec3 air = dl::Breeze(0.5f, 90.0f, t);
+        CHECK(air.x > 0.0f && std::hypot(air.x, air.z) < 1.25f * 0.5f * dl::kFullWind);
+    }
+}
+
 void TestTurnBack()
 {
     // the drawn heading spins half round in a quarter of a second while the hips are held back against it, as in a turn back: the
@@ -633,6 +703,7 @@ int main()
     TestCapsuleSlide();
     TestInertiaAndJump();
     TestCentre();
+    TestBodysWay();
     TestTurnBack();
     TestFrameRate();
     TestSwayFrameRate();

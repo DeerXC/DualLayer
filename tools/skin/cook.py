@@ -127,6 +127,7 @@ import collar  # noqa: E402
 import kin  # noqa: E402
 import legs  # noqa: E402
 import loose  # noqa: E402
+import hang  # noqa: E402
 import parting  # noqa: E402
 import skirt  # noqa: E402
 import wear  # noqa: E402
@@ -1030,7 +1031,7 @@ def apply_look(materials, path):
     name, the later table over the earlier one; returns what is no material's: [rest] (rest_face), [springs] (set_springs), [ears] (flatten_ears) and the [[cast]] (cast.py). A table that names no material or a key it does not know is an error.
     The PAINTS are kept beside the material's values."""
     tables = look_tables(path)
-    for key in ("skirt", "part", "collar", "kin", "cap", "legs", "loose", "wear", "dye", "take_in", "camera", "face_shade"):                    # cook_file's own
+    for key in ("skirt", "part", "collar", "kin", "cap", "legs", "loose", "wear", "dye", "take_in", "camera", "face_shade", "hang"):            # cook_file's own
         tables.pop(key, None)
     whole = {key: tables.pop(key, empty) for key, empty in (("rest", {}), ("cast", []), ("springs", {}), ("ears", {}))}
     for part, keys in tables.items():
@@ -1371,6 +1372,10 @@ def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck
             m["toon"]["mask_image"] = len(images) - 1
     if camera:
         carry.add(cooked, images, **tables.get("camera", {}))
+        check_bind(cooked)
+    if "hang" in tables:                                             # after the strap, which holds the cloth it lies on
+        for line in hang.add(cooked, [hang.Hang(**t) for t in tables["hang"]]):
+            print(line)
         check_bind(cooked)
     bare = {}                                                        # the pictures without the camera's shade on them
     if look is not None:

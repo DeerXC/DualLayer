@@ -4,6 +4,7 @@
 
 #include "app/TownRules.h"
 #include "core/Log.h"
+#include "render/Breeze.h"
 #include "render/GpuDebug.h"
 #include "render/Hud.h"
 #include "render/Image.h"
@@ -134,6 +135,9 @@ void TownSession::MoveFigure(const Frame& frame, const Vec3& feet)
         motion.ramp = [this, state](float x, float z, float yTop, float yBottom, float& y) {
             return m_moments.FloorAt(x, z, yTop, yBottom, state, y);
         };
+        m_airSeconds += frame.dt;
+        const LightingSet& light = m_gpu.models.LightingOf(m_gpu.models.Target());
+        motion.wind = Breeze(light.windStrength, light.wind, m_airSeconds);
         m_gpu.AnimatePlayerSkin(motion);
     }
 }

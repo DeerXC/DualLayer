@@ -181,6 +181,7 @@ void Gpu::AnimatePlayerSkin(const PlayerMotion& m)
                      walks ? plan.stride.grade : 0.0f, &playerPlan); // off an edge the ground below pulled the hips down
     playerGaze.Apply(playerSkin, turns, PlacedAt(feet, m.yaw), looking ? lookWorld : nullptr);
     // the last layer: the springs swing after the body and the feet, in the world where it stands
+    playerSprings.wind[0] = m.wind.x, playerSprings.wind[1] = m.wind.y, playerSprings.wind[2] = m.wind.z;
     playerSprings.Update(playerSkin, turns, PlacedAt(feet, m.yaw), m.dt, playerStates.ExtraYaw());
     playerReach.Apply(playerSkin, turns, m.reach); // from where the springs have the camera
     playerSkinPose = SkinMatrices(playerSkin, turns);
@@ -263,6 +264,11 @@ void Gpu::TracePlayer(std::FILE* out, int frame, const Vec3& feet, float yaw, fl
         {
             std::fprintf(out, "\t%s.x\t%s.y\t%s.z", name, name, name);
         }
+        for (std::size_t s = 0; s < playerSkin.springs.size(); ++s)
+        {
+            const char* name = playerSkin.springs[s].name.c_str(); // the end of its first bone, and where it would be if nothing swung
+            std::fprintf(out, "\t%s%zu.x\t%s%zu.y\t%s%zu.z\tstill%zu.x\tstill%zu.y\tstill%zu.z", name, s, name, s, name, s, s, s, s);
+        }
         std::fputs("\tgaze.x\tgaze.y\tgaze.z\tstep\n", out);
     }
     const float at[3] = {feet.x, feet.y, feet.z};
@@ -277,6 +283,20 @@ void Gpu::TracePlayer(std::FILE* out, int frame, const Vec3& feet, float yaw, fl
         JointPlace(playerSkin, playerSkinPose, FindJoint(playerSkin, name), inModel);
         TransformPoint(placed, inModel, inWorld);
         write(inWorld);
+    }
+    for (const SkinSpring& spring : playerSkin.springs)
+    {
+        const SkinSpringJoint& first = spring.joints.front();
+        float bound[3] = {};
+        TransformPoint(Inverse(playerSkin.joints[static_cast<std::size_t>(first.joint)].inverseBind), first.tail, bound);
+        for (const int j : {first.joint, playerSkin.joints[static_cast<std::size_t>(first.joint)].parent})
+        {
+            float inModel[3] = {};
+            float inWorld[3] = {};
+            TransformPoint(playerSkinPose[static_cast<std::size_t>(std::max(j, 0))], bound, inModel);
+            TransformPoint(placed, inModel, inWorld);
+            write(inWorld);
+        }
     }
     // where the head faces: a direction, not a place (the model faces +z at rest)
     const int head = FindJoint(playerSkin, "head");

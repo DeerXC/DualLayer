@@ -454,6 +454,7 @@ class TownSession
     std::string m_leadLine;        ///< her word of it as it changes,
     float m_mouseStill = 0.0f;     ///< UNITS: seconds the mouse has rested since the last framed shot began (LookWithMouse)
     std::string m_studioTold;      ///< what she has said last at the studio, in this moment, of why it is not yet time
+    float m_airSeconds = 0.0f;     ///< UNITS: seconds of the breeze round her (render/Breeze.h)
     float m_leadLeft = 0.0f;       ///< UNITS: and the seconds it still stays
     portraits::Portraits m_portraits;
     beats::BeatPlaces m_places;   ///< data/opening.tsv: where the opening happens

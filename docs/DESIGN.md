@@ -615,6 +615,8 @@ Rule 6, the people.
 - The cast: 6 VRoid characters. The crowd is twelve: four VRoid models of their own and eight figures made over the files of the cast (below), each with a stand of their own, not walking. Sora walks near her photo spots, and in the opening four of the crowd flee up the stair.
 - The clothes of the crowd have a low chroma (sage green, slate, brown, wine red, grey-violet).
 - Everything that moves reads VRoid's data: spring bones (hair and ribbons swing, with colliders), the skirt lifted by the legs under it, expressions (blinking at idle, an expression for each line in talk, the mouth moving while speaking), the gaze (the eyes look at the player).
+- What hangs on Nagi feels the way her body goes. The springs run in the space of her feet, so that a jog does not blow the hair flat, and for that reason a start or a stop never reached them. Each chain is given the acceleration of the body with the sign turned, as a rider feels a car that brakes, and the push of the air against it, still or a breeze (`src/render/SpringBones.h`, `src/render/Breeze.h`, `[motion] swing_carried`). Rejected: the chains kept in the world, because the trail in a jog is then 66 degrees.
+- The edge of the jacket and the back of the bob hang on a ring of short bones laid in at cooking (`tools/skin/hang.py`, `[[hang]]` of the look). VRoid gives a jacket no spring and turns only the last 4 to 7 cm of a lock. Each bone is stopped by a ball of its own, 30 cm in radius: off a small one the end slid sideways into the neck. Rejected: a cloth simulation, because a short stiff jacket swings as one bell. The crowd has neither.
 
 #### Motion
 

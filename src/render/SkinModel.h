@@ -185,6 +185,8 @@ struct SkinSpring
     int centre = -1;                 ///< the joint whose space it swings in; -1: the world
     std::vector<SkinSpringJoint> joints; ///< parent to child
     std::vector<int> colliders;      ///< indices into SkinModel::colliders
+    float carried = 0.0f;            ///< 0 .. 1: the share of the body's own starts, stops and turns it feels (SpringBones.h; not in the file)
+    float air = 0.0f;                ///< how much the air pushes it (the same)
 };
 
 enum class LookAtType

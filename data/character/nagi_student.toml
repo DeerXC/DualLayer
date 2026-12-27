@@ -32,6 +32,27 @@ axis = 0.085
 hides = [0.795, 1.06]
 at = [[0.70, 0.82, 0.89], [0.80, 0.84, 0.87], [0.88, 0.92, 0.88], [0.96, 0.95, 0.94], [1.03, 1.0, 1.0]]
 
+[[hang]]                            # tools/skin/hang.py: the jacket's edge swings; under the ribs it is hers
+name = "Hem"
+cloth = "Wearjacket"
+under = ["Weartop", "Bottoms"]
+top = 1.20
+stiffness = 0.23                    # 0.20 with 34 degrees: the back blew up like a balloon in a turn
+drag = 0.16
+
+[[hang]]                            # the bob behind the ears: its lower part swings as one, a little after the head
+name = "Bob"
+cloth = "_Hair_00_HAIR"
+under = ["Wearjacket", "Body_00_SKIN"]
+held_by = ""
+top = 1.545
+over = 0.075
+behind = 90                         # the locks over the ears stay as VRoid has them: swinging, they bared the ears
+count = 14
+stiffness = 0.26
+drag = 0.17
+inward = 0.008                      # more, and the nape shows under it as she stops
+
 [_Hair_00_HAIR]                     # the author's own hair and its colour
 factor = [1.0, 1.0, 1.0, 1.0]
 shade = [0.50, 0.50, 0.58]

@@ -189,6 +189,7 @@
     <ClInclude Include="src\core\Text.h" />
     <ClInclude Include="src\core\Window.h" />
     <ClInclude Include="src\render\BlockColour.h" />
+    <ClInclude Include="src\render\Breeze.h" />
     <ClInclude Include="src\render\Device.h" />
     <ClInclude Include="src\render\GpuDebug.h" />
     <ClInclude Include="src\render\GpuTimer.h" />
