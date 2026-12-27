@@ -5,7 +5,7 @@
 #   sag     metres in the middle
 #   cloths  pairs of a cloth (sheet, towel, shirt, trousers, dress, socks, or flag: a pennant of the fair) and its colour rrggbb, from the first hook on
 # the passage from the quay up to the net loft, over the sight through its arch to the shop and the tower; in the storm night one sheet was forgotten
-noon evening	-10.17 10.2 -17.42	-6.95 8.6 -17.15	0.2	shirt e9e2d2 towel c8574a shirt 7fa58a
+noon evening	-10.17 10.2 -17.42	-6.95 8.6 -17.15	0.2	towel c8574a shirt e9e2d2 socks 7fa58a socks c8574a
 noon	-10.59 10.7 -14.73	-7.10 8.6 -14.95	0.3	dress f1ece0 socks e0b04a
 night	-10.17 10.2 -17.42	-6.95 8.6 -17.15	0.3	sheet dcd8cc
 # the lane behind the market hall
