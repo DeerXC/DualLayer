@@ -10,6 +10,7 @@
 #include "scene/Animals.h"
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -94,6 +95,11 @@ inline std::vector<Affine> MatricesOf(const SkinModel& model, const Pose& pose)
         const Vec3 hip = RestOf(model, Legs);
         SizeAbout(skin[Legs], hip, skin[Body], 1.0f - pose.crouch / hip.y);
     }
+    // the lids lie on the skin round the eye when they are shut; open, they are drawn in to stay under the cheek
+    constexpr float kDrawnIn = 0.84f;
+    constexpr float kUnder = 0.10f, kAtTheEye = 0.60f; // of the way: still under the cheek, and well over the ball of the eye
+    const float shut = (kLidsOpen - pose.turns[Lids].pitch) / (kLidsOpen - kLidsShut);
+    SizeAbout(skin[Lids], RestOf(model, Lids), skin[Head], std::lerp(kDrawnIn, 1.0f, std::clamp((shut - kUnder) / (kAtTheEye - kUnder), 0.0f, 1.0f)));
     if (pose.spread)
     {
         SizeAbout(skin[Folded], RestOf(model, Folded), skin[Body], pose.folded);

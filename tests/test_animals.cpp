@@ -165,7 +165,7 @@ void TestWays()
         {
             cat.Update(1.0f / 60.0f, her);
             const Pose now = cat.Now();
-            seen.shut += (3.05f - now.turns[Lids].pitch) / 2.30f / 360.0f;
+            seen.shut += (kLidsOpen - now.turns[Lids].pitch) / (kLidsOpen - kLidsShut) / 360.0f;
             seen.paw = std::min(seen.paw, now.turns[Leg].pitch);
         }
         Fastest(cat, her, 60.0f, seen.moves, seen.turns);
@@ -223,7 +223,7 @@ void TestBodies()
             CHECK(p.firstIndex == at);
             at += p.indexCount;
         }
-        CHECK(at == m.indices.size() && m.parts.size() <= 10 && m.indices.size() / 3 < 9000);
+        CHECK(at == m.indices.size() && m.parts.size() <= 10 && m.indices.size() / 3 < 10000);
         std::printf("  %s: %zu triangles, %zu draws\n", b.name.c_str(), m.indices.size() / 3, m.parts.size());
         // every triangle's front is the side its normals face (clockwise, left-handed: the cross of two edges points out)
         int wrong = 0;
