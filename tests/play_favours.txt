@@ -16,56 +16,56 @@
 2000 report awning
 # (a put waits until the names are ringed and the view is back: one that is still shown keeps the direction she had before it)
 # N6: the candles before the church for the lamps under glass
-2220 put -36.8 24.6 0.6 3.211 -0.209
-2280 down MOUSERIGHT
-2380 tap MOUSELEFT
-2390 up MOUSERIGHT
-2570 report noon6
-2580 put -35.55 24.6 2.4 0 -0.2
-2640 tap E
-2700 report lamps
-2710 down TAB
-2780 up TAB
-3270 report candles
+2440 put -36.8 24.6 0.6 3.211 -0.209
+2500 down MOUSERIGHT
+2600 tap MOUSELEFT
+2610 up MOUSERIGHT
+2790 report noon6
+2800 put -35.55 24.6 2.4 0 -0.2
+2860 tap E
+2920 report lamps
+2930 down TAB
+3000 up TAB
+3490 report candles
 # N5 again: the keg from the quay up to the edge of the shed's roof
-3490 put -18.8 1 -26.2 5.2011 0.0698
-3550 down MOUSERIGHT
-3650 tap MOUSELEFT
-3660 up MOUSERIGHT
-3840 put 23.51 1.0 -21.2 0 -0.1
-3900 tap E
-3960 put 23.8 5.4 -18.7 3.1416 -0.2
-4020 tap E
-4080 report keg
-4090 down TAB
-4160 up TAB
-4650 report barrel
+3920 put -18.8 1 -26.2 5.2011 0.0698
+3980 down MOUSERIGHT
+4080 tap MOUSELEFT
+4090 up MOUSERIGHT
+4270 put 23.51 1.0 -21.2 0 -0.1
+4330 tap E
+4390 put 23.8 5.4 -18.7 3.1416 -0.2
+4450 tap E
+4510 report keg
+4520 down TAB
+4590 up TAB
+5080 report barrel
 # E3: the photo itself shown to Teru, who takes a lamp along
-4870 put 9.5 38.21 16.47 -1.9199 0.3142
-4930 down MOUSERIGHT
-5030 tap MOUSELEFT
-5040 up MOUSERIGHT
-5220 report evening3
-5230 put 3 39.1 14.4 -1.8 0
-5290 tap E
-5380 tap E
-5470 tap E
-5560 tap Q
-5594 tap D
-5602 tap D
-5610 tap D
-5618 tap D
-5626 tap D
-5634 tap D
-5642 tap D
-5650 tap D
-5690 tap E
-5870 tap E
-6050 tap E
-6230 tap E
-6350 put 9.5 38.21 16.47 -1.9199 0.3142
-6370 report teru
-6380 down TAB
-6450 up TAB
-6940 report lamp
-7000 close
+5300 put 9.5 38.21 16.47 -1.9199 0.3142
+5360 down MOUSERIGHT
+5460 tap MOUSELEFT
+5470 up MOUSERIGHT
+5650 report evening3
+5660 put 3 39.1 14.4 -1.8 0
+5720 tap E
+5810 tap E
+5900 tap E
+5990 tap Q
+6024 tap D
+6032 tap D
+6040 tap D
+6048 tap D
+6056 tap D
+6064 tap D
+6072 tap D
+6080 tap D
+6120 tap E
+6300 tap E
+6480 tap E
+6660 tap E
+6780 put 9.5 38.21 16.47 -1.9199 0.3142
+6800 report teru
+6810 down TAB
+6880 up TAB
+7370 report lamp
+7430 close

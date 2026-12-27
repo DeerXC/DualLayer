@@ -56,7 +56,7 @@ void TestRows()
         const char* names;
     };
     for (const Fault& f : {Fault{"aji\t\tbusy\n", "four columns"}, Fault{"aji\t\t\tback\n", "four columns"},
-                           Fault{"aji\t\tbusy\t\n", "aji"}, Fault{"\t\tbusy\tback\n", "no person"},
+                           Fault{"\t\tbusy\tback\n", "no person"},
                            Fault{"koi\t\tbusy\tback\n", "koi"}, Fault{"aji\tkoi\tbusy\tback\n", "koi"},
                            Fault{"aji\ttai\tbusy\tback\n", "tai is saved by stair"},
                            Fault{"aji\taji\tbusy\tback\n", "aji has a home"},
@@ -87,6 +87,9 @@ void TestRows()
         const Answer noon = h.Knock(*aji, Moment::Noon, day);
         const Answer evening = h.Knock(*aji, Moment::Evening, day);
         const Answer night = h.Knock(*aji, Moment::Night, day);
+        Home out = *aji;
+        out.saved.clear(); // saved, and somewhere else on the island
+        CHECK(h.Knock(out, Moment::Night, day).line == "no answer");
         CHECK(noon.who == "aji" && noon.line == "busy");
         CHECK(evening.who.empty() && evening.line == "nobody in");
         CHECK(night.who == (saved ? "aji" : "") && night.line == (saved ? "back" : "no answer"));
@@ -132,7 +135,7 @@ void TestData()
         for (const std::string& line : {home.noon, home.saved})
         {
             CHECK(Characters(line) <= kLongest);
-            CHECK(lines.insert(line).second);
+            CHECK(line.empty() || lines.insert(line).second); // empty: they stand elsewhere then
         }
     }
     for (const auto& [person, flag] : flags)

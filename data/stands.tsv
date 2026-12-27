@@ -45,6 +45,13 @@ aji	night	-7.0 1 -26.0	68	stand:saved	aerial
 sawa	night	-8.2 1 -26.5	80	stand:saved	aerial
 buri	night	-8.0 1 -25.1	130	stand:saved	aerial
 masu	night	-6.4 1 -27.0	20	stand:saved	aerial
+# the three who came up the stair, beside the man who propped it (data/beats.tsv stair_saved); the old man before his shop under the awning that held,
+# and the one who found the church by its lamps
+kare	night	-42.3 24.42 2.4	285	stand	stair
+tai	night	-41.7 24.42 3.95	275	stand	stair
+ana	night	-42.3 24.42 4.7	260	stand	stair
+hira	night	-22.3 1 -23.7	160	stand	awning
+haze	night	-37.6 24.6 4.6	127	stand	candles
 # the crowd (8.7, 9): the same people in every moment, as a face met twice is noticed. At noon the woman sells fruit on the market square and the old
 # woman buys, the student stands where the three ways cross, the man on the quay. In the evening ten wait before the stage and two look at the sea in the
 # west of the quay; where Suzu sings at the church, eight of them are there

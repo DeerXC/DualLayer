@@ -334,8 +334,12 @@ teru_light_saved	12	time:1	shot	teru_night
 teru_light_saved	12	time:0.8	line		teru	sorrow	ソラ……！　この灯りが、見えるか
 
 # The studio's door in the evening before the three threads are done: the right door, too early. Draft (2026-12-25)
+awning_saved	12	time:4.3	shot	hira_night			
+awning_saved	12	time:0.5	line		hira	smile	窓は、割れなかった。……日よけのおかげだ
 studio_shut	13		line		nagi	sorrow	……鍵が、かかってる。今は、みんなが先
 # the same door at noon, once it is time: the evening's is meant
+candles_saved	12	time:4.1	shot	haze_night			
+candles_saved	12	time:0.5	line		haze	smile	灯りが見えたんだ。……まっすぐ、走ってこられた
 studio_noon	13		line		nagi		……ここじゃない。夕方の、あの扉だ
 # the bunting is on the aerial again, or in her hands: the boats would be lost again
 studio_line	13		line		nagi	sorrow	……待って。旗の綱が、あのままじゃ、船が帰れない

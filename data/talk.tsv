@@ -16,6 +16,12 @@ calm.gou	gou	night	flag:sora		gou	smile	あの石、よく持ちこたえてく�
 saved.kochi	kochi	night	flag:aerial		kochi	smile	「全船、港へ」。……あの一言が、ちゃんと届いたんだ
 saved.suzu	suzu	night	flag:sea_watch		suzu	smile	海を見に行く気だった子も、みんな来てくれたの。……ここで歌って、よかった
 saved.gou	gou	night	flag:stair		gou	smile	上がってくる足音が、ずっと聞こえてた。……数えてたんだ、俺は
+# they stand there and are not behind their doors: the lines of data/homes.tsv that they said from inside
+saved.kare	kare	night	flag:stair		kare	smile	うちのタイ、階段で転んだの。お酒よ、お酒！
+saved.tai	tai	night	flag:stair		tai	smile	転んだんじゃない。……座ったんだ、石の上に
+saved.ana	ana	night	flag:stair		ana	smile	花、階段で落としてきました。……あした拾います
+saved.hira	hira	night	flag:awning		hira	smile	日よけ、出したままだったよ。……誰だい、結んだの
+saved.haze	haze	night	flag:candles		haze	smile	もう少しで、壁にぶつかるところだった。……灯りが、あったから
 
 # the secret, the first time Nagi meets each person, at noon or in the evening; never at night, when Sora is missing
 # (person *: everyone but Nagi and Sora; speaker *: the person met). A moment is one word, so it stands once for each. In full to
