@@ -54,16 +54,16 @@ class Part:
 
 WALKED = "walked there in"
 PARTS = [
-    Part("opening", "play_opening", "the title and the opening, played", 60, alone=("--title",),
-         log=[("the opening is over", 1, None), ("the tin box is open", 1, None), ("story: a new game, from the opening", 1, None)],
-         reports=[("title", r"\| title"), ("quay", "opening 1"), ("stage", "opening 2"), ("lintel", "opening 3"), ("house", "opening 4"),
-                  ("carried", "opening 4"), ("surge", "opening 5"), ("fallen", "opening 6"), ("box", "moment night")]),
-    # before 900 the script opens the tin box, as it starts without the opening
-    Part("aerial", "play_aerial", "the aerial's thread, start to end", 900, alone=("--story", "--start", "-2.14", "58.4", "11.34", "2.705", "-0.689"),
-         save=dict(flags="aerial names_copied", facts="shelter_radio radio_noise aerial_bent bunting_tied aerial_askew kochi_noise", photos="N1 E2 N2",
-                   moved="door_lantern:noon:eaves"),   # hung by her own hands, in the first noon
+    Part("opening", "play_opening", "the title, the first photo and the evening remembered, played", 60, alone=("--title",),
+         save=dict(photos="N1", moved="door_lantern:noon:eaves"),   # hung by her own hands, in the first noon
+         log=[("story: a new game", 1, None), ("the tin box is open", 1, None), ("the lantern hung under the eaves", 1, 1), ("seen in the night: lantern_saved", 1, 1),
+              ("the opening: the evening she remembers", 1, 1), ("the opening is over", 1, 1)],
+         reports=[("title", r"\| title"), ("box", "moment night"), ("noon1", "moment noon"), ("quay", "opening 1 festival"), ("stage", "opening 2 festival"), ("lintel", "opening 3 festival"),
+                  ("home", "opening 4 festival"), ("carried", "opening 4 festival"), ("dark", "opening 5 festival"), ("surge", "opening 5 festival"), ("fallen", "opening 6"), ("night", "moment night")]),
+    Part("aerial", "play_aerial", "the aerial's thread, start to end", 3020, chapter="first_thread",
+         save=dict(flags="aerial names_copied remembered", facts="shelter_radio radio_noise aerial_bent bunting_tied aerial_askew kochi_noise", photos="N1 E2 N2"),
          # the photos (docs/DESIGN.md 12.1): drawn as she reads the board, and again in the night after the line was tied elsewhere at noon
-         log=[(WALKED, 7, 7), ("the lantern hung under the eaves", 1, 1), ("in vain: bunting_line_late", 1, 1), ("seen in the night: aerial_saved", 1, 1), ("log paper clear: read", 1, None), ("the photos show the world as it is", 2, None)]),
+         log=[(WALKED, 7, 7), ("in vain: bunting_line_late", 1, 1), ("seen in the night: aerial_saved", 1, 1), ("log paper clear: read", 1, None), ("the photos show the world as it is", 2, None)]),
     # E1 is entered after the change: Suzu is off the stage by then, so her dress cannot be seen there (data/clues.tsv)
     Part("sea_watch", "play_sea_watch", "the sea watch, start to end", 300, start=RADIO_ROOM,
          save=dict(flags="sea_watch", facts="suzu_letters suzu_practice sea_from_square", talked="suzu:noon", photos="N3 N6 E1"),
@@ -87,7 +87,9 @@ FAVOURS = Part("favours", "play_favours", "the small favours and Teru's lamp, pl
                log=[("seen in the night: %s_saved" % flag, 1, 1) for flag in ("awning", "candles", "teru_light")])
 LOOSE = Part("loose", "play_loose", "the line left loose at noon, played", chapter="first_thread", save=dict(photos="N2"), never=dict(flags="aerial"),
              log=[("in vain: bunting_line_loose", 1, 1)])
-SIDE = [LOOSE, FAVOURS, MENUS]
+SKIP = Part("skip", "play_skip", "the evening remembered, passed over from the pause", log=[("the opening: the evening she remembers", 1, 1), ("the opening is over", 1, 1)],
+            reports=[("remembered", "opening 0"), ("quay", "opening 1 festival"), ("night", "moment night"), ("after", "moment night")])
+SIDE = [LOOSE, FAVOURS, MENUS, SKIP]
 
 
 def rows(path):
@@ -124,6 +126,8 @@ def fields(save):
 
 def save_before(part):
     """The save that a game has when it comes to `part`: that of a chapter (data/chapters), with the marks of the parts since."""
+    if part is SKIP:
+        return "[day]\nversion = 1\nflags =\nfacts =\ntalked =\nphotos = N1\nmoved =\nend = 1\n"
     if part.chapter:
         return (ROOT / "data" / "chapters" / (part.chapter + ".txt")).read_text(encoding="utf-8")
     names = [p.name for p in PARTS]
@@ -255,7 +259,7 @@ def alone(part):
     folder = OUT / part.name
     run, log, said, save, _ = play(folder, part.alone, script_of(part), save_before(part))
     wrong = end_of(run, log) + missing(part, log, said, save, folder)
-    if part in (PARTS[0], MENUS) and save:
+    if part is MENUS and save:
         wrong.append("no save before the first return")
     return wrong, time.monotonic() - began
 

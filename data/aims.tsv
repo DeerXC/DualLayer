@@ -1,11 +1,9 @@
 # What Nagi is about, in her own words (docs/DESIGN.md 10.1; scene/Aims.h checks the rows). Four to six columns split by tabs:
 #   name, when, the line, the line said once after [help] aim_hint_seconds with the same aim and nothing found (may be empty): the hint; with it the photo she thinks of,
 #   shown beside it, and the place she names, a shot of data/ending.tsv. What is said at once is the wish, never the answer
-#   when: step (a step props aim=NAME of the opening names it), or conditions that all hold: noon, evening, night, a flag, a known fact,
+#   when: conditions that all hold: noon, evening, night, a flag, a known fact,
 #   or a thing and where it stands (THING=PLACE, data/ties.tsv), each with ! for not. The first row that holds is the aim.
 # Every line is a draft (2026-12-25), for the author to correct.
-home	step	家に帰ろう。ソラが待ってる	灯台のとなりが、うち。坂の上だ
-sora	step	ソラがいない。……探さなくちゃ	お祭りの灯りを、見に行ったのかもしれない
 noon_first	!names_copied !night !door_lantern=eaves	ここは、まだ昼だ。……まだ、何も起きていない	戸口のランプ……あのままだと、雨にぬれて消えてしまう
 noon_hung	!names_copied !night	雨には、ぬれない。……夜まで燃えてるか、戻ってみよう	
 church	!names_copied	誰か、いるんだ。……ソラを見た人が、いるかもしれない	教会の掲示板を見れば、何かわかるかもしれない

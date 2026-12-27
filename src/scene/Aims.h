@@ -1,7 +1,7 @@
 // Aims.h - what Nagi is about, in her own words (docs/DESIGN.md 10.1): one line for each stretch of the game, from data/aims.tsv.
 // She says it once as it changes; from then on it is the first line of the notebook. It says why she goes, never what to do there.
-// Which:  the opening names it by a step (props aim=NAME in data/beats.tsv); from the first photo on it is the first row whose
-//         conditions hold for the day, so a save, a chapter and a return all give the same one without a record of their own.
+// Which:  the first row whose conditions hold for the day, so a save, a chapter and a return all give the same one without a record of
+//         their own.
 // Stuck:  a row may have a second line, said once after [help] aim_hint_seconds with the same aim and nothing found: the hint, and with it the photo or the
 //         place she thinks of. WHY not with the first: after a try in vain it told the answer before the player had looked for one.
 // Rejected: a mark in the world or on the screen's edge, because the player then follows the mark and no longer looks at the town.
@@ -18,8 +18,6 @@
 
 namespace dl::aim
 {
-
-inline constexpr char kByStep[] = "step"; ///< the condition of a row that only a step of the opening names
 
 struct Aim
 {
@@ -58,32 +56,11 @@ class Aims
         return m_aims;
     }
 
-    /// A step of the opening names the aim. False: no such row.
-    bool Name(const std::string& name)
+    /// The aim of now, nullptr for none.
+    const Aim* Now(const day::Day& day, day::Moment moment) const
     {
-        for (const Aim& a : m_aims)
-        {
-            if (a.name == name)
-            {
-                m_named = name;
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /// The aim of now, nullptr for none. `opening`: only what a step has named counts.
-    const Aim* Now(const day::Day& day, day::Moment moment, bool opening) const
-    {
-        for (const Aim& a : m_aims)
-        {
-            const bool step = a.when.size() == 1 && a.when.front() == kByStep;
-            if (opening ? a.name == m_named : !step && day::Holds(a.when, day, moment))
-            {
-                return &a;
-            }
-        }
-        return nullptr;
+        const auto a = std::find_if(m_aims.begin(), m_aims.end(), [&](const Aim& one) { return day::Holds(one.when, day, moment); });
+        return a != m_aims.end() ? &*a : nullptr;
     }
 
     /// UNITS: seconds with one aim, and nothing found, before its second line.
@@ -93,9 +70,9 @@ class Aims
     }
 
     /// Once a frame while she is free to go. What she says now: the line of a new aim, or its second line; "" for nothing.
-    std::string Update(float dt, const day::Day& day, day::Moment moment, bool opening)
+    std::string Update(float dt, const day::Day& day, day::Moment moment)
     {
-        const Aim* now = Now(day, moment, opening);
+        const Aim* now = Now(day, moment);
         const std::string name = now != nullptr ? now->name : std::string();
         if (name != m_said)
         {
@@ -120,14 +97,12 @@ class Aims
     /// A new game or another one goes on: its aim is said anew.
     void Restart()
     {
-        m_named.clear();
         m_said.clear();
         m_for = 0.0f;
     }
 
   private:
     std::vector<Aim> m_aims;
-    std::string m_named; ///< by the last step
     std::string m_said;
     float m_for = 0.0f;       ///< UNITS: seconds since it was said, or since something was found
     float m_hintAfter = 60.0f; ///< UNITS: seconds: [help] aim_hint_seconds

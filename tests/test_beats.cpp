@@ -272,7 +272,7 @@ void TestData()
     {
         return;
     }
-    // the beats of DESIGN 5.1 (0 to 7; 8 is `gallery`, 9 and 10 the lessons of the camera) and 5.4 (1 to 6), each there, in order
+    // the beats of DESIGN 5.1 (0 to 7, which come after 8, `gallery`, and 9 and 10, the lessons of the camera) and 5.4 (1 to 6), each there, in order
     const auto beatsInOrder = [](const dl::beats::Sequence& s, int first, int last)
     {
         int at = first;
@@ -331,8 +331,8 @@ void TestData()
             }
             locked = step.act == Act::Lock ? true : step.act == Act::Free ? false : locked;
         }
-        // the opening hands over to `gallery`, the player walking; the ending with the photo, the player still
-        CHECK(locked == (s == ending));
+        // both end with the player still: the opening on the black before the night (`remembered_lit`), the ending with the photo
+        CHECK(locked);
     }
     int boxes = 0;
     for (const dl::beats::Sequence& s : b.Sequences())

@@ -148,6 +148,7 @@ void TownSession::PlayScene(Frame& frame)
     {
         m_beat.Start(*m_beats.Find("missed")); // a photo that does not lie over the view yet
     }
+    m_openingDue = m_openingDue || (m_story && away && m_scene.Returned() && OpeningDue());
     m_churchDue = m_churchDue || (m_story && away && m_scene.Returned() && m_beats.Find("first_return") != nullptr);
     if (m_story && m_scene.Returned() && m_scene.Moment() == day::Moment::Night && m_ending.empty())
     {
@@ -158,7 +159,13 @@ void TownSession::PlayScene(Frame& frame)
             DL_LOG_INFO("Stage", "in vain: %s", m_vain.c_str());
             m_vain.clear();
         }
-        if (m_churchDue && !m_beat.Playing() && m_beat.Line() == nullptr && !m_shot.Active())
+        if (m_openingDue && !m_beat.Playing() && m_beat.Line() == nullptr && !m_shot.Active() && !m_passage.Busy() && m_player.Grounded())
+        {
+            m_openingDue = false;
+            StartOpening();
+            return;
+        }
+        if (m_churchDue && !m_openingDue && !m_beat.Playing() && m_beat.Line() == nullptr && !m_shot.Active())
         {
             m_churchDue = false;
             m_beat.Start(*m_beats.Find("first_return"));

@@ -1,22 +1,6 @@
-# The aerial's thread (docs/DESIGN.md 8.8, 10.6) from the tin box to the names gone, with the lantern hung in the first noon, played by
-# tools/playthrough.py as a new game of the story. She walks it; the ways are printed by test_route from the map as it is. A put after a
+# The aerial's thread (docs/DESIGN.md 8.8, 10.6) from the first return to the names gone, played by tools/playthrough.py after
+# tests/play_opening.txt, or alone from the chapter of the first thread. She walks it; the ways are printed by test_route from the map as it is. A put after a
 # walk turns her to what comes; on the quay it moves her by a few metres.
-# the gallery: the tin box, then into N1 and back
-290 tap E
-# beside the spot of the first photo, once she is turned and the words are over: the camera is raised by the script's own view
-900 put -2.14 58.4 11.34 2.705 -0.689
-940 down MOUSERIGHT
-1035 tap MOUSELEFT
-1045 up MOUSERIGHT
-1180 report noon1
-# down at the lighthouse's door: the lantern taken off its stone, carried over and hung under the eaves. She walks and turns by herself
-1200 put 1.95 40.0 14.85 5.56 -0.1
-# whoever walks down to it has heard both lines by then
-2130 tap E
-2420 report lantern
-2440 down TAB
-2510 up TAB
-3020 report back1
 # back on the gallery, where the way down begins: the return left her where she stood, at the door
 3030 put -2.14 58.4 11.34 2.705 0
 # the church: the board, the person of the shelter

@@ -904,6 +904,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Rods and cords of the carried and the left things show their outside; their back was drawn (2026-12-27, `src/render/HeldThings.h`).
 - Three cats with a way to rest and a habit of each, the shares of a kitten, and eyes that look, blink and doze (2026-12-27, DESIGN 6.5, `art/animals/cat.py`, `src/scene/Animals.h`).
 - The keg of bait and carrying things taken out; two favours are left (2026-12-27, DESIGN 8.6).
+- The game begins on the lighthouse gallery at 23:30; the evening of the storm is remembered after the first photo (2026-12-27, DESIGN 5.1, `src/app/TownSessionOpening.cpp`).
 
 ## m1-models (done, 2026-11-17)
 

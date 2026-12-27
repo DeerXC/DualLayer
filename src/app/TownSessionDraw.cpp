@@ -364,7 +364,7 @@ prompt::Shown TownSession::KeyPrompt(const Frame& frame, bool lineShown) const
     {
         now.lesson = LessonPrompt(m_scene.Teaching());
     }
-    now.walk = m_opening && !m_walkTold && active && told;
+    now.walk = m_story && m_ending.empty() && !m_walkTold && active && told;
     now.notebook = m_offerBookLeft > 0.0f && active && told;
     const bool looks = m_shoveShown > 0.0f && !m_shove.Holding(); // at what she has just set in its place: nothing else is offered yet
     return prompt::OnScreen(ChoosePrompt(m_town, m_things, m_player, m_gpu.models.Target().state, active && !looks, offerMap, m_shove.Holding(), m_moveTold), now);
@@ -562,7 +562,7 @@ std::wstring TownSession::StateText(const Frame& frame, const wchar_t* speed, co
     char scene[32] = "";
     if (m_opening)
     {
-        std::snprintf(scene, sizeof(scene), " | opening %d", m_beat.Beat());
+        std::snprintf(scene, sizeof(scene), " | opening %d%s", m_beat.Beat(), m_gpu.models.Target().state == scene::kStateFestival ? " festival" : "");
     }
     else if (!m_ending.empty())
     {

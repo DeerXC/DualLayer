@@ -82,34 +82,28 @@ void TownSession::StartGame(GameStart start, const std::filesystem::path& save)
     m_passings.Restart();
     m_soraWord = SoraWord::Open;
     m_where = where::Step::Open;
+    m_opening = false;
     m_aims.Restart();                  // but she says what she is about: whoever comes back has forgotten where the game stood
     m_links.Restart();                 // the ways of the game before
-    m_lampLit = false; // the title's; the opening lights it again
+    m_lampLit = false; // the title's; the evening she remembers lights it again
     const bool saved = m_scene.Returned();
-    if (start == GameStart::Opening)
+    m_gpu.models.GoTo(scene::SceneryOf(day::Moment::Night), 0.0f); // a game begins and goes on in the night
+    if (saved)
     {
-        StartOpening();
+        GoOnFromSave();
+        if (const beats::Standing* at = start == GameStart::Finale ? m_endPlaces.FindStand("chapter") : nullptr; at != nullptr)
+        {
+            PutBody({at->feet, at->yaw, at->pitch}); // the camera raised here meets the photo: the door is two keys away
+            if (const beats::Sequence* keys = m_beats.Find("chapter_finale"); keys != nullptr)
+            {
+                m_beat.Start(*keys);
+                m_leadLeft = 0.0f; // the chapter has a line of its own
+            }
+        }
     }
     else
     {
-        m_gpu.models.GoTo(scene::SceneryOf(day::Moment::Night), 0.0f); // a game goes on in the night
-        if (saved)
-        {
-            GoOnFromSave();
-            if (const beats::Standing* at = start == GameStart::Finale ? m_endPlaces.FindStand("chapter") : nullptr; at != nullptr)
-            {
-                PutBody({at->feet, at->yaw, at->pitch}); // the camera raised here meets the photo: the door is two keys away
-                if (const beats::Sequence* keys = m_beats.Find("chapter_finale"); keys != nullptr)
-                {
-                    m_beat.Start(*keys);
-                    m_leadLeft = 0.0f; // the chapter has a line of its own
-                }
-            }
-        }
-        else
-        {
-            StartGallery();
-        }
+        StartGallery();
     }
     if (m_sound.Running())
     {
@@ -120,7 +114,7 @@ void TownSession::StartGame(GameStart start, const std::filesystem::path& save)
     {
         HoldForMenu(false); // the click or the key that chose the game gives it the mouse too
     }
-    DL_LOG_INFO("Main", "story: %s%s", saved ? "goes on from the save" : start == GameStart::Opening ? "a new game, from the opening" : "a new game",
+    DL_LOG_INFO("Main", "story: %s%s", saved ? "goes on from the save" : "a new game",
                 save.empty() || ChapterFile(start) != nullptr ? ", nothing is saved" : "");
 }
 
@@ -158,8 +152,7 @@ void TownSession::HoldForMenu(bool open)
 void TownSession::OpenPause()
 {
     m_menu.SetViewDistance(m_viewDistance); // the wheel may have moved it
-    // seen before: a save is there, and only a return after the opening writes one
-    m_menu.OpenPause(m_opening && m_menu.HasSave());
+    m_menu.OpenPause(m_opening);
     HoldForMenu(true);
     m_sound.Play("page_turn");
     DL_LOG_INFO("Main", "pause");
@@ -282,7 +275,8 @@ void TownSession::DoMenu(menu::Action action)
         HoldForMenu(false);
         break;
     case Action::Skip:
-        LeaveTo(GameStart::Gallery);
+        HoldForMenu(false);
+        EndOpening();
         break;
     case Action::ToTitle:
         LeaveTo(GameStart::Title); // the end of this session writes the save, before the title reads it

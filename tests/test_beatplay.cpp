@@ -55,7 +55,7 @@ void TestReal()
     Run(play, 5.0f, out);
     CHECK(play.Card() == nullptr && play.Black() == 0.0f && !play.Locked() && play.Prompt().empty());
     Run(play, 0.1f, out, {}, {"use"}); // far from the box E is not its key
-    CHECK(play.Playing() && out.size() == 1 && out[0]->act == dl::beats::Act::Shot); // the view shows her the box
+    CHECK(play.Playing() && out.size() == 2 && out[0]->act == dl::beats::Act::Sound && out[1]->act == dl::beats::Act::Shot); // the view shows her the box
     out.clear();
     Run(play, 0.1f, out, {"tin_box"});
     CHECK(play.Prompt() == "use");

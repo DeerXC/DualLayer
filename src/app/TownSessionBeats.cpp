@@ -73,6 +73,7 @@ void TownSession::GoOnFromSave()
     }
     // the names on the church's board are what she does first: until they are copied, a game that goes on is shown the way again
     // (PlayScene starts it, after what the night has still to show: the lantern she hung comes before the church)
+    m_openingDue = OpeningDue();
     m_churchDue = m_beats.Find("first_return") != nullptr && !m_scene.Progress().Has(pages::kCopied);
 }
 
@@ -172,14 +173,6 @@ void TownSession::PlayBeats(Frame& frame)
     }
     for (const beats::Step* s : steps)
     {
-        if (s->act == beats::Act::Props && s->arg.rfind("aim=", 0) == 0)
-        {
-            if (!m_aims.Name(s->arg.substr(4)))
-            {
-                DL_LOG_ERROR("Stage", "data/aims.tsv has no aim %s", s->arg.c_str() + 4);
-            }
-            continue;
-        }
         if (s->act == beats::Act::Props && s->arg.rfind("recall=", 0) == 0)
         {
             m_recalled = s->arg.substr(7);
@@ -235,6 +228,7 @@ void TownSession::PlayBeats(Frame& frame)
         }
     }
     UpdateOpening(frame.dt);
+    TellToWalk();
     UpdateEnding(frame.dt);
     if (m_beat.Locked())
     {
@@ -258,7 +252,7 @@ bool TownSession::PictureElsewhere() const
 
 bool TownSession::Quiet(const Frame& frame) const
 {
-    return frame.walking && m_beat.Line() == nullptr && !m_beat.Locked() && !m_talk.Running() && !m_shot.Active() && (m_opening || (!m_boxShut && !m_beat.Playing() && !m_churchDue)) &&
+    return frame.walking && m_beat.Line() == nullptr && !m_beat.Locked() && !m_talk.Running() && !m_shot.Active() && (m_opening || (!m_boxShut && !m_beat.Playing() && !m_churchDue && !m_openingDue)) &&
            !m_book.IsOpen() && !m_fan.OnScreen() && !m_gpu.models.Switching() && !m_wayBack.Sinking() && m_leadLeft <= 0.0f && m_wordsLeft <= 0.0f &&
            m_scene.Camera().Reach() <= 0.0f;
 }
@@ -285,7 +279,7 @@ void TownSession::SayInPassing(const Frame& frame)
 
 const aim::Aim* TownSession::NoteAim()
 {
-    const aim::Aim* now = m_story && (m_ending.empty() || m_opening) ? m_aims.Now(m_scene.Progress(), m_scene.Moment(), m_opening) : nullptr;
+    const aim::Aim* now = m_story && !m_opening && m_ending.empty() ? m_aims.Now(m_scene.Progress(), m_scene.Moment()) : nullptr;
     m_book.SetAim(now != nullptr ? now->line : std::string());
     return now;
 }
@@ -294,7 +288,7 @@ void TownSession::KeepAim(const Frame& frame)
 {
     const day::Day& day = m_scene.Progress();
     const day::Moment moment = m_scene.Moment();
-    if (m_story && !m_opening && m_ending.empty() && (moment == day::Moment::Night) != m_scene.Returned())
+    if (m_story && m_ending.empty() && (moment == day::Moment::Night) != m_scene.Returned())
     {
         return; // before the first photo there is no aim yet; later one changes in the night, where the change is seen, and not at the deed
     }
@@ -303,7 +297,7 @@ void TownSession::KeepAim(const Frame& frame)
     {
         return;
     }
-    if (std::string line = m_aims.Update(frame.dt, day, moment, m_opening); !line.empty())
+    if (std::string line = m_aims.Update(frame.dt, day, moment); !line.empty())
     {
         const bool hint = line == now->stuck;
         if (const beats::Shot* there = hint ? m_endPlaces.FindShot(now->shot) : nullptr; there != nullptr)

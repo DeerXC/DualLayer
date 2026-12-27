@@ -4,68 +4,48 @@
 # to give; the seconds are first guesses (TUNE). tools/font/bake.py bakes the glyphs of the lines; tests/test_beats.cpp
 # checks every row, the speakers and the glyphs.
 
-# 0: after the title, the night to come: the harbour in the storm, the lighthouse goes dark and the lights of the town go out one by one
+# The opening is played in the order 8 (`gallery`), 9 and 10 (the lessons of the camera), the return, then 0 to 7: the evening as Nagi
+# remembers it after the first photo (DESIGN 5.1). She does not know in it what the player has seen. Every line of it that DESIGN 5.1 does not
+# quote is a draft, for the author to correct.
+# 0: from the lantern that burns to the dark town, and back four hours
 opening	0		lock				
-opening	0		fade_out	0			
-opening	0		sound	waves			
-opening	0		props	light=storm_ahead			
-opening	0	time:0.4	shot	storm_ahead			
-opening	0		fade_in	1.4			
-opening	0	time:2	props	lighthouse=dark			
-opening	0		sound	lighthouse_out			
-opening	0	time:0.5	props	island_lights=off			
-opening	0		sound	lights_out			
-opening	0	time:0.8	line				あの夜、島の灯りがひとつずつ消えた
-opening	0	time:4.5	fade_out	1.2			
-# 1: 19:30, some hours before: the quay, off the ferry, the captain, the glowing sea framed
-opening	1	time:1.3	props	light=festival			
-opening	1		card	19:30			その日の夕方、嵐の前
-opening	1	time:2	fade_in	2			
+opening	0		fade_out	0.4			
+opening	0	time:0.5	shot	harbour			
+opening	0		fade_in	0.6			
+opening	0	time:0.5	line		nagi		……四時間前は、みんな、あそこにいた
+opening	0	time:4.4	fade_out	0.8			
+# 1: 19:30: the quay, off the ferry, the glowing sea framed
+opening	1	time:0.9	props	light=festival			
+opening	1		props	nagi=quay			
+opening	1		card	19:30			四時間前
+opening	1	time:1.8	fade_in	1.2			
 opening	1		shot	quay_glow			
-opening	1	time:1.2	line		nagi		久しぶりだ……。帰るって、誰にも言ってない
+opening	1	time:0.8	line		nagi		久しぶりだ……。帰るって、誰にも言ってない
 opening	1	time:5	free				
 # he only calls out; what he has to say is said with E (data/talk.tsv opening.captain). The call is a draft (2026-12-25)
 opening	1		line		captain		足もと、気をつけてな
-# Every line of beats 2 to 7 that DESIGN 5.1 does not quote is a draft, for the author to correct.
-# 2: Suzu on the stage calls out, set off by coming near; E, and she says who has waited: the aim of the way home
+# 2: Suzu on the stage calls out, set off by coming near; E, and she says who has waited
 opening	2	place:stage	lock				
 opening	2		shot	suzu_calls			
 opening	2		line		suzu	surprise	ナギ！？帰ってたの？
-opening	2	time:1	props	nagi_to=suzu_feet			
-opening	2		props	captain=gone			
-opening	2	time:0.5	prompt	use			TALK
+opening	2	time:1.5	prompt	use			TALK
 opening	2	key:use	line		suzu	smile	ソラちゃん、今日ずっと灯台で待ってたよ
 opening	2	time:4.6	line		nagi		……うん
 opening	2	time:2.2	line		suzu		……あとで聴きに来てよね
-opening	2	time:2.5	props	view=back			
-opening	2	time:0.8	props	aim=home			
-opening	2		free				
-# 3: up the hill: Gou at his prop under the lintel, then the house, for whoever is new here; the rest of the climb to where the ways meet
-# is left out under a black. There Kochi and his radio, close enough to see who speaks
-opening	3	place:stair_lintel	lock				
-opening	3		fade_out	0.3			
-opening	3	time:0.35	shot	stair_lintel			
-opening	3		fade_in	0.3			
+opening	2	time:3.5	fade_out	0.4			
+# 3: the way up is left out: Gou at his prop under the lintel
+opening	3	time:0.5	shot	stair_lintel			
+opening	3		fade_in	0.4			
 opening	3		line		gou		ひびが入っててな。祭りが終わるまでは木でもたせる
-opening	3	time:5.4	shot	home_above			
-opening	3		line		nagi		あそこが、うち。……妹が、待ってる
-opening	3	time:4.4	fade_out	0.5			
-opening	3	time:0.6	props	nagi=crossing			
-opening	3		shot	kochi_radio			
-opening	3		fade_in	0.5			
-opening	3	time:0.3	line		kochi		ラジオが、昼すぎからザーザーうるさくてな。天気のせいだろ
-opening	3	time:6.2	fade_out	0.5			
-opening	3	time:0.6	props	nagi=home_road			
-opening	3		fade_in	0.5			
-opening	3		free				
-# 4: the house: the note on the table, then the box on her sister's bed; it is picked up unopened: first find Sora, then look together
-opening	4	place:house	line		nagi		ただいま。……ソラ？
-# the father's note, then what is written on the box, while it still lies there (DESIGN 5.1): both are lines, as neither can be
-# read on the thing itself
-opening	4	time:3.2	shot	note_close			
-opening	4	time:0.6	line				「ソラへ　うちにいなさい。父」
-opening	4	time:3.6	free				
-opening	4	place:bed	shot	box_close			
+opening	3	time:5.4	fade_out	0.4			
+# 4: the house: the note on the table, then the box on her sister's bed; it is picked up unopened: first find Sora, then look together. The
+# player has seen her open it. Both papers are lines, as neither can be read on the thing itself
+opening	4	time:0.5	props	nagi=home			
+opening	4		shot	note_close			
+opening	4		fade_in	0.4			
+opening	4		line		nagi		ただいま。……ソラ？
+opening	4	time:3.2	line				「ソラへ　うちにいなさい。父」
+opening	4	time:3.6	shot	box_close			
 # while she is in the house the sail goes up and the quay fills
 opening	4		props	sail=up			
 opening	4		props	early=gone			
@@ -74,26 +54,24 @@ opening	4		props	afloat=here
 opening	4	time:0.4	line		nagi		『おねえちゃんへ』……ソラの字だ
 opening	4	time:1.1	prompt	use			TAKE
 opening	4	key:use	props	tin_box=carried			
-opening	4		props	view=back			
 opening	4	time:0.2	line		nagi		この箱は、ソラと一緒に開けよう
-opening	4		props	aim=sora			
-# 5: down again: the island puts its lights out, in the picture of beat 0, and the sea is at its brightest; the wind and the rain
-# come up over some seconds as she walks on; before she is down the surge floods the quay (no control), and she is on the market place
-# the island goes dark for the sea, the sail alone stays lit, and the song comes up from the quay (docs/DESIGN.md 8.9); drafts (2026-12-27)
-opening	5	place:way_down	lock				
-opening	5		shot	town_dark			
-opening	5	time:1.4	props	island_lights=off			
+opening	4	time:4	fade_out	0.4			
+# 5: the island puts its lights out, in the picture of beat 0, and the sea is at its brightest; the sail alone stays lit, and the song comes up
+# from the quay (docs/DESIGN.md 8.9); over her song the wind and the rain come, then the surge
+opening	5	time:0.5	shot	harbour			
+opening	5		fade_in	0.6			
+opening	5	time:0.8	props	island_lights=off			
 opening	5		sound	lights_out			
-opening	5	time:3	sound	song_quay			
+opening	5	time:3.4	sound	song_quay			
 opening	5	time:0.8	line		nagi		……スズの歌だ
-opening	5	time:2.8	props	light=storm_comes			
-opening	5	time:0.7	free				
-opening	5	place:crossing	lock				
+opening	5	time:3.2	fade_out	0.3			
+opening	5	time:0.4	props	nagi=market_high			
+opening	5		props	light=storm_comes			
 opening	5		shot	suzu_sings			
-opening	5	time:2.4	shot	suzu_near			
+opening	5		fade_in	0.4			
+opening	5	time:1.6	shot	suzu_near			
 opening	5	time:4.4	shot	sea_behind			
 opening	5	time:1.2	props	stair_crowd=here			
-opening	5		props	nagi=market_high			
 opening	5		sound	surge			
 opening	5		props	water=surge			
 # seen over those in the boats: the sea rises behind her. They see it first; the song breaks off in the word as she looks round (docs/DESIGN.md 5.1)
@@ -109,7 +87,7 @@ opening	5		props	audience=gone
 opening	5		props	afloat=gone			
 opening	5		props	sail=down			
 opening	5	time:1.55	line		nagi	surprise	歌が……スズ！
-opening	5	time:5	free				
+opening	5	time:3.8	free				
 opening	5		line		nagi	surprise	海が……！ みんな、上へ！
 # 6: the foot of the stair: the prop breaks and the stair falls, set off there. The picture blinks as it falls: the standing stair
 # and the fallen one change place in one frame. From here to the gallery it is one run of pictures, without a walk between them: she
@@ -126,9 +104,9 @@ opening	6		fade_in	0.5
 opening	6	time:2.4	props	boat_lights=on			
 opening	6		shot	lighthouse_dark			
 opening	6	time:0.9	line		nagi		石段が……。父さん、灯台に、いて
-opening	6	time:4.2	props	lighthouse=dark			
+opening	6	time:3.6	props	lighthouse=dark			
 opening	6		sound	lighthouse_out			
-opening	6	time:2.8	sound	boat_horn			
+opening	6	time:1.6	sound	boat_horn			
 opening	6	time:0.8	fade_out	0.3			
 opening	6	time:0.35	shot	boats_at_sea			
 opening	6		fade_in	0.3			
@@ -137,10 +115,9 @@ opening	6	time:2.6	sound	boat_crash
 opening	6		props	boat_lights=off			
 # their lights are given the time to go out and her words to be read
 opening	6	time:2.6	line		nagi	sorrow	……間に合って
-# 7: the one jump in time: the story takes over on the gallery at 23:30 (`gallery`, beat 8)
-opening	7	time:3.2	free				
-opening	7		fade_out	1			
-opening	7	time:1	props	scene=gallery			
+# 7: back in the night, where she was as the memory began (app/TownSessionOpening.cpp EndOpening)
+opening	7	time:3.2	fade_out	0.6			
+opening	7	time:0.7	props	scene=night			
 
 # the chapter of the finale begins here (app/GameStart.h): the words on the back of E4, and the two keys that take her to its door
 chapter_finale	1	time:1	line		sora		ママのへや、ひみつ
@@ -265,10 +242,10 @@ ending	6	time:3	line				おわり
 ending	6	time:3	line				遊んでくださり、ありがとうございました
 ending	6	time:4	props	scene=title			
 
-# Beat 8 of the opening, 23:30 on the lighthouse gallery: a sequence of its own, as a game that skips the opening starts with
-# it. Beats 9 and 10 are the lessons of the camera (scene/ScenePlay.h), which follow the box.
+# Beat 8 of the opening, 23:30 on the lighthouse gallery: a new game begins with it. Beats 9 and 10 are the lessons of the camera (scene/ScenePlay.h), which follow the box.
 gallery	8		lock				
 gallery	8		fade_out	0			
+gallery	8		sound	waves			
 gallery	8	time:1	card	23:30			……間に合わなかった
 gallery	8	time:2	fade_in	1			
 gallery	8		shot	tin_close			
@@ -288,8 +265,20 @@ gallery	8	time:4.4	line		nagi		『ここから船が見える』……ここだ�
 # away (DESIGN 3.15). A draft (2026-12-27)
 near_sora	14		line		nagi	sorrow	ソラに見つかったら、写真が消える。……もう、誰も助けられない
 
+# The memory is over, and the night goes on where it stood (DESIGN 5.1): the answer to the first words of the game, by the lantern she hung, or
+# without it. Drafts (2026-12-27)
+remembered_lit	11		fade_out	0			
+remembered_lit	11		lock				
+remembered_lit	11		shot	lantern_night			
+remembered_lit	11		fade_in	0.8			
+remembered_lit	11	time:0.8	line		nagi		……ひとつは、間に合った。まだ、間に合う
+remembered_lit	11	time:4.4	free				
+remembered_dark	11		fade_out	0			
+remembered_dark	11		fade_in	0.8			
+remembered_dark	11	time:0.8	line		nagi		写真の中は、まだ昼だった。……まだ、間に合う
+
 # The first return to the night (DESIGN 10.6), on the gallery
-first_return	11	time:2	shot	church_light			
+first_return	11	time:1	shot	church_light			
 first_return	11	time:0.5	line		nagi		教会に、灯りが……
 
 # The shutter pressed beside the view of a photo: the game answers, and says what is asked (a draft)

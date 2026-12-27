@@ -311,8 +311,11 @@ class TownSession
     void ShowTitle();
     void MoveFilmCamera(float dt); ///< the view of the step `eye` (app/Script.h), over the one of the game
     void GoOnFromSave(); ///< what the scenes of the start leave behind, for a game that has had them
-    // the opening's beats 0 to 7 (TownSessionOpening.cpp)
+    // the opening's beats 0 to 7, the evening she remembers after the first photo (TownSessionOpening.cpp)
+    bool OpeningDue() const;
     void StartOpening();
+    void EndOpening();                    ///< back in the night where she stood; from the last beat, or skipped from the pause
+    void TellToWalk();                    ///< whether the keys to walk are still told
     void StartFestival(); ///< the opening's 19:30: no storm, everyone there, every light on
     /// What a step of the opening asks of the things, the body and the view; false: the game does not do it yet.
     bool DoOpening(const beats::Step& step);
@@ -432,6 +435,7 @@ class TownSession
 
     // ---- the scene side (docs/DESIGN.md 3.1, 4)
     std::string m_vain;                  ///< the scene of a try that did not help (data/beats.tsv *_loose, *_late), shown once the night is back; "": none
+    bool m_openingDue = false;           ///< and before it the evening that she remembers
     bool m_churchDue = false;            ///< the first return has still to show the light in the church (first_return)
     std::set<std::string> m_nightFlags; ///< the flags whose scene the night has shown (ShowSaved), and those of the save
     ScenePlay m_scene;         ///< the progress, the moment, the camera at the eye
@@ -469,6 +473,7 @@ class TownSession
     bool m_atSheet = false;       ///< the view is on a sheet she reads (LookAtSheet)
     Vec3 m_sheetFeet{};           ///< where she stood as it began
     bool m_opening = false;       ///< beats 0 to 7 play: no moment of the Day is on the screen, no book, no camera
+    ScenePlay::Place m_rememberedAt;      ///< where she stands in the night meanwhile
     beats::BeatPlaces m_endPlaces; ///< data/ending.tsv
     std::string m_ending;         ///< the sequence that plays, "finale" or "ending"; empty: neither
     static constexpr const char* kCalmPeople = "calm"; ///< the group with which the people of data/stands.tsv stand and talk again (5.5)

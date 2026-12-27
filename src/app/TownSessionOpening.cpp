@@ -1,14 +1,16 @@
-// TownSessionOpening.cpp - TownSession (app/TownSession.h), the opening's beats 0 to 7 (docs/DESIGN.md 5.1): from the
-// ferry at 19:30 to the door of the dark lighthouse, walked in one piece. The steps are rows of data/beats.tsv (`opening`), their
-// places, shots and people rows of data/opening.tsv (scene/BeatPlaces.h); here is what each step does to the town.
+// TownSessionOpening.cpp - TownSession (app/TownSession.h), the opening's beats 0 to 7 (docs/DESIGN.md 5.1): the evening of the festival
+// from the ferry at 19:30 to the boats on the reef, as Nagi remembers it after the first return from a photo. The steps are rows of
+// data/beats.tsv (`opening`), their places, shots and people rows of data/opening.tsv (scene/BeatPlaces.h); here is what each step does to
+// the town.
+// Memory:   the Day stands still in the night meanwhile, and nothing is found or changed. She is put back where she stood, before the lantern
+//           she hung (EndOpening). The flag kRemembered keeps it from coming again; a save whose names are copied is past it without the flag.
 // The two evenings: until the stair falls the props are those of the festival night, under the clear sky and then in the
 //           light of the storm; the fall is the change to the props of the storm night, which the rest of the game has.
-// Hand-over: the last step puts her on the lighthouse gallery at 23:30 and starts `gallery`, the same scene that a game
-//           begins with when the opening is skipped, so both ways into the story are one from there on.
 #include "app/TownSession.h"
 
 #include "core/Log.h"
 #include "render/Subtitle.h"
+#include "scene/NotebookPages.h"
 #include "scene/TownEffects.h"
 
 #include <algorithm>
@@ -21,9 +23,9 @@ namespace dl
 namespace
 {
 
+constexpr char kRemembered[] = "remembered"; // a flag of the Day: the memory was seen
 constexpr float kLightsSeconds = 6.0f; // UNITS: seconds from the first light of the island out to the last. TUNE: 4 .. 10
 constexpr float kStormSeconds = 9.0f;  // UNITS: seconds from the first wind to the full storm. TUNE: 6 .. 15
-constexpr float kStormAhead = 0.7f;    // 0 .. 1: the storm of beat 0 (Models::SetStormNear): rain and cloud, and still a part of the windows lit. TUNE: 0.5 .. 0.9
 constexpr float kBoatsSeconds = 4.5f;  // UNITS: seconds from the crash until the last boat's light is gone. TUNE: 4 .. 5
 constexpr float kWalkTold = 4.0f;      // UNITS: metres walked after which the keys are told no more
 
@@ -47,27 +49,61 @@ constexpr TinPart kTin[] = {
 
 } // namespace
 
+bool TownSession::OpeningDue() const
+{
+    const day::Day& day = m_scene.Progress();
+    return m_beats.Find("opening") != nullptr && !day.Has(kRemembered) && !day.Has(pages::kCopied);
+}
+
 void TownSession::StartOpening()
 {
-    const beats::Sequence* opening = m_beats.Find("opening");
-    if (opening == nullptr || !PutOn("quay"))
-    {
-        DL_LOG_ERROR("Main", "the opening has no table or no place to start at: the game starts on the gallery");
-        m_gpu.models.GoTo(scene::SceneryOf(day::Moment::Night), 0.0f);
-        StartGallery();
-        return;
-    }
+    m_rememberedAt = {m_player.Feet(), m_camera.Yaw(), m_camera.Pitch()};
     m_opening = true;
-    m_boxShut = true;
-    StartFestival();
-    m_gpu.models.GoTo(scene::kFestivalNight, 0.0f);
-    m_beat.Start(*opening);
+    m_boxShut = true; // that evening she had no camera
+    m_gone.clear();
+    for (const beats::Figure& f : m_places.Figures())
+    {
+        m_gone.push_back(f.with); // nobody is out in the night that beat 0 looks at
+    }
+    m_beat.Start(*m_beats.Find("opening"));
+    DL_LOG_INFO("Stage", "the opening: the evening she remembers");
+}
+
+void TownSession::EndOpening()
+{
+    m_opening = false;
+    m_boxShut = false;
+    m_lampLit = false;
+    m_boats = Boats::None;
+    m_boatsOut = 0.0f;
+    m_surgeFor = -1.0f;
+    m_stormNear = 0.0f;
+    m_stormRises = false;
+    m_lightsLeave = false;
+    m_lightsOut = 0.0f;
+    m_gpu.models.SetLightsOut(0.0f);
+    m_gpu.models.SetStormNear(0.0f);
+    m_gpu.models.SetSurge(0.0f);
+    m_gpu.models.SetSailLight(0.0f);
+    m_sail = scene::Sail::Half;
+    m_sound.Silence("song_quay");
+    m_gpu.models.GoTo(scene::SceneryOf(day::Moment::Night), 0.0f);
+    m_shot.HandBack();
+    PutBody(m_rememberedAt);
+    m_scene.Progress().Set(kRemembered);
+    m_nightFlags.insert(kRemembered);
+    if (const beats::Sequence* back = m_beats.Find(m_things.IsOpen("door lantern") ? "remembered_lit" : "remembered_dark"); back != nullptr)
+    {
+        m_beat.Start(*back);
+    }
+    DL_LOG_INFO("Stage", "the opening is over: the night goes on");
 }
 
 void TownSession::StartFestival()
 {
+    m_gpu.models.GoTo(scene::kFestivalNight, 0.0f);
     m_lampLit = true;                // until beat 6
-    m_wetIn = {-1, -1};              // the storm seen ahead came over this same moment: nobody is wet from it
+    m_wetIn = {-1, -1};              // nobody is wet from the night before
     m_gone.assign({"afloat", "audience", "stair_crowd"}); // they come with the sail, and down with the storm
     m_stormNear = 0.0f;
     m_stormRises = false;
@@ -110,17 +146,6 @@ bool TownSession::DoOpening(const beats::Step& step)
     {
         return PutOn(state.c_str());
     }
-    if (step.arg == "view=back")
-    {
-        m_shot.LetGo();
-        return true;
-    }
-    if (step.arg == "light=storm_ahead")
-    {
-        m_stormNear = kStormAhead;
-        m_gone.assign({"afloat", "audience", "captain", "early", "stage", "stair_crowd"}); // nobody is out in it
-        return true;
-    }
     if (step.arg == "light=festival")
     {
         StartFestival();
@@ -130,17 +155,6 @@ bool TownSession::DoOpening(const beats::Step& step)
     {
         m_stormRises = true;
         return true;
-    }
-    if (thing == "nagi_to")
-    {
-        // on her feet, turned to a place: the shot over it hides the turn, and the view comes back the way she has to go
-        const beats::Standing* to = m_places.FindStand(state.c_str());
-        if (to != nullptr)
-        {
-            const Vec3 feet = m_player.Feet();
-            PutBody({feet, std::atan2(to->feet.x - feet.x, to->feet.z - feet.z), to->pitch});
-        }
-        return to != nullptr;
     }
     if (thing == "light" && state == "night")
     {
@@ -193,13 +207,9 @@ bool TownSession::DoOpening(const beats::Step& step)
         m_gone.push_back("tin_box");
         return true;
     }
-    if (step.arg == "scene=gallery")
+    if (step.arg == "scene=night")
     {
-        m_opening = false;
-        m_boats = Boats::None;
-        PutBody({m_town.spawn, m_town.spawnYaw, m_town.spawnPitch});
-        DL_LOG_INFO("Stage", "the opening is over: the gallery at 23:30");
-        StartGallery();
+        EndOpening();
         return true;
     }
     for (const beats::Figure& f : m_places.Figures())
@@ -248,6 +258,10 @@ void TownSession::UpdateOpening(float dt)
     {
         m_boatsOut = std::min(1.0f, m_boatsOut + dt / kBoatsSeconds);
     }
+}
+
+void TownSession::TellToWalk()
+{
     const Vec3 feet = m_player.Feet();
     if (m_beat.Locked())
     {

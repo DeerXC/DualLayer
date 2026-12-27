@@ -21,49 +21,49 @@ void TestRows()
 {
     Aims a;
     std::string error;
-    CHECK(a.Parse("home\tstep\tgo home\tup the hill\nfirst\t!aerial noon\tit is noon\t\nboats\t!aerial\tthe boats\t\n", error));
+    CHECK(a.Parse("home\tstart\tgo home\tup the hill\nfirst\t!aerial noon\tit is noon\t\nboats\t!aerial\tthe boats\t\n", error));
     Aims seen;
-    CHECK(seen.Parse("pole\tstep\tthe pole\tby day\tN2\n", error) && seen.Rows().front().photo == "N2" && a.Rows().front().photo.empty());
-    CHECK(seen.Parse("hall\tstep\tthe hall\tupstairs\t\thall_upper\n", error) && seen.Rows().front().photo.empty() && seen.Rows().front().shot == "hall_upper");
+    CHECK(seen.Parse("pole\tstart\tthe pole\tby day\tN2\n", error) && seen.Rows().front().photo == "N2" && a.Rows().front().photo.empty());
+    CHECK(seen.Parse("hall\tstart\tthe hall\tupstairs\t\thall_upper\n", error) && seen.Rows().front().photo.empty() && seen.Rows().front().shot == "hall_upper");
     CHECK(a.Rows().size() == 3);
-    for (const char* bad : {"home\tstep\tline\n", "ho me\tstep\tline\t\n", "home\t\tline\t\n", "home\tstep\t\t\n", "home\t!\tline\t\n", "home\tlamp=\tline\t\n",
-                            "home\tstep\tline\thint\tN9\n", "home\tstep\tline\t\tN2\n", "home\tstep\tline\t\t\thall_upper\n", "home\tstep\ta\t\nhome\tstep\tb\t\n"})
+    for (const char* bad : {"home\tstart\tline\n", "ho me\tstart\tline\t\n", "home\t\tline\t\n", "home\tstart\t\t\n", "home\t!\tline\t\n", "home\tlamp=\tline\t\n",
+                            "home\tstart\tline\thint\tN9\n", "home\tstart\tline\t\tN2\n", "home\tstart\tline\t\t\thall_upper\n", "home\tstart\ta\t\nhome\tstart\tb\t\n"})
     {
         CHECK(!a.Parse(bad, error) && error.find("line ") == 0 && a.Rows().size() == 3);
     }
 
     Day day;
-    CHECK(a.Now(day, Moment::Night, true) == nullptr && !a.Name("nowhere") && a.Name("home"));
-    CHECK(a.Now(day, Moment::Night, true)->name == "home");
-    CHECK(a.Now(day, Moment::Noon, false)->name == "first" && a.Now(day, Moment::Night, false)->name == "boats");
-    CHECK(a.Update(0.1f, day, Moment::Night, true) == "go home" && a.Update(0.1f, day, Moment::Night, true).empty());
+    Day begun;
+    begun.Set("start");
+    CHECK(a.Now(begun, Moment::Night)->name == "home");
+    CHECK(a.Now(day, Moment::Noon)->name == "first" && a.Now(day, Moment::Night)->name == "boats");
+    CHECK(a.Update(0.1f, begun, Moment::Night) == "go home" && a.Update(0.1f, begun, Moment::Night).empty());
     int said = 0;
     for (int i = 0; i < 300; ++i)
     {
-        said += a.Update(1.0f, day, Moment::Night, true) == "up the hill" ? 1 : 0;
+        said += a.Update(1.0f, begun, Moment::Night) == "up the hill" ? 1 : 0;
     }
     CHECK(said == 1);
-    CHECK(a.Name("home"));
     a.Restart();
-    a.Name("home");
     a.SetHintAfter(10.0f);
-    CHECK(a.Update(1.0f, day, Moment::Night, true) == "go home");
+    CHECK(a.Update(1.0f, begun, Moment::Night) == "go home");
     for (int i = 0; i < 9; ++i)
     {
-        CHECK(a.Update(1.0f, day, Moment::Night, true).empty());
+        CHECK(a.Update(1.0f, begun, Moment::Night).empty());
     }
     Day finds;
+    finds.Set("start");
     finds.Set("bell");
-    CHECK(a.Update(1.0f, finds, Moment::Night, true).empty()); // it would have come now
+    CHECK(a.Update(1.0f, finds, Moment::Night).empty()); // it would have come now
     said = 0;
     for (int i = 0; i < 30; ++i)
     {
-        said += a.Update(1.0f, finds, Moment::Night, true) == "up the hill" ? 1 : 0;
+        said += a.Update(1.0f, finds, Moment::Night) == "up the hill" ? 1 : 0;
     }
     CHECK(said == 1);
-    CHECK(a.Update(0.1f, day, Moment::Night, false) == "the boats");
+    CHECK(a.Update(0.1f, day, Moment::Night) == "the boats");
     day.Set("aerial");
-    CHECK(a.Update(0.1f, day, Moment::Night, false).empty() && a.Now(day, Moment::Night, false) == nullptr);
+    CHECK(a.Update(0.1f, day, Moment::Night).empty() && a.Now(day, Moment::Night) == nullptr);
 }
 
 void TestData()
@@ -72,11 +72,11 @@ void TestData()
     std::string error;
     CHECK(a.Load("data/aims.tsv", error));
     Day noon; // the first noon: the lamp in the rain to come, and once it hangs the way back
-    CHECK(a.Now(noon, Moment::Noon, false) != nullptr && a.Now(noon, Moment::Noon, false)->name == "noon_first");
+    CHECK(a.Now(noon, Moment::Noon) != nullptr && a.Now(noon, Moment::Noon)->name == "noon_first");
     noon.Move("door_lantern", Moment::Noon, "eaves");
-    CHECK(a.Now(noon, Moment::Noon, false)->name == "noon_hung" && a.Now(noon, Moment::Night, false)->name == "church");
+    CHECK(a.Now(noon, Moment::Noon)->name == "noon_hung" && a.Now(noon, Moment::Night)->name == "church");
     noon.Move("door_lantern", Moment::Noon, "yard");
-    CHECK(a.Now(noon, Moment::Noon, false)->name == "noon_first");
+    CHECK(a.Now(noon, Moment::Noon)->name == "noon_first");
 
     Day day;
     std::string last;
@@ -87,7 +87,7 @@ void TestData()
         {
             day.Set(flag);
         }
-        const dl::aim::Aim* now = a.Now(day, Moment::Night, false);
+        const dl::aim::Aim* now = a.Now(day, Moment::Night);
         CHECK(now != nullptr);
         changes += now != nullptr && now->name != last ? 1 : 0;
         last = now != nullptr ? now->name : std::string();
@@ -97,17 +97,13 @@ void TestData()
     found.Set("names_copied");
     found.Set("aerial");
     found.Learn("awning_broken");
-    CHECK(a.Now(found, Moment::Night, false)->name == "both");
+    CHECK(a.Now(found, Moment::Night)->name == "both");
     found.Set("sea_watch");
-    CHECK(a.Now(found, Moment::Night, false)->name == "hira");
+    CHECK(a.Now(found, Moment::Night)->name == "hira");
     found.Set("awning");
-    CHECK(a.Now(found, Moment::Night, false)->name == "stair");
+    CHECK(a.Now(found, Moment::Night)->name == "stair");
     day.Set("sora");
-    CHECK(a.Now(day, Moment::Night, false) == nullptr);
-    for (const char* step : {"home", "sora"}) // the names the opening's steps use
-    {
-        CHECK(a.Name(step));
-    }
+    CHECK(a.Now(day, Moment::Night) == nullptr);
 }
 
 } // namespace
