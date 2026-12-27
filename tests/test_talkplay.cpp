@@ -302,6 +302,20 @@ void TestTheGame()
         }
         CHECK(on);
     }
+    // those of the opening who stand: on the quay, the stage and the stair; who is afloat sits in a boat, which is no floor
+    beats::BeatPlaces opening;
+    CHECK(opening.Load("data/opening.tsv", fault));
+    for (const beats::Figure& f : opening.Figures())
+    {
+        float y = 0.0f;
+        const bool on = f.with == "afloat" || (solids.FloorAt(f.feet.x, f.feet.z, f.feet.y + 0.5f, f.feet.y - 0.5f, scene::SceneryOf(day::Moment::Evening).state, y) &&
+                                               std::fabs(y - f.feet.y) < 0.1f);
+        if (!on)
+        {
+            std::printf("  %s of %s: feet %.2f, floor %.2f\n", f.name.c_str(), f.with.c_str(), f.feet.y, y);
+        }
+        CHECK(on);
+    }
     std::printf("  stands: %d of %zu rows have no place yet\n", open, s.All().size());
 }
 
