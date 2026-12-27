@@ -75,6 +75,7 @@ struct Files
     const cast::Member* member = nullptr; ///< BORROWED: the first of those who share the file
     SkinModel model;
     SkirtMesh skirt; ///< no vertices: the springs swing it
+    SleeveMesh sleeves;
     std::vector<SkinClip> clips;
     std::vector<held::Thing> things; ///< the figure is to hold; those it cannot are taken out
     std::string error;  ///< why there is no model; empty: there is one
@@ -101,6 +102,12 @@ void ReadFiles(Files& read)
     {
         read.skirt = SkirtMesh{};
     }
+    if (!BuildSleeves(read.model, read.sleeves, error))
+    {
+        read.sleeves = SleeveMesh{};
+    }
+    RemoveSprings(read.model, "SleeveLeft"); // they only tell where the sleeves are
+    RemoveSprings(read.model, "SleeveRight");
     RemoveSprings(read.model, "Bust"); // as the player's (Gpu.cpp)
     HoldSprings(read.model);
     std::erase_if(read.things, [&](held::Thing& thing) { return !held::Attach(read.model, thing, read.noThing); });
@@ -213,6 +220,7 @@ void Cast::Init(Models& models, const std::vector<cast::Member>& members)
         actor.gladness = member.gladness;
         actor.model = std::move(read.model);
         actor.skirt = std::move(read.skirt);
+        actor.sleeves = std::move(read.sleeves);
         actor.clips = std::move(read.clips);
         actor.things = std::move(read.things);
         actor.hips = FindJoint(actor.model, "hips");
@@ -501,6 +509,7 @@ float Cast::Arrive(const Here& h, float dt)
     {
         seat.springs.Reset();
         seat.skirt.Reset();
+        seat.sleeves.Reset();
         seat.play.Start(p.name, h.actor->model.joints.size());
         seat.speed = 0.0f;
         seat.treads = 0.0f;
@@ -566,6 +575,18 @@ void Cast::Dress(Models& models, const Here& h, const Affine& placed, float dt)
     if (actor.skirt.vertexCount > 0)
     {
         seat.skirt.Update(actor.skirt, actor.model, seat.skin, placed, dt, models.SkirtLook());
+    }
+    if (actor.sleeves.vertexCount > 0)
+    {
+        constexpr float still[3] = {0.0f, 0.0f, 0.0f};
+        seat.sleeves.MakeRoom(actor.sleeves, actor.model, seat.skin, seat.skirt.Cage(), actor.skirt.columns);
+        seat.sleeves.Update(actor.sleeves, actor.model, seat.skin, placed, still, dt);
+        seat.sleeves.LayHair(actor.sleeves, actor.model, seat.skin, dt);
+        const std::uint32_t first = JoinCloth(actor.skirt, seat.skirt, actor.sleeves, seat.sleeves, seat.cloth);
+        models.SetSkinnedCloth(seat.index, first, static_cast<std::uint32_t>(seat.cloth.size() / 8), seat.cloth);
+    }
+    else if (actor.skirt.vertexCount > 0)
+    {
         models.SetSkinnedCloth(seat.index, actor.skirt.firstVertex, actor.skirt.vertexCount, seat.skirt.Drawn());
     }
     const talk::Expression said = talk::ExpressionOf(p.startled ? talk::Face::Surprise : actor.said, actor.open);
@@ -674,6 +695,7 @@ CastPlay::Begun Cast::Pose(Models& models, const Here& h, Detail detail, float d
     {
         seat.springs.Reset(); // they were left where the figure passed out of sight
         seat.skirt.Reset();
+        seat.sleeves.Reset();
     }
     seat.detail = detail;
     if (detail == Detail::Whole)
@@ -681,11 +703,11 @@ CastPlay::Begun Cast::Pose(Models& models, const Here& h, Detail detail, float d
         seat.springs.Update(actor.model, turns, placed, dt);
     }
     seat.skin = SkinMatrices(actor.model, turns);
-    ShowHands(actor, seat, p, placed);
     if (detail == Detail::Whole)
     {
         Dress(models, h, placed, dt);
     }
+    ShowHands(actor, seat, p, placed); // after the dress: what is carried goes with the arms that made room for it
     return begun;
 }
 

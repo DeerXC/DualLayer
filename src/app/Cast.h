@@ -18,6 +18,7 @@
 #include "render/Models.h"
 #include "render/SkinModel.h"
 #include "render/Skirt.h"
+#include "render/Sleeve.h"
 #include "render/SpringBones.h"
 #include "scene/CastList.h"
 #include "scene/Talk.h"
@@ -96,6 +97,8 @@ class Cast
         std::vector<Affine> skin;
         SpringBones springs;
         Skirt skirt;
+        Sleeves sleeves;
+        std::vector<float> cloth; ///< what both draw, as one run (Models::SetSkinnedCloth)
         HeadLook look;
         CharacterGaze gaze;
         CharacterFace face;
@@ -109,6 +112,7 @@ class Cast
         float gladness = 0.0f;
         SkinModel model;
         SkirtMesh skirt; ///< no vertices: the springs swing it
+        SleeveMesh sleeves; ///< no vertices: she has no wide sleeves
         std::vector<SkinClip> clips;
         std::vector<held::Thing> things; ///< what they carry on their rounds
         int hips = -1;
@@ -154,7 +158,7 @@ class Cast
     static Holds HoldsOf(const Here& h);
     /// Where the seat is and what it plays, up to this frame; the metres they moved.
     static float Arrive(const Here& h, float dt);
-    /// The skirt and the face over the pose.
+    /// The skirt, the sleeves and the face over the pose. Wide sleeves turn the arms of it (render/Sleeve.h).
     void Dress(Models& models, const Here& h, const Affine& placed, float dt);
 
     std::deque<Actor> m_actors; ///< WHY a deque: a face and a gaze borrow from the model beside them, which must not move

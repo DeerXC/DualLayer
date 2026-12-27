@@ -130,7 +130,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/Grade.h`, `BloomSettings.h`, `DepthOfField.h` | the numbers of the last pass (exposure, shoulder, the style of each moment), of the bloom and of the depth of field |
 | `render/Smaa`, `SmaaSettings.h` | SMAA 1x over the graded picture before the overlay (The last pass below) |
 | `render/SkinModel`, `SkinClip`, `MotionGraph`, `ClipStates`, `Lean`, `HoldPose`, `ArmFollow`, `ArmSway`, `Attention`, `Footfalls`, `FootIk`, `LimbSolve`, `StepPlan` | a cooked character: its pose on the CPU, its clips and the speed blend, the states over them (ground, air, landing, start, stop, turn back), the back leaned into turns and changes of speed, the arms round what she carries, the look of the head and what a still body does, the moment a foot comes down, the feet set on the ground |
-| `render/CharacterFace.h`, `CharacterGaze.h`, `CharacterProps.h`, `CharacterLook.h`, `Wet.h`, `SpringBones`, `Skirt`, `HandRoom`, `CameraReach`, `ModelsSkinned.cpp` | what a character does on top of its clips: the expressions and the blink, the eyes' look-at, a prop in the hand, the outline and the tights, the rain on them, the hair on springs, the skirt and the hands kept off it, and their drawing (Skinned characters below) |
+| `render/CharacterFace.h`, `CharacterGaze.h`, `CharacterProps.h`, `CharacterLook.h`, `Wet.h`, `SpringBones`, `Skirt`, `Sleeve`, `HandRoom`, `CameraReach`, `ModelsSkinned.cpp` | what a character does on top of its clips: the expressions and the blink, the eyes' look-at, a prop in the hand, the outline and the tights, the rain on them, the hair on springs, the skirt, wide sleeves and the hands kept off them, and their drawing (Skinned characters below) |
 | `render/Overlay`, `OverlayTest.cpp`, `Hud.h`, `MapView.h`, `MapTypes.h`, `MapPaint.h`, `MapTerrain.h`, `MapMarks.h` | everything drawn over the picture: shapes, text and pictures (Pictures in the overlay below), its test `--overlay-test`; prompt, map (its data; the inks and `FillField`; the ink, cached; the markers and the things) |
 | `render/Font5x7.h`, `Font12.h`, `Glyphs12.h` | the two faces of the overlay: English capitals, and the 12-dot Japanese whose glyphs `tools/font/bake.py` bakes from `third_party/shinonome`. With `data/font.png` (`tools/font/atlas.py`) its letters are drawn smooth in the same cells (Letters in the overlay below) |
 | `app/AppConfig` | the config read outside the renderer: log, camera, body |
@@ -629,6 +629,17 @@ The springs step at a fixed 60 Hz, as many steps as a frame's time holds and the
 A frame is held to 1/30 s, and a frame of 0 s takes no step.
 A jump of more than 2 m in one frame, a pose that is not a number, or first person (the body not animated) sets the tails at rest instead of swinging them across the island.
 
+### Wide sleeves
+
+`render/Sleeve` hangs the sleeves of a kimono from the arms. The cook lays VRoid's round sleeve out as a flat bag that lies behind the arm at rest (`dress.py` `sleeves`), and each side gets a spring named `SleeveLeft` or `SleeveRight`: no spring is swung, the game knows the sleeves by the names and how free a vertex is by the weight of that joint.
+What is simulated is one sheet in the middle of each bag, 9 points along the arm by 8 down, its top row held on the axis of the arm. The two layers that are drawn lie on both sides of it at their own thickness, through a smooth surface over the points, so they cannot cross and a fold of the one is a fold of the other. The forearm's turn about itself is not in the sheet at all.
+The points go by their inertia in fixed steps of 1/120 s, then ten rounds put the lengths right: down the cloth the length is kept, along the arm it may gather to 45 % and not stretch, the diagonals keep it from closing like a lattice, and a small share of each bend is taken out. That share is small for a reason: from 0.1 on the sleeve of a bent arm spread flat in the plane of the arm and did not hang. The rounds go to and fro, as in one direction the cloth drifted to that side.
+The body is a table: how far out the trunk, the sash and the skirt's cage reach, at 56 heights and to 48 sides, measured anew each frame. A point is pushed out of it along the way from the middle of the figure, and so is each drawn vertex at the end, since the bag round an arm laid on the waist is pressed flat on that side.
+The motions were made for clothes that lie close, and over a sash and a full skirt a hand at the waist was 3 cm deep in them. So before the sleeves each upper arm is turned until the whole forearm is out of the table. A hand that a fade takes from the back to the front through the middle of the body goes round by its own side.
+Long hair lies on the sleeves: at the end each lock that hangs down to them is turned outward, away from the middle of the figure, until its end is outside of the cloth, and comes to lie there within a tenth of a second. A sleeve that gave way to the hair was tried first: it let the hair through or leapt, since the arm holds the cloth from the other side.
+The order of a frame is the legs, the skirt over them, the arms on the skirt, the sleeves over them, the hair over all. The GPU reads both cloths as one run (`JoinCloth`).
+`tests/test_sleeve.cpp` checks the build, a level arm, a turned forearm, hands in the trunk, the drawn cloth against it, a sweep at three frame rates, the resets and the hair.
+
 ### The skirt
 
 `render/Skirt` moves the traveller's skirt in place of its six spring chains, whose gaps let the legs through (DESIGN 6.7).
@@ -914,7 +925,7 @@ Rejected: gaits keyed foot by foot for one stair, since the flights of the town 
 ### The test figure
 
 `tools/skin/figure.py` writes and cooks a small test figure (`data/test/figure.dls`), which `--skin-test` stands in the town; `--skin-file` puts a cooked character in its place ([Build](BUILD.md), Build and run).
-`tools/skin/tests` (the cook, the looks, the cloth, the rig and the keyed motion), `tests/test_skin.cpp`, `test_clip.cpp`, `test_clipstates.cpp`, `test_motiongraph.cpp`, `test_footik.cpp`, `test_stepplan.cpp`, `test_stairahead.cpp`, `test_footfalls.cpp`, `test_face.cpp`, `test_gaze.cpp`, `test_spring.cpp`, `test_prop.cpp`, `test_skirt.cpp`, `test_lean.cpp`, `test_holdpose.cpp`, `test_armfollow.cpp`, `test_armsway.cpp`, `test_attention.cpp`, `test_reach.cpp`, `test_cast.cpp`, `test_castplay.cpp` and `test_mtoon.cpp` check the maths.
+`tools/skin/tests` (the cook, the looks, the cloth, the rig and the keyed motion), `tests/test_skin.cpp`, `test_clip.cpp`, `test_clipstates.cpp`, `test_motiongraph.cpp`, `test_footik.cpp`, `test_stepplan.cpp`, `test_stairahead.cpp`, `test_footfalls.cpp`, `test_face.cpp`, `test_gaze.cpp`, `test_spring.cpp`, `test_prop.cpp`, `test_skirt.cpp`, `test_sleeve.cpp`, `test_lean.cpp`, `test_holdpose.cpp`, `test_armfollow.cpp`, `test_armsway.cpp`, `test_attention.cpp`, `test_reach.cpp`, `test_cast.cpp`, `test_castplay.cpp` and `test_mtoon.cpp` check the maths.
 Without the flag `tools/same.py frame` proves the town unchanged.
 
 ### The traveller

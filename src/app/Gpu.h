@@ -38,6 +38,7 @@
 #include "render/HandRoom.h"
 #include "render/HoldPose.h"
 #include "render/Skirt.h"
+#include "render/Sleeve.h"
 #include "render/SpringBones.h"
 #include "scene/Camera.h" // Vec3
 #include "scene/Town.h"
@@ -101,6 +102,9 @@ struct Gpu
     SkirtMesh playerSkirtMesh; ///< its skirt as built from the model (render/Skirt.h); no vertices: the springs swing it
     Skirt playerSkirt;         ///< that skirt's shape and swing, after the springs (with clips)
     HandRoom playerHands;      ///< keeps the hands outside it
+    SleeveMesh playerSleeveMesh; ///< wide sleeves (render/Sleeve.h), when a figure that has them is looked at in the traveller's place
+    Sleeves playerSleeves;
+    std::vector<float> playerCloth; ///< the skirt and the sleeves as one run
     CameraReach playerReach;   ///< the hand that takes the camera from her back
     double playerSkirtMs = 0.0; ///< the CPU's time on it since the last line of the log
     int playerSkirtFrames = 0;
