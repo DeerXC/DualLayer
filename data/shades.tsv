@@ -4,9 +4,6 @@
 #   figure  of data/shade_parts.tsv
 #   place   x in metres from the middle of the pane, and the size
 #   does    stands, drinks or works
-# buri and tobi sleep: their windows are lit and nobody is seen
-aji	1	aji	-0.238 0.60	drinks
-aji	1	sawa	0.206 0.60	stands
-masu	0	masu	-0.20 1.12	drinks
+# the other saved homes are lit and show nobody: who lives there sleeps, or is still out (data/stands.tsv)
 hamo	0	hamo	-0.22 0.95	stands
 hamo	0	kisu	0.155 0.90	stands
