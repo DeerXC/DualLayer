@@ -1,4 +1,4 @@
-# A woman of 66 who looks after the candles at the church door: silver hair in a bun, a dark blouse, a long dark skirt.
+# A woman of 66 who looks after the candles at the church door: silver hair in a bun, a wine-red blouse gone dull, a long dark skirt.
 # Put together by tools/skin/person.py from VRoid files that exist (docs/DESIGN.md 6.7), which says what the tables are; the values of [face] are in
 # features.py, of [build] in build.py, of the marks in painted.py and bands.py. Colours are sRGB.
 
@@ -60,7 +60,7 @@ detail = 0.2
 
 [[dye]]
 cloth = "Tops"
-colour = "3A3A48"
+colour = "6B474A"
 detail = 0.5
 
 [[dye]]
