@@ -25,6 +25,9 @@ constexpr char kStoneBlock[] = "lintel block"; // tools/map/island/parts/lintel.
 constexpr char kAppleCrate[] = "apple crate"; // of the same place: crushed there in the night, and the stair falls
 constexpr char kCrateScene[] = "apple_crate_late";
 constexpr char kLee[] = "_lee"; // a rope of a favour tied on the wrong side of the wind: its name and this (data/beats.tsv)
+// Flags of the Day, as the one of the evening remembered (TownSessionOpening.cpp): a game gone on with does not show the two again.
+constexpr char kCrateTold[] = "crate_told"; // the crushed crate has been shown: it lies there from then on
+constexpr char kLeeTold[] = "lee_told";     // the same of the rope that went slack, until it is tied elsewhere
 
 const town::ThingDef* DoorLanternOf(const town::TownData& town)
 {
@@ -55,7 +58,10 @@ void TownSession::FollowStorm()
         if (const tie::Kept* k = line.placed ? line.Saves() : nullptr)
         {
             const bool moved = line.Tied(m_scene.Progress(), moment).name != line.places.front().name;
-            m_leeTold = m_leeTold && (line.bare || line.InVain(m_scene.Progress())); // tied anew, it is told anew
+            if (!line.bare && !line.InVain(m_scene.Progress()))
+            {
+                m_scene.Progress().Clear(kLeeTold); // tied anew, it is told anew
+            }
             m_things.Set(k->shown, line.bare && moment != day::Moment::Night ? moved : line.Kept(m_scene.Progress()), m_moments);
         }
     }
@@ -70,6 +76,10 @@ void TownSession::FollowStorm()
     if (m_scene.Progress().Has("stair"))
     {
         m_things.Set(kStoneBlock, true, m_moments);
+    }
+    if (m_scene.Progress().Has(kCrateTold))
+    {
+        m_things.Set(kAppleCrate, true, m_moments); // or a game gone on with had it whole again, and a second push would get no answer
     }
     // in the opening the boat strikes in beat 6 only: until then the storm shows the harbour without its wreck
     m_gpu.models.SetMended(m_things.Mended() || (m_opening && m_boats != Boats::Strike));
@@ -159,8 +169,11 @@ void TownSession::PlayScene(Frame& frame)
         ShowSaved(); // what she changed comes first: at the first return it shows the rule of the game
         if (!m_vain.empty() && !m_beat.Playing() && !m_shot.Active())
         {
-            m_crateTold = m_crateTold || m_vain == kCrateScene;
-            m_leeTold = m_leeTold || m_vain.ends_with(kLee);
+            if (const char* told = m_vain == kCrateScene ? kCrateTold : m_vain.ends_with(kLee) ? kLeeTold : nullptr; told != nullptr)
+            {
+                m_scene.Progress().Set(told);
+                m_nightFlags.insert(told);
+            }
             m_beat.Start(*m_beats.Find(m_vain));
             DL_LOG_INFO("Stage", "in vain: %s", m_vain.c_str());
             m_vain.clear();
@@ -696,7 +709,7 @@ std::string TownSession::VainTry(const tie::Line* held, day::Moment left) const
         return {};
     }
     std::string scene;
-    if (!day.Has("stair") && !m_crateTold && m_things.IsOpen(kAppleCrate))
+    if (!day.Has("stair") && !day.Has(kCrateTold) && m_things.IsOpen(kAppleCrate))
     {
         scene = kCrateScene;
     }
@@ -707,7 +720,7 @@ std::string TownSession::VainTry(const tie::Line* held, day::Moment left) const
         {
             scene = tie::VainScene(line.name, &line == held, left);
         }
-        if (scene.empty() && line.placed && line.InVain(day) && !m_leeTold)
+        if (scene.empty() && line.placed && line.InVain(day) && !day.Has(kLeeTold))
         {
             scene = line.name + kLee;
         }
