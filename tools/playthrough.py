@@ -83,8 +83,8 @@ MENUS = Part("menus", "play_menus", "the pause and the chapters, played", alone=
 
 # what the one run has no room for, each from a chapter's save
 FAVOURS = Part("favours", "play_favours", "the small favours and Teru's lamp, played", chapter="free_part",
-               save=dict(flags="awning candles barrel teru_light", photos="N5 N6 E3"),
-               log=[("seen in the night: %s_saved" % flag, 1, 1) for flag in ("awning", "candles", "barrel", "teru_light")])
+               save=dict(flags="awning candles teru_light", photos="N5 N6 E3"),
+               log=[("seen in the night: %s_saved" % flag, 1, 1) for flag in ("awning", "candles", "teru_light")])
 LOOSE = Part("loose", "play_loose", "the line left loose at noon, played", chapter="first_thread", save=dict(photos="N2"), never=dict(flags="aerial"),
              log=[("in vain: bunting_line_loose", 1, 1)])
 SIDE = [LOOSE, FAVOURS, MENUS]

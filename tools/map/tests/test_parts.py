@@ -89,23 +89,6 @@ class AerialTest(unittest.TestCase):
 class FavoursTest(unittest.TestCase):
     """The things of the favours (docs/DESIGN.md 8.6; parts/favours.py)."""
     SHED = dict(c=(25.85, -16.55), w=5.0, d=7.0, t=(0.995, -0.1))
-    SURGE = 4.0      # UNITS: metres: over the highest crest of the surge (shaders/surge.hlsli: 3.8)
-
-    def test_the_keg_is_carried_over_the_line_of_the_storms(self):
-        thing = favours.keg_thing(self.SHED)
-        foot = {(b[0], b[1]): b[3][2] - b[4][2] for b in thing["boxes"]}
-        self.assertLess(foot[0, "A"], self.SURGE)
-        self.assertGreater(foot[1, "A"], self.SURGE)
-        self.assertEqual(foot[1, "A"], foot[1, "B"])                       # it is there after the storm
-        gone = next(b for b in thing["boxes"] if b[:2] == (0, "B"))
-        self.assertLess(gone[4][2], 0.05)                                  # and staves are left of it when it stood on the quay
-
-    def test_the_saved_keg_is_seen_from_the_quay(self):
-        eye, over = 1.6, spec.SHEDROOF_Z - spec.QUAY_Z                     # an eye 6 m before the shed, the edge of the roof at v = 0
-        for _, v in (spec.KEG["up"], spec.KEG["old"]):
-            hidden = v * (over - eye) / 6.0
-            self.assertLess(hidden, 0.5 * spec.KEG["high"])
-            self.assertGreater(v - 0.5 * spec.KEG["wide"], 0.1)            # and it stands whole on the roof
 
     def test_the_candles_stand_under_the_open_sky_and_the_lamps_wait_in_the_porch(self):
         p = spec.PORCH
@@ -146,11 +129,11 @@ class FavoursTest(unittest.TestCase):
         m = Mesh()
         favours.tide_line(m, self.SHED)
         z = np.asarray(m.arrays()[0]).reshape(-1, 3)[:, 2]
-        self.assertGreater(z.max(), spec.KEG["line"])
+        self.assertGreater(z.max(), spec.TIDE_LINE["line"])
         self.assertLess(z.min(), spec.QUAY_Z + 0.5)
 
     def test_each_look_fits_the_file(self):
-        for thing in (favours.keg_thing(self.SHED), favours.candles_thing(), favours.lantern_thing()):
+        for thing in (favours.candles_thing(), favours.lantern_thing()):
             for b in thing["boxes"]:
                 self.assertLessEqual(len(b[6]), 32)
 
@@ -1039,8 +1022,8 @@ class StopTest(unittest.TestCase):
         self.assertEqual(steps, [])
 
     def test_no_thing_that_is_opened_or_pushed_is_a_step(self):
-        """The same of the boxes of the things that are solid (src/scene/Things.h IsSolid): but what is left of the lintel, a crate and a keg after the storm is walked over."""
-        town_things = [favours.candles_thing(), favours.lantern_thing(), favours.keg_thing(next(b for b in self.blds if b.get("tag") == "shed1"))] + q2.stall_things(self.t, self.plan)
+        """The same of the boxes of the things that are solid (src/scene/Things.h IsSolid): but what is left of the lintel and a crate after the storm is walked over."""
+        town_things = [favours.candles_thing(), favours.lantern_thing()] + q2.stall_things(self.t, self.plan)
         for thing in town_things:
             for _state, moment, kind, (x, y, z), (hx, hy, hz), *rest in thing["boxes"]:
                 if hz <= 0.08 or (thing["name"] == "lintel block" and moment == "B"):

@@ -208,7 +208,7 @@ Who of the saved has a figure is seen in the night: Suzu and the people who came
 |---|---|---|
 | Push a heavy thing | E grabs and pushes. Gou's handcart with its stones and a crate of apples (8.10), on level ground only | `Shove` |
 | Untie, tie | E, up to 1.6 m away: she steps up to the knot, turns to it, and the line changes once her hands are there. Rope, bunting, canvas: untied in one place and tied in another; let go of, or carried off past its length, at noon it is tied to its first place again by the festival people; the bunting let go of in the evening lies on the quay where it fell, and is picked up there (8.8) | `Ties`, `KnotWork`, `data/ties.tsv` |
-| Take up, put down, change | E. A thing that is no rope goes the same way (8.6): the keg is carried in both arms to where it can stand, the candles are changed for the lamps beside them, once; left on the way, it is back where it was | the same table, a line whose fixed end is `-` |
+| Change | E. A thing that is no rope goes the same way (8.6): the candles are changed for the lamps beside them, once | the same table, a line whose fixed end is `-` |
 | Carry a small thing | the lantern at the lighthouse door, from its stone to its hook, once (10.6) | `LanternWork`, `data/ties.tsv` |
 
 The **place facts** (open sky, under the eaves, below the tide line, bearing a load, tied down, the aerial's line) are named in `tools/map/island/rules.py` and given to each place of `data/ties.tsv`, and the table of rules reads them.
@@ -1131,7 +1131,6 @@ The numbers of the ground are data in `tools/map/island/land.py`; `terrain.py` m
 | The stage of the sea watch | the quay | the stage of the evening, and the broken stage of the storm night (`parts/stage.py`) |
 | The photo studio | a house of the quay's row beside the fish shop (the ground is low, and the surge reaches it) | read at a glance from outside (photos in the window, a sign); the darkroom: a red light, a line of drying photos, the old family photo (`art/harbour/studio.py`, `parts/studio.py`) |
 | The fish shop and its awning | the lock keeper's hut (`hut`) | an awning on a wooden pole, an iron ring on the wall (`parts/fish_shop.py`); the old man inside is only told of (`data/lost.tsv`) |
-| The barrel outside the net loft | the net loft | a keg and the tide line on the wall (`parts/favours.py`) |
 | The church | the church, the square before it | the board at the door (the list), candles and a lamp under glass; the pews full in the night. Planned: in the changed evening, the lamps on the square set out for Suzu |
 | Nagi's home | the keeper's cottage on the summit (`cottage`) | the bed, the note on the table, the hooks of keys, Sora's chalk drawings (`parts/home.py`) |
 | The lighthouse | the lighthouse | the gallery (the end of the opening, the ending) with the tin box; the clockwork that is wound; Teru's log in the lamp room (`parts/lighthouse.py`) |
@@ -1154,21 +1153,19 @@ Each thread states the picture in the night, the clues (at least two), the act, 
 
 Preparing for the storm.
 Favours are done for people in passing at noon and in the evening, with the same table of rules, and their results are seen in the night.
-They teach wind, tide and rain first; the stair then uses load.
+They teach wind and rain first; the stair then uses load.
 Each is only a place and a rule, driven by data; they are optional, and the first to go when time is short (8.7).
 A favour that saves a name is her aim between the sea watch and the stair, once she has seen why the name is on the list (`data/aims.tsv` haze, hira). Rejected: only after the three threads, because she then knew where Sora was and went to look after a fish shop.
 
 | Favour | Rule | Photo | Result in the night |
 |---|---|---|---|
 | The fish shop's awning stands on a wooden pole only: tie it to the iron ring on the wall | wind | N5 | the awning did not smash the window, and the old man inside is safe (one name fewer on the list) |
-| The barrel outside the net loft: carry it above the tide line on the wall | tide | none (the mud line of the night hints) | the barrel is still there, and a fisherman says they can go out tomorrow (one line) |
 | The candles at the church door: replace them with a lamp under glass | rain | none | the people in the shelter can see the way in the night (one name fewer on the list) |
 
 On the map each is a thing with a shut state, the result of doing nothing, and an open one (`parts/favours.py`, `parts/fish_shop.py`). Nagi changes it by hand, as a line of `data/ties.tsv` (`scene/Ties.h`).
-Untied, the pole of the awning lies through the shop's window and its cloth hangs in rags; tied, it stands with a rope to the ring. The ring hangs dark on a pale board with a rim in the awning's blue, so the two are seen to belong together from across the quay, in the shade too. It is in the middle of the 0.8 m between the bench and the steps, where a body stands square to it. The edge of the roof where the keg belongs is marked by a beam with a rope sling and a hoop, seen from the quay below.
-The barrel is a keg that a person can carry. It goes from the quay before the first shed up to the edge of the shed's roof, where an old keg always stands in sight of the quay; the line of old storms on the shed's front is higher than the quay's walkers and lower than that roof, so the wall itself says where it is safe.
+Untied, the pole of the awning lies through the shop's window and its cloth hangs in rags; tied, it stands with a rope to the ring. The ring hangs dark on a pale board with a rim in the awning's blue, so the two are seen to belong together from across the quay, in the shade too. It is in the middle of the 0.8 m between the bench and the steps, where a body stands square to it.
 The candles stand on two blocks before the porch, under the open sky, and two lamps under glass wait in the porch.
-Rejected: a barrel that is pushed, because the way up has treads and a pushed thing takes none.
+Rejected: a third favour, a keg of bait carried from the quay to the roof of the net loft (built and taken out, 2026-12-27): it was the same gesture a third time, untying one thing and putting it elsewhere, it saved nobody on the list, and nothing asked for it. The rule of tide is learned from the lines of old water on the walls, and is used by the sea watch (8.9).
 
 ### 8.7 The budget and cuts
 
@@ -1196,7 +1193,7 @@ The cost, in days of one person, as estimated on 2026-12-17; what was built sinc
 | The finale and the ending | the darkroom, the lighthouse in the storm, the church by candlelight, the calm, the last photo | 3 |
 | The notebook and the map | the list, the album, known facts, the church's board 2; four tabbed pages, fading names, handwriting 0.5; the notice of a new line 0.25; the map folded into the notebook as a festival guide map, the fog and the marker posts removed 0.75; memories at overlooks 0.25 | 3.75 |
 | The photo studio | the five steps of `docs/BUILD.md` | 4 |
-| Other props | the aerial pole, the radio, the stage, the handcart, the awning, the barrel, the candles, the letters, the chalk drawings, the tin box | 4 |
+| Other props | the aerial pole, the radio, the stage, the handcart, the awning, the candles, the letters, the chalk drawings, the tin box | 4 |
 | Guidance | the lead on the first return to the night (a line to herself, the notebook turning to the list, a line of a person in the shelter, the light of the radio) 0.5; help when stuck 0.75; Sora's chalk drawings at 5 places 0.25; the gold removed 0 | 1.5 |
 | Performance | `perf.ps1` in the four states 0.25; a low-quality switch 0.5 (11) | 0.75 |
 | Anti-aliasing | 4×MSAA: the picture and depth multisampled and resolved before post-processing and the water's reflection; alpha-to-coverage for cut-out transparency (hair, lashes, plants) (12.1) | 1.5 |
@@ -1244,7 +1241,7 @@ The core version takes about 75.5 days:
 - the rest: performance 0.25; art 12.25; sound 4.25 (without X3DAudio and footsteps); menu, saving, chapters 2; tests and polish 2.5.
 
 - Two things of the full version were built early: Kochi is a VRoid figure of his own, and the stair thread is played with Gou. So the finale needs all three threads (`scene/Sight.h` kFinaleThreads).
-- The core's one favour is tying the awning. It is built: a second line in `data/ties.tsv`, asked for by the same table of the storm as the aerial (`scene/Ties.h` kKept). The barrel and the candles of the full version are built the same way.
+- The core's one favour is tying the awning. It is built: a second line in `data/ties.tsv`, asked for by the same table of the storm as the aerial (`scene/Ties.h` kKept). The candles of the full version are built the same way.
 
 Of the core these are missing (2026-12-25):
 
@@ -1389,7 +1386,7 @@ No destroyed version of the map is made; the night tells what happened in four l
 | Four disasters | the smashed stage on the quay, the collapsed stall stair, the dark lighthouse, the wrecked boat before the quay (8.8) | 1 |
 | People and lights | most windows dark; the church lit, with people inside; Teru searching the lower town | in 3.11 |
 
-The four disasters and the people are built. Of the first two rows only single things are: the mud at the studio (5.2), the torn bunting of a bent aerial (8.8), the fish shop's awning, the barrel and the candles (8.6). A line of mud over the lower town, and stalls, lanterns and crates thrown about, are not.
+The four disasters and the people are built. Of the first two rows only single things are: the mud at the studio (5.2), the torn bunting of a bent aerial (8.8), the fish shop's awning and the candles (8.6). A line of mud over the lower town, and stalls, lanterns and crates thrown about, are not.
 
 Each person is a line through the three moments.
 
@@ -1448,7 +1445,7 @@ The vector drawing, zoom and pan stay.
 ### 10.5 Marks of use
 
 No gold.
-Few things can be changed (the bunting's knot, the cart, the crate of apples, the awning's rope, the barrel, the candles, the lantern at the lighthouse door), and each looks like itself; coming near and facing one shows the prompt for E at the bottom (10.6).
+Few things can be changed (the bunting's knot, the cart, the crate of apples, the awning's rope, the candles, the lantern at the lighthouse door), and each looks like itself; coming near and facing one shows the prompt for E at the bottom (10.6).
 Rejected: the gold kept, because in the picture of a photo from 1980 it stands out and looks unnatural.
 Rejected: an outline that glows on approach, because with so few things it is not needed.
 
@@ -1577,7 +1574,7 @@ The logic and the data:
 
 - `Day` holds all progress in one struct: the flags (each thread, each favour), the known facts, whom she talked with in which moment, the photos entered, the things moved (the cart, where the bunting line is tied). The props shown, the conditions of talk, the list, help (10.9) and the ending ask only `Day`.
 - The rules of the day (3.14) keep `Ledger`'s engine: a rule is a row of a thing, the place facts it needs, the place facts it excludes, and a result; the first matching row applies, and no history is stored.
-- The table's content: things (a light thing, the bunting line, the awning, the aerial, the timber prop, the block, a crate of apples, a candle, a lamp under glass, paper, a person, the barrel), place facts (open sky, under the eaves, below the tide line, bearing a load, the aerial's line, tied down), results (blown away, smashes something, flooded, washed away, broken, standing, out, lit, soaked, whole, received, noise).
+- The table's content: things (a light thing, the bunting line, the awning, the aerial, the timber prop, the block, a crate of apples, a candle, a lamp under glass, paper, a person), place facts (open sky, under the eaves, below the tide line, bearing a load, the aerial's line, tied down), results (blown away, smashes something, flooded, broken, standing, out, lit, soaked, whole, received, noise).
 - The table is `tools/map/island/rules.py`, baked into the town file, so C++ and Python read one copy. `tests/test_ledger.cpp` holds the table.
 - Talk data (3.11): `data/talk.tsv`, one row for each line (its columns and conditions: `scene/Talk.h`), the people who speak in `data/people.tsv`, read by the game at run time and again with F5. Checks: every name in a condition exists, and every character is baked into the glyph atlas. The subtitle and its portrait card: `render/Subtitle.h`; who has a portrait, by face: `data/portraits.tsv`.
 - Rejected: talk in the map data, because one changed line would rebuild the 80 MB town file.

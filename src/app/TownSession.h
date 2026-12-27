@@ -255,14 +255,12 @@ class TownSession
     float m_shoveShown = 0.0f; ///< UNITS: seconds left in which nothing else is offered; over 0 all the while she holds it
     /// E at the lantern of the lighthouse door: she takes it off its stone and hangs it on its hook (scene/LanternWork.h).
     void BeginLantern(const Vec3& feet);
-    /// The lantern from her fist, on its way there, or swinging out on its hook; false: it is still at one of its places.
-    bool CarryLantern(const Vec3& feet, bool seen, float dt);
+    /// The lantern from her fist, on its way there, or swinging out on its hook (Things::Carry); `seen`: she is in the picture.
+    void CarryLantern(const Vec3& feet, bool seen, float dt);
     /// Its light, where it is now: in the evenings at both places, in the storm night under the hood only.
     void LightDoorLantern();
     /// Her feet and her hands are at a knot or at the lantern, not the player's.
     bool AtWork() const { return m_knotWork.Busy() || m_lanternWork.Busy(); }
-    /// What she carries goes with her (Things::Carry); `seen`: she is in the picture.
-    void CarryInArms(const Vec3& feet, bool seen, float dt);
     /// The lines as they hang at noon and in the evening, the
     /// line in her hands from `hand`; nullptr: every line where it is tied (a photo). The new count of `table`.
     int AddLines(scene::SceneObject* table, int count, const Vec3* hand) const;
@@ -522,8 +520,6 @@ class TownSession
     tie::LanternWork m_lanternWork; ///< from E at the lantern to the lantern on its hook (scene/LanternWork.h)
     Swing m_lanternSwing;
     Vec3 m_lanternAt{}; ///< its middle, while CarryLantern draws it
-    std::string m_carried;         ///< the line (scene/Ties.h) of the thing in her arms, or on its way there or from there; empty: none
-    float m_carriedUp = 0.0f;      ///< 0 .. 1: from its place to her arms, below 0 while they reach for it
     float m_lineRight = 1.0f;      ///< 0 .. 1: the line she carries is in her right hand, 0 in the left
     bool m_lineToRight = true;     ///< the hand it is to be in
     bool m_lineTrails = false;     ///< its end is behind her: the hand hangs at her side and draws it along

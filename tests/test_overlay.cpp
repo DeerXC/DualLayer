@@ -371,8 +371,8 @@ void TestOnScreen()
     CHECK(kind({Kind::LetGo, 1.0f}, now) == Kind::LetGo); // her hands are on a thing to push
     now.lineHasKey = true;
     CHECK(kind(thing, now) == Kind::Raise); // her hands are full: E does nothing here, and the lesson has room
-    now.line = Kind::PutDown;
-    CHECK(kind(thing, now) == Kind::PutDown);
+    now.line = Kind::Tie;
+    CHECK(kind(thing, now) == Kind::Tie);
     now.person = true;
     CHECK(kind(thing, now) == Kind::Talk);
     now.beat = true;

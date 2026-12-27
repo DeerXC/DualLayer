@@ -178,10 +178,9 @@ LOFT = dict(u0=-1.8, u1=1.8, v0=3.6, v1=6.8, wall=2.8, door=(-0.6, 0.6), door_h=
 # frame), its door toward the roofs: walls `thick`, the door `door_h` high, the roof two slopes of `pitch` degrees to a ridge along the front, reaching `eave` over the walls (DESIGN 6.12); inside, the mending bench
 # along the west wall and the basket of floats in the north-east corner (u0, u1, v0, v1, top over the roof), which stop the body (roofs.loft, art/harbour/loft.py)
 LOFT_HOIST = dict(u=1.25, out=1.25, over=0.45, mast=1.5)            # the beam over the loft's front that lifts the nets (only drawn): its u, how far out, over the ridge; the pennant's mast on it
-# the keg of a favour (docs/DESIGN.md 8.6; parts/favours.py), in the frame of the first shed: where it stands on the quay (`low`) and where it is carried to, at the edge of the roof before
-# the net loft (`up`), where its shape stands against the sky from the quay, beside one that is always there (`old`) and a sling on a beam (`sling`: its u); the height of the line of old storms on the shed's front, over the highest crest of the surge (shaders/surge.hlsli), how low
-# over the quay the damp under it goes, and the runs of the wall that show it (from u to u, a seed)
-KEG = dict(wide=0.44, high=0.56, low=(-1.95, -0.45), up=(-1.75, 0.36), old=(-1.18, 0.40), sling=-2.3, line=3.9, foot=0.45, marks=((-2.5, -1.35, 1.0), (1.35, 2.5, 4.0)))
+# the line of old storms on the front of the first shed (docs/DESIGN.md 3.14; parts/favours.py): its height, over the highest crest of the surge (shaders/surge.hlsli), how low over the quay
+# the damp under it goes, and the runs of the wall that show it (from u to u, a seed)
+TIDE_LINE = dict(line=3.9, foot=0.45, marks=((-2.5, -1.35, 1.0), (1.35, 2.5, 4.0)))
 CRATES = [dict(u0=-2.5, u1=-1.3, v0=-5.6, v1=-4.2, top=2.1), dict(u0=-1.3, u1=0.0, v0=-5.6, v1=-4.2, top=1.55),
           dict(u0=-2.3, u1=-1.1, v0=-4.2, v1=-3.2, top=1.55)]           # in the frame of the third shed: the fair's crates by the crane that landed them, clear of the stall and of the sheds' doors (looked at, not climbed)
 CRATE_STACK = dict(size=(0.8, 0.9, 0.55), slats=3, gap=0.06, board=0.022, batten=0.075, apart=0.035, turn=1.6, lid=5, kinds=(0.4, 0.35, 0.25), woods=(0.45, 0.40, 0.15), fruit=0.34, cloth=(0.7, 0.45))   # how a block of the fair's crates is drawn (fair.crate_stack):

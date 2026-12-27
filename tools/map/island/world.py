@@ -250,7 +250,6 @@ def objects(t, blds, sh, art=None):
     roofs.net_poles(m, shed, np.random.default_rng(32))
     roofs.loft_life(m, shed, np.random.default_rng(35))
     favours.tide_line(m, shed)
-    favours.old_keg(m, shed)
     favours.lantern_place(m)
     chalk.chalk_drawings(m, t, blds)
     with m.collider():

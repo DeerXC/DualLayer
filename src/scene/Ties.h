@@ -1,4 +1,4 @@
-// Ties.h - a line untied in one place and tied in another (docs/DESIGN.md 3.6, 8.8), a thing carried or changed the same way (8.6),
+// Ties.h - a line untied in one place and tied in another (docs/DESIGN.md 3.6, 8.8), a thing changed for another the same way (8.6),
 // and what the storm makes of where each is by the night (3.14).
 // Line:     one end is fixed, the other is tied to one of a few places (data/ties.tsv). Untied, it is in her hands; tied,
 //           the place goes into the Day with the moment (Day::Move), so noon carries into the evening and the night
@@ -7,10 +7,8 @@
 //           is tied by the festival people to its first place, the tallest pole: the try that fails in 8.8. In the evening
 //           the pole is bent, and nobody ties anything to it: the bunting stays where it fell (Line::fallen), in the Day as
 //           `loose`, and she can pick it up there. That night has no flags on the pole (FlagsLeft).
-// Bare:     a line whose fixed end is `-` is no rope but a thing by itself (the keg, the candles). Its places are where it can stand:
-//           taken up and put down it goes the way of a line, and with both places at one spot E changes the first for the other,
-//           once: with no word of it, a second press would undo the first.
-//           Nothing holds it back, so it slips out of her hands only when she leaves the moment.
+// Bare:     a line whose fixed end is `-` is no rope but a thing by itself (the candles, the lantern). Its two places are one spot, and E
+//           changes the first for the other, once: with no word of it, a second press would undo the first.
 // Aerial:   the wind rises between the moments, so what hangs on the aerial in one moment has bent it by the next: at noon
 //           it is straight, in the evening bent by noon's line, at night by noon's or the evening's. Untying it in the
 //           evening is therefore too late. A knot on it has a second place for the bent pole.
@@ -39,9 +37,6 @@ namespace dl::tie
 
 inline constexpr float kReach = 1.7f; ///< UNITS: metres on the ground from the feet to a knot, as for a handle (Things.h)
 inline constexpr float kRise = 2.6f;  ///< UNITS: metres over the feet up to which a knot is reached with the arms up
-/// UNITS: metres from the side of a thing within which it is not put down. Farther off the solid of it moves the body aside, as a wall does.
-/// WHY not the whole radius of the body (0.35): walked up to straight, the place was too near just as she stood at it, and E did nothing.
-inline constexpr float kAside = 0.10f;
 inline constexpr float kSlack = 3.0f; ///< UNITS: metres the line reaches past its farthest place before it slips away
 
 inline constexpr float kFloor = 0.5f; ///< UNITS: metres up or down from the feet at which a rope on the ground is still picked up
@@ -58,10 +53,9 @@ struct Kept
     const char* moved;  ///< the same at any other place: another thing where the one was changed for the other
     const char* result; ///< rules.py RESULTS: the one that saves it; "": it is saved when no rule takes it
     const char* flag;   ///< of the Day (scene/Day.h): the storm has left it whole
-    const char* shown;  ///< the thing of the town file that shows it: open when it is saved, and for a bare line where it was moved
+    const char* shown;  ///< the thing of the town file that shows it: open when it is saved, and for a bare line where it was changed
 };
 inline constexpr Kept kKept[] = {{"awning_rope", "the awning", "the awning", "", "awning", "awning night"},
-                                 {"loft_keg", "the barrel", "the barrel", "", "barrel", "loft keg"},
                                  {"door_candles", "a candle", "a lamp under glass", "lit", "candles", "door candles"},
                                  {"door_lantern", "a candle", "a candle", "lit", "lantern", "door lantern"}};
 
@@ -101,12 +95,6 @@ struct Line
         return Saves() != nullptr && day.Has(Saves()->flag);
     }
 
-    /// Its places are one spot: E changes what stands there.
-    bool Changes() const
-    {
-        return bare && places[0].knot.x == places[1].knot.x && places[0].knot.z == places[1].knot.z;
-    }
-
     const Place* Find(const std::string& place) const
     {
         for (const Place& p : places)
@@ -139,9 +127,8 @@ enum class Act
     None,
     Untie,
     Tie,
-    TakeUp,  ///< a bare line: the thing goes into her hands; a rope: from the ground, where it lies loose
-    PutDown, ///< and out of them
-    Change,  ///< a bare line of one spot: the one thing for the other
+    TakeUp,  ///< from the ground, where it lies loose
+    Change,  ///< a bare line: the one thing for the other
     Hang     ///< the same, from the open to under the eaves. WHY no way back: a second press of E would undo the first result of the game
 };
 
@@ -242,6 +229,12 @@ class Ties
                 error = lines[i].name + ": a line without a rope is a thing of the town, named in kKept";
                 return false;
             }
+            const auto& at = lines[i].places;
+            if (lines[i].bare && (at.size() != 2 || Ground(at[0].knot, at[1].knot) > 0.0f))
+            {
+                error = lines[i].name + ": a line without a rope has two places at one spot: E changes the one thing for the other";
+                return false;
+            }
             lines[i].placed = unplaced[i] == 0;
         }
         m_lines = lines;
@@ -306,7 +299,7 @@ class Ties
         {
             m_held = line;
         }
-        else if (act == Act::Tie || act == Act::PutDown)
+        else if (act == Act::Tie)
         {
             TieTo(*place, moment, day);
         }
@@ -329,7 +322,7 @@ class Ties
         }
         const Line* held = &m_lines[static_cast<std::size_t>(line)];
         const Vec3* next = nullptr;
-        for (std::size_t i = 0; !held->bare && i < held->places.size(); ++i)
+        for (std::size_t i = 0; i < held->places.size(); ++i)
         {
             const Place& p = held->places[i];
             if (&p != &held->Tied(day, moment) && (next == nullptr || Ground(p.knot, feet) < Ground(*next, feet)))
@@ -344,7 +337,7 @@ class Ties
     bool Update(const Vec3& feet, day::Moment moment, day::Day& day)
     {
         const Line* held = Held();
-        if (held == nullptr || held->bare)
+        if (held == nullptr)
         {
             return false;
         }
@@ -410,8 +403,8 @@ class Ties
             }
             for (const Place& p : l.places)
             {
-                const bool hangs = l.Changes() && l.places[1].Has(kEavesFact);
-                if (l.Changes() && l.Tied(day, moment).name == l.places[1].name)
+                const bool hangs = l.bare && l.places[1].Has(kEavesFact);
+                if (l.bare && l.Tied(day, moment).name == l.places[1].name)
                 {
                     break; // changed for good
                 }
@@ -419,10 +412,6 @@ class Ties
                 const float up = knot.y - feet.y;
                 const float middle = Ground(knot, feet);
                 const float off = l.bare ? std::max(0.0f, middle - p.post) : middle; // a thing is reached from its side
-                if (inHand && l.bare && middle < p.post + kAside)
-                {
-                    continue; // she stands where it would be
-                }
                 // in her hands, the place it came from comes last: with both in reach, E moves it on (the ring is two metres from the pole)
                 const float rank = inHand && &p == &l.Tied(day, moment) ? off + kReach : off;
                 if (off > kReach || rank > best || up < 0.0f || up > kRise || (!inHand && &p != &l.Tied(day, moment)))
@@ -430,7 +419,7 @@ class Ties
                     continue;
                 }
                 best = rank;
-                act = hangs ? Act::Hang : l.Changes() ? Act::Change : l.bare ? (inHand ? Act::PutDown : Act::TakeUp) : inHand ? Act::Tie : Act::Untie;
+                act = hangs ? Act::Hang : l.bare ? Act::Change : inHand ? Act::Tie : Act::Untie;
                 line = static_cast<int>(i);
                 place = &p;
             }

@@ -17,9 +17,6 @@ namespace dl
 namespace
 {
 
-constexpr float kArms = 0.33f;         // UNITS: metres from her middle to the middle of what she carries, at the least
-constexpr float kOverHands = 0.09f;    // UNITS: metres from between her hands up to it: they are under its middle
-constexpr float kPastHands = 0.08f;    // UNITS: metres ahead of them
 constexpr float kLetGoSeconds = 0.6f;  // UNITS: seconds from her eye out to behind her, once the moment has opened
 constexpr char kLineBack[] = "THE LINE IS TOO SHORT: BACK TO ITS PLACE"; // a row of data/text_ja.tsv
 constexpr char kLineFell[] = "THE LINE IS TOO SHORT: IT FELL"; // the same, in the evening
@@ -48,7 +45,7 @@ void TownSession::FollowStorm()
         m_things.Set(pole, !tie::AerialBent(m_scene.Ties(), m_scene.Progress(), moment), m_moments);
     }
     m_things.Set("aerial flags", !tie::FlagsLeft(m_scene.Ties(), m_scene.Progress()), m_moments); // open: nothing of them
-    // the favours: what the storm left, and before it where a keg or a lamp was put by then
+    // the favours: what the storm left, and before it where a lamp was put by then
     const day::Moment moment = m_scene.Moment();
     for (const tie::Line& line : m_scene.Ties().All())
     {
@@ -144,7 +141,7 @@ void TownSession::PlayScene(Frame& frame)
     }
     if (held != nullptr && m_scene.Ties().Held() == nullptr && m_vain.empty()) // the way back takes it out of her hands
     {
-        SayOfLine(held->bare ? "THE BARREL STAYS WHERE IT WAS" : held->Lies(m_scene.Progress(), left) ? kLineFell : kLineBack);
+        SayOfLine(held->Lies(m_scene.Progress(), left) ? kLineFell : kLineBack);
     }
     const bool off = in.camera.shutterPressed && !out.go && m_scene.Camera().Raised() >= 1.0f && (m_scene.Camera().Shown() != nullptr || away);
     if (off && m_story && !m_beat.Playing() && m_beats.Find("missed") != nullptr)
@@ -477,11 +474,9 @@ void TownSession::ChangeLine(const Vec3& feet)
         };
         const Done done = act == tie::Act::Untie    ? Done{"untie", "a line untied"}
                           : act == tie::Act::Tie    ? Done{"tie", "a line tied"}
-                          : act == tie::Act::TakeUp && !m_scene.Ties().Held()->bare ? Done{"untie", "a line picked up"}
-                          : act == tie::Act::TakeUp ? Done{"take_up", "a thing taken up"}
-                          : act == tie::Act::Change ? Done{"put_down", "a thing changed for another"}
-                          : act == tie::Act::Hang ? Done{"lamp_hung", "the lantern hung under the eaves"}
-                                                    : Done{"put_down", "a thing put down"};
+                          : act == tie::Act::TakeUp ? Done{"untie", "a line picked up"}
+                          : act == tie::Act::Hang   ? Done{"lamp_hung", "the lantern hung under the eaves"}
+                                                    : Done{"put_down", "a thing changed for another"};
         m_sound.Play(done.sound);
         m_justTied = true; // WHY after untying too: "tie" offered at the pole she has just freed looked as if she had tied it back herself
         DL_LOG_INFO("Stage", "%s in the %s", done.word, day::MomentWord(m_scene.Moment()));
@@ -496,7 +491,7 @@ Vec3 TownSession::Hand() const
     return {feet.x + sy * 0.40f + cy * 0.25f, feet.y + 1.3f, feet.z + cy * 0.40f - sy * 0.25f};
 }
 
-bool TownSession::CarryLantern(const Vec3& feet, bool seen, float dt)
+void TownSession::CarryLantern(const Vec3& feet, bool seen, float dt)
 {
     const town::ThingDef* thing = DoorLanternOf(m_town);
     const bool inHand = m_lanternWork.Moves();
@@ -504,7 +499,8 @@ bool TownSession::CarryLantern(const Vec3& feet, bool seen, float dt)
     if (thing == nullptr || (!inHand && !settles))
     {
         m_lanternSwing.Rest();
-        return false;
+        m_things.Carry("", nullptr, m_moments);
+        return;
     }
     Vec3 ring = RingOf(thing->boxes.back());
     if (inHand)
@@ -517,12 +513,11 @@ bool TownSession::CarryLantern(const Vec3& feet, bool seen, float dt)
     {
         m_lanternSwing.Rest(); // no hand to hang from
         m_things.Carry(kDoorLantern, nullptr, m_moments);
-        return true;
+        return;
     }
     m_lanternSwing.Update(dt, ring);
     m_lanternAt = {ring.x, ring.y - thing->boxes.front().half.y, ring.z};
     m_things.Carry(kDoorLantern, &m_lanternAt, m_moments, m_lanternSwing.Lean());
-    return true;
 }
 
 void TownSession::LightDoorLantern()
@@ -536,54 +531,13 @@ void TownSession::LightDoorLantern()
     }
 }
 
-void TownSession::CarryInArms(const Vec3& feet, bool seen, float dt)
-{
-    if (CarryLantern(feet, seen, dt))
-    {
-        return;
-    }
-    constexpr float kUpSeconds = 0.45f; // UNITS: seconds from its place to her arms and back. TUNE: 0.3 .. 0.6
-    constexpr float kReachSeconds = 0.17f; // UNITS: seconds the arms go ahead of it (render/HoldPose.h kSeconds): it does not rise by itself
-    const tie::Line* held = m_scene.Ties().Held();
-    held = held != nullptr && held->bare ? held : nullptr;
-    if (held != nullptr && held->name != m_carried)
-    {
-        m_carriedUp = -kReachSeconds / kUpSeconds;
-        m_carried = held->name;
-    }
-    m_carriedUp = std::min(m_carriedUp + (held != nullptr ? dt : -dt) / kUpSeconds, 1.0f);
-    const auto& lines = m_scene.Ties().All();
-    const auto line = std::find_if(lines.begin(), lines.end(), [this](const tie::Line& l) { return l.name == m_carried; });
-    if (line == lines.end() || (held == nullptr && (m_carriedUp <= 0.0f || m_gpu.models.Switching())))
-    {
-        m_carried.clear();
-        m_things.Carry("", nullptr, m_moments);
-        return;
-    }
-    Vec3 left{};
-    Vec3 right{};
-    seen = seen && m_gpu.PlayerHand(feet, m_avatarYaw, false, left) && m_gpu.PlayerHand(feet, m_avatarYaw, true, right);
-    // WHY by the hands: her chest turns a little with each step and the arms with it, and at a fixed place it left one palm
-    const Vec3 between{0.5f * (left.x + right.x), 0.5f * (left.y + right.y), 0.5f * (left.z + right.z)};
-    const float sy = std::sin(m_avatarYaw);
-    const float cy = std::cos(m_avatarYaw);
-    const float ahead = (between.x - feet.x) * sy + (between.z - feet.z) * cy;
-    const float more = std::max(ahead + kPastHands, kArms) - ahead; // the arms still come up: it is not in her body
-    const Vec3 arms{between.x + sy * more, between.y + kOverHands, between.z + cy * more};
-    const Vec3 rest = line->Tied(m_scene.Progress(), m_scene.Moment()).knot; // where it was taken up, then where it is put down
-    const float up = std::max(m_carriedUp, 0.0f);
-    const float t = up * up * (3.0f - 2.0f * up);
-    const Vec3 at{rest.x + (arms.x - rest.x) * t, rest.y + (arms.y - rest.y) * t, rest.z + (arms.z - rest.z) * t};
-    m_things.Carry(line->Saves()->shown, seen ? &at : nullptr, m_moments);
-}
-
 Vec3 TownSession::LineHand(const Vec3& feet, float dt)
 {
     // UNITS: seconds until the other hand is up beside the first (render/HoldPose.h kSeconds); sooner as she turns with the line behind her
     const float meet = m_lineTrails ? 0.1f : 0.2f;
     constexpr float kChangeSeconds = 0.1f; // UNITS: seconds from hand to hand
     const tie::Line* held = m_scene.Ties().Held();
-    const tie::Line* line = held != nullptr && !held->bare ? held : nullptr;
+    const tie::Line* line = held;
     bool toRight = m_lineToRight;
     const bool onPost = line == nullptr || (m_knotWork.WorksOn(m_knotWork.Knot()) && m_knotWork.Wound() > 0.0f);
     if (onPost)

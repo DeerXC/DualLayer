@@ -72,7 +72,7 @@ def walls(b, Mm):
 
 def door(b, Mm):
     """The frame of the door, and its leaf of boards on two straps, folded back on the wall: square to it the leaf stood
-    before the camera of whoever puts the keg down at the edge of the roof."""
+    before the camera of whoever stands at the edge of the roof."""
     d0, d1 = L["door"]
     top = Z0 + L["door_h"]
     for u in (d0 - 0.08, d1):
@@ -179,7 +179,7 @@ def room(b, Mm, rng):
 
 def fair_nets(b, Mm):
     """The fair's nets on a pole across the door, on two brackets out from the wall, pushed together at its east end: over the whole door they hung before the
-    camera of whoever puts the keg down at the edge of the roof."""
+    camera of whoever stands at the edge of the roof."""
     pv, pz = V0 - 0.45, Z0 + 2.33
     for u in (-0.64, 1.0):                                                                             # clear of the leaf on the wall
         b.tube(Mm["batten"], (u, V0, Z0 + 1.9), (u, pv, pz), 0.03, n=5)

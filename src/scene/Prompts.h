@@ -35,7 +35,6 @@ enum class Kind
     Return,  ///< back to the night
     Untie,   ///< a line where it is tied (scene/Ties.h)
     Tie,     ///< the line in her hands, to the place in reach
-    PutDown, ///< the thing in her hands, to the place in reach
     Change,  ///< a thing for the other one that waits beside it
     Hang,    ///< a lantern, from the open to under the eaves
     PickPhoto, ///< the one of the place where Sora is (scene/Where.h)
@@ -94,8 +93,6 @@ constexpr Text TextOf(Kind k)
         return {"E", "UNTIE"};
     case Kind::Tie:
         return {"E", "TIE"};
-    case Kind::PutDown:
-        return {"E", "PUT DOWN"};
     case Kind::Change:
         return {"E", "CHANGE"};
     case Kind::Hang:
@@ -191,7 +188,7 @@ struct Asked
     bool studio = false;       ///< she stands at the door of the ending
     bool person = false;       ///< one to talk with is in reach
     bool door = false;         ///< a door to knock at is, and nothing else that E would do
-    bool lineHasKey = false;   ///< a line, a keg or a lamp has E (scene/Ties.h), so the thing in reach has not
+    bool lineHasKey = false;   ///< a line or a lamp has E (scene/Ties.h), so the thing in reach has not
     Kind line = Kind::Count;   ///< what E does with it; Count: her hands are full, or she has just let go of it
     Kind way = Kind::Count;    ///< a link she stands at and is turned to (scene/Links.h): before a thing, which can be reached from more places
     Kind lesson = Kind::Count; ///< what the first photo teaches next (DESIGN 10.6)
