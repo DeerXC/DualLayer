@@ -1,8 +1,8 @@
 // LanternWork.h - from E at the lantern on its stone to the lantern on its hook (docs/DESIGN.md 10.6).
 // Steps:    1. She walks up until the ring is as far from her as the clip take_lamp reaches, and turns until it is in the clip's direction.
 //           2. The clip: the fist closes round the ring and lifts it off the stone. From here on the lantern hangs from her hand.
-//           3. She carries it straight to her stand before the hook and turns. Nobody comes to the stone from behind: there it stands
-//              against the wall and the parapet.
+//           3. She carries it straight to her stand before the hook and turns. If the stone is in the way, as for one
+//              who took it from behind, she slides round it: its body is thin.
 //           4. The clip hang: the ring goes over the hook. The game changes what stands where in that frame; soon after, her feet are free.
 //           Whatever keeps her from a place ends the work, and the lantern is on its stone again: nothing is changed half way.
 // The hand: she stops a centimetre or two beside the clip's place, so at the hand-over hand and ring are not quite at one point. Ring()

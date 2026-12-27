@@ -188,7 +188,7 @@ def portal(mesh):
         return X + math.sqrt(r * r - u * u) - 0.1 + out, Y + u, S.FLOOR + z
     def block(corners, out, col):
         face = [on(u, z, out) for u, z in corners]
-        back = [on(u, z, -0.05) for u, z in corners]
+        back = [on(u, z, -0.45) for u, z in corners]      # into the wall, which leans away from the stones: from beside the door the sky showed between them
         mesh.quad(*face, col, 0, 0.8)
         for k in range(4):
             j = (k + 1) % 4

@@ -10,7 +10,7 @@
 1045 up MOUSERIGHT
 1180 report noon1
 # down at the lighthouse's door: the lantern taken off its stone, carried over and hung under the eaves. She walks and turns by herself
-1200 put 1.4 40.0 13.1 4.0 -0.1
+1200 put 1.95 40.0 14.85 5.56 -0.1
 1260 tap E
 1690 report lantern
 1710 down TAB

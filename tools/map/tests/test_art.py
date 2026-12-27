@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from island import lots, mesh as M, spec, terrain, world            # noqa: E402
 from island.geo import place, seeded         # noqa: E402
-from island.parts import edges, harbour, houses, lighthouse         # noqa: E402
+from island.parts import beacon, edges, favours, harbour, houses, lighthouse         # noqa: E402
 from town import art, ROOT, to_game          # noqa: E402
 
 
@@ -499,23 +499,35 @@ class ArtTest(unittest.TestCase):
             n += int(((p > lo) & (p < hi)).all(1).sum())
         return n
 
+    @staticmethod
+    def drawn(*emit):
+        """The corners (n, 3, 3) of the drawn triangles that these functions of the plan emit: what is only a collider is left out."""
+        mesh = M.Mesh()
+        for part in emit:
+            part(mesh)
+        return np.asarray(mesh.V, float).reshape(-1, 3, 3)[np.asarray(mesh.X) != M.COLLIDER]
+
     def test_lighthouse_is_round(self):
-        """DESIGN 6.12: the tower is drawn with four sides to each of the collider's, shaded round (the normals of a
-        side's corners differ), its trim reaches at most 0.35 m out of the collider where a body walks, and the way in
-        at the door is free of it."""
-        tris, normals = self.corners("summit", "lighthouse")
+        """DESIGN 6.12: the plan draws the tower with four sides to each of the collider's, all facing out and no two neighbours further apart than one such side turns; its trim
+        reaches at most 0.35 m out of the collider where a body walks, and the way in at the door is free of the plan's stones and of the art's."""
+        tris = self.drawn(lighthouse.shell, lighthouse.shaft_openings, lighthouse.shaft_accents, beacon.portal)
         (cx, cy), L = spec.LIGHTHOUSE, spec.LIGHT
         r = np.hypot(tris[..., 0] - cx, tris[..., 1] - cy)
         z = tris[..., 2] - L["floor"]
-        shaft = (np.abs(r - [[lighthouse.radius(h) for h in row] for row in z]) < 0.005).all(1) & (z.min(1) > 4.0) & (z.max(1) < 17.5)
+        shaft = (np.abs(r - [[lighthouse.radius(h) for h in row] for row in z]) < 0.005).all(1) & (z.min(1) >= 3.0 - 1e-6)
+        self.assertGreater(int(shaft.sum()), 0)
         angles = np.degrees(np.arctan2(tris[shaft][..., 1] - cy, tris[shaft][..., 0] - cx))
         self.assertGreaterEqual(len(np.unique(np.rint(angles) % 360)), 4 * lighthouse.N)
-        self.assertLess(float(np.abs((normals[shaft] * normals[shaft][:, :1]).sum(-1)).min()), 0.9999)
+        n = np.cross(tris[shaft][:, 1] - tris[shaft][:, 0], tris[shaft][:, 2] - tris[shaft][:, 0])
+        middle = tris[shaft].mean(axis=1)[:, :2] - (cx, cy)
+        self.assertTrue(((n[:, :2] * middle).sum(-1) > 0.0).all())
+        turned = np.unique(np.round(np.degrees(np.arctan2(n[:, 1], n[:, 0])) % 360.0, 1))
+        self.assertLess(float(np.diff(np.append(turned, turned[0] + 360.0)).max()), 360.0 / (4 * lighthouse.N) + 0.5)
         low = (z > 0.05) & (z < 2.0)
         self.assertLess(float((r[low] - np.array([lighthouse.radius(h) for h in z[low]])).max()), 0.35)
         half = 3.6 * np.tan(np.pi / lighthouse.N) - 0.03                             # the reveals run toward the middle
-        self.assertEqual(self.inside(tris, np.array([cx + 3.6, cy - half, L["floor"] + 0.1]),
-                                     np.array([cx + 5.0, cy + half, L["floor"] + 2.3])), 0)
+        way = np.array([cx + 3.6, cy - half, L["floor"] + 0.1]), np.array([cx + 5.0, cy + half, L["floor"] + 2.3])
+        self.assertEqual(self.inside(np.concatenate([tris, self.drawn(beacon.outside, favours.lantern_place), self.corners("summit", "lighthouse")[0]]), *way), 0)
 
     def test_gallery_slab_ends_within_the_tower_wall(self):
         """DESIGN 7.13: the slab of the gallery began on the inner side of the wall and showed through the lime
