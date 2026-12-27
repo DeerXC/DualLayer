@@ -410,7 +410,7 @@ float3 SeaShade(float3 p, float2 rest, float3 v, float3 l, float viewPixel, floa
     const float strength = seaParams.x * SeaShelter(metres); // the ripples, calmer in the lee of the coast
     const float2 ripples = SeaRipples(p.x, p.z, time, strength, waterGlow.z, foot);
     const float2 surge = SurgeSlope(rest.x, rest.y, seaEnergy.z);
-    const float mirror = SurgeMirror(rest.x, rest.y, seaEnergy.z); // of the town and of its lamps
+    const float mirror = SurgeMirror(rest.x, rest.y, seaEnergy.z, surge); // of the town and of its lamps
     const float2 waves = -swell.xz / swell.y + shore.coast.yz * SeaCoastSlope(metres, time, seaParams.y) + surge;
     const float2 slope = waves + ripples;
     const float3 n = normalize(float3(-slope.x, 1.0, -slope.y));
