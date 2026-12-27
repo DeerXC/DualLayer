@@ -103,6 +103,15 @@ class Heap:
                 g = np.array(s) * 2 - 1
                 self.face([at(*(g * (h - c * (np.arange(3) != k)))) for k in range(3)], ax.T @ g, family, tone)
 
+    def beam(self, a, b, size, family, tone, chamfer):
+        """A squared timber from a to b, `size` = (across, up)."""
+        a, b = np.asarray(a, float), np.asarray(b, float)
+        long = float(np.linalg.norm(b - a))
+        x = (b - a) / long
+        y = np.cross((0.0, 0.0, 1.0), x) if abs(x[2]) < 0.99 else np.array([1.0, 0.0, 0.0])
+        y /= np.linalg.norm(y)
+        self.box(((a + b) / 2, (x, y, np.cross(x, y))), (long, *size), family, tone, chamfer)
+
     def arrays(self):
         if not self.tris:
             return np.zeros((0, 3, 3)), np.zeros((0, 3, 3)), np.zeros((0, 3)), np.zeros(0, int), np.zeros(0)

@@ -513,23 +513,23 @@ def crane(heap, q, rng):
     tip, foot = c + np.array([k['reach'], 0, k['tip'] - spec.QUAY_Z]), c + np.array([0.12, 0, 1.0])
     for s in (-0.13, 0.13):                                                                  # the jib: two timbers with blocks between them, a strut under it, two rods over it
         d = np.array([0, s, 0])
-        beam(heap, foot + d * 1.6, tip + d, (0.1, 0.17), 'tar', 1.1)
-        beam(heap, c + up * 2.55 + d * 1.35, foot + (tip - foot) * 0.5 + d, (0.08, 0.1), 'tar', 1.0)
+        heap.beam(foot + d * 1.6, tip + d, (0.1, 0.17), 'tar', 1.1, 0.012)
+        heap.beam(c + up * 2.55 + d * 1.35, foot + (tip - foot) * 0.5 + d, (0.08, 0.1), 'tar', 1.0, 0.012)
         bar(heap, c + up * (head - 0.18) + d, tip + d + up * 0.05, 0.02, 'iron')
         bar(heap, c + up * (head - 0.18) + d, foot + (tip - foot) * 0.6 + d + up * 0.05, 0.016, 'iron')
     for f in (0.25, 0.5, 0.78):
-        beam(heap, foot + (tip - foot) * f - (0, 0.17, 0), foot + (tip - foot) * f + (0, 0.17, 0), (0.06, 0.06), 'iron', 1.0)
+        heap.beam(foot + (tip - foot) * f - (0, 0.17, 0), foot + (tip - foot) * f + (0, 0.17, 0), (0.06, 0.06), 'iron', 1.0, 0.012)
     torus(heap, tip, (0, 1.0, 0), up, 0.13, 0.03, 'iron', 1.1, 18, 6)                          # the sheave
     bar(heap, tip - (0, 0.18, 0), tip + (0, 0.18, 0), 0.025, 'iron')
     w = c + np.array([-0.32, 0, 1.0])                                                        # the winch on the landward side
     for z in (0.7, 1.4):                                                                     # its frame: two straps round the post with ears, a stay from each ear to the bearing of the drum
         heap.box((c + up * z, ax), (0.36, 0.62, 0.1), 'iron', 1.1, 0.012)
         for s in (-1, 1):
-            beam(heap, c + (-0.12, s * 0.27, z), w + (0, s * 0.27, 0), (0.045, 0.08), 'iron', 1.05)
+            heap.beam(c + (-0.12, s * 0.27, z), w + (0, s * 0.27, 0), (0.045, 0.08), 'iron', 1.05, 0.012)
             bar(heap, c + (-0.12, s * 0.27, z), c + (-0.12, s * 0.325, z), 0.028, 'iron', 1.3, 6)
     for s in (-1, 1):
         heap.box((w + (0, s * 0.27, 0), ax), (0.16, 0.07, 0.16), 'iron', 1.15, 0.02)
-        beam(heap, w + (0, s * 0.27, 0), w + (-0.3, s * 0.27, 0.27), (0.04, 0.06), 'iron', 1.05)
+        heap.beam(w + (0, s * 0.27, 0), w + (-0.3, s * 0.27, 0.27), (0.04, 0.06), 'iron', 1.05, 0.012)
         heap.box((w + (-0.3, s * 0.27, 0.27), ax), (0.1, 0.06, 0.1), 'iron', 1.15, 0.015)
     bar(heap, w - (0, 0.3, 0), w + (0, 0.39, 0), 0.03, 'iron', 1.1, 8)
     bar(heap, w - (0, 0.24, 0), w + (0, 0.24, 0), 0.11, 'rope', 0.95, 12)
@@ -552,14 +552,6 @@ def crane(heap, q, rng):
     bend = [hook + (0.075 * math.sin(v), 0, -0.075 - 0.075 * math.cos(v) + 0.0) for v in np.linspace(0.0, 1.5 * np.pi, 9)]
     for a, b in zip([hook + up * 0.08, *bend], bend):
         bar(heap, a, b, 0.017, 'iron', 1.0, 6)
-
-
-def beam(heap, a, b, size, family, tone):
-    """A squared timber from a to b, `size` = (across, up)."""
-    a, b = np.asarray(a, float), np.asarray(b, float)
-    d = unit(b - a)
-    side = unit(np.cross(d, (0, 0, 1.0)))
-    heap.box(((a + b) / 2, np.array([d, side, np.cross(side, d)])), (float(np.linalg.norm(b - a)), *size), family, tone, 0.012)
 
 
 def quayside_of(t, blds, taken):

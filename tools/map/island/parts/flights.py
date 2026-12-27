@@ -709,11 +709,6 @@ def timber_flight(heap, t, treads, runs, k, rng):
     H = t['Hc']
     up3 = np.array([0.0, 0.0, 1.0])
 
-    def beam(a, b, wide, high, tone, family='plank'):
-        a, b = np.asarray(a, float), np.asarray(b, float)
-        x = unit(b - a)
-        y = unit(np.cross(up3, x)) if abs(x[2]) < 0.99 else np.array([1.0, 0.0, 0.0])
-        heap.box(((a + b) / 2, (x, y, np.cross(x, y))), (float(np.linalg.norm(b - a)), wide, high), family, tone, 0.008)
     for i, tr in enumerate(treads):
         n = max(2, int(round((tr.deep + 0.03) / 0.17)))
         d = np.linspace(-0.03, tr.deep, n + 1)
@@ -736,7 +731,7 @@ def timber_flight(heap, t, treads, runs, k, rng):
             j = i + 1
             while j < len(line) - 1 and j - i < 9 and abs(unit(line[j + 1] - line[i])[:2] @ unit(line[i + 1] - line[i])[:2] / max(np.linalg.norm(unit(line[j + 1] - line[i])[:2]) * np.linalg.norm(unit(line[i + 1] - line[i])[:2]), 1e-9)) > 0.996:
                 j += 1
-            beam(line[i] - (0, 0, 0.08), line[j] - (0, 0, 0.08), 0.08, 0.30, float(tones(rng, k)), 'timber')
+            heap.beam(line[i] - (0, 0, 0.08), line[j] - (0, 0, 0.08), (0.08, 0.30), 'timber', float(tones(rng, k)), 0.008)
             i = j
     for _side, run in runs:
         n = max(1, int(round(run.s[-1] / 1.5)))
@@ -744,10 +739,10 @@ def timber_flight(heap, t, treads, runs, k, rng):
         tops = [run.height(s) + 0.06 for s in np.linspace(0.0, run.s[-1], n + 1)]
         for q, h in zip(posts, tops):
             low = min(float(T.height_at(H, *q)), h - 0.95) - 0.3
-            beam((*q, low), (*q, h + 0.10), 0.10, 0.10, float(tones(rng, k)), 'timber')
+            heap.beam((*q, low), (*q, h + 0.10), (0.10, 0.10), 'timber', float(tones(rng, k)), 0.008)
         for a, b, h0, h1 in zip(posts, posts[1:], tops, tops[1:]):
-            beam((*a, h0), (*b, h1), 0.12, 0.05, float(tones(rng, k)), 'plank')
-            beam((*a, h0 - 0.42), (*b, h1 - 0.42), 0.035, 0.10, float(tones(rng, k)), 'plank')
+            heap.beam((*a, h0), (*b, h1), (0.12, 0.05), 'plank', float(tones(rng, k)), 0.008)
+            heap.beam((*a, h0 - 0.42), (*b, h1 - 0.42), (0.035, 0.10), 'plank', float(tones(rng, k)), 0.008)
 
 
 def foot_on_quay(tr):
