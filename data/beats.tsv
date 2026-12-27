@@ -91,7 +91,7 @@ opening	5		props	stage=broken
 opening	5		props	audience=gone			
 opening	5		props	afloat=gone			
 opening	5		props	sail=down			
-opening	5	time:1.55	line		nagi	surprise	歌が……スズ！
+opening	5	time:0.6	line		nagi	surprise	歌が……スズ！
 opening	5	time:2.7	free				
 opening	5		line		nagi	surprise	海が……！ みんな、上へ！
 # 6: the foot of the stair: the prop breaks and the stair falls, set off there. The picture blinks as it falls: the standing stair
