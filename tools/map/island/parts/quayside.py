@@ -190,18 +190,23 @@ def front_wall(heap, q, rng):
         for a, b in ((g0, -1), (g1, 1)):                                                  # and the ends of the face at a gap
             u = across(a)[0] * b
             heap.face([(*on_face(a, -spec.QUAY_STONE['front']), spec.QUAY_STONE['foot']), (*on_face(a, 0.2), spec.QUAY_STONE['foot']), (*on_face(a, 0.2), top), (*on_face(a, -spec.QUAY_STONE['front']), top)], (*u, 0.0), 'quay_face_b', 0.9)
-        x = g0 + 0.2                                                                      # the weed: a fringe of fronds, dense and sparse in turn
-        while x < g1 - 0.2:
-            for _ in range(rng.integers(2, 6)):
-                xx, h, w = x + rng.uniform(0, 0.5), rng.uniform(0.1, 0.34), rng.uniform(0.02, 0.05)
-                if xx > g1 - 0.1:
-                    continue
-                u, inland = across(xx)
-                p, z = on_face(xx, -spec.QUAY_STONE['front'] - 0.045), spec.QUAY_STONE['weed'] + rng.uniform(-0.06, 0.05)
-                lean = u * rng.uniform(-0.05, 0.05)
-                heap.face([(*(p - u * w), z), (*(p + u * w), z), (*(p + u * w * 0.8 + lean * 0.5 - inland * 0.02), z - h * 0.6), (*(p + lean - inland * 0.012), z - h), (*(p - u * w * 0.8 + lean * 0.5 - inland * 0.02), z - h * 0.6)],
-                          (*-inland, 0.2), 'seaweed', float(rng.choice((0.85, 1.0, 1.15))))
-            x += rng.uniform(0.35, 1.5)
+        weed_fringe(heap, lambda x: (on_face(x, -spec.QUAY_STONE['front'] - 0.045), *across(x) * np.array([[1.0], [-1.0]])), g0, g1, rng)
+
+
+def weed_fringe(heap, line, s0, s1, rng):
+    """A fringe of fronds along `line` (s -> the point, the way along, the way out) at the height of the weed, dense and sparse in turn."""
+    s = s0 + 0.2
+    while s < s1 - 0.2:
+        for _ in range(rng.integers(2, 6)):
+            here, h, w = s + rng.uniform(0, 0.5), rng.uniform(0.1, 0.34), rng.uniform(0.02, 0.05)
+            if here > s1 - 0.1:
+                continue
+            p, u, out = line(here)
+            z = spec.QUAY_STONE['weed'] + rng.uniform(-0.06, 0.05)
+            lean = u * rng.uniform(-0.05, 0.05)
+            heap.face([(*(p - u * w), z), (*(p + u * w), z), (*(p + u * w * 0.8 + lean * 0.5 + out * 0.02), z - h * 0.6), (*(p + lean + out * 0.012), z - h), (*(p - u * w * 0.8 + lean * 0.5 + out * 0.02), z - h * 0.6)],
+                      (*out, 0.2), 'seaweed', float(rng.choice((0.85, 1.0, 1.15))))
+        s += rng.uniform(0.35, 1.5)
 
 
 # ---------------------------------------------------------------------------------------------------- iron and timber on the face

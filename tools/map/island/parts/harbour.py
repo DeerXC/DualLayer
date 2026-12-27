@@ -8,8 +8,8 @@ from .. import lots, terrain as T, spec
 from ..geo import spline
 from ..mesh import P, plaster
 from ..solids import gate, hut as HS, office as OS
-from . import looks, quayside
-from .blocks import bollard, centre_half, emit_block, emit_furniture, street_lamp, timber_pile, tone
+from . import quayside
+from .blocks import bollard, emit_block, emit_furniture, street_lamp, timber_pile, tone
 from .boats import POST, cleats, moored, rope, tangent, turns
 from .houses import KIND_PLASTER, drawn, windows
 
@@ -102,7 +102,6 @@ def pier_and_harbour(mesh, skip_bollards=()):
                   tuple(np.array(P['quay']) * 0.85), 0, 0.8)
         mol = spline(spec.MOLE, 60)      # the mole
         top, foot, wall = spec.MOLE_TOP, spec.MOLE_FOOT, spec.MOLE_WALL
-        mesh.cyl((mol[0][0], mol[0][1]), 1.3, 1.1, top, 5.5, STONE_B, n=10)
     with mesh.part('stone'), mesh.collider():
         k = spec.QUAYSIDE['crane']
         mesh.cyl(k['at'], k['drum'], k['drum'], spec.QUAY_Z, spec.QUAY_Z + 0.5, STONE_B, n=10)
@@ -120,27 +119,17 @@ def pier_and_harbour(mesh, skip_bollards=()):
             off = spec.MOLE_WIDTH / 2 - wall['thick'] / 2 - 0.05
             parapet_piece(mesh, m - nrm * off, Ln, ang, top, wall, (i - 1 + wall['phase']) % wall['every'] >= wall['run'],
                           (i + 1 + wall['phase']) % wall['every'] >= wall['run'], tone(STONE_B, 0.92 + 0.08 * (i % 2)))
-    with mesh.part('roof'):
-        mesh.cone((mol[0][0], mol[0][1]), 1.6, 5.5, 7.2, P['slate'], n=10)
 
 
 def sea_gate(mesh):
-    """The two stone piers of the sea gate with their caps and the truss between them (solids/gate.py); the iron that hangs from them is gate_iron's."""
+    """What stops a body of the sea gate (solids/gate.py), whose stones and iron are parts/seagate.py's: the two piers with their caps, the girders between them, the grille down across the opening, the
+    two counterweights, the stones between the quay's pier and the quay, and the rail before the winch."""
     with mesh.part('stone'):
-        for b in gate.piers():
-            emit_block(mesh, b, tone(STONE_B, 0.9 if b.what == 'cap' else 1.0))
+        for b in gate.piers() + gate.wing():
+            emit_block(mesh, b, STONE_B)
     with mesh.part('iron'):
-        for b in gate.truss():
-            emit_block(mesh, b, (0.24, 0.22, 0.21))
-
-
-def gate_iron(mesh):
-    """The iron of the sea gate that the art does not draw, the gate shut (solids/gate.py): the portcullis down across the opening, the two counterweights high
-    on the piers' harbour faces and the chains, each drawn as its look (parts/looks.py) and solid."""
-    with mesh.part('iron'):
-        for b in [gate.portcullis_down()] + gate.weights() + gate.chains():
-            c, half = centre_half(b)
-            looks.to_mesh(mesh, c, half, 0.0, b.what)
+        for b in gate.girders() + [gate.portcullis_down()] + gate.weights() + gate.winch_rail():
+            emit_block(mesh, b, P['dark'])
 
 
 def parapet_piece(mesh, c, length, ang, top, wall, first, last, col):

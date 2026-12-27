@@ -133,40 +133,6 @@ def stub(h):
     return out
 
 
-# ---------------------------------------------------------------------------------------------------- the iron of the sea gate (parts/harbour.py gate_iron: the looks stay inside the blocks)
-
-IRON = (0.22, 0.21, 0.21)
-
-
-def portcullis(h):
-    """The portcullis of the sea gate: upright bars and three bands across."""
-    hu, hv, hw = h
-    out = []
-    n = max(2, int(2 * hv / 0.45))
-    for k in range(n + 1):
-        v = -hv + 0.06 + (2 * hv - 0.12) * k / n
-        out.append((CYLINDER, (0.0, v, 0.0), (min(0.12, 2 * hu), min(0.12, 2 * hu), 2 * hw), 0.0, 0.0, IRON, 0.0))
-    for w in ((-0.75, 0.0, 0.75) if hw > 0.8 else (0.0,)):
-        out.append((CUBE, (0.0, 0.0, w * hw), (2 * hu, 2 * hv, 0.12), 0.0, 0.0, tone(IRON, 0.85), 0.0))
-    return out
-
-
-def weight(h):
-    """A counterweight of the sea gate: a cast iron block, a band round its top and an eye for the chain."""
-    hu, hv, hw = h
-    return [(CUBE, (0.0, 0.0, -0.06), (2 * hu, 2 * hv, 2 * hw - 0.12), 0.0, 0.0, IRON, 0.0),
-            (CUBE, (0.0, 0.0, hw - 0.1), (2 * hu + 0.04, 2 * hv + 0.04, 0.14), 0.0, 0.0, tone(IRON, 0.8), 0.0),
-            (CYLINDER, (0.0, 0.0, hw - 0.01), (0.1, 0.1, 0.06), 0.0, 0.0, tone(IRON, 0.8), 0.0)]
-
-
-def chain(h):
-    """A chain of the sea gate: links along its length, each turned a quarter from the last."""
-    hu, hv, hw = h
-    n = max(1, min(30, int(2 * hw / 0.12)))      # at most 30 links (a look has at most 32 parts, dlt.MAX_PARTS): a long chain has longer links
-    return [(CUBE, (0.0, 0.0, -hw + (k + 0.5) * 2 * hw / n), (0.05 if k % 2 else 0.015, 0.015 if k % 2 else 0.05, 2 * hw / n * 0.95), 0.0, 0.0, IRON, 0.0)
-            for k in range(n)]
-
-
 # ---------------------------------------------------------------------------------------------------- the market and the bell (solid boxes: inside)
 
 def apple_crate(h):
@@ -179,7 +145,7 @@ def apple_crate(h):
     return out
 
 
-LOOKS = {'plaque': plaque, 'book stand': book_stand, 'stub': stub, 'portcullis': portcullis, 'weight': weight, 'chain': chain,
+LOOKS = {'plaque': plaque, 'book stand': book_stand, 'stub': stub,
          'cap stone': cap_stone}
 
 WALL_REACH = 2.5                      # metres from the place of a mark to the wall it is on

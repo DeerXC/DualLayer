@@ -441,7 +441,7 @@ STUDY_VIEWS = dict(terrain=TERRAIN_VIEWS)
 # (0 looks along +y, pi/2 along +x), an optional pitch; an empty start is the town's own first frame.
 ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.0), ground=False, houses=('quay_west', 'quay_store', 'quay_pier', 'quay_east', 'corner', 'sea_roof', 'shed1',
                                                                                     'shed2', 'shed3'),
-                        arches=('passage_w', 'seastair', 'eaststair'), pieces=('office', 'gate', 'hut', 'loft'),
+                        arches=('passage_w', 'seastair', 'eaststair'), pieces=('office', 'hut', 'loft'),
                         bollards=(-20.0, -13.5, -7.0, -0.5, 6.0, 12.5, 19.0, 25.5, 32.0, 38.5), lamps=(-18.0, -7.0, 4.0, 15.0, 26.0, 37.0),
                         views=dict(hut=(('near', (-21.0, 2.6, -27.0, -0.98)), ('first', ())),
                                    office=(('near', (9.5, 1.0, -29.5, -0.55, 0.12)), ('first', ()), ('ground', (1.6, 1.0, -13.4, -2.85)), ('upper', (4.8, 5.0, -18.2, -0.15, 0.2))),
@@ -743,14 +743,22 @@ HUT = dict(c=(SEA_GATE_X, -23.0), w=5.0, d=4.4, floor=1.6, wall=0.4, wall_h=3.0,
            shop=dict(awning=(-0.2, 3.2, 3.5, 2.9, 1.7), scallop=0.24, bench=(0.05, 0.70, 0.10, 0.56, 0.78), sign=(1.25, 2.9, 1.7)))
 GATE_STAND = (-23.4, -27.2)                              # where a body stands to look at the sea gate, on the west quay
 GATE_Y = (-39.6, -30.6)                                  # the two piers of the sea gate (centres)
-# The sea gate (solids/gate.py), shut: two square stone piers, an iron truss between their caps carrying the pulleys, the portcullis hung on two chains with a
-# counterweight on each pier's harbour face (+x), so that what lifts the gate is seen. pier: half side, top; cap: proud of the pier, thick; truss: its two
-# chords' z and their offset across the opening (x); portcullis: half thickness, its gap to each pier, its bottom and top;
-# weight: half size (along y, across x, tall), its top.
-SEA_GATE = dict(pier=dict(half=1.2, base=-0.6, top=7.0, batter=1.2), cap=dict(over=0.25, t=0.4),
-                truss=dict(z=(8.2, 9.6), x=0.6, chord=0.14), pulley=dict(y=2.0, z=10.1, r=0.5),
-                portcullis=dict(half=0.15, gap=0.1, z=(-0.6, 5.0)),
-                weight=dict(half=(0.35, 0.25, 0.6), top=6.6))
+# The sea gate (solids/gate.py), shut: two square stone piers, the portcullis down between them, a counterweight on each pier's harbour face (+x). pier: half side, foot, top; cap: proud of the pier,
+# thick; portcullis: half thickness, its gap to each pier, its bottom and top; weight: half size (along y, across x, tall), its top.
+SEA_GATE = dict(pier=dict(half=1.2, base=-0.6, top=7.0), cap=dict(over=0.25, t=0.4), portcullis=dict(half=0.15, gap=0.1, z=(-0.6, 5.0)), weight=dict(half=(0.35, 0.25, 0.6), top=6.6))
+# What is drawn on them (parts/seagate.py). The `stone`: courses, wider by `foot_out` below `foot`, a `string` course, corner stones long one way and then the other (`quoin`), how far the weed's line
+# strays (`wet`), the tone by the height (`damp`). The `leaf`: the heights of its rails, its round bars. The axle of a pier lies at `wheel` z: the wheel that lifts the leaf turns beside its plane, at `x`,
+# so the leaf can `rise` past it between the girders; the wheel of the `weight` is smaller, so the weight falls less and stops over the mole. `frames`: the x of the legs that carry the axle.
+# The `winch` on the landward side of the quay's pier and the x of its `line`. The `light` on each cap, from the pier's middle (x, away from the opening). The `girder`: how high at its ends and in the
+# middle, the planks of its `walk`. The `wing`: the stones between this pier and the quay (x0, x1, y0, y1) and the lines of its rail.
+GATE_WORK = dict(stone=dict(foot=1.55, foot_out=0.10, course=(0.36, 0.48), string=5.55, string_t=0.2, quoin=(0.62, 0.40), proud=0.035, long=(0.5, 0.85), relief=(0.008, 0.028), other=0.22,
+                            wet=(-0.3, 0.35), damp=((0.3, 1.2, 2.6, 5.5), (0.80, 0.86, 1.0, 1.05))),
+                 staff=dict(y=0.95, z=(-0.3, 3.2)), leaf=dict(rails=(1.35, 3.1), bars=13, r=0.042), chain=dict(pitch=0.15, wide=0.042, r=0.016),
+                 rise=5.6, wheel=dict(z=8.95, lift=dict(x=0.33, r=0.85), weight=0.55), frames=(0.60, 1.10), guide_top=7.95, weight_rail=(1.62, 6.95), rungs=dict(x=-0.72, z=2.3), winch=dict(x=0.72, out=0.34, z=1.95, line=0.85),
+                 light=dict(post=0.75, glass=0.3, at=(-0.95, 0.95)),
+                 girder=dict(x=0.80, panels=7, end=0.42, mid=0.86, walk=0.62),
+                 wing=dict(rail=0.95, floor=((-25.78, -23.95, -31.2, -28.3), (-28.25, -25.78, -29.38, -28.3)), lines=(((-23.98, -31.1), (-23.98, -28.35)), ((-23.98, -28.35), (-28.2, -28.35)))),
+                 shade=dict(cell=0.07, lattices=4, rays=40, steps=(0.0, 0.08, 0.18, 0.32, 0.5, 0.75, 1.1, 1.6), off=0.13, down=0.35, strength=0.85))
 
 # --- overlooks (DESIGN 7.6): where to look for the place, what it must show, where it faces
 # mode 'line': along y at the ground's height; 'quayline': along the quay face at a fixed z; 'way': along a way
