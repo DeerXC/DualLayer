@@ -201,7 +201,7 @@ def of_the_night(out, mats, t, by_moment):
         return kept
     for make, states in ((church.nave_shelter, dlt.STORM), (studio.mud_line, dlt.STORM), (home.pale_trace, dlt.INTACT),
                          (harbour.fair_ropes, dlt.INTACT | dlt.NIGHT_MENDED), (wreck.sail, dlt.NIGHT_BROKEN),
-                         (functools.partial(lintel.propped_lintel, t=t), dlt.INTACT), (stage.solids, dlt.INTACT), (stage.ashore, dlt.INTACT), (stage.quay_benches, dlt.INTACT), (stage.made_ready, HALF), (stage.crowd, UP), (stage.broken, dlt.STORM), (fish_shop.awning_whole, dlt.INTACT)):
+                         (functools.partial(lintel.propped_lintel, t=t), dlt.INTACT), (stage.solids, dlt.INTACT), (stage.ashore, dlt.INTACT), (stage.quay_benches, dlt.INTACT), (stage.made_ready, HALF), (stage.broken, dlt.STORM), (fish_shop.awning_whole, dlt.INTACT)):
         m = M.Mesh()
         make(m)
         put(m, states)

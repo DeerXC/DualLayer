@@ -41,7 +41,7 @@ struct BatchVertex
     float color[4];  ///< linear rgb before the storm; a: 1 = part of the city (the tint and the weathering), 0 = its own colour
     float params[4]; ///< x: the material code (scene/SceneData.h), y: shine strength, z: shininess, w: glow before the storm
     float colorB[4]; ///< linear rgb after the storm; a: the glow after it
-    /// In the occlusion map (0 .. 1); -1: none of it; a boat's: kRidesFrom (its people: kSitsFrom) + x and z of its middle.
+    /// In the occlusion map (0 .. 1); -1: none of it; a boat's: kRidesFrom + x and z of its middle.
     float uv[2] = {-1.0f, -1.0f};
 };
 static_assert(sizeof(BatchVertex) == 80, "the batched input layout (render/ModelsShaders.cpp) assumes 80 bytes per vertex");
@@ -50,7 +50,6 @@ static_assert(sizeof(BatchVertex) == 80, "the batched input layout (render/Model
 // the place of `uv`, which a polygon has no other use for, x moved by kRidesFrom so that it is told from a place in the
 // map and from "none". KEEP IN SYNC: SURGE_RIDES_FROM there.
 inline constexpr float kRidesFrom = -1000.0f;
-inline constexpr float kSitsFrom = -2000.0f; ///< in its place for the still people in a boat, who duck. KEEP IN SYNC: SURGE_SITS_FROM there
 inline constexpr float kRideHigh = 4.5f;  ///< UNITS: metres: a boat rises less than this (test_style.cpp TestSurge) ...
 inline constexpr float kRideAside = 4.0f; ///< ... and no point of it, the head of the stage's mast last, moves farther to a side
 
@@ -92,7 +91,7 @@ struct BatchMesh
 struct ShapeVertex
 {
     float position[3]; ///< UNITS: metres, world space
-    float ride[2];     ///< the uv of a boat's vertex (kRidesFrom, kSitsFrom); 0 for all others
+    float ride[2];     ///< the uv of a boat's vertex (kRidesFrom); 0 for all others
 };
 static_assert(sizeof(ShapeVertex) == 20, "the input layout of the shape (render/ModelsShaders.cpp) assumes 20 bytes per vertex");
 

@@ -8,7 +8,6 @@ The boats, the floor and the gangway stand in every state before the storm; the 
 The stage's own frame: s along the two boats toward the quay, n toward the public, z over the water.
 """
 import math
-from pathlib import Path
 
 import numpy as np
 
@@ -20,7 +19,6 @@ from .boats import FLOOR, Hull, SECTION, STATIONS, hull_section, lofted_hull, ne
 from .fair import fair_crate
 from .wreck import set_down, turned
 
-OPENING = Path(__file__).resolve().parents[4] / "data" / "opening.tsv"
 S, PUBLIC, STORM = spec.STAGE, spec.STAGE_PUBLIC, spec.STAGE_STORM
 TURN = math.radians(S["turn"])
 N = np.array([math.cos(TURN), math.sin(TURN)])          # toward the public
@@ -331,83 +329,8 @@ def public_seats():
     return out
 
 
-def person(m, place, way, k, sits=False):
-    """Somebody of the public as a still figure, seen from afar alone: feet, or with `sits` the hips, at `place`, looking along `way`; `k` draws the size, the cloth, the hair and what
-    they do: the hands in the lap, a clap, the arms on the knees, a word to the one beside. The outline is what is read: a body broader than deep, a neck, a head before its hair."""
-    q = 0.92 + 0.02 * ((k * 7) % 8)
-    cloth = tone(((0.30, 0.38, 0.52), (0.62, 0.34, 0.30), (0.82, 0.78, 0.70), (0.36, 0.46, 0.40), (0.55, 0.45, 0.62), (0.80, 0.60, 0.34), (0.26, 0.28, 0.34))[k * 5 % 7], 0.72)
-    skin, hair = (0.86, 0.68, 0.55), ((0.13, 0.11, 0.11), (0.20, 0.14, 0.11), (0.44, 0.42, 0.40))[k * 3 % 7 % 3]
-    woman = k * 5 % 7 in (1, 4, 6)
-    legs = ((0.26, 0.28, 0.34), (0.40, 0.36, 0.30), (0.20, 0.24, 0.33))[k % 3]
-    does = (k * 3 + k // 4) % 4                                                       # 0 the hands in the lap, 1 a clap, 2 the arms on the knees, 3 a word to the side
-    lean, tip = (0.10, 0.06, 0.42 if sits else 0.05, 0.10)[does], (0.03, -0.03, 0.0, 0.16)[does]     # metres ahead and aside for each metre up the back
-    look = (0.0, 0.0, 0.0, 0.75)[does]                                                # the turn of the head, to the side it leans to
-    x, y, z = place
-    ahead, side = np.array([math.cos(way), math.sin(way), 0.0]), np.array([-math.sin(way), math.cos(way), 0.0])
-    up = np.array([0.0, 0.0, 1.0])
-    hips = np.array([x, y, z + (0.075 if sits else 0.86 * q)])
-
-    def at(a, s, h):                                                                 # over the hips, bent as the back is
-        return hips + (a + lean * max(h, 0.0)) * ahead + (s + tip * max(h, 0.0)) * side + h * up
-
-    def rings(rows, col, n, fore=ahead, wide=side):                                  # rows of (the middle, half as wide, half as deep), closed by a point where both are 0
-        loops = [[c + hw * math.cos(2 * math.pi * i / n) * wide + hd * math.sin(2 * math.pi * i / n) * fore for i in range(n)] for c, hw, hd in rows]
-        for low, high, (_c, hw, _d), (_e, hw1, _f) in zip(loops, loops[1:], rows, rows[1:]):
-            for i in range(n):
-                j = (i + 1) % n
-                a, b, c, d = (tuple(p) for p in (low[j], low[i], high[i], high[j]))
-                if hw > 0.0:
-                    m.tri(b, a, d if hw1 > 0.0 else c, col)
-                if hw1 > 0.0:
-                    m.tri(b, d, c, col)
-
-    def limb(points, radii, col, n=7):
-        for a, b, r0, r1 in zip(points, points[1:], radii, radii[1:]):
-            m.tube(tuple(a), tuple(b), r0, r1, col, n=n, cap=False)
-
-    broad = (0.175 if woman else 0.20) * q
-    with m.part("cloth", False):
-        for b in (1, -1):
-            hip = hips + 0.085 * b * side
-            apart = 0.02 if woman else 0.07
-            knee = hip + (0.42 * q * ahead + apart * b * side + 0.015 * up if sits else 0.03 * ahead - 0.42 * q * up)
-            heel = knee + ((0.05 + 0.05 * ((k + b) % 3)) * ahead - 0.42 * up if sits else -0.03 * ahead - 0.41 * q * up)
-            limb((hip, 0.5 * (hip + knee), knee, 0.6 * knee + 0.4 * heel, heel), (0.095, 0.088, 0.066, 0.062, 0.042), legs)
-            limb((heel - 0.02 * ahead, heel + 0.17 * ahead - 0.015 * up), (0.045, 0.012), (0.17, 0.14, 0.13), n=6)
-        rows = ((-0.10, 0.155, 0.125), (0.0, 0.178, 0.135), (0.10, 0.158, 0.118), (0.20, 0.142 if woman else 0.158, 0.105), (0.33, broad - 0.018, 0.118), (0.43, broad, 0.112), (0.485, broad - 0.035, 0.092),
-                (0.525, 0.085, 0.07), (0.55, 0.052, 0.052))
-        rings([(at(0.012 * math.sin(6.0 * h), 0.0, h * q), hw * (q if h < 0.3 else 1.0), hd * q) for h, hw, hd in rows], cloth, 10)
-        hands = []
-        for b in (1, -1):                                                            # the arms
-            shoulder = at(0.0, (broad - 0.035) * b, 0.455 * q)
-            if not sits and (does == 0 or does == 3 and b < 0):                      # hanging
-                elbow = shoulder + 0.045 * b * side - 0.255 * q * up - 0.01 * ahead
-                hand = elbow - 0.225 * q * up + 0.05 * ahead
-            else:
-                elbow = shoulder + 0.055 * b * side + (-0.24 * up + 0.06 * ahead if does != 2 or not sits else -0.20 * up + 0.16 * ahead)
-                to = {0: at(0.23, 0.035 * b, 0.09), 1: at(0.27, 0.03 * b, 0.33), 2: hips + 0.40 * ahead + 0.045 * b * side + 0.13 * up, 3: at(0.24, 0.12 * b, 0.12 if b < 0 else 0.30)}[does]
-                hand = elbow + (to - elbow) * min(1.0, 0.25 * q / np.linalg.norm(to - elbow))
-            limb((shoulder + 0.055 * up - 0.03 * b * side, shoulder + 0.02 * up, 0.5 * (shoulder + elbow), elbow, hand), (0.01, 0.058, 0.052, 0.046, 0.036), cloth, n=6)
-            hands.append((hand, (hand - elbow) / np.linalg.norm(hand - elbow)))
-    turn = look * (1.0 if tip >= 0.0 else -1.0)
-    face, ear = math.cos(turn) * ahead + math.sin(turn) * side, -math.sin(turn) * ahead + math.cos(turn) * side
-    neck = at(0.0, 0.0, 0.53 * q)
-    skull = neck + 0.075 * up + (0.02 + 0.05 * lean) * ahead
-    with m.part("plaster", False):
-        for hand, on in hands:
-            limb((hand - 0.01 * on, hand + 0.05 * on, hand + 0.115 * on), (0.03, 0.036, 0.014), skin, n=5)
-        limb((neck - 0.02 * up, skull + 0.03 * up), (0.05, 0.045), skin, n=8)
-        rings([(skull + a * face + h * up, hw, hd) for a, h, hw, hd in ((0.035, -0.035, 0.022, 0.022), (0.025, -0.01, 0.052, 0.055), (0.015, 0.04, 0.071, 0.078), (0.01, 0.10, 0.076, 0.086), (0.0, 0.16, 0.070, 0.080), (0.0, 0.20, 0.0, 0.0))], skin, 10, face, ear)
-        # the hair: behind the face and over the forehead; short to the nape, to the shoulders, or tied in a knot
-        nape = ((-0.055, -0.13, 0.055, 0.03), (-0.045, -0.04, 0.085, 0.055)) if woman and k % 2 else ((-0.04, -0.02, 0.05, 0.04),)
-        rings([(skull + a * face + h * up, hw, hd) for a, h, hw, hd in (*nape, (-0.03, 0.05, 0.088, 0.075), (-0.02, 0.11, 0.092, 0.088), (-0.008, 0.155, 0.088, 0.098), (-0.008, 0.20, 0.066, 0.076), (-0.01, 0.228, 0.0, 0.0))], hair, 10, face, ear)
-        if woman and not k % 2:
-            knot = skull - 0.115 * face + 0.10 * up
-            rings([(knot + h * up, r, r) for h, r in ((-0.045, 0.0), (-0.025, 0.036), (0.01, 0.046), (0.04, 0.03), (0.052, 0.0))], hair, 7)
-
-
 def public_boat(m, k):
-    """The public's boat k: the hull with its flat bottom boards, the thwarts and who sits on them, the lanterns on its rails and on its foredeck, which are the island's lights."""
+    """The public's boat k: the hull with its flat bottom boards, the thwarts, the lanterns on its rails and on its foredeck, which are the island's lights."""
     middle, way, size = public_place(k)
     strake, bottom, bright = PUBLIC["boats"][k][6:]
     long, beam, depth, bow = size
@@ -426,35 +349,6 @@ def public_boat(m, k):
     for top in tops:
         caps(m, top, 0.15)
         lantern_paper(m, top, 0.15, bright)
-    models = in_the_opening("afloat")
-    for j, (boat, x, y, z, w) in enumerate(public_seats()):
-        hips = (x - PUBLIC["feet"] * math.cos(w), y - PUBLIC["feet"] * math.sin(w))
-        if boat == k and j % 11 != 7 and all(math.dist(hips, other) > 0.3 for other in models):       # a place or two is empty, and some are for models that move
-            person(m, (*hips, z + PUBLIC["high"]), w + 0.12 * math.sin(3.1 * j), j, sits=True)
-
-
-def in_the_opening(group):
-    """Where the people of a group of data/opening.tsv are (x, y), models that move: the `audience` that stands on the quay, those `afloat` in the public's boats."""
-    rows = (line.split("\t") for line in OPENING.read_text(encoding="utf-8").splitlines() if line.startswith("figure\t"))
-    feet = [row[2].split() for row in rows if row[4:5] == [group]]
-    return [(float(x), float(y)) for x, _high, y in feet]
-
-
-def crowd(m):
-    """Who stands on the quay while she sings, as still figures: rows along the edge, open at the gangway, and none within `clear` m of one of the `audience`."""
-    rows, x0, x1, apart, (gap0, gap1), clear = S["crowd"]
-    singer, people = on_stage(*S["singer"], 0), in_the_opening("audience")
-    k = 0
-    for j, row in enumerate(rows):
-        for i in range(int((x1 - x0) / apart)):
-            k += 1
-            x = x0 + (i + 0.5 * j + 0.3 * math.sin(5.3 * k)) * apart
-            if gap0 < x < gap1 or k % 6 == 4:
-                continue
-            y = quay_face(x) - 1.0 + row + 0.22 * math.sin(2.9 * k)
-            if any(math.dist((x, y), feet) < clear for feet in people):
-                continue
-            person(m, (x, y, quay_top(x, y)), math.atan2(singer[1] - y, singer[0] - x) + 0.3 * math.sin(1.7 * k), k)
 
 
 # ---------------------------------------------------------------------------------------------------- on the quay, and what a foot meets
