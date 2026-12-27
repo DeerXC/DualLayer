@@ -607,7 +607,7 @@ def make_yoke(p, trunk):
             hangs = yoke["arch"] * math.cos(math.radians(azimuth - 180) * 2) - yoke["arch"]
             row.append(on_trunk(trunk, azimuth, z + hangs, lift))
         rows.append(row)
-    made = piece("yoke", np.array(rows), "cloth")
+    made = piece("yoke", np.array(rows), "trim")
     clip(made, lambda q: shape.oval(q.y, q.z, p["armhole"], -0.003) if abs(q.x) > 0.075 else 1)
     face_outward(made)
 
@@ -620,7 +620,7 @@ def make_seams(p, trunk):
         for aside, lift in p["seams"]["fold"]:
             degrees = aside / 0.0021                                # a degree round the trunk is about 2.1 mm
             rows.append([on_trunk(trunk, azimuth + degrees, z, lift) for azimuth, z in line])
-        made = piece(name, np.array(rows), "cloth")
+        made = piece(name, np.array(rows), "trim")
         clip(made, lambda q: shape.oval(q.y, q.z, p["armhole"], -0.002))
         face_outward(made)
 

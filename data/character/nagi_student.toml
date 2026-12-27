@@ -13,7 +13,7 @@ file = "build/skin/student_wear.npz"
 parts = ["jacket", "top"]
 off = ["Tops"]
 like = "Bottoms"
-colours = [[80, 94, 117], [71, 84, 106], [166, 181, 203], [188, 193, 200], [50, 53, 62]]     # cloth, folded edges, the lapel, the zip, the top
+colours = [[90, 106, 131], [66, 79, 102], [166, 181, 203], [188, 193, 200], [50, 53, 62]]     # cloth, folded edges, the lapel, the zip, the top
 shade = [0.56, 0.56, 0.66]
 
 [camera]                            # the strap narrow, so the pale lapel shows on both sides of it, and a dull brown: red over the navy was too loud
@@ -111,7 +111,7 @@ drawn = ["Bottoms"]
 
 [[dye]]                             # VRoid's shorts are black with a yellow seam
 cloth = "Bottoms"
-colour = [44, 51, 68]                # navy, apart from the black top
+colour = [35, 39, 52]                # near black with a little navy, apart from the jacket
 detail = 0.8
 
 [[cast]]                            # the strap and the camera on the jacket: the light that does not get in between
