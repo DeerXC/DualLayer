@@ -334,7 +334,7 @@ def person(m, place, way, k, sits=False):
     """Somebody of the public as a still figure, seen from afar alone: feet, or with `sits` the hips, at `place`, looking along `way`; `k` draws the size, the cloth, the hair and what
     they do: the hands in the lap, a clap, the arms on the knees, a word to the one beside. The outline is what is read: a body broader than deep, a neck, a head before its hair."""
     q = 0.92 + 0.02 * ((k * 7) % 8)
-    cloth = tone(((0.30, 0.38, 0.52), (0.62, 0.34, 0.30), (0.82, 0.78, 0.70), (0.36, 0.46, 0.40), (0.55, 0.45, 0.62), (0.80, 0.60, 0.34), (0.26, 0.28, 0.34))[k * 5 % 7], 1.0)
+    cloth = tone(((0.30, 0.38, 0.52), (0.62, 0.34, 0.30), (0.82, 0.78, 0.70), (0.36, 0.46, 0.40), (0.55, 0.45, 0.62), (0.80, 0.60, 0.34), (0.26, 0.28, 0.34))[k * 5 % 7], 0.72)
     skin, hair = (0.86, 0.68, 0.55), ((0.13, 0.11, 0.11), (0.20, 0.14, 0.11), (0.44, 0.42, 0.40))[k * 3 % 7 % 3]
     woman = k * 5 % 7 in (1, 4, 6)
     legs = ((0.26, 0.28, 0.34), (0.40, 0.36, 0.30), (0.20, 0.24, 0.33))[k % 3]

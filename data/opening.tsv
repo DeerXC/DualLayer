@@ -26,7 +26,7 @@ figure	crowd_f	17.5 1 -26.6	200	early
 figure	crowd_g	18.4 1 -26.9	220	early
 # who watches her from the hoisting of the sail to the wave (docs/DESIGN.md 8.9): the front of the crowd, whose still figures (tools/map/island/parts/stage.py crowd) leave these places free
 figure	crowd_a	2.10 1.05 -26.33	213	audience
-figure	crowd_c	1.40 1.05 -26.82	211	audience
+figure	crowd_c	-3.90 1.05 -27.10	168	audience
 figure	crowd_e	0.70 1.05 -26.47	205	audience
 figure	crowd_k	-0.95 1.05 -26.95	193	audience
 figure	crowd_f	-1.65 1.05 -26.61	187	audience
