@@ -37,7 +37,7 @@ TALK = ROOT / "data" / "talk.tsv"            # eight columns, the line last (sce
 BEATS = ROOT / "data" / "beats.tsv"          # eight columns, the line last (scene/Beats.h)
 PHOTOS = ROOT / "data" / "photos.tsv"        # six columns, the place and the back last (scene/PhotoSpots.h)
 FACTS = ROOT / "data" / "facts.tsv"          # two columns, the line last (scene/NotebookPages.h)
-AIMS = ROOT / "data" / "aims.tsv"            # four columns, both lines last (scene/Aims.h)
+AIMS = ROOT / "data" / "aims.tsv"            # both lines in the third and fourth column (scene/Aims.h)
 HOMES = ROOT / "data" / "homes.tsv"          # four columns, both lines last (scene/Homes.h)
 QUESTIONS = ROOT / "data" / "questions.tsv"  # four columns, the line last (scene/NotebookPages.h)
 HELP = ROOT / "data" / "help.tsv"            # five columns, both lines last (scene/Help.h)
@@ -90,18 +90,18 @@ def jis_to_char(code):
         return None
 
 
-def column_chars(path, columns, what, seen, lines=1):
-    """Adds {char: "file:line"} of the last `lines` columns of each row of `path` (comment lines start with #) to `seen`; a row
-    of another number of columns stops the bake. A missing file adds nothing."""
+def column_chars(path, columns, what, seen, lines=1, more=0):
+    """Adds {char: "file:line"} of the last `lines` of the `columns` of each row of `path` (comment lines start with #) to `seen`.
+    Up to `more` columns may follow, which are no text; a row of another number of columns stops the bake. A missing file adds nothing."""
     if not path.exists():
         return
     for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if not line or line.startswith("#"):
             continue
         parts = line.split("\t")
-        if len(parts) != columns:
+        if not columns <= len(parts) <= columns + more:
             raise SystemExit("%s:%d: %s" % (path.name, n, what))
-        for ch in "".join(parts[-lines:]):
+        for ch in "".join(parts[columns - lines:columns]):
             seen.setdefault(ch, "%s:%d" % (path.name, n))
 
 
@@ -116,7 +116,7 @@ def table_chars():
     column_chars(PHOTOS, 6, "a photo has six columns split by tabs", seen, lines=2)
     column_chars(FACTS, 2, "a fact is a name, a tab and its line", seen)
     column_chars(HOMES, 4, "a home has four columns split by tabs", seen, lines=2)
-    column_chars(AIMS, 4, "an aim has four columns split by tabs", seen, lines=2)
+    column_chars(AIMS, 4, "an aim has four or five columns split by tabs", seen, lines=2, more=1)
     column_chars(QUESTIONS, 4, "a question has four columns split by tabs", seen)
     column_chars(HELP, 5, "a clue of help has five columns split by tabs", seen, lines=2)
     column_chars(MAPNAMES, 2, "a name on the map is a place, a tab and its name", seen)
