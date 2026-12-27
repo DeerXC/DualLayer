@@ -802,6 +802,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - What may hide the traveller lays its depth down first too, with the hole cut in the depth: the town at the first house takes 2.1 ms, from 3.8 (`render/ModelsTown.cpp`).
 - Developer views named by moment: `--moment evening|noon|night` for `--layer A|B|N`, the prop state in the title bar (2026-12-27, BUILD)
 - The colour pictures of the people packed in BC7 blocks as they load, those of all of them side by side (2026-12-27, ARCHITECTURE Colour textures)
+- The lists of the developer views name their moments: `evening`, `night` and `evening>night` in place of the letters A, B and S (2026-12-27, BUILD, `tools/shots.py`, `tools/perf.ps1`).
 
 ## m1-models (done, 2026-11-17)
 

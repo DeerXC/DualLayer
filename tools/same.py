@@ -132,19 +132,19 @@ def check(dirs):
     return ok
 
 
-# name, --start (feet x y z, yaw, pitch); views of tools/perf.ps1, each in A (the evening) and in B (the storm night)
+# name, --start (feet x y z, yaw, pitch); views of tools/perf.ps1, each in the evening and in the storm night
 VIEWS = [("first", []), ("lighthouse", "1.4 37.3 14 3.18 -0.35".split()), ("church", "-33 24.8 4 1.79 -0.15".split())]
 
 
 def shoot(folder):
-    """Draws every view in the evening and in the storm night into folder/frame_<view>_<A|B>.png; False when a picture is missing."""
-    from shots import EXE, game_shots
+    """Draws every view in the evening and in the storm night into folder/frame_VIEW_MOMENT.png; False when a picture is missing."""
+    from shots import EXE, MOMENTS, game_shots
 
     if not EXE.is_file():
         print("same: no Release exe (%s): build Release first" % EXE)
         return False
     folder.mkdir(parents=True, exist_ok=True)
-    jobs = [(folder / ("frame_%s_%s.png" % (name, layer)), layer, start) for name, start in VIEWS for layer in ("A", "B")]
+    jobs = [(folder / ("frame_%s_%s.png" % (name, moment)), moment, start) for name, start in VIEWS for moment in MOMENTS]
     missing = game_shots(jobs, folder / "frames.txt")
     for out in missing:
         print("DIFF: %s was not written (logs/dual.log says why)" % out.name)

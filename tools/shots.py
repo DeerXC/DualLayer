@@ -1,11 +1,11 @@
 """shots.py - a piece of the hand-made art as the game shows it (DESIGN 6.9, docs/BUILD.md "Making a piece of the harbour"): the Release exe draws each
-view of the piece in the evening (A) and in the storm night (B), and the pictures are laid out as one sheet, a row for each view, A on the left.
+view of the piece in the evening and in the storm night, and the pictures are laid out as one sheet, a row for each view, the evening on the left.
 
     python tools/shots.py hut                              # the views of spec.ART ... views["hut"]
     python tools/shots.py terrain                          # a study of the whole map (spec.STUDY_VIEWS)
     python tools/shots.py hut --start -21 2.6 -27 -0.98    # one view from this start instead (feet x, height, island y, yaw, [pitch])
 
-The pictures and the sheet go to build/art/PIECE/ (shot_VIEW_A.png, shot_VIEW_B.png, shots.jpg). The exe draws data/town.dlt, so the piece is baked
+The pictures and the sheet go to build/art/PIECE/ (shot_VIEW_evening.png, shot_VIEW_night.png, shots.jpg). The exe draws data/town.dlt, so the piece is baked
 first (tools/harbour.ps1 -Only PIECE -Shots does both). Frame 120 of a run in fixed steps: the body has landed and the camera has settled.
 
 All the pictures come from one run of the exe (--shots, src/main.cpp), whose window is never shown: the author keeps the screen and the focus while it
@@ -20,6 +20,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent
 EXE = ROOT / "build" / "x64" / "Release" / "DualLayer.exe"
 FRAMES = "120"
+MOMENTS = ("evening", "night")       # each view of a piece, left to right
 ROW_HEIGHT = 540                     # each picture's height on the sheet
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools" / "map")]
 import running  # noqa: E402
@@ -38,7 +39,7 @@ def views_of(piece):
 
 
 def game_shots(jobs, listing, size=None):
-    """Draws [(out, moment, start)] in one run of the exe (--shots, the list written to `listing`); a moment is A, B, S, the name of a scenery or FROM>TO, a
+    """Draws [(out, moment, start)] in one run of the exe (--shots, the list written to `listing`); a moment is the name of a scenery or FROM>TO, a
     start is the numbers of --start, empty for the town's own; `size` is "WxH", None for the size of the config. Returns the outs the exe did not
     write (logs/dual.log says why)."""
     lines = []
@@ -54,7 +55,7 @@ def game_shots(jobs, listing, size=None):
 
 
 def sheet(rows, out):
-    """The pictures as one sheet: a row for each view (A, B), its name over it."""
+    """The pictures as one sheet: a row for each view (MOMENTS), its name over it."""
     tiles = []
     for name, paths in rows:
         ims = [Image.open(p).convert("RGB") for p in paths]
@@ -64,7 +65,7 @@ def sheet(rows, out):
     draw = ImageDraw.Draw(page)
     for k, (name, ims) in enumerate(tiles):
         y = k * (ROW_HEIGHT + 30)
-        draw.text((6, y + 8), "%s   A | B" % name, fill="black")
+        draw.text((6, y + 8), "%s   %s" % (name, " | ".join(MOMENTS)), fill="black")
         x = 0
         for im in ims:
             page.paste(im, (x, y + 30))
@@ -86,8 +87,8 @@ def main():
     folder.mkdir(parents=True, exist_ok=True)
     rows, jobs = [], []
     for name, start in views:
-        paths = [folder / ("shot_%s_%s.png" % (name, layer)) for layer in ("A", "B")]
-        jobs += [(path, layer, start) for path, layer in zip(paths, ("A", "B"))]
+        paths = [folder / ("shot_%s_%s.png" % (name, moment)) for moment in MOMENTS]
+        jobs += [(path, moment, start) for path, moment in zip(paths, MOMENTS)]
         rows.append((name, paths))
     missing = game_shots(jobs, folder / "shots.txt")
     for path in missing:
@@ -96,7 +97,7 @@ def main():
         return 1
     out = folder / "shots.jpg"
     sheet(rows, out)
-    print("shots: %s (%d views, A | B)" % (out.relative_to(ROOT).as_posix(), len(rows)))
+    print("shots: %s (%d views, %s)" % (out.relative_to(ROOT).as_posix(), len(rows), " | ".join(MOMENTS)))
     return 0
 
 

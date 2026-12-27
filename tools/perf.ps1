@@ -51,7 +51,7 @@ $states = @(
     @{ Name = "evening"; Moment = "evening"; Ms = $budget.PlayMs },
     @{ Name = "night";   Moment = "night";   Ms = $budget.PlayMs },  # the storm night
     @{ Name = "clear";   Moment = "clear";   Ms = $budget.PlayMs },  # the clear night
-    @{ Name = "photo";   Moment = "S";       Ms = $budget.PhotoMs }  # the step into a photo, held part open
+    @{ Name = "photo";   Moment = "evening>night"; Ms = $budget.PhotoMs }  # the step into a photo, held part open
 )
 if ($Pairs)
 {
@@ -123,8 +123,7 @@ public static class PerfLaunch
 }
 "@
 
-# WHY S for the photo step: a switch draws both moments for about a second (render/ModelsRipple.cpp); S holds it part
-#   open for the measure.
+# WHY FROM>TO for the photo step: a switch draws both moments for about a second (render/ModelsRipple.cpp); such a line holds it part open.
 # the list of --perf: NAME MOMENT SECONDS [X Y Z YAW PITCH], one line per view and state
 $list = Join-Path $root "build\perf_list.txt"
 $outFile = Join-Path $root "build\perf_out.txt"
@@ -186,7 +185,7 @@ foreach ($view in $views)
 }
 
 # from the log of the last run: the client size the game made (src/core/Window.cpp Create) and the size of the static
-#   batch (src/render/ModelsMeshes.cpp SetStaticTown)
+#   batch (src/render/ModelsTown.cpp SetStaticTown)
 $gameLog = Join-Path $root "logs\dual.log"
 $made = Select-String -Path $gameLog -Pattern "created: client (\d+) x (\d+)" -ErrorAction SilentlyContinue | Select-Object -Last 1
 $madeSize = if ($made) { "{0}x{1}" -f $made.Matches[0].Groups[1].Value, $made.Matches[0].Groups[2].Value } else { "an unknown size" }

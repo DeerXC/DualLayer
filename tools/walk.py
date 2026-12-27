@@ -1,6 +1,6 @@
 """walk.py - a walk of every way of the island in the game's own picture, to judge what could not exist or be used (DESIGN 7.10).
 
-    python tools/walk.py before            # a shot every 15 m of every way, evening (A) and storm night (B), into build/art/refit/walk_before/
+    python tools/walk.py before            # a shot every 15 m of every way, evening and storm night, into build/art/refit/walk_before/
     python tools/walk.py after --every 15
 
 A station is a place on the middle line of a way the island walks (not a closed one), shot in the light of each moment, the body turned along
@@ -63,7 +63,7 @@ def stations(t, blds, every):
                     break
             else:
                 continue                # the arm is in a house both ways: no picture of a wall
-            for moment in "AB":
+            for moment in shots.MOMENTS:
                 out.append(("%s_%03d" % (w["id"], round(s)), moment, w["id"], float(x), float(y), float(np.interp(s, d, z)) + 0.05,
                             math.atan2(turn * u[0], turn * u[1])))
     return out
@@ -103,7 +103,7 @@ def main():
         missing += shots.game_shots(jobs[k:k + 40], folder / "shots.txt")
     (folder / "stations.tsv").write_text("".join("%s\t%s\t%s\t%.2f\t%.2f\t%.2f\t%.3f\n" % row for row in places), encoding="utf-8")
     done = [("%s %s" % (name, moment), path) for (name, moment, *_), (path, _m, _s) in zip(places, jobs) if path.is_file()]
-    made = sheets(sorted(done, key=lambda r: (r[0][-1], r[0])), folder)
+    made = sheets(sorted(done, key=lambda r: (shots.MOMENTS.index(r[0].split()[-1]), r[0])), folder)
     print("walk: %d stations, %d pictures, %d not written, %d sheets in %s" % (len(places), len(done), len(missing), len(made), folder.relative_to(ROOT).as_posix()))
     return 1 if missing else 0
 

@@ -24,10 +24,8 @@
 //                        works
 //          --perf LIST OUT   the cost of views in one hidden run (tools/perf.ps1): LIST is a text file of lines
 //                        `NAME MOMENT SECONDS [X Y Z YAW [PITCH]]`, MOMENT the name of a scenery (scene/Scenery.h SceneryByName:
-//                        noon, evening, night, clear, calm; A is evening, B night) or two of them, FROM>TO: the ripple from
-//                        one to the other held part open, both drawn as in every change (TownSession::HoldSwitch; S is
-//                        evening>night); each view
-//                        runs on GPU objects of its own for SECONDS of the clock (time runs as in a normal run, each
+//                        noon, evening, night, clear, calm) or two of them, FROM>TO: the ripple from one to the other held part
+//                        open, both drawn as in every change (TownSession::HoldSwitch); each view runs on GPU objects of its own for SECONDS of the clock (time runs as in a normal run, each
 //                        frame waits for the panel as a shown window does: TownSession::SetMeasure), then one line is
 //                        added to OUT: NAME, MOMENT, the GPU memory and the private memory of the process (MB), the
 //                        milliseconds of each pass on the GPU and of each part of the frame on the CPU, and the title bar,
@@ -131,7 +129,6 @@ struct Shot
     std::string moment;     ///< the MOMENT of the list's line, as --perf OUT names it; empty: as --moment or the town says
     dl::scene::Scenery scenery; ///< what it shows (with a moment)
     dl::scene::Scenery target;  ///< what the ripple held part open goes to; the same as `scenery`: no ripple
-    bool ownLight = false;  ///< the moment names its light, over --light (the letters A, B and S do not)
     float lightsOut = 0.0f; ///< how far the island's lights are out: `clear=0.5` in a list
     float sailLight = -1.0f; ///< how bright the sail of the stage is: `clear=1+0.6`; negative: it is half hoisted
     int startCount = 0;     ///< how many numbers of `start` were given: 0 (the start of --start or the town), 4 or 5
@@ -141,8 +138,7 @@ struct Shot
 /// Reads shot.moment into the shot's sceneries (the MOMENT of --perf above); false for anything else.
 bool ReadMoment(Shot& shot)
 {
-    shot.ownLight = shot.moment != "A" && shot.moment != "B" && shot.moment != "S";
-    std::string text = shot.moment == "A" ? "evening" : shot.moment == "B" ? "night" : shot.moment == "S" ? "evening>night" : shot.moment;
+    std::string text = shot.moment;
     // `clear=0.5`: the clear night with the lights of the island half out (render/IslandLights.h)
     const std::string::size_type equals = text.find('=');
     if (equals != std::string::npos)
@@ -180,7 +176,7 @@ void ReadRunList(const char* path, const char* option, bool measure, std::vector
         }
         if (!(words >> shot.moment >> count) || !ReadMoment(shot))
         {
-            DL_LOG_ERROR("Main", "%s: not NAME A|B|S|noon|evening|night|clear|calm[>TO][=OUT[+SAIL]] N [X Y Z YAW [PITCH]]: %s",
+            DL_LOG_ERROR("Main", "%s: not NAME noon|evening|night|clear|calm[>TO][=OUT[+SAIL]] N [X Y Z YAW [PITCH]]: %s",
                          option, line.c_str());
             continue;
         }
@@ -635,7 +631,7 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
 {
     dl::Gpu gpu(town);
     ApplyToGpu(options, gpu);
-    if (shot != nullptr && shot->ownLight)
+    if (shot != nullptr && !shot->moment.empty())
     {
         gpu.light = -1; // the light of the scenery named by the list's line, over --light
         gpu.models.SetLightsOut(shot->lightsOut);
