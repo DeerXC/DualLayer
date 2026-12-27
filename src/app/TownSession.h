@@ -93,10 +93,12 @@
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <optional>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace dl
@@ -480,6 +482,7 @@ class TownSession
     float m_surgeFor = -1.0f;     ///< UNITS: seconds since the surge began (Models::SetSurge); negative: none
     bool m_lastFinder = false;    ///< the viewfinder stands over the last shot
     bool m_takeLast = false;      ///< the shutter was pressed: this frame's picture is the last photo
+    std::map<std::pair<float, float>, const town::Afloat*> m_aboard; ///< by where they stand (x, z): the figures of the opening on a boat, and the boat
     std::vector<std::string> m_gone; ///< the props of the opening that the storm has taken
     bool m_lightsLeave = false;   ///< the island puts its lights out
     float m_lightsOut = 0.0f;     ///< 0 .. 1: how far (Models::SetLightsOut)

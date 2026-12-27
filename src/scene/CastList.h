@@ -86,6 +86,10 @@ struct Placed
     float lainYaw = 0.0f;
     float laid = 0.0f;        ///< 0 in the hands .. 1 on the ground
     float left = -1.0f;       ///< UNITS: metres to the next place while they walk; under 0: they stand
+    // on a boat that the surge of the opening lifts (scene/TownTypes.h Afloat): the middle of its waterline
+    bool rides = false;
+    float boatX = 0.0f;
+    float boatZ = 0.0f;
 };
 
 /// Those the data have watching (stand::Idle::Watch) are glad, those who listen are calm.

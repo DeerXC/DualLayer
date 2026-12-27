@@ -34,10 +34,10 @@ namespace
 /// dropped.
 /// After the palette a uint4, the run of vertices a cloth moves (first, count, how wet the figure is, 1 for drops), and a float4, its span (the hem and
 /// the top at rest, the share drawn, 1 in the picture), and a float4, the knees (LegBend.h: the bend of the left and the right one, their height
-/// at rest, 0).
+/// at rest, 0), and a float4, the boat it is on (its middle x, z, 1 when it is on one, 0).
 constexpr std::size_t kJointRows = 3;
 constexpr UINT kPaletteBytes = static_cast<UINT>(kMaxJoints * kJointRows * sizeof(XMFLOAT4));
-constexpr UINT kJointBufferBytes = kPaletteBytes + 48;
+constexpr UINT kJointBufferBytes = kPaletteBytes + 64;
 static_assert(kPaletteBytes == 256 * 48, "cbuffer Joints: 256 joints of 48 bytes, then the cloth's run and span");
 static_assert(kJointBufferBytes <= D3D11_REQ_CONSTANT_BUFFER_ELEMENT_COUNT * 16, "a constant buffer holds 64 KB");
 
@@ -358,6 +358,17 @@ void Models::SetSkinnedSeen(int index, float share)
     }
 }
 
+void Models::SetSkinnedRide(int index, bool rides, float x, float z)
+{
+    if (index >= 0 && index < static_cast<int>(m_skinnedModels.size()))
+    {
+        GpuSkinned& model = m_skinnedModels[static_cast<std::size_t>(index)];
+        model.rides = rides;
+        model.boat[0] = x;
+        model.boat[1] = z;
+    }
+}
+
 void Models::SetSkinnedWet(int index, float wet, float before)
 {
     if (index >= 0 && index < static_cast<int>(m_skinnedModels.size()))
@@ -564,6 +575,11 @@ bool Models::WritePalette(ID3D11DeviceContext* context, const GpuSkinned& model,
     }
     knees[2] = model.kneeHeight;
     knees[3] = 0.0f;
+    float* boat = knees + 4;
+    boat[0] = model.boat[0];
+    boat[1] = model.boat[1];
+    boat[2] = model.rides ? 1.0f : 0.0f;
+    boat[3] = 0.0f;
     context->Unmap(m_jointBuffer.Get(), 0);
     return true;
 }
@@ -674,7 +690,7 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
     for (GpuSkinned& model : m_skinnedModels)
     {
         if ((model.states & picture.stateBit) == 0 || (model.shown == Shown::InPhotos) != m_inPhoto ||
-            FigureOutside(frustum, model.position.x, model.position.y, model.position.z))
+            (!(model.rides && m_surge > 0.0f) && FigureOutside(frustum, model.position.x, model.position.y, model.position.z))) // the surge lifts it by metres
         {
             continue;
         }

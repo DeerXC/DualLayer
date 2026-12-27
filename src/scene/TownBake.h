@@ -503,6 +503,39 @@ inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m, int window) cons
     ++mesh.objects;
 }
 
+inline const Afloat* TownData::BoatAt(float x, float z) const
+{
+    constexpr float kReach = 7.5f; // UNITS: metres: no point of a boat lies farther from its middle (tests/test_town.cpp)
+    for (const Afloat& boat : afloat)
+    {
+        if (std::hypot(boat.x - x, boat.z - z) > kReach)
+        {
+            continue;
+        }
+        for (std::uint32_t i = boat.first; i < boat.first + boat.count; ++i)
+        {
+            const Polygon& p = polygons[i];
+            const Vec3* v = &vertices[p.first];
+            // seen from above: inside, when (x, z) lies on one side of every edge
+            int left = 0;
+            int right = 0;
+            for (int k = 0; k < p.count; ++k)
+            {
+                const Vec3& a = v[k];
+                const Vec3& b = v[(k + 1) % p.count];
+                const float side = (b.x - a.x) * (z - a.z) - (b.z - a.z) * (x - a.x);
+                left += side > 0.0f ? 1 : 0;
+                right += side < 0.0f ? 1 : 0;
+            }
+            if (left + right > 0 && (left == 0 || right == 0))
+            {
+                return &boat;
+            }
+        }
+    }
+    return nullptr;
+}
+
 inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p) const
 {
     const Material& m = materials[p.material];

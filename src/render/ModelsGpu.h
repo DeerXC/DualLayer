@@ -204,6 +204,8 @@ struct GpuSkinned
     float wetBefore = 0.0f;
     DirectX::XMFLOAT3 position{0.0f, 0.0f, 0.0f};
     float yaw = 0.0f;
+    bool rides = false; ///< SetSkinnedRide, and the middle of the boat
+    float boat[2] = {0.0f, 0.0f};
     unsigned states = scene::kAllStates;
     SkinnedShown shown = SkinnedShown::InTheWorld;
 };

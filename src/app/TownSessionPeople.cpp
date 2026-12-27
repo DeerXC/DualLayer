@@ -129,6 +129,16 @@ std::vector<cast::Placed> TownSession::PeopleNow() const
             }
         }
     }
+    for (std::size_t i = opening; i < people.size(); ++i) // on the stage and in the boats of the public the surge lifts them too
+    {
+        const auto boat = m_aboard.find({people[i].feet.x, people[i].feet.z});
+        if (boat != m_aboard.end())
+        {
+            people[i].rides = true;
+            people[i].boatX = boat->second->x;
+            people[i].boatZ = boat->second->z;
+        }
+    }
     Watching(people, opening);
     for (cast::Placed& p : people)
     {

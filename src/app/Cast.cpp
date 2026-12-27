@@ -431,6 +431,7 @@ void Cast::Place(Models& models, const std::vector<cast::Placed>& people, const 
             seat.yaw = p.yaw;
         }
         models.SetSkinnedPose(seat.index, {seat.root.x, seat.root.y, seat.root.z}, seat.yaw, p.states, seat.skin);
+        models.SetSkinnedRide(seat.index, p.rides, p.boatX, p.boatZ);
     }
     for (Actor& actor : m_actors)
     {

@@ -580,7 +580,7 @@ The bone's line comes from the rest places of two joints, so neither the side no
 ### The skinned pass
 
 `ModelsSkinned.cpp` draws after the material models, in the picture and in the shadow pass.
-A model's joint palette goes into cbuffer Joints (b5: 256 `row_major float3x4`, 12 KB) and its world matrix into cbuffer Object.
+A model's joint palette goes into cbuffer Joints (b5: 256 `row_major float3x4`, 12 KB) and its world matrix into cbuffer Object; the middle of the boat it is on stands behind the palette.
 Then each part is drawn with its material through the same `BindMaterial` as the material models, so a cutout part casts the shadow of its cut.
 VRoid exports nearly every material as cut out, the face and the body too; the cooker writes one as opaque when no texel under its triangles is clear (`cook.close_uncut`: 9 become 3 for Nagi, 12 become 3 for Sora), so its shadow needs no pixel shader.
 The shadow pass draws coarser triangles (`render/ShadowShape.h`): when the model is read, the corners of a part that lie in one cube of 2.5 cm at rest become one of them, and the triangles that shrink to a line are left out. They name the same vertices, so the pose, the cloth and the face move them too.

@@ -39,6 +39,13 @@ void TownSession::LoadBeats()
     {
         DL_LOG_ERROR("Main", "the places of the opening are not read: %s", error.c_str());
     }
+    for (const beats::Figure& f : m_places.Figures())
+    {
+        if (const town::Afloat* boat = m_town.BoatAt(f.feet.x, f.feet.z); boat != nullptr)
+        {
+            m_aboard[{f.feet.x, f.feet.z}] = boat;
+        }
+    }
     if (!m_endPlaces.Load("data/ending.tsv", error))
     {
         DL_LOG_ERROR("Main", "the places of the ending are not read: %s", error.c_str());

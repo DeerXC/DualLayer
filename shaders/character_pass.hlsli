@@ -27,6 +27,7 @@ cbuffer Joints : register(b5)
     float4 clothSpan; // x, y: the rest heights of the cloth's hem and top; z: the share of the figure's pixels that is drawn; w: 1 in
                       // the picture, 0 in the shadow pass, whose eye is the light's
     float4 knees;     // x, y: how far the left and the right knee are bent (0 .. 1: render/LegBend.h); z: their height at rest
+    float4 onBoat;    // x, y: the middle of the boat the figure is on; z: 1 when it is on one (Models::SetSkinnedRide)
 };
 
 // The pixels of a figure that stands between the camera and the traveller are left out in a pattern (Models::SetSkinnedSeen): each
@@ -74,6 +75,16 @@ Buffer<float4> faceMoves : register(t13);
 // The cloth this frame (render/Skirt.h Skirt::Drawn): two float4 a vertex of the run, its place (w 1: moved by the
 // cloth, 0: skinned as it is, the waist band) and its normal, both in model space.
 Buffer<float4> clothDrawn : register(t15);
+
+// What the surge makes of a figure on a boat: it is turned and lifted as the vertices of the boat are (models.hlsl RideSurge). The swell of
+// every day is not in it for the stage and the boats of its public (surge.hlsli SwellRide), the only ones that carry people.
+void RideWithBoat(inout float3 position, inout float3 normal)
+{
+    if (onBoat.z > 0.5)
+    {
+        RideSurge(float2(onBoat.x + SURGE_RIDES_FROM, onBoat.y), position, normal);
+    }
+}
 
 static const float UNDER_CLOTH = 0.045; // UNITS: metres (VSSkinned)
 
@@ -149,7 +160,12 @@ CharacterOut VSSkinned(VSSkinnedIn input)
         }
     }
     textured.uv = input.uv;
-    const VSOut o = VSTextured(textured);
+    VSOut o = VSTextured(textured);
+    if (onBoat.z > 0.5)
+    {
+        RideWithBoat(o.worldPosition, o.worldNormal);
+        o.position = mul(float4(o.worldPosition, 1.0), viewProjection);
+    }
     CharacterOut output;
     output.position = o.position;
     output.worldPosition = o.worldPosition;
@@ -185,6 +201,8 @@ CharacterOut VSOutline(VSSkinnedIn input)
         const float3x4 skin = jointPalette[input.joints.x] * input.weights.x + jointPalette[input.joints.y] * input.weights.y +
                               jointPalette[input.joints.z] * input.weights.z + jointPalette[input.joints.w] * input.weights.w;
         way = mul(mul((float3x3)skin, input.hull), (float3x3)world);
+        float3 at = output.worldPosition;
+        RideWithBoat(at, way);
     }
     output.worldPosition += normalize(way) * width;
     // the line of the body gives way as the body does, or it is drawn over the skirt

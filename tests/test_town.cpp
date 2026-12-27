@@ -32,6 +32,7 @@
 #include "shipped_town.h"
 #include "render/Culling.h"
 #include "render/StaticBatch.h"
+#include "scene/BeatPlaces.h"
 #include "scene/Moments.h"
 #include "scene/Player.h"
 #include "scene/Things.h"
@@ -1248,6 +1249,19 @@ void TestAfloat()
         }
     }
     CHECK(riding > 0 && riding <= sides && riding > sides * 9 / 10); // (a triangle of no area is not drawn)
+    // who is on a boat rides with it: the singer on the stage and the five in the boats of the public, nobody on the quay
+    dl::beats::BeatPlaces places;
+    std::string error;
+    CHECK(places.Load("data/opening.tsv", error));
+    int aboard = 0;
+    for (const dl::beats::Figure& f : places.Figures())
+    {
+        const town::Afloat* boat = t.BoatAt(f.feet.x, f.feet.z);
+        CHECK((boat != nullptr) == (f.with == "afloat" || f.with == "stage"));
+        CHECK(boat == nullptr || (boat == &t.afloat[12]) == (f.with == "stage"));
+        aboard += boat != nullptr ? 1 : 0;
+    }
+    CHECK(aboard == 6);
 }
 
 int main()

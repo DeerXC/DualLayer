@@ -413,6 +413,8 @@ class Models
     void SetSkinnedSeen(int index, float share);
     /// Whether the outline is drawn round skinned model `index` (DESIGN 6.7: Nagi alone has one); none until it is asked for.
     void SetSkinnedOutline(int index, bool drawn);
+    /// Whether skinned model `index` is on a boat with its middle at (x, z): the surge lifts and leans it with the boat (shaders/surge.hlsli SurgeRide).
+    void SetSkinnedRide(int index, bool rides, float x, float z);
     /// How wet skinned model `index` is, 0 .. 1 (render/Wet.h), in the target's moment and, while a ripple runs, in the one before it.
     void SetSkinnedWet(int index, float wet, float before);
     /// 0 .. 1: the rain that falls on a figure there: the moment's, by [rain] and [wet] amount; none in the plain view.

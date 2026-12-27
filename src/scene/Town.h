@@ -93,6 +93,9 @@ class TownData
     GrassField grass;                    ///< the grass (version 27)
     std::vector<Afloat> afloat;          ///< the boats that ride the surge (version 32)
 
+    /// The boat that has a polygon over or under (x, z), nullptr: none. Who stands there rides with it (app/TownSessionPeople.cpp).
+    const Afloat* BoatAt(float x, float z) const;
+
     /// True when an art mesh takes the occlusion map (kArtMap): the game then loads it.
     bool NeedsArtMap() const
     {
