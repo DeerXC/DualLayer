@@ -349,6 +349,8 @@ What stands on the quay does not move with the water: the props are baked. Its f
 The boats ride it. The town file names each boat's middle and polygons (`TownData::afloat`, version 32, from `harbour.day_boats`), and `Bake` writes the middle into the vertices in the place of `uv`, which a polygon has no other use for (`kRidesFrom`).
 `VSBatched` lifts such a vertex by the water round the boat's middle and turns it onto the slope there, 22 degrees at most (`SurgeRide`): one answer a boat, so none is bent, and no way along, so none comes onto the quay. Their ropes stay with the piles, under the water.
 Without a surge that is one comparison a vertex. The squares of the batch are higher where a boat is in them (`kRideHigh`), or a lifted boat could be left out of a picture.
+A boat's triangles have a kind of their own in the town file (`Kind::Shell`, version 35): drawn from the outer side alone, lit round with a crease of 47 degrees (`TownData::SmoothNormals`), and welded in the bake, so that equal corners are one vertex (`Weld`). Any other polygon is drawn from both sides with a face normal and shares no corner.
+Measured on one boat of 5,760 triangles: 0.8 MB, against about 2.9 MB as an overlay. Rejected: one mesh for each kind drawn as instances, because the boats differ in load, colour and name, and the vertices of the batch carry the middle of their boat already.
 Rejected: the boats as objects drawn one by one, 12 draws in every picture of the harbour for some seconds of the opening; a buffer of matrices with a boat's number in each vertex, a slot more for what two spare floats hold.
 Rejected: the sea's level raised as a whole, which from above is a flat plate coming out of the ground.
 
