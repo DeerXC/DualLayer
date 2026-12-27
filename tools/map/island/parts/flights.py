@@ -481,8 +481,9 @@ def cut_at(cuts, bends, near=0.12):
     return np.sort(np.array(cuts))
 
 
-def stair_wall(heap, run, relief, w, rng, bare=()):
-    """The two faces of a wall beside a flight in courses, over a dark core (land.STAIR_WALL); at its `bare` ends (0 the start, 1 the end), which no post closes, the courses go round."""
+def stair_wall(heap, run, relief, w, rng, bare=(), stair=None):
+    """The two faces of a wall beside a flight in courses, over a dark core (land.STAIR_WALL). On the side away from the `stair` (its outline) a stone more than half in the bank is left out: its rest stood
+    out of the grass as a splinter. At its `bare` ends (0 the start, 1 the end), which no post closes, the courses go round."""
     half = w['thick'] / 2
     total = run.s[-1]
     slope, courses = w['slope'], []
@@ -494,7 +495,15 @@ def stair_wall(heap, run, relief, w, rng, bare=()):
         quads, outs, tone = [], [], []
 
         def add(s0, s1, low, high):
-            g = w['joint'] / 2
+            g, m, zs = w['joint'] / 2, [], (0.25, 0.75)
+            for f in (0.15, 0.5, 0.85):
+                q = run.at(s0 + (s1 - s0) * f, side * (half + 0.04))
+                if stair is not None and stair.distance(Point(*run.at(s0 + (s1 - s0) * f, side * (half + 0.15)))) < 0.01:
+                    break
+                m += [lerp(lerp(low[0], low[1], f), lerp(high[0], high[1], f), v) < float(relief.at(*q)) for v in zs]
+            else:
+                if sum(m) > 3:
+                    return
             p0, p1 = run.at(s0 + g, side * half), run.at(s1 - g, side * half)
             quads.append([(*p0, low[0] + g), (*p1, low[1] + g), (*p1, max(high[1] - g, low[1] + g)), (*p0, max(high[0] - g, low[0] + g))])
             u = unit(p1 - p0)
@@ -718,7 +727,8 @@ def stairs_of(t, blds, plan):
                 u, long = unit(b - a), float(np.linalg.norm(b - a))
                 relief.put(footprint(a + run.n[i] * o, a - run.n[i] * o, b + run.n[i + 1] * o, b - run.n[i + 1] * o),
                            lambda x, y, a=a, u=u, g=(run.top[i + 1] - run.top[i]) / max(long, 1e-9), h=run.top[i]: h + g * ((x - a[0]) * u[0] + (y - a[1]) * u[1]) + 0.05)
-        lines = {s: [LineString(r.c) for s_, r in runs if s_ == s] for s in (-1, 1)}
+        walls, posts = jointed(runs, w)
+        lines = {s: [LineString(r.c) for s_, r, _joined in walls if s_ == s] + [Point(*c).buffer(w['pier'] / 2 - w['thick'] / 2) for c, *_ in posts] for s in (-1, 1)}
         near = lambda pt, side: any(ln.distance(Point(*pt)) < 0.32 for ln in lines[side])
         wide_ = width + 2 * L.STAIR_KIND['all']['spread'][0]                             # (a step that goes on round the posts ends in the open)
         up = z[-1] >= z[0]                                                             # the treads go from the foot up, the sides of the plan by the line of the way
@@ -734,8 +744,7 @@ def stairs_of(t, blds, plan):
         if L.FLIGHTS[wid] == 'timber':
             heap = Heap()
             timber_flight(heap, t, treads, runs, k, rng)
-            runs = []
-        walls, posts = jointed(runs, w)
+            walls, posts = [], []
         for c, along, top, low in posts:
             low = min(low, min(float(ground(*q)) for q in Point(*c).buffer(0.5).exterior.coords) - 0.25)
             pier(heap, c, along, low, top + w['pier_over'], w, rng)
@@ -761,7 +770,7 @@ def stairs_of(t, blds, plan):
                     q = c + np.array([math.cos(v), math.sin(v)]) * out * 1.15
                     if steps.distance(Point(*q)) > 0.08:
                         weed(heap, (*q, float(ground(*q)) - 0.01), rng.uniform(0.16, 0.36), rng)
-            stair_wall(heap, run, relief, w, rng, bare)
+            stair_wall(heap, run, relief, w, rng, bare, steps)
         tris, normals, dims, family, tone = heap.arrays()
         parts.append((tris, normals, corner_shade(relief, tris, normals, dims), family, tone))
         print('stair %s (%s): %d treads, %d triangles' % (wid, L.FLIGHTS[wid], len(treads), len(tris)))
