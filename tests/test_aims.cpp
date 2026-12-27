@@ -23,11 +23,11 @@ void TestRows()
     std::string error;
     CHECK(a.Parse("home\tstep\tgo home\tup the hill\nfirst\t!aerial noon\tit is noon\t\nboats\t!aerial\tthe boats\t\n", error));
     Aims seen;
-    CHECK(seen.Parse("pole\tstep\tthe pole\t\tN2\n", error) && seen.Rows().front().photo == "N2" && a.Rows().front().photo.empty());
-    CHECK(seen.Parse("hall\tstep\tthe hall\t\t\thall_upper\n", error) && seen.Rows().front().photo.empty() && seen.Rows().front().shot == "hall_upper");
+    CHECK(seen.Parse("pole\tstep\tthe pole\tby day\tN2\n", error) && seen.Rows().front().photo == "N2" && a.Rows().front().photo.empty());
+    CHECK(seen.Parse("hall\tstep\tthe hall\tupstairs\t\thall_upper\n", error) && seen.Rows().front().photo.empty() && seen.Rows().front().shot == "hall_upper");
     CHECK(a.Rows().size() == 3);
     for (const char* bad : {"home\tstep\tline\n", "ho me\tstep\tline\t\n", "home\t\tline\t\n", "home\tstep\t\t\n", "home\t!\tline\t\n", "home\tlamp=\tline\t\n",
-                            "home\tstep\tline\t\tN9\n", "home\tstep\ta\t\nhome\tstep\tb\t\n"})
+                            "home\tstep\tline\thint\tN9\n", "home\tstep\tline\t\tN2\n", "home\tstep\tline\t\t\thall_upper\n", "home\tstep\ta\t\nhome\tstep\tb\t\n"})
     {
         CHECK(!a.Parse(bad, error) && error.find("line ") == 0 && a.Rows().size() == 3);
     }

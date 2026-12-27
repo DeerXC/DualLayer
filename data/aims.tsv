@@ -1,6 +1,6 @@
 # What Nagi is about, in her own words (docs/DESIGN.md 10.1; scene/Aims.h checks the rows). Four to six columns split by tabs:
-#   name, when, the line, the line said once after 90 s with the same aim (may be empty), the photo she thinks of, shown beside the line,
-#   the place she names, a shot of data/ending.tsv seen as she first says it
+#   name, when, the line, the line said once after 60 s with the same aim (may be empty): the hint; with it the photo she thinks of,
+#   shown beside it, and the place she names, a shot of data/ending.tsv. What is said at once is the wish, never the answer
 #   when: step (a step props aim=NAME of the opening names it), or conditions that all hold: noon, evening, night, a flag, a known fact,
 #   or a thing and where it stands (THING=PLACE, data/ties.tsv), each with ! for not. The first row that holds is the aim.
 # Every line is a draft (2026-12-25), for the author to correct.
@@ -9,13 +9,13 @@ sora	step	ソラがいない。……探さなくちゃ	お祭りの灯りを、
 noon_first	!names_copied !night !door_lantern=eaves	ここは、まだ昼だ。……まだ、何も起きていない	戸口のランプ……あのままだと、雨にぬれて消えてしまう
 noon_hung	!names_copied !night	雨には、ぬれない。……夜まで燃えてるか、戻ってみよう	
 church	!names_copied	誰か、いるんだ。……ソラを見た人が、いるかもしれない	教会の掲示板を見れば、何かわかるかもしれない
-boats_known	!aerial bunting_tied	船が帰れなかったわけは、昼にある。……今なら、まだ	昼なら、まだ間に合う。……あの旗の綱、気になる
-boats_early	!aerial aerial_askew	夕方じゃ、遅い。……同じ柱の、昼の写真もあったはず	昼の岸壁……ソラは、どこから撮ったんだろう	N2
+boats_known	!aerial bunting_tied	船が帰れなかったわけは、あの柱にある。……今なら、まだ	昼なら、まだ間に合う。……あの旗の綱、気になる
+boats_early	!aerial aerial_askew	遅かった。……曲がる前の、あの柱に会えたら	同じ柱の写真が、もう一枚あったはず。……晴れた空の	N2
 boats	!aerial	スズまで……。ソラは、必ず。……まず、船はなぜ戻れなかった？	港の無線……雑音ばかりって、どうしてだろう
 letters	!sea_watch suzu_letters	昼のスズに、会いに行こう。……岸壁で歌わせたくない	出せなかった手紙……昼のスズに、ちゃんと言わなきゃ
 arch	!stair stone_arch	次は、階段の三人を。……助けたい	木じゃ、だめだった。……石なら
-both	!sea_watch !stair	次は、スズを。……祭りの支度は、いつも市場の広間だった	広間の二階は、裏の路地から入るんだった		hall_upper
-quay	!sea_watch	次は、スズを。……祭りの支度は、いつも市場の広間だった	広間の二階は、裏の路地から入るんだった		hall_upper
+both	!sea_watch !stair	次は、スズを。……岸壁で、歌わせたくない	祭りの支度は、いつも市場の広間。……二階へは、裏の路地から		hall_upper
+quay	!sea_watch	次は、スズを。……岸壁で、歌わせたくない	祭りの支度は、いつも市場の広間。……二階へは、裏の路地から		hall_upper
 stair	!stair	次は、階段の三人を。……助けたい	崩れた階段のそばに、折れた柱が残ってた
 last_awning	!sora !awning	あとは、ソラと……魚屋のヒラさん	魚屋の日よけ……昼は、どうやって立っていたんだろう
 last_candles	!sora !candles	あとは、ソラと……教会のハゼさん	教会の入口、真っ暗だった。……雨で、消えたんだ

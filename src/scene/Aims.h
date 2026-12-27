@@ -2,8 +2,8 @@
 // She says it once as it changes; from then on it is the first line of the notebook. It says why she goes, never what to do there.
 // Which:  the opening names it by a step (props aim=NAME in data/beats.tsv); from the first photo on it is the first row whose
 //         conditions hold for the day, so a save, a chapter and a return all give the same one without a record of their own.
-// Stuck:  the opening and the first photo have no help of the notebook yet (scene/Help.h begins with the copied names). There a row
-//         has a second line, said once after kStuck seconds with the same aim.
+// Stuck:  a row may have a second line, said once after kStuck seconds with the same aim: the hint, and with it the photo or the
+//         place she thinks of. WHY not with the first: after a try in vain it told the answer before the player had looked for one.
 // Rejected: a mark in the world or on the screen's edge, because the player then follows the mark and no longer looks at the town.
 // Plain C++, no Windows: tested without a window (tests/test_aims.cpp).
 // UNITS: seconds.
@@ -19,7 +19,7 @@
 namespace dl::aim
 {
 
-inline constexpr float kStuck = 90.0f; ///< with one aim before its second line. TUNE: 60 .. 180
+inline constexpr float kStuck = 60.0f; ///< with one aim before its second line. TUNE: 45 .. 180
 inline constexpr char kByStep[] = "step"; ///< the condition of a row that only a step of the opening names
 
 struct Aim
@@ -28,8 +28,8 @@ struct Aim
     std::vector<std::string> when; ///< all of them hold: noon, evening, night, a flag, a known fact, or THING=PLACE where it stands, each with ! for not
     std::string line;
     std::string stuck; ///< "" for a row without one
-    std::string photo; ///< the photo she thinks of with it, shown beside the line; "" for none
-    std::string shot;  ///< the place she names, a shot of data/ending.tsv that is seen as she first says the line; "" for none
+    std::string photo; ///< the photo she thinks of with the second line, shown beside it; "" for none
+    std::string shot;  ///< the place she names, a shot of data/ending.tsv that is seen as she says the second line; "" for none
 };
 
 class Aims
@@ -127,6 +127,10 @@ class Aims
         if (!a.photo.empty() && std::find(day::Photos().begin(), day::Photos().end(), a.photo) == day::Photos().end())
         {
             return tsv::Fail(error, number, "there is no photo " + a.photo);
+        }
+        if (a.stuck.empty() && !(a.photo.empty() && a.shot.empty()))
+        {
+            return tsv::Fail(error, number, "a photo and a shot come with the second line, and there is none");
         }
         if (!day::ReadConditions(cells[1], a.when))
         {

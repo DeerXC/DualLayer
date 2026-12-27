@@ -298,13 +298,14 @@ void TownSession::KeepAim(const Frame& frame)
     }
     if (std::string line = m_aims.Update(frame.dt, day, moment, m_opening); !line.empty())
     {
-        if (const beats::Shot* there = line == now->line ? m_endPlaces.FindShot(now->shot) : nullptr; there != nullptr)
+        const bool hint = line == now->stuck;
+        if (const beats::Shot* there = hint ? m_endPlaces.FindShot(now->shot) : nullptr; there != nullptr)
         {
             LookTo(LookAt(there->eye, there->at), there->in, there->hold, there->out); // the place that she names
         }
         m_leadLine = std::move(line);
         m_leadLeft = std::max(kLeadSeconds, text::ReadSeconds(m_leadLine));
-        m_recalled = now->photo;
+        m_recalled = hint ? now->photo : std::string();
     }
 }
 
