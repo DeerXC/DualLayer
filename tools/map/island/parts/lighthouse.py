@@ -73,18 +73,20 @@ def shell(mesh):
                         mesh.tri(*corners, LIME, 0, 0.7)
                 if za < -1.0:                                                                                      # (in the crag there is no room)
                     continue
-                mesh.quad(p(ri0, a1, za), p(ri0, a0, za), p(ri1, a0, zb), p(ri1, a1, zb), tone(LIME, 0.9), 0, 0.8)  # inside
-                if za == -1.0:
-                    mesh.quad(p(ri0, a0, za), p(ri0, a1, za), p(ro0, a1, za), p(ro0, a0, za), STONE, 0, 0.8)       # the wall's lower end, under the floor
+                with mesh.collider():                                                                              # inside: drawn by the art (art/summit/lighthouse.py)
+                    mesh.quad(p(ri0, a1, za), p(ri0, a0, za), p(ri1, a0, zb), p(ri1, a1, zb), LIME, 0, 0.8)
+                    if za == -1.0:
+                        mesh.quad(p(ri0, a0, za), p(ri0, a1, za), p(ro0, a1, za), p(ro0, a0, za), STONE, 0, 0.8)   # the wall's lower end, under the floor
         # the door: a lintel over it, and the reveals (the faces of the wall at its sides)
         a0, a1 = 2 * math.pi * door_i / N - math.pi / N, 2 * math.pi * (door_i + 1) / N - math.pi / N
         ro, ri = radius(2.4), radius(2.4) - L['wall']
         for z0, z1 in ((2.4, 3.0),):
             p = lambda r, a, z: (x + r * math.cos(a), y + r * math.sin(a), f + z)
             mesh.quad(p(ro, a0, 2.4), p(ro, a1, 2.4), p(ro, a1, 3.0), p(ro, a0, 3.0), STONE, 0, 0.7)
-        for a in (a0, a1):
-            mesh.quad((x + ri * math.cos(a), y + ri * math.sin(a), f), (x + ro * math.cos(a), y + ro * math.sin(a), f),
-                      (x + ro * math.cos(a), y + ro * math.sin(a), f + 2.4), (x + ri * math.cos(a), y + ri * math.sin(a), f + 2.4), STONE, 0, 0.8)
+        with mesh.collider():
+            for a in (a0, a1):
+                mesh.quad((x + ri * math.cos(a), y + ri * math.sin(a), f), (x + ro * math.cos(a), y + ro * math.sin(a), f),
+                          (x + ro * math.cos(a), y + ro * math.sin(a), f + 2.4), (x + ri * math.cos(a), y + ri * math.sin(a), f + 2.4), STONE, 0, 0.8)
 
 
 def shaft_openings(mesh):
@@ -205,15 +207,16 @@ def rise():
 
 
 def lamp_room(mesh):
-    """The floor of the lamp room with the hatch in it, the gallery and its rail, the lantern (parts/beacon.py) and the great lamp on its stand."""
+    """The floor of the lamp room with the hatch in it, the gallery and its rail, the lantern (parts/beacon.py) and the great lamp on its stand: drawn are the rail and the lantern, the
+    rest is what the body meets (art/summit/lighthouse.py draws it)."""
     L = spec.LIGHT
     x, y = spec.LIGHTHOUSE
     top = spec.LIGHT_TOP
     r_in = radius(L['top']) - L['wall']
-    with mesh.part('wood'):
+    with mesh.part('wood'), mesh.collider():
         round_floor(mesh, top, r_in, (hatch(),))
     gr = L['gallery_r']
-    with mesh.part('stone'):
+    with mesh.part('stone'), mesh.collider():
         ring(mesh, x, y, r_in - 0.02, gr, top - 0.4, top, tone(STONE, 0.9), tone(STONE, 1.0))        # the head of the wall and the gallery: one ring slab from the floor of the lamp room out to the rail
     with mesh.part('iron'), mesh.collider():                                                                 # the rail of the gallery: a thin wall 1.0 m high to the body, bars to the eye
         mesh.cyl((x, y), gr - 0.05, gr - 0.05, top, top + 1.0, P['dark'], n=24, k=0.4, cap=False)
@@ -227,14 +230,8 @@ def lamp_room(mesh):
             mesh.cyl((x, y), gr - 0.05, gr - 0.13, top + z, top + z, P['dark'], n=48, k=0.4, cap=False)
     beacon.lantern_house(mesh)
     G = spec.LAMP                                                                                            # the great lamp: a lens on an open stand, dark: the finale lights it. A body meets it as one drum
-    with mesh.part('iron', False):                                                                           # the frame that holds the rings of the lens
-        for k in range(6):
-            lens = [beacon.S.tower_at(G['lens'][0] + 0.01, 60.0 * k, top + z) for z in G['lens'][1:]]
-            mesh.tube(*lens, 0.02, 0.02, P['dark'], n=4)
-    with mesh.part('iron'):
-        with mesh.collider():
-            mesh.cyl((x, y), G['r'], G['r'], top, top + G['lens'][2], P['dark'], n=14)
-        mesh.cyl((x, y), G['r'], G['r'], top, top + G['lens'][1] + 0.02, P['dark'], n=14)                         # drawn up to the foot of the lens, which stands in it
+    with mesh.part('iron'), mesh.collider():
+        mesh.cyl((x, y), G['r'], G['r'], top, top + G['lens'][2], P['dark'], n=14)
         x0, _x1, y0, y1, _foot, _head = G['case']
         upright(mesh, x0, -G['r'] + 0.05, y0, y1, top, top + G['hold'][1] + 0.05, P['dark'])                     # the housing of the clockwork and its axle (the crank itself turns: data/clockwork.tsv)
         hole_rail(mesh, hatch(), hatch()[0], top)                                                                 # open at the ladder

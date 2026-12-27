@@ -1,6 +1,5 @@
 """The island as a world (the carved ground, the ways, the buildings, the overlooks) and, from it, the things standing on it."""
 import math
-from contextlib import nullcontext
 from dataclasses import dataclass
 
 import numpy as np
@@ -263,8 +262,9 @@ def objects(t, blds, sh, art=None):
     fair.fair_things(m)
     with m.collider():
         landmarks.market_hall(m, np.random.default_rng(4), t)
-    with nullcontext() if 'lighthouse' in spec.BLOCKOUT else m.collider():      # until its art is made on the new plan, the tower is drawn as the generator lays it
-        lighthouse.shell(m); lighthouse.shaft_openings(m); lighthouse.lower_rooms(m); lighthouse.lamp_room(m); beacon.outside(m)
+    lighthouse.shell(m); lighthouse.shaft_openings(m); lighthouse.lamp_room(m); beacon.outside(m)      # the lighthouse is drawn here outside; its rooms are art (art/summit)
+    with m.collider():
+        lighthouse.lower_rooms(m)
     beacon.shoulder(m)
     with m.collider():
         q4.cottage(m)

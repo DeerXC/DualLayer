@@ -322,15 +322,11 @@ def art_ground(soup, ground, flights):
 
 @functools.lru_cache(maxsize=1)
 def art_pieces():
-    """The baked pieces of every area of spec.ART (art.baked), read once; of those that the generator draws for now, the glass that stays (spec.BLOCKOUT)."""
+    """The baked pieces of every area of spec.ART (art.baked), read once. Of the market's rock, what lies where the lighthouse's own shoulder of rock stands (parts/beacon.py calm) is left out."""
     out = []
     for area in spec.ART.values():
         for name, meshes, ao in art.baked(ROOT / area["baked"]):
-            if name in spec.BLOCKOUT:
-                at, r = spec.BLOCKOUT[name]
-                meshes = [m for m in meshes if m.role == M.ROLE_ID["glass"] and np.hypot(*(m.positions[:, :2] - at).T).max() < r]
-                ao = ao if any(m.mapped for m in meshes) else None
-            if name == "rock" and spec.BLOCKOUT:                                     # the crag round the tower waits too (parts/beacon.py calm)
+            if name == "rock":
                 mids = [m.positions[m.indices].mean(axis=1) for m in meshes]
                 meshes = [m._replace(indices=m.indices[~shapely.contains_xy(beacon.calm(), p[:, 0], p[:, 1])]) for m, p in zip(meshes, mids)]
             out.append((name, meshes, ao))

@@ -5,16 +5,15 @@ import functools
 import math
 
 import numpy as np
-from shapely.geometry import Point, Polygon
-from shapely.ops import unary_union
 
-from .. import spec
+from .. import land as L, spec
 from ..mesh import P
 from ..solids import beacon as S
 from .blocks import tone
 
 STONE = (0.76, 0.67, 0.54)    # the masonry of the stair and the court
 PALE = (0.86, 0.79, 0.67)     # its parapets, copings and rings, a step lighter
+ROCK = tuple(int(L.ROCKSKIN['colour'][i:i + 2], 16) / 255.0 for i in (1, 3, 5))      # the skin of the crag it stands in
 COPPER = (0.46, 0.68, 0.60)
 TEAL = (0.24, 0.50, 0.50)     # the painted doors
 X, Y = spec.LIGHTHOUSE
@@ -24,18 +23,22 @@ B, SEAM = spec.BEACON, 0.03   # SEAM: metres that a trim stands out of the face 
 @functools.lru_cache(maxsize=1)
 def calm():
     """In plan, the rock between the tower and the road, which the body of `shoulder` stands for: the crag of the market's art and the loose rocks are left out in it."""
+    from shapely.geometry import Polygon      # WHY in the function: Blender's Python, which the art is baked with, has no shapely, and it imports this module
     return Polygon(S.ring_of([(row[0], max(row[2], row[4])) for row in B['rock']], 0.0))
 
 
 @functools.lru_cache(maxsize=1)
 def taken():
     """What the lighthouse takes in plan: the tower, its court, the stair with its piers. No rock of the crag, stone or tuft stands in it."""
+    from shapely.geometry import Point, Polygon
+    from shapely.ops import unary_union
     foot = Point(*spec.LIGHTHOUSE).buffer(spec.LIGHT['foot'][0][1])
     return unary_union([foot, Polygon(S.court_plan()), Polygon(S.stair_plan()), calm()])
 
 
 def stands():
     """What the lighthouse takes in plan, each piece with the height of the ground it stands on: no rock over it comes near."""
+    from shapely.geometry import Point, Polygon
     return [(Point(*spec.LIGHTHOUSE).buffer(spec.LIGHT['foot'][0][1]), S.FLOOR + B['skirt'][-1][1]), (Polygon(S.court_plan()), S.FLOOR),
             (Polygon(S.stair_plan()), S.FLOOR + B['feet'][0][2]), (calm(), S.FLOOR + B['rock'][-1][1])]
 
@@ -290,7 +293,7 @@ def shoulder(mesh):
     with mesh.part('rock'):
         for n, (p, q) in enumerate(zip(rows, rows[1:])):
             for k in range(len(p) - 1):
-                col = tone(P['rock'], 0.96 + 0.03 * ((n + 2 * k) % 3))
+                col = tone(ROCK, L.ROCKSKIN['tones'][(n + 2 * k) % 3])
                 mesh.tri(p[k], q[k], q[k + 1], col, 0, 0.9)
                 mesh.tri(p[k], q[k + 1], p[k + 1], col, 0, 0.9)
         for row, back in ((rows[0], False), (rows[-1], True)):
@@ -298,4 +301,4 @@ def shoulder(mesh):
             face = [low, *row]
             face = face[::-1] if back else face
             for k in range(1, len(face) - 1):
-                mesh.tri(face[0], face[k], face[k + 1], P['rock'], 0, 0.9)
+                mesh.tri(face[0], face[k], face[k + 1], ROCK, 0, 0.9)

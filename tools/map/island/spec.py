@@ -325,7 +325,7 @@ LIGHT_TOP = LIGHT['floor'] + LIGHT['top']               # the floor of the lamp 
 # `feet`: (from, to, in degrees, the height its foot stands at) of each pier; a foot is `steps` of `high`, each `wider` than the one over it.
 # `rock`: the shoulder of rock that bears the piers: (degrees, its foot, the radius there, the height it leans out from, its radius and its height at the top). It leans out over the
 # road only from 3 m over it.
-# `windows`: those of the shaft in the blockout (degrees, half a width, sill, spring), the two upper ones on the windows of the keeper's room.
+# `windows`: those of the shaft (degrees, half a width, sill, spring), the two upper ones on the windows of the keeper's room.
 # `skirt`: the highest ground against the shaft where the stair is not (degrees, height); `reach`: how far out the ground is held under it; `store`: the shut door of the oil store on the
 # landing (degrees, half a width, how high its head springs)
 # `portal`: the stone arch round the door: half its opening, the height it springs from, the depth of its ring, how far it stands out of the wall, the bars of the fanlight;
@@ -346,9 +346,6 @@ BEACON = dict(court=((318.0, 6.2), (340.0, 6.2), (344.0, 5.0), (375.0, 5.0), (39
 LANTERN = dict(r=2.35, sill=0.8, door=2.4, head=5.05, eave=2.59,
                dome=((1.0, 0.0), (0.94, 0.05), (0.88, 0.14), (0.83, 0.27), (0.775, 0.42), (0.695, 0.57), (0.59, 0.70), (0.465, 0.81), (0.345, 0.89), (0.25, 0.97), (0.19, 1.06)),
                ring=dict(n=24, r=3.66, half=0.35, foot=-1.80, spring=-1.27, top=-0.54, lip=3.93))
-# the pieces of hand-made art that wait at the blockout's gate (docs/BUILD.md, Making a piece of the harbour): the generator's solids are drawn in their place, and of the baked piece only the
-# glass within these metres of an axis (x, y) stays: the great lens, which the lamp's light is laid on (src/scene/Lamps.h)
-BLOCKOUT = dict(lighthouse=(LIGHTHOUSE, 1.0))
 
 # --- the keeper's cottage (the child's room) and the bell stair with the cellar under it (8.11)
 COTTAGE_PAD = 34.8           # 3 m higher with the summit (DESIGN 7.13): 4 m hid the lighthouse from the hall lane
