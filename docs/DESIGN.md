@@ -50,7 +50,7 @@ Six named people, and Katsu (カツ), the ferry captain, who stands at the foot 
 | Person | Who and what they are like | Role in the story |
 |---|---|---|
 | Nagi | About twenty, studies at a university on the mainland and lives there. Cool outside and warm inside; says little and says it straight; bad at showing what she feels, and cares the most | Growth: from keeping it in to saying what is in her heart |
-| Sora | The younger sister. Adores her sister, misses their mother | Took the photos of that day; the one to meet in the finale |
+| Sora | The younger sister, about ten. Adores her sister, misses their mother | Took the photos of that day; the one to meet in the finale |
 | Teru (テル) | The father, the lighthouse keeper. Few words, a heavy sense of duty | Leaves the lighthouse to look for Sora |
 | Suzu (スズ) | A childhood friend. Bright, laughs easily, sings at the festival every year; holds a small grudge that Nagi "went away and grew cold" | Where she sings, the people go |
 | Kochi (コチ) | The harbour master, alone at the radio for decades | Hears only noise; on a warning he follows the rules: closes the harbour, calls the boats back, tells the church to prepare a shelter |
