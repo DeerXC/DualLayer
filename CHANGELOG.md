@@ -883,6 +883,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The openings in the storm's cloud soft and without thorns, 2026-12-27: DESIGN 6.3, `shaders/sky.hlsli` SkyStormClouds.
 - The banks beside the stairs, 2026-12-27: grass and small stones at the foot of the rock, beds of rock that take the light, the open sides of steps in courses: DESIGN 7.13.
 - The sea gate built anew: piers in courses, a grille in guides, two wheels on each axle for the chain and the counterweight, a winch, 2026-12-27: DESIGN 7.13 Paving, `spec.GATE_WORK`.
+- The fallen stair laid stone by stone, the stones and wheels of the mason's cart and the crate of apples as real things, 2026-12-27: DESIGN 8.10, `art/close/slide.py`, `spec.SLIDE`.
 - The paving of the lighthouse's court ends in whole flags, 2026-12-27: `parts/floors.py`.
 - The beam of the ending long and narrow, its light on the foam and the walls it passes; the storm's clouds one tone at the horizon, 2026-12-27: DESIGN 5.4, `scene/Clockwork.h`, `shaders/water.hlsli`.
 - Every stair of the island is laid stone by stone, in seven kinds by place, with walls, copings and posts; four long flights have a landing (2026-12-27, DESIGN 7.13 Flights, `island/parts/flights.py`).

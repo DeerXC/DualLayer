@@ -20,28 +20,6 @@ PAPER = (0.90, 0.86, 0.74)
 INK = (0.16, 0.14, 0.16)
 
 
-def crate(h):
-    """A shipping crate of planks, its twelve edges battened in darker wood and a brace across the face that turns to the square (the body of apple_crate). The
-    whole look lies inside the box (it is solid and pushed)."""
-    hu, hv, hw = h
-    t = 0.07                                                            # half the thickness of a batten
-    out = [(CUBE, (0.0, 0.0, 0.0), (2 * hu - 0.06, 2 * hv - 0.06, 2 * hw - 0.06), 0.0, 0.0, WOOD, 0.0)]
-    dark = tone(WOOD, 0.62)
-    for su in (-1, 1):                                                  # the four upright edges
-        for sv in (-1, 1):
-            out.append((CUBE, (su * (hu - t), sv * (hv - t), 0.0), (2 * t, 2 * t, 2 * hw), 0.0, 0.0, dark, 0.0))
-    for sw in (-1, 1):                                                  # the edges of the top and the foot
-        for s in (-1, 1):
-            out.append((CUBE, (0.0, s * (hv - t), sw * (hw - t)), (2 * hu - 4 * t, 2 * t, 2 * t), 0.0, 0.0, dark, 0.0))
-            if s < 0 or sw > 0:                                         # the foot of +u is not drawn: it is turned to the fill or the stair going up
-                out.append((CUBE, (s * (hu - t), 0.0, sw * (hw - t)), (2 * t, 2 * hv - 4 * t, 2 * t), 0.0, 0.0, dark, 0.0))
-    brace = ((2 * hv - 4 * t) ** 2 + (2 * hw - 4 * t) ** 2) ** 0.5
-    out.append((CUBE, (t - hu, 0.0, 0.0), (2 * t * 0.9, brace, 2 * t), 0.0, 0.785, dark, 0.0))      # a brace from corner to corner on the face of -u (a turn round u: the tilt)
-    return out
-
-
-# ---------------------------------------------------------------------------------------------------- drawings in cells (letters, a mason's mark)
-
 def cells(rows, cell, colour, glow=0.0, plane='wall', depth=0.006, at=0.0, centre=(0.0, 0.0)):
     """The '#' of `rows` (top row first) as parts: each run of a row is a strip, and a strip repeated in the rows under it grows into one rectangle (a ladder's rail is one part,
     not ten). plane 'wall': the drawing stands in the plane of u and w, `at` out along v; 'top': it lies in the plane of u and v, `at` up along w, its top row toward +v."""
@@ -134,16 +112,6 @@ def stub(h):
 
 
 # ---------------------------------------------------------------------------------------------------- the market and the bell (solid boxes: inside)
-
-def apple_crate(h):
-    """A crate of the fair, its top row of apples showing over the boards."""
-    hu, hv, hw = h
-    lower = (hu, hv, hw - 0.04)
-    out = [(c[0], (c[1][0], c[1][1], c[1][2] - 0.04), *c[2:]) for c in crate(lower)]
-    for k, (du, dv) in enumerate(((-0.5, -0.5), (0.5, -0.5), (-0.5, 0.5), (0.5, 0.5))):
-        out.append((SPHERE, (du * hu * 0.9, dv * hv * 0.9, hw - 0.04), (0.08, 0.08, 0.08), 0.0, 0.0, (0.72, 0.16, 0.12), 0.0))
-    return out
-
 
 LOOKS = {'plaque': plaque, 'book stand': book_stand, 'stub': stub,
          'cap stone': cap_stone}
