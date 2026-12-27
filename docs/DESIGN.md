@@ -1439,7 +1439,7 @@ Each person is a line through the three moments.
 | Teru | at the market: 「ナギ？　……帰ってたのか」, then 「……飯は、食ったか」 | below the lighthouse, having just lit it | searching the lower town for Sora |
 | Suzu | practising on the gallery of the market hall | on the stage on the quay, in her stage dress; before the church once the sea watch is done | on the list (in the church once the sea watch is done) |
 | Kochi | at the desk of the harbour office | outside the office's ground floor door, near the leaning aerial pole (the stair to the radio is locked by day) | at the radio upstairs (once the aerial is done) or in the church |
-| Gou | at the stair, pushing in the prop | at the stair | not seen, or in the church once the stair is done |
+| Gou | at the stair, pushing in the prop | at the stair | on the list, or in the church once the stair is done |
 | The crowd (twelve) | four of them: the market, the crossing of the ways and the quay, a line each | ten before the stage and two by the sea, a line each; eight before the church once Suzu sings there | four in the church once the sea watch is done; before it Haya alone |
 
 The small stories are listed in 7.7.
