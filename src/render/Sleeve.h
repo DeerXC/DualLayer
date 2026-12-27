@@ -90,8 +90,14 @@ class Sleeves
     void MakeRoom(const SleeveMesh& mesh, const SkinModel& model, std::vector<Affine>& skin, const std::vector<float>& skirt, std::size_t around);
 
     /// The shape for the pose `skin` after `dt` seconds. `world`: the figure's place in the world. `wind`: UNITS: m/s in the
-    /// world. The first call and a jump set the sleeves hanging still.
-    void Update(const SleeveMesh& mesh, const SkinModel& model, const std::vector<Affine>& skin, const Affine& world, const float wind[3], float dt);
+    /// world. The first call and a jump set the sleeves hanging still: at once, or with `spread` a share in each call, with nothing in Drawn
+    /// that may be shown until Settled. WHY: all of it at once is 9 ms in one frame, which was felt as Nagi came near to Suzu.
+    void Update(const SleeveMesh& mesh, const SkinModel& model, const std::vector<Affine>& skin, const Affine& world, const float wind[3], float dt,
+                bool spread = false);
+    bool Settled() const
+    {
+        return m_ready && m_settles == 0;
+    }
 
     /// Turns the hair in `skin` outward until it lies on the sleeves, `dt` seconds after the last call. After Update. WHY: a sleeve that gave way
     /// to the hair either let it through or leapt, as the arm holds it; the hair is free to go, and away from the body is always the right way.
@@ -127,6 +133,7 @@ class Sleeves
     void KeepOut(const SleeveMesh::Side& side, std::array<float, 3>& p, std::array<float, 3>& before, int point) const;
 
     bool m_ready = false;
+    int m_settles = 0; ///< steps still to do until the sleeves hang still
     std::array<Points, 2> m_now{};
     std::array<Points, 2> m_before{};
     std::array<Points, 2> m_held{}; ///< where the arm alone would have the sheets, in the last frame

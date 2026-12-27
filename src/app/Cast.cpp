@@ -552,8 +552,9 @@ void Cast::Place(Models& models, const std::vector<cast::Placed>& people, const 
     }
 }
 
-void Cast::PlaceInPhoto(Models& models, const std::vector<cast::Placed>& people, const Vec3& seenFrom)
+bool Cast::PlaceInPhoto(Models& models, const std::vector<cast::Placed>& people, const Vec3& seenFrom, bool goesOn)
 {
+    bool still = true;
     for (Actor& actor : m_actors)
     {
         Seat& seat = actor.seats[kPhotoSeat];
@@ -562,11 +563,20 @@ void Cast::PlaceInPhoto(Models& models, const std::vector<cast::Placed>& people,
         {
             Hold(models, actor, true); // Place puts away what is not worn there, once the photos are drawn
             actor.sincePhoto = 0;
-            seat.posed = false; // still, as a photo is: nothing swings on from the photo before
-            Pose(models, {&actor, &seat, *p, seenFrom}, Detail::Whole, 0.0f);
+            if (!goesOn)
+            {
+                seat.posed = false; // still, as a photo is: nothing swings on from the photo before
+                Pose(models, {&actor, &seat, *p, seenFrom}, Detail::Whole, 0.0f);
+            }
+            else if (actor.sleeves.vertexCount > 0 && !seat.sleeves.Settled())
+            {
+                HangSleeves(models, actor, seat, PlacedAt(seat.root, seat.yaw), p->air, 0.0f);
+            }
+            still = still && (actor.sleeves.vertexCount == 0 || seat.sleeves.Settled());
         }
         models.SetSkinnedPose(seat.index, {seat.root.x, seat.root.y, seat.root.z}, seat.yaw, p != people.end() ? p->states : 0u, seat.skin);
     }
+    return still;
 }
 
 bool Cast::PoseScene(const Actor& actor, Seat& seat, const cast::Placed& p, ClipPose& pose)
@@ -601,6 +611,7 @@ float Cast::Arrive(const Here& h, float dt)
         seat.springs.Reset();
         seat.skirt.Reset();
         seat.sleeves.Reset();
+        seat.spread = &seat == &h.actor->seats[kPhotoSeat]; // in the world somebody new may stand close before the camera
         seat.play.Start(p.name, h.actor->model.joints.size());
         seat.speed = 0.0f;
         seat.treads = 0.0f;
@@ -673,12 +684,8 @@ void Cast::Dress(Models& models, const Here& h, const Affine& placed, float dt)
     }
     if (actor.sleeves.vertexCount > 0)
     {
-        const float air[3] = {p.air.x, p.air.y, p.air.z};
         seat.sleeves.MakeRoom(actor.sleeves, actor.model, seat.skin, seat.skirt.Cage(), actor.skirt.columns);
-        seat.sleeves.Update(actor.sleeves, actor.model, seat.skin, placed, air, dt);
-        seat.sleeves.LayHair(actor.sleeves, actor.model, seat.skin, dt);
-        const std::uint32_t first = JoinCloth(actor.skirt, seat.skirt, actor.sleeves, seat.sleeves, seat.cloth);
-        models.SetSkinnedCloth(seat.index, first, static_cast<std::uint32_t>(seat.cloth.size() / 8), seat.cloth);
+        HangSleeves(models, actor, seat, placed, p.air, dt); // until they hang she is drawn as she was from far off
     }
     else if (actor.skirt.vertexCount > 0)
     {
@@ -702,6 +709,20 @@ void Cast::Dress(Models& models, const Here& h, const Affine& placed, float dt)
         SumMoves(actor.model, seat.face.Weights(), m_moves);
         models.SetSkinnedMoves(seat.index, m_moves);
     }
+}
+
+bool Cast::HangSleeves(Models& models, const Actor& actor, Seat& seat, const Affine& placed, const Vec3& air, float dt)
+{
+    const float wind[3] = {air.x, air.y, air.z};
+    seat.sleeves.Update(actor.sleeves, actor.model, seat.skin, placed, wind, dt, seat.spread);
+    if (!seat.sleeves.Settled())
+    {
+        return false;
+    }
+    seat.sleeves.LayHair(actor.sleeves, actor.model, seat.skin, dt);
+    const std::uint32_t first = JoinCloth(actor.skirt, seat.skirt, actor.sleeves, seat.sleeves, seat.cloth);
+    models.SetSkinnedCloth(seat.index, first, static_cast<std::uint32_t>(seat.cloth.size() / 8), seat.cloth);
+    return true;
 }
 
 void Cast::ShowHands(const Actor& actor, Seat& seat, const cast::Placed& p, const Affine& placed)
@@ -791,6 +812,7 @@ CastPlay::Begun Cast::Pose(Models& models, const Here& h, Detail detail, float d
         seat.springs.Reset(); // they were left where the figure passed out of sight
         seat.skirt.Reset();
         seat.sleeves.Reset();
+        seat.spread = seat.spread || seat.sceneSeconds > 0.0f; // they have stood there: it is Nagi who comes near
     }
     seat.detail = detail;
     if (detail == Detail::Whole)

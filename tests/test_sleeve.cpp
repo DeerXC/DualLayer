@@ -365,6 +365,19 @@ void TestResets()
     sleeves.MakeRoom(mesh, model, rest, {}, 0);
     sleeves.Update(mesh, model, rest, At(5.0f, 0.0f, 0.0f), kCalm, kDt); // across the island in a frame
     CHECK(Apart(sleeves, fresh) < 1.0e-5f);
+    // over several calls they come to hang as they do at once, and nothing is shown before
+    dl::Sleeves slow;
+    int calls = 0;
+    while (!slow.Settled() && calls < 100)
+    {
+        CHECK(slow.Drawn().empty());
+        slow.MakeRoom(mesh, model, rest, {}, 0);
+        slow.Update(mesh, model, rest, dl::Affine{}, kCalm, kDt, true);
+        ++calls;
+    }
+    CHECK(calls > 4 && calls < 20 && fresh.Settled() && Apart(slow, fresh) < 1.0e-6f);
+    slow.Reset();
+    CHECK(!slow.Settled());
     const float none = std::numeric_limits<float>::quiet_NaN();
     CHECK(fresh.Reach(none, 0.0f) == 0.0f && fresh.Reach(1.0f, none) == 0.0f); // asked of a broken pose: nothing is read beside the table
     Skin broken = rest;

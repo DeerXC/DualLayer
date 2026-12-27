@@ -19,6 +19,7 @@ constexpr float kStep = 1.0f / 120.0f;  ///< UNITS: seconds
 constexpr int kMostSteps = 6;           ///< a frame: a long one slows the cloth and does not throw it
 constexpr int kRounds = 10;             ///< in which the lengths of a step are put right
 constexpr int kSettles = 90;            ///< steps after a jump, unseen, in thicker air: it hangs still after them
+constexpr int kSettlesACall = 10;      ///< of them in a call that spreads them: 1 ms
 constexpr float kGravity = 9.81f;       ///< UNITS: metres a second squared
 constexpr float kDrag = 0.022f;         ///< the part of its speed that the air takes in a step. TUNE: 0.01 silk that swings on, 0.05 heavy cotton
 constexpr float kCatches = 0.35f;       ///< the part of a wind that gets hold of it: two layers of heavy cloth, edge on to most of it
@@ -789,7 +790,7 @@ void Sleeves::Dress(const SleeveMesh& mesh, const SkinModel& model, const std::v
     }
 }
 
-void Sleeves::Update(const SleeveMesh& mesh, const SkinModel& model, const std::vector<Affine>& skin, const Affine& world, const float wind[3], float dt)
+void Sleeves::Update(const SleeveMesh& mesh, const SkinModel& model, const std::vector<Affine>& skin, const Affine& world, const float wind[3], float dt, bool spread)
 {
     std::array<Points, 2> held;
     for (std::size_t s = 0; s < 2; ++s)
@@ -804,12 +805,16 @@ void Sleeves::Update(const SleeveMesh& mesh, const SkinModel& model, const std::
         m_now = m_before = m_held = held;
         m_aside.clear();
         m_leftover = 0.0f;
-        for (int k = 0; k < kSettles; ++k)
+        m_settles = kSettles;
+        m_ready = true;
+    }
+    if (m_settles > 0)
+    {
+        for (int k = spread ? std::min(kSettlesACall, m_settles) : m_settles; k > 0; --k, --m_settles)
         {
             Step(mesh, held, down.data(), air.data(), kSettleDrag);
         }
-        m_before = m_now;
-        m_ready = true;
+        m_before = m_settles == 0 ? m_now : m_before;
     }
     else if (dt > 0.0f)
     {
@@ -848,7 +853,10 @@ void Sleeves::Update(const SleeveMesh& mesh, const SkinModel& model, const std::
     }
     m_held = held;
     m_world = world;
-    Dress(mesh, model, skin);
+    if (m_settles == 0)
+    {
+        Dress(mesh, model, skin);
+    }
 }
 
 std::uint32_t JoinCloth(const SkirtMesh& skirtMesh, const Skirt& skirt, const SleeveMesh& sleeveMesh, const Sleeves& sleeves, std::vector<float>& out)

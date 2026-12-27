@@ -295,7 +295,7 @@ class TownSession
     // ---- the photos drawn from the world (TownSessionPhotos.cpp)
     void StartPhotos();     ///< every photo waits to be drawn, and the overlay knows their pictures
     void DrawPhotos();      ///< the one whose turn it is, before the frame is drawn
-    void DrawPhoto(int index, const photo::Spot& spot);
+    bool DrawPhoto(int index, const photo::Spot& spot, bool goesOn); ///< false: somebody in it does not stand still yet (Cast::PlaceInPhoto)
     int ShownPhoto() const; ///< the number of the photo in the viewfinder, -1 for none
     /// The line said now, as a film's subtitle.
     void DrawTalk();
@@ -425,6 +425,7 @@ class TownSession
     town::MapMarkers m_markers;
     photo::PhotoQueue m_photoQueue;
     std::vector<std::uint64_t> m_photoKeys; ///< what each photo shows (Day::Seen), as of the last night
+    std::pair<int, std::uint64_t> m_photoPosed{-1, 0}; ///< the photo whose people come to stand still, and what it shows
     PhotoLookSettings m_photoLook;
     notepage::Book m_book; ///< Nagi's notebook: the list, the album, what she knows, the map (render/Book.h)
     std::vector<PointLight>

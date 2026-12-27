@@ -71,10 +71,13 @@ void TownSession::DrawPhotos()
         return;
     }
     const std::size_t i = static_cast<std::size_t>(next);
-    if (spots[i].placed)
+    const bool goesOn = m_photoPosed == std::pair{next, m_photoKeys[i]};
+    m_photoPosed = {next, m_photoKeys[i]};
+    if (spots[i].placed && !DrawPhoto(next, spots[i], goesOn))
     {
-        DrawPhoto(next, spots[i]);
+        return; // its turn again in the next frame
     }
+    m_photoPosed = {-1, 0};
     m_photoQueue.Drawn(next, m_photoKeys[i]);
     if (m_photoQueue.WaitingCount() == 0)
     {
@@ -82,19 +85,22 @@ void TownSession::DrawPhotos()
     }
 }
 
-void TownSession::DrawPhoto(int index, const photo::Spot& spot)
+bool TownSession::DrawPhoto(int index, const photo::Spot& spot, bool goesOn)
 {
     const scene::Scenery scenery = scene::SceneryOf(spot.moment);
     Vec3 eye = spot.stand; // her eye there: over the floor a body stands on, a step can be higher than the number in the table
     m_moments.FloorAt(spot.stand.x, spot.stand.z, spot.stand.y + 0.6f, spot.stand.y - 0.6f, scenery.state, eye.y);
     eye.y += m_player.GetSettings().eyeHeight;
+    std::vector<cast::Placed> people;
+    AddStanding(spot.moment, spot.stand, people);
+    if (!m_gpu.cast.PlaceInPhoto(m_gpu.models, people, eye, goesOn))
+    {
+        return false;
+    }
     std::vector<scene::SceneObject> table(kDrawCapacity);
     int count = town::AddSea(eye, table.data(), 0, kDrawCapacity, m_town.sea);
     count = m_things.AddDraw(table.data(), count, kDrawCapacity, &eye, scene::StateBit(scenery.state));
     count = AddLines(table.data(), count, nullptr);
-    std::vector<cast::Placed> people;
-    AddStanding(spot.moment, spot.stand, people);
-    m_gpu.cast.PlaceInPhoto(m_gpu.models, people, eye);
     count = AddPlaceholders(people, table.data(), count);
     if (const LightingSettings& light = m_gpu.models.Lighting(); light.halos)
     {
@@ -116,6 +122,7 @@ void TownSession::DrawPhoto(int index, const photo::Spot& spot)
                                scenery, table.data(), count, PhotoTargets::kSize);
     m_gpu.photos.Grade(context, index, picture,
                        MakePhotoConstants(m_gpu.models.Lighting(), m_gpu.models.LightingOf(scenery), m_photoLook));
+    return true;
 }
 
 } // namespace dl

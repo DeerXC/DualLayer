@@ -77,8 +77,9 @@ class Cast
     /// `camera`: where the picture is taken from (cast::Lives).
     void Place(Models& models, const std::vector<cast::Placed>& people, const Vec3& seenFrom, const Vec3& camera, unsigned now, float dt);
 
-    /// The same for the picture of a photo, on the seat of the photos.
-    void PlaceInPhoto(Models& models, const std::vector<cast::Placed>& people, const Vec3& seenFrom);
+    /// The same for the picture of a photo, on the seat of the photos. False: wide sleeves do not hang still yet, and the picture waits; it is
+    /// then called again in the next frame with the same people and `goesOn`.
+    bool PlaceInPhoto(Models& models, const std::vector<cast::Placed>& people, const Vec3& seenFrom, bool goesOn);
 
     /// The face of the line `name` says in this frame; it falls back to none when Place has shown it.
     void Say(const std::string& name, talk::Face face);
@@ -116,6 +117,7 @@ class Cast
         SpringBones springs;
         Skirt skirt;
         Sleeves sleeves;
+        bool spread = false; ///< the sleeves come to hang over several frames (Sleeves::Update): seen from far off, or in no picture yet
         std::vector<float> cloth; ///< what both draw, as one run (Models::SetSkinnedCloth)
         HeadLook look;
         CharacterGaze gaze;
@@ -187,6 +189,8 @@ class Cast
     static float Arrive(const Here& h, float dt);
     /// The skirt, the sleeves and the face over the pose. Wide sleeves turn the arms of it (render/Sleeve.h).
     void Dress(Models& models, const Here& h, const Affine& placed, float dt);
+    /// The sleeves over the skirt and the arms, the hair over them, and all of the cloth to the GPU once they hang (Sleeves::Settled); true then.
+    static bool HangSleeves(Models& models, const Actor& actor, Seat& seat, const Affine& placed, const Vec3& air, float dt);
 
     std::deque<Actor> m_actors; ///< WHY a deque: a face and a gaze borrow from the model beside them, which must not move
     double m_ms = 0.0; ///< UNITS: milliseconds of the CPU since the last line of the log, for m_posed figures
