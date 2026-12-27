@@ -31,7 +31,7 @@ void TownSession::BookKeys(Frame& frame)
     m_book.SetWindow(width, height);
     m_book.Update(frame.dt, day, !m_opening && m_ending.empty() && day.Has(pages::kCopied),
                   m_scene.Returned() && m_scene.Moment() == day::Moment::Night && m_ending.empty(),
-                  !LineShown() && m_wordsLeft <= 0.0f && !m_beat.Locked() && !m_gpu.models.Switching() && m_ending.empty()); // no clue beside a scene or over a print, and none once Sora is found
+                  !LineShown() && m_wordsLeft <= 0.0f && !m_beat.Playing() && !m_gpu.models.Switching() && m_ending.empty()); // no clue beside a scene or over a print, and none once Sora is found
     if (const std::string_view news = m_book.News(); news != m_newsHeard)
     {
         if (!news.empty())

@@ -19,4 +19,5 @@ festival_music	hall arch	5	55
 festival_night	aerial evening	6	60	festival
 # Suzu's song goes up the whole slope to the house (8.9), from the pole beside the stage.
 song_quay	aerial evening	6	170	played
+song_church	church board	6	170	played
 ferry_engine	pier end	4	35	festival

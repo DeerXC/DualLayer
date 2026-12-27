@@ -303,7 +303,13 @@ bunting_line_late	12	time:1.2	shot	aerial_bent
 bunting_line_late	12	time:1	line		nagi	sorrow	旗は外したのに……柱は、もう曲がってる
 
 # The return after Suzu changed her mind (DESIGN 8.9): she stands in the church
-sea_watch_saved	12	time:2	shot	church_night			
+# the song the wave broke off in the opening is heard again, from another place; then who sings, and before whom. It ends in the rest after
+# its first phrase, 8.6 s in (tools/sound/sounds.toml song_quay). The words are drafts (2026-12-27)
+sea_watch_saved	12	time:0.6	sound	song_church			
+sea_watch_saved	12	time:1.4	line		nagi	surprise	……歌？
+sea_watch_saved	12	time:2.6	shot	church_night			
+sea_watch_saved	12	time:1	line		nagi	smile	スズ……。みんなも、いる
+sea_watch_saved	12	time:3.8	silence	song_church			
 
 # The other three of the list, the same way (docs/DESIGN.md 10.1): what stands or burns now, and the names go from the corner's list
 stair_saved	12	time:2	shot	stair_night			

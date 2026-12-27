@@ -43,18 +43,18 @@
 4830 report back
 # the view of the church is let go first: no camera is raised while it is on
 # N6 from the church square, and out of it straight into E1 on the quay
-5020 put -36.8 24.6 0.6 3.211 -0.209
-5080 down MOUSERIGHT
-5120 tap MOUSELEFT
-5130 up MOUSERIGHT
-5290 report noon6
-5300 put 0.6 1.05 -27.1 3.6495 0.0698
-5360 down MOUSERIGHT
-5400 tap MOUSELEFT
-5410 up MOUSERIGHT
-5570 report evening1
-5580 down TAB
-5650 up TAB
-5890 put -49.8 24.42 6.2 4.0 -0.1
-5950 report church
-5960 close
+5420 put -36.8 24.6 0.6 3.211 -0.209
+5480 down MOUSERIGHT
+5520 tap MOUSELEFT
+5530 up MOUSERIGHT
+5690 report noon6
+5700 put 0.6 1.05 -27.1 3.6495 0.0698
+5760 down MOUSERIGHT
+5800 tap MOUSELEFT
+5810 up MOUSERIGHT
+5970 report evening1
+5980 down TAB
+6050 up TAB
+6290 put -49.8 24.42 6.2 4.0 -0.1
+6350 report church
+6360 close

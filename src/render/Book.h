@@ -90,6 +90,12 @@ class Book
         return m_pages.Caption(id);
     }
 
+    /// Names of the saved are on the screen, or wait for a quiet moment to be ringed.
+    bool TellsNames() const
+    {
+        return !m_saved.empty();
+    }
+
     void SetSettings(const NotebookSettings& page, const help::HelpSettings& help)
     {
         m_settings = page;
