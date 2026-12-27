@@ -16,6 +16,9 @@
 # WHY a verdict and no failure: a laptop's GPU times move with its heat and power plan, so a line over the budget is
 #   said (and summed up at the end) for the author to judge; the run itself succeeds. A view that is not measured at all
 #   (the game crashed, a line is missing) fails the run (exit 1): the verdict counts every view asked for.
+# Other programs: a time also holds what another program did on the GPU in between, and beside a second game a pass can show ten times its own cost in
+#   every frame (src/app/PerfLine.h GpuOthers). So the game says how busy the others kept the GPU, and a view over the budget beside more than
+#   $Alone per cent is said to be disturbed, neither within the budget nor over it: measure it again when the GPU is free.
 # Old lines of build/perf.log: the layers A, B and S before 2026-12-17 are the evening, the storm night and the photo
 #   step at 1600x900 (the window's size then); before 2026-12-13 a column counted the ink lines.
 # How: one run of the game with --perf LIST OUT --size WxH (src/app/CommandLine.h): every view in its state on GPU objects of its
@@ -32,7 +35,8 @@ param(
     [string[]]$Only = @(),
     [switch]$Pairs,
     [string]$Label = "",
-    [int]$Settle = 8
+    [int]$Settle = 8,
+    [int]$Alone = 5
 )
 
 $ErrorActionPreference = "Continue"
@@ -138,7 +142,7 @@ $gameId = [PerfLaunch]::Start($exe, ('"{0}" --perf "{1}" "{2}" --size {3}' -f $e
 $game = if ($gameId) { Get-Process -Id $gameId -ErrorAction SilentlyContinue }
 if ($game -and -not $game.WaitForExit(1000 * (60 + 4 * $Settle * $lines.Count))) { $game.Kill(); Write-Host "    the game did not finish: killed" -ForegroundColor Red }
 
-# a line of OUT: NAME MOMENT GPU_MB PRIVATE_MB COSTS | TITLE (GPU_MB -1: the counter could not be read; COSTS a word and its
+# a line of OUT: NAME MOMENT GPU_MB PRIVATE_MB COSTS | others SHARE [PROGRAM] | TITLE (GPU_MB -1: the counter could not be read; COSTS a word and its
 #   milliseconds for each part, src/app/TownSession.h CostText: those of the GPU, then "cpu" and the parts of the CPU's frame)
 $inv = [System.Globalization.CultureInfo]::InvariantCulture
 $measured = @{}
@@ -153,12 +157,13 @@ $cpuRows = @()
 $within = 0
 $missing = 0
 $worst = $null
+$disturbed = @()
 foreach ($view in $views)
 {
     foreach ($state in $states)
     {
         $f = $measured["$($view.Name) $($state.Moment)"]
-        $costs, $title = if ($f) { $f[4] -split ' \| ', 2 }
+        $costs, $others, $title = if ($f) { $f[4] -split ' \| ', 3 }
         if (-not $f -or $costs -notmatch '^gpu ') { Write-Host ("  {0} {1}: not measured (logs\dual.log)" -f $view.Name, $state.Name) -ForegroundColor Red; $missing++; continue }
         $gpuRow = [ordered]@{ View = $view.Name; State = $state.Name }
         $cpuRow = [ordered]@{ View = $view.Name; State = $state.Name }
@@ -171,10 +176,14 @@ foreach ($view in $views)
         }
         $gpu = $gpuRow["gpu"]
         $ok = $gpu -le $state.Ms
+        $null, $busy, $program = "$others" -split ' ', 3
+        $gpuRow["others %"] = if ([int]$busy -ge 0) { [int]$busy } else { "n/a" }
+        $beside = [int]$busy -gt $Alone
+        if ($beside) { $disturbed += "{0} {1} beside {2} ({3} %)" -f $view.Name, $state.Name, $program, $busy }
         if ($ok) { $within++ }
         $share = $gpu / $state.Ms
-        if (-not $worst -or $share -gt $worst.Share) { $worst = @{ Share = $share; Text = "{0} {1} {2:0.00} ms of {3}" -f $view.Name, $state.Name, $gpu, $state.Ms } }
-        $gpuRow["budget"] = "{0} {1}" -f $(if ($ok) { "within" } else { "OVER" }), $state.Ms
+        if (-not $beside -and (-not $worst -or $share -gt $worst.Share)) { $worst = @{ Share = $share; Text = "{0} {1} {2:0.00} ms of {3}" -f $view.Name, $state.Name, $gpu, $state.Ms } }
+        $gpuRow["budget"] = "{0} {1}" -f $(if ($ok) { "within" } elseif ($beside) { "disturbed" } else { "OVER" }), $state.Ms
         $cpuRow["draws"] = if ($title -match '(\d+) draws') { [int]$Matches[1] }
         $cpuRow["triangles"] = if ($title -match '(\d+) triangles') { [int]$Matches[1] }
         $gpuMb = [double]::Parse($f[2], $inv)
@@ -198,6 +207,7 @@ $batch = @(Select-String -Path $gameLog -Pattern "static batch" -ErrorAction Sil
 $summary = "budget: {0} of {1} within ({2} ms in play, {3} ms in the photo step, at {4})" -f $within, $lines.Count, $budget.PlayMs, $budget.PhotoMs, $madeSize
 if ($missing) { $summary += "; {0} not measured" -f $missing }
 if ($worst) { $summary += "; nearest the limit: {0}" -f $worst.Text }
+if ($disturbed) { $summary += "`nNOT ALONE on the GPU, the times hold the other program's work too: {0}" -f ($disturbed -join "; ") }
 
 # -Property *: Format-Table shows only the first 10 properties without it; the width: no column cut in a narrow console
 $table = ($gpuRows | Format-Table -Property * -AutoSize | Out-String -Width 240).TrimEnd()

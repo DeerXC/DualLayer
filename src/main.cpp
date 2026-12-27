@@ -186,6 +186,7 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
     int code = 0;
     dl::GameStart start = StartOf(options, shot != nullptr);
     int frames = 0; // --play: the frames of the sessions before
+    std::unique_ptr<dl::GpuOthers> others; // --perf
     do
     {
         const auto session = std::make_unique<dl::TownSession>(window, gpu, config, camera, adapter, town);
@@ -215,7 +216,8 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
         }
         if (shot != nullptr && shot->seconds > 0.0)
         {
-            session->SetMeasure(shot->seconds);
+            others = std::make_unique<dl::GpuOthers>(gpu.device->GetDevice());
+            session->SetMeasure(shot->seconds, others.get());
         }
         else if (shot != nullptr)
         {
@@ -242,7 +244,7 @@ int RunTown(dl::Window& window, dl::Config& config, dl::Camera& camera, int adap
         }
         if (code == 0 && shot != nullptr && shot->seconds > 0.0 && !options.perfOut.empty())
         {
-            dl::WritePerfLine(options.perfOut, *shot, session->CostText(), window); // before Shutdown: the view's GPU objects are still alive
+            dl::WritePerfLine(options.perfOut, *shot, session->CostText(), others->Text(), window); // before Shutdown: the view's GPU objects are still alive
         }
         start = session->Next();
     } while (code == 0 && start != dl::GameStart::None); // each choice of the menu is a session of its own (app/GameStart.h)

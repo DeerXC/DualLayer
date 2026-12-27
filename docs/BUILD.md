@@ -67,7 +67,7 @@ Pictures: `python tools/views.py "olive noon,evening 39 12.4 5.6 0.95 0" "pier c
 `python tools/walk.py NAME [--every 15]` draws every way of the island, a picture each 15 m in the evening and in the storm night, as sheets in `build/art/refit/walk_NAME`: what stands where it could not is found there (DESIGN 7.10).
 
 Cost: `.\tools\perf.ps1 [-Build] [-Only first,church] [-Label NAME]` runs the Release game with its window hidden (`--perf`) at 1920x1080 (`--size`), at five fixed views in each of the four lightings and in the step into a photo (a switch held part open), or with `-Pairs` in the ripple from each state to each other one, and writes the GPU time per pass, draws, triangles and GPU memory to `build/perf.log` (about 9 s a view; the screen and focus stay free).
-Each GPU time is said within the budget of [Design](DESIGN.md) 11 or over it, and a last line sums them up; a time over the budget does not fail the run.
+Each GPU time is said within the budget of [Design](DESIGN.md) 11 or over it, and a last line sums them up; a time over the budget does not fail the run. A view that was measured beside another program at work on the GPU is said to be disturbed, with the name of the program: it is measured again when the GPU is free.
 
 A change of the renderer is judged by its numbers before and after; the frame rate in a window is the panel's.
 

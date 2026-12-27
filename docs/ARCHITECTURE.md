@@ -523,7 +523,9 @@ Covering the ground behind street lamps too was tried and rejected: dirty yellow
 
 ### GPU time
 
-`render/GpuTimer.h` keeps timestamp queries in a ring of four frames, never waited on, and `core/CostMeter.h` the parts of the frame on the CPU. Each time is the median of the last 240 frames: a mean carries a frame that waited for another program for a second, and showed 14 ms for a view of 6. `tools/perf.ps1` prints a table of each (`sky` is the sky's pass with the far sea; `towncast` and `plantcast` are parts of `shadow`); the title bar shows the whole of the GPU alone.
+`render/GpuTimer.h` keeps timestamp queries in a ring of four frames, never waited on, and `core/CostMeter.h` the parts of the frame on the CPU. Each time is the median of the last 240 frames: a mean carries a frame that waited for another program for a second, and showed 14 ms for a view of 6.
+A timestamp cannot tell whose work lies between it and the next. A second program that waits for the same panel comes in at the same place of every frame, which no median drops: beside another game the people of one view took 2.4 ms in place of 0.24 and the frame 7 in place of 3.3. So `--perf` reads how busy other programs keep the engine (`GpuOthers`), and `tools/perf.ps1` calls such a view disturbed. Rejected: the least time in place of the median, since the disturbance is there in nearly every frame.
+`tools/perf.ps1` prints a table of each (`sky` is the sky's pass with the far sea; `towncast` and `plantcast` are parts of `shadow`); the title bar shows the whole of the GPU alone.
 
 ## Materials
 
