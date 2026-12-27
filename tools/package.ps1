@@ -3,6 +3,7 @@
 #   .\tools\package.ps1 -SkipBuild      with the Release exe as it is
 #   .\tools\package.ps1 -Zip            also build\package\DualLayer.zip
 #   .\tools\package.ps1 -Name new       build\package\new in its place: the folder before it stays, someone may be playing from it
+#   .\tools\package.ps1 -Trial build/skin/student   that figure of the traveller beside the usual one, and play_student.bat that starts with it
 # What:  the exe, config, shaders, the tables and pictures of data that the game reads, the town file, the sounds and the cooked character. The
 #        last three are made on this computer and are not in git.
 # Shaders: compiled by the test below and packed with the game, so that the first start there does not wait about 20 s for them.
@@ -16,7 +17,8 @@
 param(
     [switch]$SkipBuild,
     [switch]$Zip,
-    [string]$Name = "DualLayer"
+    [string]$Name = "DualLayer",
+    [string]$Trial = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -44,7 +46,11 @@ if ($LASTEXITCODE -ne 0) { Write-Host "[FAIL] the sounds are not made: python to
 
 # the models that are cooked: the player's, and of the table of the people those that are there (the others are drawn as placeholders)
 $cast = @(Get-Content (Join-Path $root "data\cast.tsv") -Encoding UTF8 | Where-Object { $_ -match "^[^#].*\t(build/\w+/\w+)\.dls" } | ForEach-Object { $Matches[1] })
-$models = @(@("build/skin/player") + $cast | Sort-Object -Unique | Where-Object { Test-Path (Join-Path $root "$_.dls") })
+$traveller = (Select-String -Path (Join-Path $root "config\default.ini") -Pattern "^skin = (build/\w+/\w+)\.dls").Matches[0].Groups[1].Value # [player] skin
+$own = @(@($traveller, $Trial) | Where-Object { $_ })
+$absent = @($own | Where-Object { -not (Test-Path (Join-Path $root "$_.dls")) })
+if ($absent.Count -gt 0) { Write-Host "[FAIL] not cooked: $absent"; exit 1 }
+$models = @($own + $cast | Sort-Object -Unique | Where-Object { Test-Path (Join-Path $root "$_.dls") })
 # WHY the pictures are read out of a model: it names each one by its path, and the cook chooses the names. A pattern of
 # names here leaves the pictures of another cook behind, and the character is drawn without them.
 $cooked = @()
@@ -52,7 +58,7 @@ foreach ($model in $models)
 {
     $text = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Join-Path $root "$model.dls")))
     $pictures = @([regex]::Matches($text, "build/[\w\-/]+\.png") | ForEach-Object { $_.Value })
-    if ($pictures.Count -eq 0 -and $model -eq "build/skin/player") { Write-Host "[FAIL] $model.dls names no picture"; exit 1 }
+    if ($pictures.Count -eq 0 -and $own -contains $model) { Write-Host "[FAIL] $model.dls names no picture"; exit 1 }
     $cooked += @("$model.dls") + $pictures
     # the pictures without the camera's shade, which the game finds by their names (src/render/SkinModel.h BarePath)
     $cooked += @($pictures | ForEach-Object { $_ -replace "\.png$", "_bare.png" } | Where-Object { Test-Path (Join-Path $root $_) })
@@ -80,6 +86,11 @@ $compiler = Join-Path ${env:ProgramFiles(x86)} "Windows Kits\10\Redist\D3D\x64\d
 if (Test-Path $compiler) { Copy-Item $compiler $out }
 else { Write-Host "[WARN] $compiler is not there: the first start on another computer compiles the shaders again" }
 Copy-Item (Join-Path $root "config\default.ini") (Join-Path $out "config") # local.ini is this computer's own
+if ($Trial)
+{
+    $starts = Join-Path $out "play_$(Split-Path -Leaf $Trial).bat"
+    [IO.File]::WriteAllText($starts, "@start `"`" `"%~dp0DualLayer.exe`" --player-skin $Trial.dls`r`n", [Text.Encoding]::ASCII)
+}
 foreach ($file in $cooked)
 {
     [void](New-Item -ItemType Directory -Path (Split-Path -Parent (Join-Path $out $file)) -Force)
