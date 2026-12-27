@@ -237,8 +237,8 @@ float3 SkySunRings(float3 sky, float3 ray, float3 toSun)
 #define SKY_STORM_LIT 0.045f    // how far the light reaches round a heap from the side of the moon, in the plane's units
 #define SKY_STORM_SIDE 1.4f    // a billow's side toward the moon is up to this many steps lighter
 #define SKY_STORM_RIM 0.8f     // the open sky along a heap is this part of a step lighter
-#define SKY_STORM_HAZE 0.35f   // from this height (a sine) down to the horizon the steps draw together ...
-#define SKY_STORM_FAR 0.3f     // ... by this part, into the tone of the air
+#define SKY_STORM_HAZE 0.40f   // from this height (a sine) down to the horizon the steps draw together ...
+#define SKY_STORM_FAR 0.95f    // ... by this part, into the tone of the air
 
 // The larger of a and b, and up to SKY_STORM_CLOSE / 4 more where the two are near each other: above 0 in the sharp corner between two shapes too.
 float SkyJoin(float a, float b)
