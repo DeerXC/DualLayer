@@ -193,8 +193,25 @@ def run():
         carved[d['id']] = w
     t['ways'] = list(carved.values())
     t['protect'] = protect
+    drop_shoulders(t)
     ease_crossings(t)
     return t
+
+
+def drop_shoulders(t):
+    """The ground cut level past the edge of a flight (land.WAY_CUT `flight`), taken down again at the points with a way beside them that lies `least` m lower or more (land.WAY_SLIDE):
+    between a flight and a lane there is room for one such point or two, and each stood in front of the flight's wall as a spike as high as the treads. The step from the flight to
+    the lane is then one line, which way_slide pulls into the wall."""
+    H = t['Hc']
+    grid = np.c_[T.GX.ravel(), T.GY.ravel()]
+    for w in t['ways']:
+        if w['kind'] != 'stair' or w.get('nocarve'):
+            continue
+        off = cKDTree(w['p']).query(grid)[0].reshape(H.shape)
+        others = np.pad(np.where(t['walked'] & (off > w['w'] / 2), H, np.inf), 1, constant_values=np.inf)
+        low = np.min([others[1 + dj:1 + dj + H.shape[0], 1 + di:1 + di + H.shape[1]] for dj in (-1, 0, 1) for di in (-1, 0, 1)], axis=0)       # the lowest of the ways beside each point
+        shoulder = t['flights'] & ~t['walked'] & (off <= w['w'] / 2 + L.WAY_CUT['flight']) & (low < H - L.WAY_SLIDE['least'])
+        H[shoulder] = low[shoulder]
 
 
 def ease_crossings(t):

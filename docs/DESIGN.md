@@ -1631,7 +1631,7 @@ The map, the ground and the buildings:
 - The relief through the rest of the town, drawn with the net: each remaining district's ridges, gullies and ways drawn again together, the way a hill town grows on its ground (the town in a gully, the lanes along lines of equal height, the stairs down the fall line, the ridges between the districts). A paper sheet for each district before code.
 - The cliffs: the outline of a face on a smooth line instead of the cells; on a picture.
 - The kerb of the hill paths reads less clean than the old walls did. The two roads have worn flags (7.13); a worn tread and ruts on the other paths are not built.
-- The ground's mesh: the edges of the stairs `st_lanes_e`, `cliffpath_n` and `stallstair` still fall by up to 1.6 m where a lane or a house is close; scree at the feet of cliffs.
+- The ground's mesh: the edges of the stairs `cliffpath_n` and `stallstair` still fall by up to 1.6 m where a lane or a house is close; scree at the feet of cliffs.
 - Tall things on the square and the summit (the bell tower, the lighthouse) cannot be framed whole from a body's view near them, since the camera's tilt is limited; they are judged from far.
 - The plain houses in the narrow lanes (fill3, the hall lane's, muleroad2, northlow5) have no view from a way that frames them whole, and their roofs are judged from above on the north lanes. From the street their pitched roofs shrink to an eave line; a deeper eave would be the art's answer, a lower house the plan's.
 - The key buildings stand out by their door lanterns only (7.13); their trim and silhouette by hand are not done.
