@@ -3,7 +3,7 @@
 # what stands before the figure; metres, the origin on the sill under the figure, which looks to +x; the shapes are round here and pressed flat on
 # the pane. A shadow is read by its outline alone, so all but the child are in profile, a hand clear of the body, the elbow bent, with one thing that names them.
 # The neck nods about 0.01 0.70, the forearm turns about the elbow at 0.19 0.43.
-sawa.body	pane	both	loft	160d09	0 -0.02 0 0.15 0.15 0 0.26 0 0.142 0.142 0 0.42 0 0.142 0.142 0 0.52 0 0.14 0.14 0 0.59 0 0.135 0.135 0 0.63 0 0.085 0.085 0 0.66 0 0.03 0.03
+sawa.body	pane	both	loft	160d09	0 0.004 0 0.15 0.15 0 0.26 0 0.142 0.142 0 0.42 0 0.142 0.142 0 0.52 0 0.14 0.14 0 0.59 0 0.135 0.135 0 0.63 0 0.085 0.085 0 0.66 0 0.03 0.03
 sawa.body	pane	both	rod	160d09	0 0.61 0 0.01 0.75 0 0.05 0.042
 sawa.body	pane	both	ball	160d09	0 0.61 0 0.1 0.1 0.1
 sawa.body	pane	both	ball	160d09	0.01 0.75 0 0.084 0.084 0.084
@@ -24,7 +24,7 @@ sawa.arm	pane	both	rod	160d09	0.19 0.43 0 0.335 0.68 0 0.04 0.026
 sawa.arm	pane	both	ball	160d09	0.19 0.43 0 0.08 0.08 0.08
 sawa.arm	pane	both	ball	160d09	0.335 0.68 0 0.052 0.052 0.052
 sawa.arm	pane	both	ball	160d09	0.355 0.688 0 0.07 0.058 0.07
-masu.body	pane	both	loft	160d09	0 -0.02 0 0.168 0.168 0 0.26 0 0.159 0.159 0 0.42 0 0.159 0.159 0 0.52 0 0.1568 0.1568 0 0.59 0 0.1512 0.1512 0 0.63 0 0.0952 0.0952 0 0.66 0 0.03 0.03
+masu.body	pane	both	loft	160d09	0 0.004 0 0.168 0.168 0 0.26 0 0.159 0.159 0 0.42 0 0.159 0.159 0 0.52 0 0.1568 0.1568 0 0.59 0 0.1512 0.1512 0 0.63 0 0.0952 0.0952 0 0.66 0 0.03 0.03
 masu.body	pane	both	rod	160d09	0 0.61 0 0.01 0.75 0 0.056 0.047
 masu.body	pane	both	ball	160d09	0 0.61 0 0.112 0.112 0.112
 masu.body	pane	both	ball	160d09	0.01 0.75 0 0.0941 0.0941 0.0941
@@ -45,7 +45,7 @@ masu.arm	pane	both	ball	160d09	0.19 0.43 0 0.08 0.08 0.08
 masu.arm	pane	both	ball	160d09	0.463 0.529 0 0.052 0.052 0.052
 masu.arm	pane	both	ball	160d09	0.483 0.537 0 0.07 0.058 0.07
 masu.arm	pane	both	rod	160d09	0.508 0.494 0 0.493 0.604 0 0.034 0.044
-hamo.body	pane	both	loft	160d09	0 -0.02 0 0.15 0.15 0 0.26 0 0.142 0.142 0 0.42 0 0.142 0.142 0 0.52 0 0.14 0.14 0 0.59 0 0.135 0.135 0 0.63 0 0.085 0.085 0 0.66 0 0.03 0.03
+hamo.body	pane	both	loft	160d09	0 0.004 0 0.15 0.15 0 0.26 0 0.142 0.142 0 0.42 0 0.142 0.142 0 0.52 0 0.14 0.14 0 0.59 0 0.135 0.135 0 0.63 0 0.085 0.085 0 0.66 0 0.03 0.03
 hamo.body	pane	both	rod	160d09	0 0.61 0 0.01 0.75 0 0.05 0.042
 hamo.body	pane	both	ball	160d09	0 0.61 0 0.1 0.1 0.1
 hamo.body	pane	both	ball	160d09	0.01 0.75 0 0.084 0.084 0.084
@@ -61,7 +61,7 @@ hamo.arm	pane	both	rod	160d09	0.19 0.43 0 0.4 0.465 0 0.04 0.026
 hamo.arm	pane	both	ball	160d09	0.19 0.43 0 0.08 0.08 0.08
 hamo.arm	pane	both	ball	160d09	0.4 0.465 0 0.052 0.052 0.052
 hamo.arm	pane	both	ball	160d09	0.42 0.473 0 0.07 0.058 0.07
-kisu.body	pane	both	loft	160d09	0 -0.02 0 0.165 0.165 0 0.24 0 0.14 0.14 0 0.36 0 0.105 0.105 0 0.46 0 0.115 0.115 0 0.52 0 0.085 0.085 0 0.56 0 0.04 0.04
+kisu.body	pane	both	loft	160d09	0 0.004 0 0.165 0.165 0 0.24 0 0.14 0.14 0 0.36 0 0.105 0.105 0 0.46 0 0.115 0.115 0 0.52 0 0.085 0.085 0 0.56 0 0.04 0.04
 kisu.body	pane	both	rod	160d09	0 0.54 0 0 0.66 0 0.04 0.036
 kisu.body	pane	both	ball	160d09	0 0.54 0 0.08 0.08 0.08
 kisu.body	pane	both	ball	160d09	0 0.66 0 0.072 0.072 0.072
@@ -89,7 +89,7 @@ kisu.head	pane	both	ball	160d09	0.105 0.785 0 0.075 0.075 0.075
 kisu.head	pane	both	rod	160d09	0.115 0.76 0 0.14 0.64 0 0.028 0.012
 kisu.head	pane	both	ball	160d09	0.115 0.76 0 0.056 0.056 0.056
 kisu.head	pane	both	ball	160d09	0.14 0.64 0 0.024 0.024 0.024
-sayo.body	pane	both	loft	160d09	0 -0.02 0 0.165 0.165 0 0.26 0 0.17 0.17 0 0.38 0 0.165 0.165 0 0.46 0 0.13 0.13 0 0.51 0 0.07 0.07 0 0.53 0 0.03 0.03
+sayo.body	pane	both	loft	160d09	0 0.004 0 0.165 0.165 0 0.26 0 0.17 0.17 0 0.38 0 0.165 0.165 0 0.46 0 0.13 0.13 0 0.51 0 0.07 0.07 0 0.53 0 0.03 0.03
 sayo.body	pane	both	rod	160d09	-0.03 0.42 0 0.02 0.485 0 0.125 0.1
 sayo.body	pane	both	ball	160d09	-0.03 0.42 0 0.25 0.25 0.25
 sayo.body	pane	both	ball	160d09	0.02 0.485 0 0.2 0.2 0.2
@@ -112,17 +112,19 @@ sayo.arm	pane	both	ball	160d09	0.19 0.43 0 0.08 0.08 0.08
 sayo.arm	pane	both	ball	160d09	0.378 0.498 0 0.052 0.052 0.052
 sayo.arm	pane	both	ball	160d09	0.398 0.506 0 0.07 0.058 0.07
 sayo.arm	pane	both	rod	160d09	0.418 0.44 0 0.408 0.525 0 0.032 0.04
-shira.body	pane	both	loft	160d09	0 -0.02 0 0.15 0.15 0 0.26 0 0.142 0.142 0 0.42 0 0.142 0.142 0 0.52 0 0.14 0.14 0 0.59 0 0.135 0.135 0 0.63 0 0.085 0.085 0 0.66 0 0.03 0.03
+shira.body	pane	both	loft	160d09	0 0.004 0 0.15 0.15 0 0.26 0 0.142 0.142 0 0.42 0 0.142 0.142 0 0.52 0 0.14 0.14 0 0.59 0 0.135 0.135 0 0.63 0 0.085 0.085 0 0.66 0 0.03 0.03
 shira.body	pane	both	rod	160d09	0 0.61 0 0.01 0.75 0 0.05 0.042
 shira.body	pane	both	ball	160d09	0 0.61 0 0.1 0.1 0.1
 shira.body	pane	both	ball	160d09	0.01 0.75 0 0.084 0.084 0.084
 shira.body	pane	both	rod	160d09	0 0.52 0 0.12 0.2 0 0.055 0.044
 shira.body	pane	both	ball	160d09	0 0.52 0 0.11 0.11 0.11
 shira.body	pane	both	ball	160d09	0.12 0.2 0 0.088 0.088 0.088
-shira.body	pane	both	rod	160d09	0.12 0.2 0 0.335 0.255 0 0.04 0.026
+shira.body	pane	both	rod	160d09	0.12 0.2 0 0.265 0.255 0 0.04 0.03
 shira.body	pane	both	ball	160d09	0.12 0.2 0 0.08 0.08 0.08
-shira.body	pane	both	ball	160d09	0.335 0.255 0 0.052 0.052 0.052
-shira.body	pane	both	ball	160d09	0.35 0.262 0 0.062 0.05 0.062
+shira.body	pane	both	ball	160d09	0.265 0.255 0 0.06 0.06 0.06
+shira.body	pane	both	rod	160d09	0.265 0.255 0 0.315 0.325 0 0.028 0.02
+shira.body	pane	both	ball	160d09	0.265 0.255 0 0.056 0.056 0.056
+shira.body	pane	both	ball	160d09	0.315 0.325 0 0.04 0.04 0.04
 shira.body	pane	both	rod	160d09	0.17 0.53 0 0.225 0.4 0 0.064 0.084
 shira.body	pane	both	ball	160d09	0.17 0.53 0 0.128 0.128 0.128
 shira.body	pane	both	ball	160d09	0.225 0.4 0 0.168 0.168 0.168
@@ -150,7 +152,7 @@ shira.head	pane	both	ball	160d09	-0.215 0.92 0 0.1 0.1 0.1
 shira.head	pane	both	rod	160d09	-0.215 0.92 0 -0.235 0.78 0 0.05 0.018
 shira.head	pane	both	ball	160d09	-0.215 0.92 0 0.1 0.1 0.1
 shira.head	pane	both	ball	160d09	-0.235 0.78 0 0.036 0.036 0.036
-iwa.body	pane	both	loft	160d09	0 -0.02 0 0.162 0.162 0 0.26 0 0.1534 0.1534 0 0.42 0 0.1534 0.1534 0 0.52 0 0.1512 0.1512 0 0.59 0 0.1458 0.1458 0 0.63 0 0.0918 0.0918 0 0.66 0 0.03 0.03
+iwa.body	pane	both	loft	160d09	0 0.004 0 0.162 0.162 0 0.26 0 0.1534 0.1534 0 0.42 0 0.1534 0.1534 0 0.52 0 0.1512 0.1512 0 0.59 0 0.1458 0.1458 0 0.63 0 0.0918 0.0918 0 0.66 0 0.03 0.03
 iwa.body	pane	both	rod	160d09	0 0.61 0 0.01 0.75 0 0.054 0.0454
 iwa.body	pane	both	ball	160d09	0 0.61 0 0.108 0.108 0.108
 iwa.body	pane	both	ball	160d09	0.01 0.75 0 0.0907 0.0907 0.0907
@@ -196,7 +198,7 @@ iwa.still	pane	both	ball	160d09	0.55 0.49 0 0.04 0.04 0.04
 iwa.still	pane	both	rod	160d09	0.35 0.14 0 0.53 0.14 0 0.011 0.011
 iwa.still	pane	both	ball	160d09	0.35 0.14 0 0.022 0.022 0.022
 iwa.still	pane	both	ball	160d09	0.53 0.14 0 0.022 0.022 0.022
-ana.body	pane	both	loft	160d09	0 -0.02 0 0.144 0.144 0 0.26 0 0.1363 0.1363 0 0.42 0 0.1363 0.1363 0 0.52 0 0.1344 0.1344 0 0.59 0 0.1296 0.1296 0 0.63 0 0.0816 0.0816 0 0.66 0 0.03 0.03
+ana.body	pane	both	loft	160d09	0 0.004 0 0.144 0.144 0 0.26 0 0.1363 0.1363 0 0.42 0 0.1363 0.1363 0 0.52 0 0.1344 0.1344 0 0.59 0 0.1296 0.1296 0 0.63 0 0.0816 0.0816 0 0.66 0 0.03 0.03
 ana.body	pane	both	rod	160d09	0 0.61 0 0.01 0.75 0 0.048 0.0403
 ana.body	pane	both	ball	160d09	0 0.61 0 0.096 0.096 0.096
 ana.body	pane	both	ball	160d09	0.01 0.75 0 0.0806 0.0806 0.0806
