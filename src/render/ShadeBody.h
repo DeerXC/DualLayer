@@ -1,4 +1,4 @@
-// ShadeBody.h - the flat figures at the windows of the saved homes (scene/Shades.h) as skinned models of four joints: body, head, forearm, and what stands still. The pieces
+// ShadeBody.h - the flat figures at the windows of the saved homes (scene/Shades.h) as skinned models of two joints: body and head. The pieces
 //               stand in data/shade_parts.tsv, read with the reader of data/held.tsv; a piece is named after its figure and its joint: man.head.
 // Plain C++, no Windows: tested without a window (tests/test_homes.cpp). UNITS: metres; the figure's own origin on the sill, y up.
 #pragma once
@@ -26,7 +26,7 @@ struct Body
 /// The models of the table. On a fault: false, `error` names the line or the piece, and `out` is empty.
 inline bool MakeBodies(const std::string& table, std::vector<Body>& out, std::string& error)
 {
-    const std::string joints[] = {"body", "head", "arm", "still"};
+    const std::string joints[] = {"body", "head"};
     out.clear();
     std::vector<held::Thing> pieces;
     bool ok = held::Parse(table, pieces, error);
@@ -36,7 +36,7 @@ inline bool MakeBodies(const std::string& table, std::vector<Body>& out, std::st
         const auto joint = std::find(std::begin(joints), std::end(joints), dot == std::string::npos ? "" : pieces[i].name.substr(dot + 1));
         if (joint == std::end(joints))
         {
-            error = pieces[i].name + ": a piece is named FIGURE.body, .head, .arm or .still";
+            error = pieces[i].name + ": a piece is named FIGURE.body or .head";
             ok = false;
             break;
         }
@@ -71,9 +71,8 @@ inline bool MakeBodies(const std::string& table, std::vector<Body>& out, std::st
 /// The matrices of a shade in the frame of its pane: x along it, y up from its lower edge, z out of it.
 inline std::vector<Affine> MatricesOf(const Shade& s, float t)
 {
-    constexpr float kNeck[2] = {0.01f, 0.70f};  // the head nods about it
-    constexpr float kElbow[2] = {0.19f, 0.43f}; // KEEP IN SYNC: the upper arms of data/shade_parts.tsv end there
-    const Pose pose = PoseAt(s.does, t);
+    constexpr float kNeck[2] = {0.01f, 0.70f}; // the head nods about it
+    const Pose pose = PoseAt(t);
     const auto turned = [](float angle, float x, float y)
     {
         constexpr float kZ[3] = {0, 0, 1};
@@ -87,7 +86,7 @@ inline std::vector<Affine> MatricesOf(const Shade& s, float t)
     };
     Affine body = turned(pose.lean, 0.0f, 0.0f);
     body.m[3][0] += pose.x;
-    std::vector<Affine> out = {body, Compose(turned(-pose.nod, kNeck[0], kNeck[1]), body), Compose(turned(pose.arm, kElbow[0], kElbow[1]), body), turned(0.0f, 0.0f, 0.0f)};
+    std::vector<Affine> out = {body, Compose(turned(-pose.nod, kNeck[0], kNeck[1]), body)};
     for (Affine& m : out)
     {
         for (int row = 0; row < 4; ++row)

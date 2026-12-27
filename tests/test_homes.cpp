@@ -219,12 +219,12 @@ void TestShades()
     dl::home::Doors doors;
     CHECK(homes.Load("data/homes.tsv", pages.LostRows(), error) && doors.Load("data/doors.tsv", homes, error));
     std::vector<shades::Shade> rows;
-    for (const char* wrong : {"masu\t9\tman\t0 1\tstands\n", "masu\t0\tman\t0\tstands\n", "masu\t0\tman\t0 1\tsings\n", "masu\t0\t\t0 1\tstands\n"})
+    for (const char* wrong : {"masu\t9\tman\t0 1\n", "masu\t0\tman\t0\n", "masu\t0\tman\t0 1\tstands\n", "masu\t0\t\t0 1\n"})
     {
         CHECK(!shades::Parse(wrong, doors, rows, error) && rows.empty());
     }
     std::vector<shades::Body> bodies;
-    CHECK(dl::tsv::ReadFile("data/shade_parts.tsv", text, error) && shades::MakeBodies(text, bodies, error) && bodies.size() == 9);
+    CHECK(dl::tsv::ReadFile("data/shade_parts.tsv", text, error) && shades::MakeBodies(text, bodies, error) && bodies.size() == 2);
     CHECK(dl::tsv::ReadFile("data/shades.tsv", text, error) && shades::Parse(text, doors, rows, error) && !rows.empty());
     for (const shades::Shade& s : rows)
     {

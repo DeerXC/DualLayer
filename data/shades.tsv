@@ -3,7 +3,6 @@
 #   pane    which of its panes in data/doors.tsv, from 0
 #   figure  of data/shade_parts.tsv
 #   place   x in metres from the middle of the pane, and the size
-#   does    stands, drinks or works
 # the other saved homes are lit and show nobody: who lives there sleeps, or is still out (data/stands.tsv)
-hamo	0	hamo	-0.22 0.95	stands
-hamo	0	kisu	0.155 0.90	stands
+hamo	0	hamo	-0.22 0.95
+hamo	0	kisu	0.155 0.90
