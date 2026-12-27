@@ -143,6 +143,8 @@ buns.crowd_b	crowd_b	noon			crowd_b	smile	じゃあ、パン三つ食べたの�
 day.crowd_c	crowd_c	noon			crowd_c	smile	りんご、甘いよ。……今夜は早じまいして、歌を聴くんだ
 day.crowd_d	crowd_d	noon			crowd_d	smile	海を見る椅子を、作っててな。……まだ、三本脚なんだ
 dusk.crowd_a	crowd_a	evening			crowd_a	smile	アユがね、りんごを買ってくれてね。……歯もないのに
+dusk.ayu	ayu	evening			ayu	smile	お小遣いで、りんご買ったの。……おばあちゃん、歯がないのに
+dusk.tobi	tobi	evening			tobi	smile	合言葉は？　……え、なんで「海」ってわかったの
 dusk.crowd_b	crowd_b	evening			crowd_b	smile	いい席、取っておいたよ
 dusk.crowd_c	crowd_c	evening			crowd_c		メバったら、まだ下駄が反対なのよ
 dusk.crowd_d	crowd_d	evening			crowd_d	smile	椅子が間に合わなくてな。今夜は、立って見るさ
