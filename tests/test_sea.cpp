@@ -1,5 +1,5 @@
 // test_sea.cpp - tests of the sea (docs/DESIGN.md 6.6; no window, no GPU): shaders/reflect.hlsli, seaglow.hlsli, seawaves.hlsli, surge.hlsli and
-// quayjoints.hlsli run as C++, and src/render/SeaEnergy.h. Reads tools/map/island for the face of the quay.
+// joints.hlsli run as C++, and src/render/SeaEnergy.h. Reads tools/map/island for the place of the church square.
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_sea.cpp src/core/Config.cpp -o test_sea
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only sea
 // What is checked:
@@ -21,8 +21,8 @@
 //      it narrower) and calmer by the coast, the body (light seen steeply, the bed through shallow water, no seam over the level bed) and
 //      the sea's colours of each set (6.6 by day, 6.11's ranges at night)
 //   4. the far sea past the grid
-//   5. the joints of the quay's paving (7.13): the face that of the map tool, a line of the joint's width
-//      near the eye, the same mean tone at every footprint, flat from far away
+//   5. the joints of a paving that the shader draws (7.13): a line of the joint's width near the eye, the same
+//      mean tone at every footprint, flat from far away
 //   6. the paving of the church square (7.13): shaders/squarepaving.hlsli: its place that of the map tool, rings of slabs with a joint
 //      between them, the band darker than the rings, the way to the door lighter between darker kerbs, flat from far away, plain outside
 //   7. the storm surge of the opening, and the boats that ride it
@@ -55,7 +55,7 @@
 #include "../shaders/seawaves.hlsli"
 #include "../shaders/surge.hlsli"
 #include "../shaders/seaglow.hlsli"
-#include "../shaders/quayjoints.hlsli"
+#include "../shaders/joints.hlsli"
 #include "../shaders/squarepaving.hlsli"
 
 #include "hlsl_shim_end.h"
@@ -1099,7 +1099,7 @@ void TestSeaFar()
     CHECK(most > 0.0f && most < SEA_FAR_MARGIN);
 }
 
-// ---- 5. the joints between the slabs of the quay
+// ---- 5. the joints of a drawn paving
 // the number after `name` in the line of a file of the map tool that starts with `line`; NaN when it is not there
 float NumberOfMap(const char* path, const std::string& line, const std::string& name)
 {
@@ -1115,61 +1115,31 @@ float NumberOfMap(const char* path, const std::string& line, const std::string& 
     return std::numeric_limits<float>::quiet_NaN();
 }
 
-void TestQuayJoints()
+void TestJoints()
 {
-    // the face the courses follow is the one the ground is made from
-    const char* land = "tools/map/island/land.py";
-    CHECK(NumberOfMap(land, "QUAY_FACE", "y=") == QUAY_FACE_Z && NumberOfMap(land, "QUAY_FACE", "bow=") == QUAY_FACE_BOW &&
-          NumberOfMap(land, "QUAY_FACE", "at=") == QUAY_FACE_AT);
-    CHECK(NumberOfMap("tools/map/island/spec.py", "QUAY_Z", " = ") == QUAY_HEIGHT);
-    // on the level only: whole on the paving, gone on what rises from it
-    CHECK(QuayLevel(QUAY_HEIGHT) == 1.0f && QuayLevel(QUAY_HEIGHT + QUAY_RISE) == 0.0f && QuayLevel(QUAY_HEIGHT - QUAY_RISE) == 0.0f);
-    // a pixel much finer than a joint is wholly in it or wholly out of it, whichever side of 0 the course lies on
+    // a pixel much finer than a joint is wholly in it or wholly out of it, on either side of 0
     const float fine = 0.001f;
-    CHECK(Near(JointShare(0.5f * QUAY_JOINT, QUAY_SLAB_DEEP, fine), 1.0f, 1.0e-3f) && JointShare(0.5f * QUAY_SLAB_DEEP, QUAY_SLAB_DEEP, fine) == 0.0f &&
-          Near(JointShare(-QUAY_SLAB_DEEP + 0.5f * QUAY_JOINT, QUAY_SLAB_DEEP, fine), 1.0f, 1.0e-3f));
-    // the courses are staggered: the short joint of one course has stone behind it in the next
-    CHECK(Near(QuayJoints(0.5f * QUAY_JOINT, 0.5f * QUAY_SLAB_DEEP, fine, fine), 1.0f, 1.0e-3f) &&
-          QuayJoints(0.5f * QUAY_JOINT, 1.5f * QUAY_SLAB_DEEP, fine, fine) == 0.0f);
-    // the mean over a field of ten courses by fifty slabs is the same at every footprint, and what is left of the
-    // pattern at the footprint of the lighthouse's gallery (a pixel wider than a slab) is under a hundredth
-    const float stone = (1.0f - QUAY_JOINT / QUAY_SLAB_DEEP) * (1.0f - QUAY_JOINT / QUAY_SLAB_LONG);
-    for (const float pixel : {0.01f, 0.05f, 0.3f, 1.0f, 3.0f})
+    const float slab = 1.13f; // UNITS: metres: any period much longer than a joint
+    CHECK(Near(JointShare(0.5f * PAVING_JOINT, slab, fine), 1.0f, 1.0e-3f) && JointShare(0.5f * slab, slab, fine) == 0.0f &&
+          Near(JointShare(-slab + 0.5f * PAVING_JOINT, slab, fine), 1.0f, 1.0e-3f));
+    // the mean over fifty slabs is the same at every footprint, and at three slabs' width little of the pattern is left
+    for (const float pixel : {0.01f, 0.05f, 0.3f, 1.0f, 3.4f})
     {
         double sum = 0.0;
         float least = 1.0f;
         float most = 0.0f;
-        const int n = 1009; // a prime: the places fall on every part of a slab alike
-        for (int i = 0; i < n * n; ++i)
+        const int n = 10007; // a prime: the places fall on every part of a slab alike
+        for (int i = 0; i < n; ++i)
         {
-            const float along = (static_cast<float>(i % n) + 0.5f) / n * 50.0f * QUAY_SLAB_LONG;
-            const float across = (static_cast<float>(i / n) + 0.5f) / n * 10.0f * QUAY_SLAB_DEEP;
-            const float share = QuayJoints(along, across, pixel, pixel);
+            const float share = JointShare((static_cast<float>(i) + 0.5f) / n * 50.0f * slab, slab, pixel);
             sum += share;
             least = std::min(least, share);
             most = std::max(most, share);
         }
-        CHECK(Near(static_cast<float>(sum / (n * n)), 1.0f - stone, 0.002f));
+        CHECK(Near(static_cast<float>(sum / n), PAVING_JOINT / slab, 0.002f));
         CHECK(least >= 0.0f && most <= 1.0f);
         CHECK(pixel < 3.0f || most - least < 0.03f);
     }
-    // the tones of the slabs: one flat tone over a slab, a few of them over the field, their mean near 1, and nothing of them left where a pixel is as
-    // wide as a slab
-    double mean = 0.0;
-    int patched = 0;
-    for (int i = 0; i < 6 * 200; ++i)
-    {
-        const float course = static_cast<float>(i % 6);
-        const float across = (course + 0.5f) * QUAY_SLAB_DEEP;
-        const float along = (static_cast<float>(i / 6) + 0.5f - course * QUAY_SLAB_STEP) * QUAY_SLAB_LONG;
-        const float tone = QuayTone(along, across, fine);
-        CHECK(tone == QuayTone(along + 0.4f * QUAY_SLAB_LONG, across + 0.4f * QUAY_SLAB_DEEP, fine) && tone > 0.45f && tone < 1.35f);
-        CHECK(QuayTone(along, across, QUAY_SLAB_DEEP) == 1.0f);
-        mean += tone / (6 * 200);
-        patched += tone < 0.65f ? 1 : 0;
-    }
-    std::printf("  the quay's slabs: mean tone %.3f, %d of 1200 dark\n", mean, patched);
-    CHECK(mean > 0.90 && mean < 1.02);
 }
 
 void TestSquarePaving()
@@ -1187,7 +1157,7 @@ void TestSquarePaving()
     };
     // a joint between two rings, off the way to the door (south of the middle), is dark and holds the rain; the slab behind it is one flat tone near 1
     const float south = -1.2f;
-    CHECK(at(SQUARE_ROSE + SQUARE_COURSE + 0.5f * QUAY_JOINT, south, fine) < 0.75f && Near(joint, 1.0f, 1.0e-3f));
+    CHECK(at(SQUARE_ROSE + SQUARE_COURSE + 0.5f * PAVING_JOINT, south, fine) < 0.75f && Near(joint, 1.0f, 1.0e-3f));
     // the mean over a ring and over the band: the band the darker by a step, both the same at every footprint that does not reach over an edge
     const auto mean = [&at, &joint](float r0, float r1, float pixel, float turn0, float turn1)
     {
@@ -1353,7 +1323,7 @@ int main()
     TestSeaGlow();
     TestSeaWaves();
     TestSeaFar();
-    TestQuayJoints();
+    TestJoints();
     TestSquarePaving();
     TestSurge();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);

@@ -351,8 +351,6 @@ float4 ScenePS(VSOut input, bool solid)
     const float wallPixel = max(length(ddx(input.worldPosition)), length(ddy(input.worldPosition)));
     // ... and how much of the ground a pixel takes, in metres (the least width of an edge between kinds of ground)
     const float2 groundPixel = fwidth(input.worldPosition.xz);
-    // ... and along and across the paving of the quay
-    const float2 quayPixel = fwidth(QuayPlace(input.worldPosition));
     const float3 n = normalize(input.worldNormal);
     const float3 l = normalize(toLight);
     const float3 v = normalize(eye - input.worldPosition);
@@ -377,7 +375,7 @@ float4 ScenePS(VSOut input, bool solid)
     if (input.knobs.x < -0.5) // the ground (scene/SceneData.h kMatGround): its colour from the map of its kinds
     {
         float joint, rock;
-        const float3 albedo = GroundAlbedo(input.worldPosition, groundPixel, quayPixel, joint, rock);
+        const float3 albedo = GroundAlbedo(input.worldPosition, groundPixel, joint, rock);
         surface = GroundSurface(input.worldPosition, n, albedo, ndlWidth, city);
         surface.joint = joint;
         rock *= 1.0 - smoothstep(0.5, 0.72, n.y); // (on a gentle slope the marks would be drawn out)

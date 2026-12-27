@@ -1,15 +1,15 @@
 // squarepaving.hlsli - the paving of the church square (docs/DESIGN.md 7.13): rings of wedge-shaped slabs round a wind rose laid in the middle, a dark band
 //                      of small stones round them, and a way of light slabs between two kerbs, from the road to the door. ground.hlsli GroundAlbedo draws it on the kind
 //                      "paving" inside the band and nowhere else.
-// No moire:            as on the quay (quayjoints.hlsli JointShare): a pixel shows the share of its footprint that lies in a joint, worked out and not
+// No moire:            joints.hlsli JointShare: a pixel shows the share of its footprint that lies in a joint, worked out and not
 //                      sampled. The tone of a single slab and the points of the rose fade to their mean once a pixel holds a slab.
-//                      Rejected: the courses of the quay here too, because two places of one pattern read as one place; a texture, one more file and
+//                      Rejected: straight courses as on the quay, because two places of one pattern read as one place; a texture, one more file and
 //                      one more sampler for a pattern that is a radius and an angle.
 // Plain HLSL that is also C++ through tests/hlsl_shim.h (tests/test_style.cpp, TestSquarePaving): scalars only.
 #ifndef DL_SQUAREPAVING_HLSLI
 #define DL_SQUAREPAVING_HLSLI
 
-#include "quayjoints.hlsli" // JointShare
+#include "joints.hlsli" // JointShare
 
 // KEEP IN SYNC: PAVED church in tools/map/island/land.py, CHURCH_Z in tools/map/island/spec.py (tests/test_style.cpp reads them there). The way lies on
 // the line of the road and the door (churchroad and church_in of tools/map/island/ways.py), due east and west of the middle.
@@ -28,6 +28,7 @@
 #define SQUARE_BAND_TONE 0.58f  // the colour of the band
 #define SQUARE_ROSE_DARK 0.60f  // the dark half of a point of the rose
 #define SQUARE_ROSE_LIGHT 1.16f // its light half
+#define SQUARE_RISE 0.02f      // UNITS: metres: this far over or under it the ground is a bank or a step, without the pattern
 #define SQUARE_TONES 0.08f     // how far the tone of a slab goes from the plain one, each way, in four steps
 #define SQUARE_SUNK 0.12f      // this part of the slabs has sunk and holds the dirt: ...
 #define SQUARE_SUNK_TONE 0.80f // ... its tone
@@ -86,13 +87,13 @@ float2 SquarePaving(float x, float y, float z, float east, float north)
     const float radial = (abs(ox) * east + abs(oz) * north) / away; // the pixel's reach outward and round
     const float around = (abs(oz) * east + abs(ox) * north) / away;
     const float turn = atan2(oz, ox);
-    const float level = 1.0f - smoothstep(0.5f * QUAY_RISE, 2.0f * QUAY_RISE, abs(y - SQUARE_HEIGHT));
+    const float level = 1.0f - smoothstep(0.5f * SQUARE_RISE, 2.0f * SQUARE_RISE, abs(y - SQUARE_HEIGHT));
 
     float tone;
     if (r < SQUARE_ROSE)
     {
         tone = RoseTone(turn, r, max(radial, around));
-        joint = JointShare(SQUARE_ROSE - r - QUAY_JOINT, 100.0f, radial); // the line round the rose, once
+        joint = JointShare(SQUARE_ROSE - r - PAVING_JOINT, 100.0f, radial); // the line round the rose, once
     }
     else
     {

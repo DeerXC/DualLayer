@@ -7,7 +7,6 @@
 #ifndef DL_GROUND_HLSLI
 #define DL_GROUND_HLSLI
 
-#include "quayjoints.hlsli"   // the joints between the slabs of the quay (QuayJoints)
 #include "squarepaving.hlsli" // the rings of slabs of the church square (SquarePaving)
 
 cbuffer Ground : register(b6)
@@ -118,17 +117,10 @@ float GroundGrass(float3 position)
     return first == GROUND_GRASS ? inside : (soft ? -inside : -1000.0);
 }
 
-// The place of a point in the paving of the quay: along its face and behind its coping (quayjoints.hlsli). The caller asks how much it changes over a pixel.
-float2 QuayPlace(float3 position)
-{
-    const float across = QuayAcross(position.x, position.z);
-    return float2(QuayAlong(position.x, across), across);
-}
-
 // The colour of the ground at a point: a crisp blend of its two kinds `groundSize.z` wide (or a pixel, when that is wider: no stair-step of pixels).
-// `footprint`: the change of the place (x, z) over a pixel. On the quay the joints between its slabs are drawn, `quayPixel` the change of QuayPlace over a
-// pixel, and on the church square its rings of slabs; joint: the share of the pixel in them; rock: the share of the kind rock.
-float3 GroundAlbedo(float3 position, float2 footprint, float2 quayPixel, out float joint, out float rock)
+// `footprint`: the change of the place (x, z) over a pixel. On the church square its rings of slabs are drawn; joint: the share of the pixel in
+// their joints; rock: the share of the kind rock.
+float3 GroundAlbedo(float3 position, float2 footprint, out float joint, out float rock)
 {
     const uint moment = StormLook() ? 1 : 0;
     uint first, second;
@@ -146,16 +138,9 @@ float3 GroundAlbedo(float3 position, float2 footprint, float2 quayPixel, out flo
     {
         colour *= 1.0 + 0.5 * GroundTones(position.x, position.z, max(footprint.x, footprint.y));
     }
-    const float quay = first == GROUND_QUAY ? t : (second == GROUND_QUAY ? 1.0 - t : 0.0);
-    const float2 place = QuayPlace(position);
     rock = first == GROUND_ROCK ? t : (second == GROUND_ROCK ? 1.0 - t : 0.0);
-    joint = quay * QuayLevel(position.y) * QuayJoints(place.x, place.y, quayPixel.x, quayPixel.y);
-    float tone = lerp(1.0, QUAY_JOINT_TONE, joint);
-    const float slabs = quay * QuayLevel(position.y);
-    [branch] if (slabs > 0.0)
-    {
-        tone *= lerp(1.0, QuayTone(place.x, place.y, max(quayPixel.x, quayPixel.y)), slabs);
-    }
+    joint = 0.0;
+    float tone = 1.0;
     const float2 square = abs(position.xz - float2(SQUARE_X, SQUARE_Z));
     [branch] if (max(square.x, square.y) < SQUARE_REACH)
     {
