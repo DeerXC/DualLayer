@@ -43,6 +43,7 @@ class Part:
     first: int = 0                          # the first frame of the script that belongs to the one run
     start: str = ""                         # where she is put first in the one run; empty: where the part before left her
     alone: tuple = ("--story",)             # the options of the part played alone
+    chapter: str = ""                       # the chapter whose save it goes on from (data/chapters), for a part beside the one run
     save: dict = field(default_factory=dict)    # field of the save -> the words it must hold
     never: dict = field(default_factory=dict)   # field of the save -> the words it must not hold
     log: list = field(default_factory=list)     # (pattern, the fewest, the most or None) lines of the log
@@ -79,6 +80,14 @@ PARTS = [
 MENUS = Part("menus", "play_menus", "the pause and the chapters, played", alone=("--title",), log=[("story: goes on from the save", 1, None)],
              reports=[("chapter", "moment night"), ("paused", r"\| pause"), ("title again", r"\| title"), ("evening", "moment evening"), ("finale", "finale 1")])
 
+# what the one run has no room for, each from a chapter's save
+FAVOURS = Part("favours", "play_favours", "the small favours and Teru's lamp, played", chapter="free_part",
+               save=dict(flags="awning candles barrel teru_light", photos="N5 N6 E3"),
+               log=[("seen in the night: %s_saved" % flag, 1, 1) for flag in ("awning", "candles", "barrel", "teru_light")])
+LOOSE = Part("loose", "play_loose", "the line left loose at noon, played", chapter="first_thread", save=dict(photos="N2"), never=dict(flags="aerial"),
+             log=[("in vain: bunting_line_loose", 1, 1)])
+SIDE = [LOOSE, FAVOURS, MENUS]
+
 
 def rows(path):
     return [line for line in path.read_text(encoding="utf-8").splitlines() if line and not line.startswith("#")]
@@ -114,6 +123,8 @@ def fields(save):
 
 def save_before(part):
     """The save that a game has when it comes to `part`: that of a chapter (data/chapters), with the marks of the parts since."""
+    if part.chapter:
+        return (ROOT / "data" / "chapters" / (part.chapter + ".txt")).read_text(encoding="utf-8")
     names = [p.name for p in PARTS]
     if part.name not in names or names.index(part.name) < names.index("sea_watch"):
         return ""
@@ -270,10 +281,10 @@ def whole(every):
 
 def main():
     parser = argparse.ArgumentParser(description="the whole game played once")
-    parser.add_argument("--only", default="", metavar="PARTS", help="these parts alone: " + ", ".join(p.name for p in PARTS + [MENUS]))
+    parser.add_argument("--only", default="", metavar="PARTS", help="these parts alone: " + ", ".join(p.name for p in PARTS + SIDE))
     parser.add_argument("--pictures", type=int, default=0, metavar="EVERY", help="a picture every so many frames (60 a second) and before each key")
     args = parser.parse_args()
-    known = {p.name: p for p in PARTS + [MENUS]}
+    known = {p.name: p for p in PARTS + SIDE}
     asked = [name for name in args.only.split(",") if name]
     if [name for name in asked if name not in known]:
         raise SystemExit("playthrough: the parts are " + ", ".join(known))
@@ -294,7 +305,7 @@ def main():
                 verdict(part.title, [], "in the one run")
         if broken:
             told.append(verdict(broken[0].title, wrong[broken[0].name], ""))
-        asked = [part.name for part in broken[1:]] + ["menus"]
+        asked = [part.name for part in broken[1:]] + [part.name for part in SIDE]
     for name in asked:
         wrong_alone, seconds = alone(known[name])
         told.append(verdict(known[name].title, wrong_alone, "alone, %.0f s" % seconds))

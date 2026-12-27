@@ -715,6 +715,7 @@ void TownSession::ShowSaved()
     if (const beats::Sequence* saved = beats::NextSaved(m_beats, now, m_nightFlags))
     {
         m_beat.Start(*saved);
+        DL_LOG_INFO("Stage", "seen in the night: %s", saved->name.c_str());
     }
 }
 

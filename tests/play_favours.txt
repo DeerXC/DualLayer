@@ -1,0 +1,70 @@
+# The small favours (docs/DESIGN.md 8.6) and the lamp that Teru takes along (8.11), played by tools/playthrough.py from the chapter of the free
+# part: each is done in its moment, and the night after it shows what it was good for (data/beats.tsv *_saved). The ways between are puts.
+# N5: the awning's rope from the wooden pole to the iron ring
+290 put -18.8 1 -26.2 5.2011 0.0698
+350 down MOUSERIGHT
+450 tap MOUSELEFT
+460 up MOUSERIGHT
+640 report noon5
+650 put -22.83 1.0 -25.9 0 0.1
+710 tap E
+900 put -23.4 1.0 -25.0 5.37 0.1
+940 tap E
+1430 report rope
+1440 down TAB
+1510 up TAB
+2000 report awning
+# N6: the candles before the church for the lamps under glass
+2010 put -36.8 24.6 0.6 3.211 -0.209
+2070 down MOUSERIGHT
+2170 tap MOUSELEFT
+2180 up MOUSERIGHT
+2360 report noon6
+2370 put -35.55 24.6 2.4 0 -0.2
+2430 tap E
+2490 report lamps
+2500 down TAB
+2570 up TAB
+3060 report candles
+# N5 again: the keg from the quay up to the edge of the shed's roof
+3070 put -18.8 1 -26.2 5.2011 0.0698
+3130 down MOUSERIGHT
+3230 tap MOUSELEFT
+3240 up MOUSERIGHT
+3420 put 23.51 1.0 -21.2 0 -0.1
+3480 tap E
+3540 put 23.8 5.4 -18.7 3.1416 -0.2
+3600 tap E
+3660 report keg
+3670 down TAB
+3740 up TAB
+4230 report barrel
+# E3: the photo itself shown to Teru, who takes a lamp along
+4240 put 9.5 38.21 16.47 -1.9199 0.3142
+4300 down MOUSERIGHT
+4400 tap MOUSELEFT
+4410 up MOUSERIGHT
+4590 report evening3
+4600 put 3 39.1 14.4 -1.8 0
+4660 tap E
+4750 tap E
+4840 tap E
+4930 tap Q
+4964 tap D
+4972 tap D
+4980 tap D
+4988 tap D
+4996 tap D
+5004 tap D
+5012 tap D
+5020 tap D
+5060 tap E
+5240 tap E
+5420 tap E
+5600 tap E
+5720 put 9.5 38.21 16.47 -1.9199 0.3142
+5740 report teru
+5750 down TAB
+5820 up TAB
+6310 report lamp
+6370 close

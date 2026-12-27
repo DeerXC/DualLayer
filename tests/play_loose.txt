@@ -1,0 +1,14 @@
+# The try of docs/DESIGN.md 8.8 that fails at noon: the line untied and left loose, so that somebody ties it to the aerial again. Played by
+# tools/playthrough.py from the chapter of the first thread, beside the one run, where the evening's failure is played (tests/play_aerial.txt).
+# after the first look at the church, which a save of before it still brings
+790 put -2.5 1 -26.4 0.489 0.244
+850 down MOUSERIGHT
+950 tap MOUSELEFT
+960 up MOUSERIGHT
+1140 report noon2
+1150 put 1.0 1.0 -23.0 0.15 0.1
+1240 tap E
+1460 down TAB
+1530 up TAB
+2000 report loose
+2060 close
