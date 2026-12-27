@@ -1,0 +1,129 @@
+# The student's short jacket (tools/skin/jacket_cut.py cuts it, jacket_fit.py binds it to the bones; docs/DESIGN.md 6.7).
+# Metres and degrees. x is her left, y back, z up; the arms lie in the A pose. A place on the front is [x, z] as seen from
+# the front. An azimuth goes round the body: 0 in front, 90 her left, 180 behind, 270 her right.
+# A profile is the section of a narrow piece, a list of [across or up, lift off the cloth].
+
+[trunk]
+columns = 120                       # points round the body
+rows_low = 20                       # rows from the hem to the height of `middle`, measured level
+rows_high = 22                      # rows above it, measured along rays that rise from `middle`
+middle = [0.0, 0.015, 1.25]
+steepest = 74.0                     # degrees the last row's rays rise
+side = [0.163, 1.163, 0.20]         # where the arm of the generated cloth begins: x at the height z, and x lost a metre up
+shoulder_side = [1.325, 0.144]      # above this z the trunk is measured at least so far out
+measured_to = 1.40                  # z: the generated cloth above is collar
+shoulder_lift = 0.0045              # room added on top of the shoulders
+# even_sides: z, half width: first pass, straight sides
+even_sides = [[1.06, 0.146], [1.14, 0.149], [1.22, 0.153], [1.25, 0.155]]
+# even_back: z, share kept of the depth past y 0.03
+even_back = [[1.05, 1.02], [1.12, 0.90], [1.20, 0.82], [1.30, 0.86], [1.38, 0.97], [1.41, 1.0]]
+# the cut by her measure: about 15 cm of room round the bust
+# half_width: z, x
+half_width = [[1.05, 0.1200], [1.09, 0.1125], [1.14, 0.1100], [1.20, 0.1190], [1.27, 0.1300], [1.32, 0.1370],
+    [1.35, 0.1375], [1.372, 0.1325], [1.388, 0.1150], [1.41, 0.080]]
+# back_depth: z, y
+back_depth = [[1.05, 0.084], [1.10, 0.070], [1.16, 0.064], [1.22, 0.074], [1.29, 0.0885], [1.35, 0.085], [1.39, 0.074]]
+front_share = [[1.05, 0.945], [1.12, 0.938], [1.20, 0.955], [1.28, 0.965]]     # z, share kept of the depth in front
+neck_back = 1.408                   # z: behind, the trunk ends here under the collar
+
+[hem]
+zip_depth = 0.140                   # y of the zip in front of the spine: gives the azimuth of the zip's lower end
+# line: azimuth, z; it starts and ends at the zip
+line = [[90, 1.064], [150, 1.084], [210, 1.108], [270, 1.123], [320, 1.115], [360, 1.087]]
+# band: profile, up from the hem
+band = [[0.0222, -0.0012], [0.0222, 0.0018], [0.0214, 0.0024], [0.011, 0.0026], [0.0010, 0.0025], [-0.0010, 0.0012],
+    [-0.0005, -0.0015], [0.012, -0.0035]]
+
+[armhole]                           # an oval seen from the side
+y = 0.008                           # its middle
+z = 1.3205
+ry = 0.053                          # half its width, front to back
+rz = 0.0590                         # half its height
+share_under = 0.14                  # how much of the upper arm's turn the cloth takes on the armhole, at the armpit
+share_over = 0.52                   # and on top of the shoulder
+
+[sleeve]
+rows = 40                           # points along
+around = 48                         # points round
+shoulder = [0.112, 0.018, 1.340]    # the arm's axis: the left shoulder
+wrist = [0.292, 0.018, 1.045]       # and the left wrist
+long = 0.78                         # share of the axis the sleeve covers
+# radius: metres down the axis, radius
+radius = [[0.0, 0.0440], [0.08, 0.0405], [0.16, 0.0378], [0.24, 0.0378], [0.27, 0.0382]]
+# bend_out: metres down the axis, the arm's own middle off it: up and out
+bend_out = [[0.05, 0.0], [0.14, 0.006], [0.21, 0.0125], [0.30, 0.0140]]
+bend_back = [[0.05, 0.0], [0.14, 0.0015], [0.21, 0.0085], [0.30, 0.0095]]       # and back
+cap = 0.007                         # the shoulder's fullness on top
+
+[cuff]
+high = 0.085                        # share of the axis
+radius = [[0.0, 0.0440], [0.08, 0.0405], [0.16, 0.0378], [0.24, 0.0378], [0.30, 0.0382]]     # as the sleeve's
+
+[opening]                           # the front view of the neck: her right edge and her left fold line, closed above the neck
+right = [[0.026, 1.180], [-0.008, 1.240], [-0.040, 1.300], [-0.056, 1.365], [-0.060, 1.420]]
+left = [[0.026, 1.180], [0.030, 1.240], [0.036, 1.300], [0.052, 1.372], [0.058, 1.420]]
+above = [[-0.075, 1.50], [0.075, 1.50]]
+
+[collar]                            # from the zip's top up her right side, round behind the neck to her left shoulder
+# foot_front: x, z, lift
+foot_front = [[0.024, 1.184, 0.001], [-0.020, 1.243, 0.002], [-0.058, 1.306, 0.002], [-0.082, 1.352, 0.002]]
+edge_front = [[0.026, 1.182, 0.003], [-0.007, 1.240, 0.004], [-0.039, 1.300, 0.005], [-0.054, 1.350, 0.006]]
+foot_z = 1.388                      # where it stands on the trunk, sides and back
+# edge_back: azimuth, z of the edge, how far it leans in (1 upright)
+edge_back = [[294, 1.448, 0.90], [268, 1.438, 0.88], [235, 1.427, 0.87], [205, 1.421, 0.87], [180, 1.419, 0.87],
+    [155, 1.421, 0.87], [125, 1.424, 0.88], [98, 1.417, 0.92], [70, 1.393, 0.98]]
+bulge = 0.0015                      # rounded outward at half its height
+thick = 0.0032
+
+[lapel]                             # between the fold line and the free edge, on her left
+fold = [[0.026, 1.180], [0.030, 1.240], [0.036, 1.300], [0.050, 1.368], [0.060, 1.401]]
+edge_low = [[0.028, 1.177], [0.090, 1.240], [0.1370, 1.315]]      # from the zip's top to the point
+edge_high = [[0.1370, 1.315], [0.1165, 1.357], [0.097, 1.392]]    # from the point to the neck
+lift = 0.0026                       # off the trunk
+roll = 0.0012                       # and more in the middle, as a folded cloth rolls
+lift_edge = 0.0008                  # and more toward the free edge
+thick = 0.0030
+
+[zip]
+top = [0.026, 1.180]
+bottom = [0.094, 1.047]
+# placket: profile toward her right
+placket = [[0.0185, 0.0002], [0.0180, 0.0014], [0.010, 0.0018], [0.002, 0.0018], [0.0, 0.0010], [0.001, -0.001]]
+teeth = [[0.0014, 0.0004], [0.0010, 0.0036], [-0.0024, 0.0042], [-0.0044, 0.0036], [-0.0052, 0.0002]]
+lowest = [1.130, 0.122, 0.18]       # the hem in front: z at x = -0.18, metres it falls to x = +0.18, and that 0.18
+pull_at = 0.90                      # share of the zip above the pull
+# pull: half its outline: x, z
+pull = [[-0.0030, 0.005], [-0.0036, -0.003], [-0.0024, -0.009], [-0.0032, -0.026], [-0.0018, -0.030]]
+
+[pocket]                            # slanted, on her left: a short zip between two welts
+start = [0.072, 1.196]
+way = [0.022, -0.036]               # from its start to its end
+teeth = [[0.0016, 0.0002], [0.0013, 0.0016], [-0.0013, 0.0016], [-0.0016, 0.0002]]
+welt = [[0.0014, 0.0002], [0.0018, 0.0022], [0.0052, 0.0020], [0.0060, -0.0004]]
+
+[yoke]                              # the upper back lies over the lower one with a narrow fold
+from_to = [118, 242]                # azimuths
+arch = 0.006                        # how far its ends hang below its middle
+# fold: z in the middle, lift
+fold = [[1.3165, -0.0010], [1.3160, 0.0005], [1.3080, 0.0010], [1.3050, 0.0009], [1.3040, -0.0010]]
+
+[seams]                             # from the armhole to the hem, each a lapped fold: azimuth, z
+fold = [[-0.0044, -0.0008], [-0.0040, 0.0004], [0.0, 0.0008], [0.0036, 0.0009], [0.0042, -0.0010]]      # profile
+seam_fr = [[292, 1.296], [300, 1.262], [310, 1.215], [314, 1.160], [312, 1.112]]     # front, right
+seam_fl = [[68, 1.290], [60, 1.255], [54, 1.215], [53, 1.150], [55, 1.095]]          # front, left
+seam_bl = [[113, 1.290], [124, 1.255], [134, 1.215], [139, 1.160], [140, 1.102]]     # back, left
+seam_br = [[247, 1.290], [236, 1.255], [226, 1.215], [221, 1.160], [220, 1.110]]     # back, right
+
+[cloth]
+thick = 0.0025                      # trunk and sleeves
+atlas = 1.36                        # metres of cloth along a side of the jacket's picture
+atlas_gap = 0.008                   # metres between two pieces in it
+
+[top]                               # the plain top under the jacket, made from the figure's own shirt
+from_to = [1.03, 1.385]             # z: skin between them, in front of and behind the trunk, becomes top
+half_width = 0.15                   # and |x| below this
+cut_x = 0.112                       # the shirt past this |x| goes, its sleeves with it
+strap = [0.086, 1.28]               # above this z it ends at this |x|
+narrower = [0.80, 0.88]             # drawn in: shares kept of the width and of the depth
+close = 0.0035                      # off the skin
+loose = [1.29, 1.34]                # z between which it leaves the skin and keeps its own shape

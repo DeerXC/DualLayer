@@ -9,7 +9,7 @@ lift = 0.010
 aside = 9.0
 
 [wear]                              # tools/skin/wear.py: the short jacket and the plain top in it
-file = "build/art/nagi/fit9/wear.npz"
+file = "build/skin/student_wear.npz"
 parts = ["jacket", "top"]
 off = ["Tops"]
 like = "Bottoms"
