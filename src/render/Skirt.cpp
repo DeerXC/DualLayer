@@ -84,6 +84,23 @@ float Smooth(float from, float to, float v)
     return t * t * (3.0f - 2.0f * t);
 }
 
+/// A damped spring over `dt` seconds: `off` is how far it stands from its rest and `speed` how fast that changes. `w`: UNITS: radians a second,
+/// the beat it would have undamped; `z`: 0 .. 1, the damping, 1 being the least with which it does not swing past its rest.
+/// It is the solution of x'' = -w^2 x - 2 z w x' written out: a cosine and a sine of the beat, slowed to w sqrt(1 - z^2), under exp(-z w t), with
+/// the shares of the two taken from where it stands and how fast it goes.
+/// WHY not steps (speed += force * dt, off += speed * dt): their result depends on dt, so the hem would swing otherwise at 30 frames a second than
+/// at 180, and a long frame throws a stiff spring out farther than it stood, more with each. This is right for any dt while the rest stands still.
+void Swing(float& off, float& speed, float w, float z, float dt)
+{
+    const float beat = w * std::sqrt(1.0f - z * z);
+    const float fade = std::exp(-z * w * dt);
+    const float cosine = std::cos(beat * dt);
+    const float sine = std::sin(beat * dt) / beat;
+    const float from = off;
+    off = fade * (from * cosine + (speed + z * w * from) * sine);
+    speed = fade * (speed * cosine - (z * w * speed + w * w * from) * sine);
+}
+
 constexpr float kPi = 3.14159265f;
 constexpr float kPinned = 0.02f;    ///< a skirt weight under this is the waistband
 constexpr std::size_t kWide = 4;   ///< columns to each side over which the way out of the hem is taken
@@ -692,14 +709,11 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
             {
                 const float hangs = static_cast<float>(r + 1) / static_cast<float>(links);
                 const float w = w0 * (1.0f + trail * (1.0f - 2.0f * hangs));
-                const float turn = w * std::sqrt(1.0f - z * z);
-                const float fade = std::exp(-z * w * dt);
-                const float off = m_twist[r] - turned;
-                const float v = m_spin[r];
-                m_twist[r] = fade * (off * std::cos(turn * dt) + (v + z * w * off) * std::sin(turn * dt) / turn);
-                m_spin[r] = fade * (v * std::cos(turn * dt) - (z * w * v + w * w * off) * std::sin(turn * dt) / turn);
+                m_twist[r] -= turned; // the ring stays where it is in the world as the hips turn
+                Swing(m_twist[r], m_spin[r], w, z, dt);
+                // tanh(x) is nearly x for a small turn and never over 1: a spin on the spot winds the skirt up to kTwist and no farther
                 twist[r] = kTwist * std::tanh(m_twist[r] / kTwist) * hangs;
-                // what turns is thrown out by the square of its speed, against its weight
+                // what turns is thrown out by the square of its speed, against its weight: tan of the angle = spin^2 * radius / gravity
                 flare[r] = kFlares * std::tanh(m_spin[r] * m_spin[r] * Length(Get(mesh.rest, (mesh.band + 1 + r) * columns) - waist) / kGravity / kFlares);
             }
         }
@@ -714,10 +728,6 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
     {
         const float hangs = static_cast<float>(r + 1) / static_cast<float>(links);
         const float w = w0 * (1.0f + trail * (1.0f - 2.0f * hangs));
-        const float turn = w * std::sqrt(1.0f - z * z);
-        const float fade = std::exp(-z * w * dt);
-        const float cosine = std::cos(turn * dt);
-        const float sine = std::sin(turn * dt) / turn;
         const std::size_t row = (mesh.band + 1 + r) * columns;
         if (twist[r] != 0.0f) // a pleat is over the leg of the place it is turned to
         {
@@ -738,11 +748,10 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
             float then = 0.0f;
             if (!fresh && std::isfinite(m_angle[i]) && std::isfinite(m_speed[i]))
             {
-                // x'' = -w^2 (x - to) - 2 z w x' over the time dt in closed form
-                const float off = m_angle[i] - to;
-                const float v = m_speed[i];
-                now = to + fade * (off * cosine + (v + z * w * off) * sine);
-                then = fade * (v * cosine - (z * w * v + w * w * off) * sine);
+                float off = m_angle[i] - to;
+                then = m_speed[i];
+                Swing(off, then, w, z, dt);
+                now = to + off;
             }
             over[c] = now;
             speeds[c] = then;

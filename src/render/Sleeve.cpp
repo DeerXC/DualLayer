@@ -141,7 +141,8 @@ void Straighten(P3& a, P3& b, P3& c, bool fixed, float share)
     c = c - bend * 0.5f;
 }
 
-/// The weights of four points in a row for a curve through the middle two at `t`, and those of its slope.
+/// The weights of four points in a row for the curve from the second (`t` 0) to the third (1), and those of its slope: a Catmull-Rom spline. It goes
+/// through its points, and at each its slope is half the way from the point before to the one after, so the pieces join with no crease.
 void Curve(float t, float at[4], float slope[4])
 {
     const float t2 = t * t;
