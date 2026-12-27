@@ -41,6 +41,14 @@ high = 1.142
 clear = 0.007
 on = ["StageTop_CLOTH"]
 
+[[dress.bow]]
+cloth = "StageSash_CLOTH"
+at = [-0.062, 1.066]
+size = 0.080
+tail = 0.40
+wide = 0.034
+lean = 0.10
+
 [[dress.sleeve]]
 cloth = "StageTop_CLOTH"
 start = 0.20
@@ -48,15 +56,16 @@ eases = 0.13
 over = 0.050
 drop = 0.40
 thick = [0.052, 0.012]
-deep = 0.17
+deep = 0.21
 
 [[dress.paint]]
 cloth = "StageTop_CLOTH"
-size = 1024
+size = 2048
 colour = "E3A746"
 cuffs = [[0.50, "F4E6C6"], [0.52, "D96C45"], [0.548, "3A62AE"]]
 folds = ["crowd_a_v3.vrm", "007_01_Tops_01_CLOTH_01", 0.8]
 lining = ["A8763A", 0.72]
+pattern = ["F8E3AE", 0.036, 0.50]
 drape = 0.16
 weave = 0.035
 relief = 0.12                       # no gleam: it is cotton, and the sash is the silk
@@ -66,10 +75,12 @@ under = ["crowd_a_v3.vrm", "007_01_Tops_01_CLOTH_01", "FBF4E6"]
 cloth = "StageSash_CLOTH"
 size = 512
 colour = "B9472F"
-line = [0.005, "F4E6C6"]
-wraps = [0.26, 0.66, 0.86]
+line = [0.0035, "F4E6C6", 0.78]
+lower = [0.58, "2F5DB0"]
+tie = ["2F58B4", "FFF1D2"]
+wraps = [0.30, 0.58, 0.90]
 relief = 0.12
-sheen = [0.16, 0.09, 0.06]
+sheen = [0.05, 0.05, 0.05]
 
 [_Hair_00_HAIR]
 emissive = [0.40, 0.27, 0.17]
@@ -97,7 +108,7 @@ stripe = [244, 230, 198]
 stripes = []
 under = 0.70
 crease = 1.12
-waves = [[10, 0.300, 0.030, 0.0085, [244, 230, 198]], [10, 0.255, 0.030, 0.0060, [244, 230, 198]]]
+waves = [[10, 0.300, 0.030, 0.0110, [244, 230, 198]], [10, 0.255, 0.030, 0.0080, [244, 230, 198]]]
 
 [rest]                              # a face about to smile
 relaxed = 0.30
