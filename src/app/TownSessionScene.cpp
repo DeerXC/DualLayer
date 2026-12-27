@@ -396,7 +396,9 @@ bool TownSession::ShowHands(const Vec3& knot, const Vec3& feet, float out, float
     constexpr float kBody = 0.35f; // UNITS: metres: half a body
     const float back = std::atan2(feet.x - knot.x, feet.z - knot.z);
     const Vec3 from = m_camera.Position();
-    const float side = std::sin(std::atan2(from.x - knot.x, from.z - knot.z) - back) < 0.0f ? -1.0f : 1.0f; // the side the eye is on already
+    const float now = std::remainder(std::atan2(from.x - knot.x, from.z - knot.z) - back, 6.2831853f); // where the eye is already: 0 behind her, half a turn before her
+    const float side = now < 0.0f ? -1.0f : 1.0f;
+    const float nearest = std::clamp(std::abs(now), 0.95f, 1.9f); // WHY nearest: the eye swept half round her in 0.6 s, from the houses to the sea
     const std::vector<cast::Placed> people = PeopleNow();
     const auto cutsIn = [&](const Vec3& eye) // somebody between the eye and the knot: half a head at the edge of the picture
     {
@@ -409,13 +411,14 @@ bool TownSession::ShowHands(const Vec3& knot, const Vec3& feet, float out, float
             return p.name != "nagi" && ahead > 0.0f && ahead < out - 0.3f && aside < kWide * ahead + kBody && std::abs(p.feet.y - feet.y) < 2.0f;
         });
     };
-    const float turns[] = {side * 0.95f, -side * 0.95f, side * 1.3f, -side * 1.3f}; // UNITS: radians round the knot
-    for (int i = 0; i < 8; ++i) // first the views that nobody cuts into, then any
+    const float turns[] = {side * nearest, side * 1.3f, side * 0.95f, -side * 0.95f, -side * 1.3f}; // UNITS: radians round the knot
+    constexpr int kTurns = 5;
+    for (int i = 0; i < 2 * kTurns; ++i) // first the views that nobody cuts into, then any
     {
-        const float turn = turns[i % 4];
+        const float turn = turns[i % kTurns];
         const Vec3 eye{knot.x + out * std::sin(back + turn), knot.y + up, knot.z + out * std::cos(back + turn)};
         Vec3 inside = eye;
-        if ((i >= 4 || !cutsIn(eye)) && GlidesTo(from, eye) && m_moments.PushOut(inside, 0.3f, m_gpu.models.Target().state) <= 0.0f)
+        if ((i >= kTurns || !cutsIn(eye)) && GlidesTo(from, eye) && m_moments.PushOut(inside, 0.3f, m_gpu.models.Target().state) <= 0.0f)
         {
             const CameraPose pose = LookAt(eye, {knot.x, knot.y - 0.1f, knot.z});
             m_knotYaw = pose.yaw;
