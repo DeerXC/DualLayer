@@ -260,7 +260,7 @@ gallery	8	time:1	card	23:30			……間に合わなかった
 gallery	8	time:2	fade_in	1			
 gallery	8		shot	tin_close			
 gallery	8	time:1	free				
-gallery	8		line		nagi		父さんも、いない……。みんな、どこへ
+gallery	8		line		nagi		灯台まで、来たのに……父さんも、いない
 gallery	8	place:tin_box	prompt	use			
 gallery	8	key:use	props	tin_box=open			
 gallery	8		shot	tin_close			
@@ -283,6 +283,8 @@ lantern_saved	12	time:2	lock
 lantern_saved	12		shot	lantern_night			
 lantern_saved	12	time:0.8	line		nagi		昼に掛けたランプだ。……まだ、燃えてる
 lantern_saved	12	time:3.4	free				
+# what the lantern was for: the rule of the game in her words, before the first name
+lantern_saved	12	time:1.2	line		nagi	surprise	昼を変えたら、夜も……！
 
 # The return that finds the aerial straight (DESIGN 8.8): what she changed, before she walks on
 aerial_saved	12	time:1.2	shot	aerial_pole			

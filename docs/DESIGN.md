@@ -1440,7 +1440,7 @@ Stopped on the way, by a fall or by the way back, the lantern is on its stone ag
 Rejected: the stone and the hook on one side of the door, because the way between them was one step and the carrying was not seen; the hook over the door, because she would throw the lantern up or stand on something.
 In the night it stood there dark, soaked by the rain; now it burns under the hood and lights the first metres of the way down.
 It is the rule of rain (3.14) in one minute, a few steps from where the photo leads, before anybody's fate hangs on a rule; no name on the list goes with it.
-The return that finds it burning shows it once, with a line (`lantern_saved` in `data/beats.tsv`), and before the light in the church: her own change is the rule of the game. Rejected: the church first, because it drew the eye away from the lamp.
+The return that finds it burning shows it once, with a line (`lantern_saved` in `data/beats.tsv`), and before the light in the church: her own change is the rule of the game. She hangs it to see whether it burns until the night, and says what follows in five words; before, a first reader of the pictures did not know why she did it. Rejected: the church first, because it drew the eye away from the lamp.
 Whether it burns is asked of the table of rules like the favours (8.6), and its light is a moving lamp (`town::DoorLantern`), because the lamps of the town file do not change.
 Once hung it cannot be taken down.
 Rejected: a way back, because a second press of E would undo the first result of the game; two places to carry it between, because the first act is then two; a lamp under glass, because it burns in the open too and the place would teach nothing.
