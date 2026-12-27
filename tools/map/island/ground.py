@@ -17,7 +17,7 @@ from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
-from . import carve, land as L, terrain as T
+from . import carve, land as L, spec, terrain as T
 from .solids import beacon
 
 SQUARE_PAVED = box(*L.PAVED['square'])                     # the market square, paved
@@ -110,7 +110,11 @@ def kinds(t):
         paint(box(*at), 'lane')
     for c in L.COURTS.values():                 # beaten sand between the flags, up to the treads: the stone round the head of a stair lay in a court as a pale blotch
         paint(Polygon(c['at']), 'lane')
-    paint(Polygon(beacon.court_plan()), 'lane')
+    if 'floors' in t:                                # the lighthouse's court: sand under and close round its flags alone, the ground past them stays the road's and the grass'
+        court = Polygon(beacon.court_plan()).buffer(3.0)
+        paint(unary_union([q for q, *_ in t['floors'][0] if court.contains(q)]).buffer(0.12), 'lane')
+        mouth = spec.BEACON['paved']['mouth']
+        paint(Polygon([beacon.tower_at(r, d, 0.0)[:2] for r, turn in ((spec.LIGHT['r0'], np.linspace(*mouth[:2], 7)), (mouth[2] - 1.0, np.linspace(*mouth[1::-1], 7))) for d in turn]), 'earth')
     if 'floors' in t:                                # the strips of grass at the houses of the courts
         paint(t['floors'][1], 'grass')
     if 'cliffs' in t:                                # the faces of the cliffs are drawn by this map (town): rock all over, whatever lies at their top

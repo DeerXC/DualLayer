@@ -319,7 +319,7 @@ LIGHT_TOP = LIGHT['floor'] + LIGHT['top']               # the floor of the lamp 
 # `court`: the level court before the door, (degrees, how far it goes), from the head of the stair round the east; `walls`: the parts of its edge with a wall and a parapet (from, to, its foot), open between, where
 # the road comes in; `bench`: from, to (degrees), how deep, how high.
 # `paved`: the flags of the court in rings round the shaft: from, to (degrees), where the first ring begins, how wide a ring is, how long its stones, the strip of earth and grass left at the
-# foot of the wall; `mouth`: where the road comes in (from, to, how far out they may lie, how far under the court's level and how tilted: the road falls from the door); `oil`, `rope`: the keeper's cans and his coil of rope at the foot of the shaft (degrees, metres from the axis).
+# foot of the wall; `mouth`: where the road comes in (from, to, how far out): its earth goes on to the door, no flag lies on the slope; `oil`, `rope`: the keeper's cans and his coil of rope at the foot of the shaft (degrees, metres from the axis).
 # `stair`: down round the west side on arches, `r` its outer face, `inner` the inner side of its parapet, `bed` how far it goes into the shaft; the flight goes from `top` down to `foot` (degrees), the landing on to `end`; its floor
 # goes on `over` degrees level into the court, over the edge of the ground's cells there;
 # `low` over the floor; `steps` risers; `parapet`: the head of its wall and of its coping, `sill` how much lower they are on the landing, where she looks at the sea; `wide`: how much farther out the end of the landing goes (degrees, metres). `walk`: the middle and the width of the way on it (ways.py `beaconstair`).
@@ -336,7 +336,7 @@ LIGHT_TOP = LIGHT['floor'] + LIGHT['top']               # the floor of the lamp 
 # `plinth`: the plain course at the foot of the shaft: its two parts beside the door (from, to), how far out, how high
 BEACON = dict(court=((318.0, 6.2), (340.0, 6.2), (344.0, 5.0), (373.5, 5.0), (375.0, 7.2), (398.0, 7.4), (410.0, 7.3), (420.0, 6.9), (430.0, 6.45), (444.0, 6.0)), walls=((318.0, 340.0, -9.0), (375.0, 444.0, -5.5)),
               wall=dict(thick=0.36, high=0.75, cap=0.12), bench=(27.0, 54.0, 0.56, 0.47),
-              paved=dict(turn=(321.0, 442.0), inner=4.30, mouth=(338.0, 377.0, 6.6, 0.75, 0.30), rows=0.62, long=(0.75, 1.2), strip=0.42, colours=((0.74, 0.69, 0.61), (0.70, 0.65, 0.58), (0.78, 0.73, 0.65))),
+              paved=dict(turn=(321.0, 442.0), inner=4.30, mouth=(338.0, 382.0, 7.6), rows=0.62, long=(0.5, 0.85), strip=0.42, colours=((0.74, 0.69, 0.61), (0.70, 0.65, 0.58), (0.78, 0.73, 0.65))),
               oil=((57.5, 4.62), (61.5, 4.66)), rope=(68.0, 4.80),
               stair=dict(r=5.95, inner=5.72, bed=4.0, top=318.0, foot=226.0, end=174.0, over=8.0, low=-5.1, steps=30, parapet=(0.93, 1.07), sill=0.12, wide=((174.0, 0.35), (182.0, 0.35), (192.0, 0.0))), walk=(5.13, 1.1),
               arches=((211.0, 1.24), (241.33, 1.20), (272.0, 1.20), (302.67, 1.20)), crown=(0.12, 0.28),
