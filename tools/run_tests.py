@@ -155,6 +155,7 @@ def main(argv):
 
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
+    (ROOT / "build" / "tests").mkdir(parents=True, exist_ok=True)       # tests write their files there; run_tests.ps1 makes it too
     print("== %d test(s) with %s%s, %d at a time" % (len(tests), compiler, "".join(" " + f for f in args.extra_flags),
                                                      max(1, args.jobs)))
     rows = []
