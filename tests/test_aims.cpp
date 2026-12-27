@@ -75,6 +75,15 @@ void TestData()
         last = now != nullptr ? now->name : std::string();
     }
     CHECK(changes == 5);
+    Day found; // a favour whose clue is found is the aim between the threads, one that is not found never
+    found.Set("names_copied");
+    found.Set("aerial");
+    found.Learn("awning_broken");
+    CHECK(a.Now(found, Moment::Night, false)->name == "both");
+    found.Set("sea_watch");
+    CHECK(a.Now(found, Moment::Night, false)->name == "hira");
+    found.Set("awning");
+    CHECK(a.Now(found, Moment::Night, false)->name == "stair");
     day.Set("sora");
     CHECK(a.Now(day, Moment::Night, false) == nullptr);
     for (const char* step : {"home", "sora"}) // the names the opening's steps use

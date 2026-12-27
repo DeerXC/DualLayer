@@ -1148,6 +1148,7 @@ Preparing for the storm.
 Favours are done for people in passing at noon and in the evening, with the same table of rules, and their results are seen in the night.
 They teach wind, tide and rain first; the stair then uses load.
 Each is only a place and a rule, driven by data; they are optional, and the first to go when time is short (8.7).
+A favour that saves a name is her aim between the sea watch and the stair, once she has seen why the name is on the list (`data/aims.tsv` haze, hira). Rejected: only after the three threads, because she then knew where Sora was and went to look after a fish shop.
 
 | Favour | Rule | Photo | Result in the night |
 |---|---|---|---|

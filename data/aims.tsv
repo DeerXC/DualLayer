@@ -13,6 +13,9 @@ boats_known	!aerial bunting_tied	船が帰れなかったわけは、あの柱�
 boats_early	!aerial aerial_askew	遅かった。……曲がる前の、あの柱に会えたら	同じ柱の写真が、もう一枚あったはず。……晴れた空の	N2
 boats	!aerial	スズまで……。ソラは、必ず。……まず、船はなぜ戻れなかった？	港の無線……雑音ばかりって、どうしてだろう
 letters	!sea_watch suzu_letters	昼のスズに、会いに行こう。……岸壁で歌わせたくない	出せなかった手紙……昼のスズに、ちゃんと言わなきゃ
+# the two favours that save a name, once she has seen why it is on the list: between the threads, on the way that she walks then
+haze	!stair sea_watch !candles candles_open	教会のハゼさんも。……扉の灯りさえ、消えなければ	ろうそくは、雨ざらしだった。……昼のうちに、なんとか
+hira	!stair sea_watch !awning awning_broken	魚屋のヒラさんも。……日よけさえ、倒れなければ	あの日よけ、昼は木の棒一本で立ってた
 arch	!stair stone_arch	次は、階段の三人を。……助けたい	木じゃ、だめだった。……石なら
 both	!sea_watch !stair	次は、スズを。……岸壁で、歌わせたくない	祭りの支度は、いつも市場の広間。……二階へは、裏の路地から		hall_upper
 quay	!sea_watch	次は、スズを。……岸壁で、歌わせたくない	祭りの支度は、いつも市場の広間。……二階へは、裏の路地から		hall_upper
