@@ -244,7 +244,7 @@ void TestPaint()
     }
 
     // the edge of a roof has tiles, a pot of the same clay has none
-    const auto edgeOf = [](bool slope)
+    const auto edgeOf = [](bool sloped)
     {
         town::TownData r;
         town::Material clay;
@@ -253,7 +253,7 @@ void TestPaint()
         town::ArtMesh mesh;
         mesh.vertices = {{{0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -1.0f}, {}}, {{0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, -1.0f}, {}}, {{1.0f, 1.0f, 0.0f}, {0.0f, 0.0f, -1.0f}, {}}};
         mesh.indices = {0, 1, 2};
-        if (slope)
+        if (sloped)
         {
             const Vec3 n{0.0f, 0.8f, -0.6f};
             mesh.vertices.insert(mesh.vertices.end(), {{{0.0f, 1.0f, 0.0f}, n, {}}, {{0.0f, 1.6f, 0.8f}, n, {}}, {{1.0f, 1.6f, 0.8f}, n, {}}});

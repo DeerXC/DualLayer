@@ -32,7 +32,7 @@ namespace
 
 dl::PlantInstance At(float x, float z, float size, float mark)
 {
-    return {{x, 1.0f, z, mark}, {0.0f, 0.0f, 0.0f, size}, {0.0f, 0.0f, 0.0f, 15.0f}};
+    return {{x, 1.0f, z, mark}, {0.0f, 0.0f, 0.0f, size}, {0.0f, 0.0f, 0.0f, 15.0f}, {}, {}};
 }
 
 void TestSquares()

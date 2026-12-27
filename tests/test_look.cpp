@@ -410,23 +410,23 @@ void TestLightingSets()
         return onScreen(index, StyleSky(gradient, altitude, StyleOf(settings, set)));
     };
     const auto skySeen = [&](int index, bool zenith) { return skyAt(index, zenith ? 1.0f : 0.0f); };
-    // a cloud of a set as seen (shaders/atmosphere.hlsli SkyContent, shaders/sky.hlsli SkyHeapPaint): `lit` its step (the side toward the
+    // a cloud of a set as seen (shaders/atmosphere.hlsli SkyContent, shaders/sky.hlsli SkyHeapPaint): `sunward` its step (the side toward the
     // light or the shade), `rim` on its rim
-    const auto cloudSeen = [&](int index, bool lit, bool rim)
+    const auto cloudSeen = [&](int index, bool sunward, bool rim)
     {
         const dl::LightingSet set = ShippedSet(index);
         const float3 top(set.skyTop[0], set.skyTop[1], set.skyTop[2]);
         const float3 horizon(set.horizon[0], set.horizon[1], set.horizon[2]);
         const float3 light(set.sunColour[0] * set.sun, set.sunColour[1] * set.sun, set.sunColour[2] * set.sun);
-        const float3 shade = lerp(top, horizon, 0.2f) * set.skyCloudShade;
-        const float3 sunlit = lerp(shade, light, set.skyCloudLight);
+        const float3 shaded = lerp(top, horizon, 0.2f) * set.skyCloudShade;
+        const float3 sunlit = lerp(shaded, light, set.skyCloudLight);
         // the rim in the set's own colour round a low sun, with an exposure of its own (render/ModelsScene.cpp MakeFrame)
         const float3 toLight = normalize(float3(set.toLight[0], set.toLight[1], set.toLight[2]));
         const float low = SkySunLow(toLight);
         const float3 cloudShade = SkyHeapShade(top, horizon, set.skyCloudShade, light, set.skyCloudLight, low);
         const float3 rimLight = float3(set.skyCloudRim[0], set.skyCloudRim[1], set.skyCloudRim[2]) * (1.0f / settings.exposure);
         // two pixels inside the outline (the depth 0.02, changing 0.01 a pixel), within the band of the rim, high over the foot
-        const float4 heap(0.02f, lit ? 1.0f : -1.0f, rim ? 1.0f : 0.0f, 5.0f);
+        const float4 heap(0.02f, sunward ? 1.0f : -1.0f, rim ? 1.0f : 0.0f, 5.0f);
         return onScreen(index, SkyHeapPaint(horizon, heap, float4(0.01f, 0.0f, 0.0f, 0.0f), sunlit, cloudShade, rimLight, low, horizon, 0.0f,
                                             set.skyClouds));
     };
@@ -559,12 +559,12 @@ void TestLightingSets()
     // WINDOWS), and none by day
     const auto litShare = [](float share, int first, int count)
     {
-        int lit = 0;
+        int on = 0;
         for (int w = first; w < first + count; ++w)
         {
-            lit += WindowLit(dl::scene::WindowDraw(w), share) > 0.5f ? 1 : 0;
+            on += WindowLit(dl::scene::WindowDraw(w), share) > 0.5f ? 1 : 0;
         }
-        return static_cast<float>(lit) / static_cast<float>(count);
+        return static_cast<float>(on) / static_cast<float>(count);
     };
     const float clearShare = ShippedSet(dl::kLightClear).windows;
     std::printf("  windows lit: noon %.3f, evening %.3f, night %.3f, clear %.3f\n", Show(litShare(ShippedSet(dl::kLightNoon).windows, 0, 254)),

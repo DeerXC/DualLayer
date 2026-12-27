@@ -64,7 +64,7 @@ float SurgeBehind(float x, float z, float t)
 // How far crest i stands from the place `behind` metres behind the front (0 on the crest, less before it).
 float SurgeFromCrest(float behind, int i)
 {
-    return behind - SURGE_FACE - SURGE_APART * i;
+    return behind - SURGE_FACE - SURGE_APART * (float)i;
 }
 
 // The metres the surge adds to the sea at the place at rest (x, z), `t` seconds after it began (0 or less: none).

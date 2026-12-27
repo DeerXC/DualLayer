@@ -318,7 +318,7 @@ class Rounds
             }
             const Now now = r.round.At(r.seconds);
             const bool enters = !CloseBefore(sight, now.feet) && (CloseBefore(sight, r.round.At(r.seconds + 0.5f * kSees).feet) || CloseBefore(sight, r.round.At(r.seconds + kSees).feet));
-            const bool stopped = r.round.person == with || enters || now.walks && std::any_of(earlier.begin(), earlier.end(), [&](const Vec3& who) { return InTheWay(now, who); });
+            const bool stopped = r.round.person == with || enters || (now.walks && std::any_of(earlier.begin(), earlier.end(), [&](const Vec3& who) { return InTheWay(now, who); }));
             r.stays = !now.walks || stopped;
             r.goes += ((stopped ? 0.0f : 1.0f) - r.goes) * (1.0f - std::exp(-kEases * dt));
             r.seconds = std::fmod(r.seconds + dt * r.goes, r.round.Seconds());

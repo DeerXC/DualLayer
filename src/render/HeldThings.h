@@ -195,7 +195,7 @@ inline PropMesh Rod(const Part& part, int sides = 10)
     {
         for (int i = 0; i < sides; ++i)
         {
-            const float turn = 6.2831853f * static_cast<float>(i) / sides;
+            const float turn = 6.2831853f * static_cast<float>(i) / static_cast<float>(sides);
             float p[3];
             float n[3];
             float t[3];

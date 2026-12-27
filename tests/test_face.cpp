@@ -69,8 +69,8 @@ void TestCurve()
     bool rising = true;
     for (int i = 1; i <= 60; ++i)
     {
-        rising =
-            rising && BlinkWeight(t.closeSeconds * i / 60.0f, t) >= BlinkWeight(t.closeSeconds * (i - 1) / 60.0f, t);
+        const float at = static_cast<float>(i);
+        rising = rising && BlinkWeight(t.closeSeconds * at / 60.0f, t) >= BlinkWeight(t.closeSeconds * (at - 1.0f) / 60.0f, t);
     }
     CHECK(rising);
 }

@@ -95,7 +95,7 @@ void TestShow()
 
 void TestDraw()
 {
-    const std::vector<pages::AlbumPhoto> photos = {{"N1", true, "back", "a.png"}, {"N2", false, "", ""}, {"E1", false, "", ""}};
+    const std::vector<pages::AlbumPhoto> photos = {{"N1", true, "back", "a.png", ""}, {"N2", false, "", "", ""}, {"E1", false, "", "", ""}};
     const auto batch = std::make_unique<OverlayBatch>();
     Fan fan;
     fan.Draw(*batch, photos, 1600.0f, 900.0f);

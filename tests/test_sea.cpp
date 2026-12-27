@@ -329,7 +329,7 @@ void TestSeaStamps()
     std::vector<float> luck;
     for (int i = 0; i < 4000; ++i)
     {
-        luck.push_back(SeaLuck(i * 1.37f, i * 0.61f, static_cast<float>(i % 97)));
+        luck.push_back(SeaLuck(static_cast<float>(i) * 1.37f, static_cast<float>(i) * 0.61f, static_cast<float>(i % 97)));
     }
     std::sort(luck.begin(), luck.end());
     float mean = 0.0f;
@@ -355,13 +355,13 @@ void TestSeaStamps()
     int whiteAll = 0;
     for (int f = 0; f < 60 * 30; ++f)
     {
-        const float t = 100.0f + f * dt;
+        const float t = 100.0f + static_cast<float>(f) * dt;
         for (int i = 0; i < points; ++i)
         {
             for (int j = 0; j < 40; ++j)
             {
-                const float x = i * 4.5f; // 180 m: several patches of the plankton
-                const float metres = j * 0.25f;
+                const float x = static_cast<float>(i) * 4.5f; // 180 m: several patches of the plankton
+                const float metres = static_cast<float>(j) * 0.25f;
                 float& e = energy[static_cast<std::size_t>(i * 40 + j)];
                 e = e * keep + SeaStamps(x, metres, metres, t) * dt;
                 float& b = breakers[static_cast<std::size_t>(i * 40 + j)];
@@ -666,9 +666,9 @@ void TestSeaWaves()
     bool normalOk = true;
     for (int i = 0; i < 40; ++i)
     {
-        const float x = 3.7f * i;
-        const float z = -2.3f * i;
-        const float t = 0.4f * i;
+        const float x = 3.7f * static_cast<float>(i);
+        const float z = -2.3f * static_cast<float>(i);
+        const float t = 0.4f * static_cast<float>(i);
         const float3 o = SeaMove(x, z, t, 0.2f, 20.0f, 0.5f, 0.01f);
         const float3 ax = float3(0.01f, 0.0f, 0.0f) + SeaMove(x + 0.01f, z, t, 0.2f, 20.0f, 0.5f, 0.01f) - o;
         const float3 az = float3(0.0f, 0.0f, 0.01f) + SeaMove(x, z + 0.01f, t, 0.2f, 20.0f, 0.5f, 0.01f) - o;
@@ -786,7 +786,7 @@ void TestSeaWaves()
     const int samples = 4000;
     for (int i = 0; i < samples; ++i)
     {
-        const float along = 0.05f * i; // metres along the front
+        const float along = 0.05f * static_cast<float>(i); // metres along the front
         const float x = swell.y * along + swell.x * middle / swell.z;
         const float z = -swell.x * along + swell.y * middle / swell.z;
         const float phase = SeaPhase(swell, x, z, 0.0f);
@@ -800,10 +800,10 @@ void TestSeaWaves()
     float across = 0.0f;
     for (int i = 0; i < 1400; ++i)
     {
-        across += SeaCrestBand(6.2831853f * i / 1400.0f) > 0.5f ? 14.0f / 1400.0f : 0.0f;
+        across += SeaCrestBand(6.2831853f * static_cast<float>(i) / 1400.0f) > 0.5f ? 14.0f / 1400.0f : 0.0f;
     }
     std::printf("  sea waves: %d arcs along 200 m of a front, %.0f%% of it lit, the longest %.1f m; the band %.2f m across a 14 m wave\n", arcs,
-                100.0f * lit / samples, longest, across);
+                100.0f * static_cast<float>(lit) / static_cast<float>(samples), longest, across);
     CHECK(arcs >= 10 && lit > samples / 5 && lit < samples * 4 / 5 && longest < 25.0f && across < 0.15f * 14.0f && across > 0.3f);
     // over the open sea at three moments the crests (over half) are on a few hundredths of it; far away (two metres a pixel) none
     int crests = 0;
@@ -814,12 +814,12 @@ void TestSeaWaves()
         {
             for (int j = 0; j < 160; ++j)
             {
-                crests += SeaCrests(i * 0.25f, j * 0.25f, 30.0f, 1.7f * t, 0.06f, 14.0f, 0.35f, 0.01f) > 0.5f ? 1 : 0;
-                far += SeaCrests(i * 0.25f, j * 0.25f, 30.0f, 1.7f * t, 0.06f, 14.0f, 0.35f, 2.0f) > 0.0f ? 1 : 0;
+                crests += SeaCrests(static_cast<float>(i) * 0.25f, static_cast<float>(j) * 0.25f, 30.0f, 1.7f * static_cast<float>(t), 0.06f, 14.0f, 0.35f, 0.01f) > 0.5f ? 1 : 0;
+                far += SeaCrests(static_cast<float>(i) * 0.25f, static_cast<float>(j) * 0.25f, 30.0f, 1.7f * static_cast<float>(t), 0.06f, 14.0f, 0.35f, 2.0f) > 0.0f ? 1 : 0;
             }
         }
     }
-    const float share = crests / (3.0f * 160.0f * 160.0f);
+    const float share = static_cast<float>(crests) / (3.0f * 160.0f * 160.0f);
     std::printf("  sea waves: crests on %.1f%% of the open sea\n", 100.0f * share);
     CHECK(share > 0.01f && share < 0.15f && far == 0);
     // the broken water of the storm night's open sea (SeaOpenCrests, DESIGN 6.6): over a square of 400 m at sea_crests 1, sparse (broken
@@ -840,8 +840,8 @@ void TestSeaWaves()
         {
             for (int j = 0; j < 400; ++j)
             {
-                const float x = i * 1.0f;
-                const float z = j * 1.0f;
+                const float x = static_cast<float>(i);
+                const float z = static_cast<float>(j);
                 const float pale = SeaOpenCrests(float2(x, z), 0.0f, 1.0f, 2.0f, toward, 1.0f);
                 on += pale > 0.05f ? 1 : 0;
                 if (pale > 0.05f)
@@ -854,8 +854,8 @@ void TestSeaWaves()
                 (band ? nBand : nOff) += 1;
             }
         }
-        const float patches = on / (400.0f * 400.0f);
-        const float rows = (onBand / nBand) / std::max(offBand / nOff, 1.0e-6f);
+        const float patches = static_cast<float>(on) / (400.0f * 400.0f);
+        const float rows = (onBand / static_cast<float>(nBand)) / std::max(offBand / static_cast<float>(nOff), 1.0e-6f);
         std::printf("  the open sea's broken water on %.1f%% of it, %.2f times as pale on the swell's crests as off them\n",
                     100.0f * patches, static_cast<double>(rows));
         CHECK(patches > 0.01f && patches < 0.12f && rows > 0.8f && rows < 1.25f && brightest > 2.0f * faint);
@@ -869,7 +869,7 @@ void TestSeaWaves()
             {
                 const auto at = [&](float t) { // the place carried along with the crests, so that only their own change is seen
                     const float way = SEA_OPEN_DRIFT * t;
-                    return SeaOpenCrests(float2(i * 1.0f, j * 1.0f) + toward * way, 0.0f, 1.0f, t, toward, 1.0f);
+                    return SeaOpenCrests(float2(static_cast<float>(i), static_cast<float>(j)) + toward * way, 0.0f, 1.0f, t, toward, 1.0f);
                 };
                 const float now = at(2.0f);
                 jump = std::max(jump, std::abs(at(2.02f) - now));
@@ -879,7 +879,7 @@ void TestSeaWaves()
         }
         std::printf("  of the broken places %.2f are still broken half a life later, the most a place changes in 0.02 s is %.3f\n",
                     static_cast<double>(stayed) / were, static_cast<double>(jump));
-        CHECK(stayed < 0.5f * were && jump < 0.1f);
+        CHECK(2 * stayed < were && jump < 0.1f);
         CHECK(SeaOpenCrests(float2(3.0f, 4.0f), SEA_OPEN_FAR, 0.1f, 0.0f, toward, 1.0f) == 0.0f &&
               SeaOpenCrests(float2(3.0f, 4.0f), 0.0f, 8.0f * SEA_OPEN_WIDE, 0.0f, toward, 1.0f) == 0.0f);
     }
@@ -1203,7 +1203,7 @@ void TestSquarePaving()
     float most = 0.0f;
     for (int i = 0; i < 4000; ++i)
     {
-        const float tone = at(SQUARE_ROSE + SQUARE_COURSE + 1.1f * (i % 63) / 63.0f, -2.3f + 1.4f * i / 4000.0f, 2.0f);
+        const float tone = at(SQUARE_ROSE + SQUARE_COURSE + 1.1f * static_cast<float>(i % 63) / 63.0f, -2.3f + 1.4f * static_cast<float>(i) / 4000.0f, 2.0f);
         least = std::min(least, tone);
         most = std::max(most, tone);
     }

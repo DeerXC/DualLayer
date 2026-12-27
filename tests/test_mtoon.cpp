@@ -520,7 +520,7 @@ void TestTights()
     {
         for (int j = 0; j < 32; ++j)
         {
-            sum += TightsWeave(float2((i + 0.5f) / 32.0f / 600.0f, (j + 0.5f) / 32.0f / 600.0f), 600.0f, 0.15f, 0.0f);
+            sum += TightsWeave(float2((static_cast<float>(i) + 0.5f) / 32.0f / 600.0f, (static_cast<float>(j) + 0.5f) / 32.0f / 600.0f), 600.0f, 0.15f, 0.0f);
         }
     }
     CHECK(Near(sum / 1024.0f, 1.0f, 1.0e-3f)); // as much cover on average as without the weave
@@ -532,7 +532,7 @@ void TestTights()
     {
         for (int j = 0; j < 32; ++j)
         {
-            const float w = TightsWeave(float2((i + 0.5f) / 32.0f / 600.0f, (j + 0.5f) / 32.0f / 600.0f), 600.0f,
+            const float w = TightsWeave(float2((static_cast<float>(i) + 0.5f) / 32.0f / 600.0f, (static_cast<float>(j) + 0.5f) / 32.0f / 600.0f), 600.0f,
                                         0.15f, 0.0f);
             cover += TightsCover(0.95f, w, 0.15f);
             most = std::max(most, TightsCover(0.95f, w, 0.15f));

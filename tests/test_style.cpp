@@ -237,7 +237,7 @@ void TestSun()
     bool contactFalling = true;
     for (int i = 0; i <= 20; ++i)
     {
-        const float c = ContactShade(float3(0.0f, 0.0f, 0.02f * i), 1.0f, none3, 0.35f, 0.6f, 0.7f, 0.0f, 0.6f);
+        const float c = ContactShade(float3(0.0f, 0.0f, 0.02f * static_cast<float>(i)), 1.0f, none3, 0.35f, 0.6f, 0.7f, 0.0f, 0.6f);
         contactFalling = contactFalling && c <= contactBefore;
         contactBefore = c;
     }
