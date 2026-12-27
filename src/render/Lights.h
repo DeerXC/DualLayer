@@ -171,20 +171,17 @@ inline void SelectLamps(const std::vector<PointLight>& fixed, const std::vector<
     out.count = static_cast<int>(keep);
 }
 
-/// The lamps of `all` that can light a thing inside the ball of `radius` round `middle`, in their order; a lamp reaches `share` of its range
-/// and `more` metres. WHY: the shader asks every lamp of the picture at every pixel, and round one person most of the 64 are out of reach. A
-/// lamp left out here gave 0 there, so the picture stays the same to the last bit.
-inline LampBatch LampsNear(const LampBatch& all, const float middle[3], float radius, float share, float more)
+inline constexpr float kTorchLift = 2.0f; ///< UNITS: metres: how much further than its range a lamp is asked. KEEP IN SYNC: TORCH_LIFT in shaders/scenelight.hlsli
+
+/// The lamps of `all` that `keep(place, range)` holds for, in their order. WHY: the shader asks every lamp of its list at every pixel, and most
+/// of the 64 are out of reach. A lamp left out for that gave 0 there, so the picture stays the same.
+template <typename Keep> LampBatch LampsWhere(const LampBatch& all, Keep keep)
 {
     LampBatch out;
     for (int i = 0; i < all.count; ++i)
     {
         const float* pos = all.pos[i];
-        const float reach = pos[3] * share + more + radius;
-        const float dx = pos[0] - middle[0];
-        const float dy = pos[1] - middle[1];
-        const float dz = pos[2] - middle[2];
-        if (dx * dx + dy * dy + dz * dz >= reach * reach)
+        if (!keep(pos, pos[3]))
         {
             continue;
         }
@@ -195,6 +192,17 @@ inline LampBatch LampsNear(const LampBatch& all, const float middle[3], float ra
         out.torch = out.torch || (i == 0 && all.torch); // the first one stays the first
     }
     return out;
+}
+
+/// Those that can light a thing inside the ball of `radius` round `middle`: a lamp reaches `share` of its range and `more` metres.
+inline LampBatch LampsNear(const LampBatch& all, const float middle[3], float radius, float share, float more)
+{
+    return LampsWhere(all, [&](const float* at, float range)
+                      {
+                          const float reach = range * share + more + radius;
+                          const float d[3] = {at[0] - middle[0], at[1] - middle[1], at[2] - middle[2]};
+                          return d[0] * d[0] + d[1] * d[1] + d[2] * d[2] < reach * reach;
+                      });
 }
 
 } // namespace dl

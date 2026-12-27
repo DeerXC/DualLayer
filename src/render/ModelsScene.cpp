@@ -443,6 +443,11 @@ void Models::DrawSky(ID3D11DeviceContext* context)
 // them, then what wears materials of its own.
 void Models::DrawOpaque(ID3D11DeviceContext* context, const Picture& picture)
 {
+    // the lamps that can light a surface in the picture: the ball round a lamp, as far as a surface asks it, touches what the camera sees. In the rain
+    // the film of water mirrors a lamp from twice its range (surface.hlsli FilmLamps)
+    const float share = LightingOf(picture.scenery).rain > 0.0f ? 2.0f : 1.0f;
+    UploadLamps(context, picture, LampsWhere(m_lamps, [&](const float* at, float range)
+                                             { return !BallOutside(picture.cameraFrustum, at, range * share + kTorchLift); }));
     DrawTown(context, picture); // ModelsTown.cpp
     DrawGrass(context, picture); // ModelsGrass.cpp
     DrawThings(context, picture);
@@ -450,6 +455,7 @@ void Models::DrawOpaque(ID3D11DeviceContext* context, const Picture& picture)
         const GpuScope plantTime(m_timer, context, GpuTimer::kPlants);
         DrawPlants(context, picture, false, picture.cameraFrustum, m_drawCalls, &m_batchTriangles); // ModelsPlants.cpp
     }
+    UploadLamps(context, picture, m_lamps); // all of them: the sea shows the image of a lamp from much further off
     DrawSky(context);
     DrawMaterialModels(context, picture, false, m_drawCalls); // ModelsMaterials.cpp
     DrawSkinnedModels(context, picture, picture.cameraFrustum, false, m_drawCalls); // ModelsSkinned.cpp

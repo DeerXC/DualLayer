@@ -36,7 +36,6 @@ namespace
 /// After the palette a uint4, the run of vertices a cloth moves (first, count, how wet the figure is, 1 for drops), and a float4, its span (the hem and
 /// the top at rest, the share drawn, 1 in the picture), and a float4, the knees (LegBend.h: the bend of the left and the right one, their height
 /// at rest, 0), and a float4, the boat it is on (its middle x, z, 1 when it is on one, 0).
-constexpr float kTorchLift = 2.0f; // UNITS: metres; KEEP IN SYNC: TORCH_LIFT in shaders/scenelight.hlsli
 constexpr std::size_t kJointRows = 3;
 constexpr UINT kPaletteBytes = static_cast<UINT>(kMaxJoints * kJointRows * sizeof(XMFLOAT4));
 constexpr UINT kJointBufferBytes = kPaletteBytes + 64;
