@@ -1,4 +1,4 @@
-// Washing.h - the washing on the lines across the stairs and lanes (docs/DESIGN.md 6.5): data/washing.tsv, one row a line, and how a piece of
+// Washing.h - the washing and the pennants on the lines across the stairs and lanes (docs/DESIGN.md 6.5): data/washing.tsv, one row a line, and how a piece of
 //             cloth hangs in the wind. render/WashingBody.h makes the cloths.
 // Method:  a cloth is four stiff strips below one another, each hinged to the one above it. The wind leans the first; the turns of the others
 //          come after it, so a bend runs down the cloth to its hem. Four such columns stand side by side, each a little later than its
