@@ -191,6 +191,27 @@ def tread_slab(heap, tr, s0, s1, z, worn, k, tone, rng, foot=None, ends=(False, 
             side = [p[0, i], p[2, i], p[4, i], p[5, i], (*tr.at(s / W, back), low), (*tr.at(s / W, deep), low)]
             c = np.array(side)
             heap.face(c, np.r_[tr.right * sign, 0.0], k['riser'], tone * 0.95)
+            laid_up(heap, tr.at(s / W, back), tr.at(s / W, deep), low, z - high, tr.right * sign, k, rng)
+
+
+def laid_up(heap, a, b, foot, top, out, k, rng):
+    """The upright side of a step from `a` to `b` (x, y) and from `foot` to `top` as the stones that carry it, in courses, before the plain face that is drawn there already and shows in
+    their joints (land.STEP_SIDE). The courses lie at the same heights on every step, so they run through from one to the next; a side lower than `least` stays one stone."""
+    w = L.STEP_SIDE
+    a, b, long = np.asarray(a, float), np.asarray(b, float), float(np.linalg.norm(np.subtract(b, a)))
+    if top - foot < w['least'] or long < 0.12:
+        return
+    g, quads, z0 = w['joint'] / 2, [], foot
+    z1 = (math.floor(foot / w['course']) + 1) * w['course']
+    while z0 < top - 0.02:
+        z1 = top if top - z1 < w['sliver'] else z1
+        cut = rng.uniform(0.3, 0.7) if long > w['long'] or rng.random() < w['split'] * (long > 0.3) else 1.0
+        for f0, f1 in ((0.0, cut), (cut, 1.0)) if cut < 1.0 else ((0.0, 1.0),):
+            p, q = lerp(a, b, f0 + g / long), lerp(a, b, f1 - g / long)
+            quads.append([(*p, z0 + g), (*q, z0 + g), (*q, z1 - g), (*p, z1 - g)])
+        z0, z1 = z1, z1 + w['course']
+    q, n = np.array(quads), len(quads)
+    heap.blocks(q, np.tile(np.r_[out, 0.0], (n, 1)), rng.uniform(*w['relief'], n), w['chamfer'], k['riser'], rng.choice(w['tones'], n), w['rough'], rng)
 
 
 def flag(heap, corners, z, k, tone, rng, sunk=0.0, side=0.0):
@@ -257,12 +278,14 @@ def stone_flight(heap, t, treads, held, k, rng):
         for f, sign, free in ((0.0, -1, not held[i][0]), (1.0, 1, not held[i][1])) if behind else ():      # the open side of a tread behind its slabs, whose ends close the front of it alone
             if free:
                 heap.face([(*tr.at(f, behind), foot), (*tr.at(f, tr.deep), foot), (*tr.at(f, tr.deep), tr.top - 0.012), (*tr.at(f, behind), tr.top - 0.012)], np.r_[tr.right * sign, 0.0], k['riser'], 0.95)
+                laid_up(heap, tr.at(f, behind), tr.at(f, tr.deep), foot, tr.top - k['nose'][1], tr.right * sign, k, rng)
         if i + 1 < len(treads) and not any(held[i]):                                       # a step that goes on beyond the one over it: the bank behind its ends is held by a stone
             over = treads[i + 1]
             for p, q in ((tr.a1, over.a0), (over.b0, tr.b1)):
                 if np.linalg.norm(q - p) > 0.01:
                     bank = [min(max(float(T.height_at(H, *v)), tr.top - 0.01), over.top - 0.01) for v in (q, p)]
                     heap.face([(*p, foot), (*q, foot), (*q, bank[0]), (*p, bank[1])], -np.r_[tr.up, 0.0], k['riser'], 0.9)
+                    laid_up(heap, p, q, foot, min(bank), -tr.up, k, rng)
         if landing and not k['setts']:
             landing_flags(heap, tr, left, k['border'], tuck, k, rng)
         corner_dirt(heap, tr, held[i], left, k, rng)
