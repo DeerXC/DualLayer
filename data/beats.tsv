@@ -64,15 +64,15 @@ opening	4		line		nagi		この箱は、ソラと一緒に開けよう
 # from the quay (docs/DESIGN.md 8.9); over her song the wind and the rain come, then the surge
 opening	5	time:0.4	shot	harbour			
 opening	5		fade_in	0.6			
-opening	5	time:3.6	props	island_lights=off			
+opening	5	time:2	props	island_lights=off			
 opening	5		sound	lights_out			
-opening	5	time:2.4	sound	song_quay			
-opening	5	time:0.4	line		nagi		……スズの歌だ
-opening	5	time:3.2	fade_out	0.3			
+opening	5	time:1.4	sound	song_quay			
+opening	5	time:1	fade_out	0.3			
 opening	5	time:0.4	props	nagi=market_high			
 opening	5		props	light=storm_comes			
 opening	5		shot	suzu_sings			
 opening	5		fade_in	0.4			
+opening	5		line		nagi		……スズの歌だ
 opening	5	time:1.6	shot	suzu_near			
 opening	5	time:3.2	shot	sea_behind			
 opening	5	time:1.2	props	stair_crowd=here			

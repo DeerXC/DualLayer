@@ -10,7 +10,7 @@ noon_first	-	!names_copied !night !door_lantern=eaves	ここは、まだ昼だ�
 noon_hung	-	!names_copied !night	雨には、ぬれない。……夜まで燃えてるか、戻ってみよう	
 church	-	!names_copied	誰か、いるんだ。……ソラを見た人が、いるかもしれない	教会の掲示板を見れば、何かわかるかもしれない
 boats_known	aerial	!aerial bunting_tied names_copied	船が帰れなかったわけは、あの柱にある。……今なら、まだ	昼なら、まだ間に合う。……あの旗の綱、気になる
-boats_early	aerial	!aerial aerial_askew names_copied	遅かった。……曲がる前の、あの柱に会えたら	同じ柱の写真が、もう一枚あったはず。……晴れた空の	N2
+boats_early	aerial	!aerial aerial_askew names_copied	……曲がる前の、あの柱に会えたら	同じ柱の写真が、もう一枚あったはず。……晴れた空の	N2
 boats	aerial	!aerial names_copied !sea_watch !stair !suzu_letters !broken_prop	スズまで……。ソラは、必ず。……まず、船はなぜ戻れなかった？	港の無線……雑音ばかりって、どうしてだろう
 boats_left	aerial	!aerial names_copied	船が、まだ帰ってない。……なぜ、戻れなかった？	港の無線……雑音ばかりって、どうしてだろう
 letters	sea_watch	!sea_watch suzu_letters names_copied	昼のスズに、会いに行こう。……岸壁で歌わせたくない	出せなかった手紙……昼のスズに、ちゃんと言わなきゃ

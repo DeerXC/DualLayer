@@ -30,9 +30,9 @@
 # the box on the bed
 6130 tap E
 6190 report carried
-6560 report dark
-7250 report surge
-7730 walk build/check/way_foot.txt
-8300 report fallen
-9400 report night
-9420 close
+6360 report dark
+6938 report surge
+7418 walk build/check/way_foot.txt
+7988 report fallen
+9088 report night
+9108 close
