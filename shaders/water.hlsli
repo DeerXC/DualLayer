@@ -483,6 +483,7 @@ float4 WaterPS(VSOut input, float3 l, float3 v, float viewPixel)
             const float near = crest * (1.0 - smoothstep(SEA_FOAM_NEAR, SEA_FOAM_FAR, shore.coast.w));
             const float dry = 1.0 - saturate(surge); // the line of the old coast lies under the surge
             shore.foam = max(shore.foam, dry * SEA_COAST_FOAM * AAStep(SEA_FOAM_CUT, near, max(fwidth(near), 1.0e-4)));
+            shore.foam = ShoreFroth(shore.foam, p.x, p.z, time);
         }
     }
     shore.foam = max(shore.foam, SurgeFoam(rest.x, rest.y, seaEnergy.z));

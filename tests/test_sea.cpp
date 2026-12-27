@@ -137,6 +137,24 @@ void TestReflect()
         bounded = bounded && foam >= 0.0f && foam <= 1.0f;
     }
     CHECK(bounded);
+    // the froth of the storm night: none where there is no foam, never more than FROTH_WHOLE, and even whole foam is open in places and thin foam
+    // mostly gone, so no plate is left
+    float whole = 0.0f;
+    float thin = 0.0f;
+    float most = 0.0f;
+    float least = 1.0f;
+    for (int i = 0; i < 4096; ++i)
+    {
+        const float x = 0.07f * static_cast<float>(i % 64);
+        const float z = 0.07f * static_cast<float>(i / 64);
+        const float at = ShoreFroth(1.0f, x, z, 3.0f);
+        whole += at / 4096.0f;
+        thin += ShoreFroth(0.3f, x, z, 3.0f) / 4096.0f;
+        most = std::max(most, at);
+        least = std::min(least, at);
+    }
+    CHECK(ShoreFroth(0.0f, 1.0f, 2.0f, 3.0f) == 0.0f && most <= FROTH_WHOLE && most > 0.7f && least < 0.3f);
+    CHECK(whole > 0.4f && thin < 0.35f * whole);
     // ---- the light the water mirrors (WaterSpecular): the facets' normals of the two-axis Beckmann lobe weigh 1 over the hemisphere,
     // alike on both axes and long along the view, whatever the view
     const float3 up(0.0f, 1.0f, 0.0f);
