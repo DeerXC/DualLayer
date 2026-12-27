@@ -338,12 +338,8 @@ void TownSession::TieLines(Frame& frame)
         {
             m_shot.Release();
             m_knotShot = false;
-            float yaw = m_camera.Yaw();
-            if (m_scene.Ties().Held() == nullptr)
-            {
-                yaw = m_knotYaw; // the view from before looks at her through the post, with the knot over her face
-            }
-            else if (const Vec3* next = m_scene.Ties().NextKnot(feet, m_scene.Moment(), m_scene.Progress()); next != nullptr)
+            float yaw = m_knotYaw; // tied, the view from before looks at her through the post, with the knot over her face
+            if (const Vec3* next = m_scene.Ties().NextKnot(feet, m_scene.Moment(), m_scene.Progress()); m_scene.Ties().Held() != nullptr && next != nullptr)
             {
                 // WHY: the lamp post stood just outside the picture, and where the rope could go was a guess. The view turns no farther than to have it in.
                 constexpr float kInView = 0.6f; // UNITS: radians from the middle of the picture, as seen from her. TUNE: 0.4 .. 0.7
@@ -396,16 +392,20 @@ void TownSession::TieLines(Frame& frame)
 /// The work at a knot from the side: from behind her the post stands between the eye and what her hands do.
 void TownSession::ShowKnot(const Vec3& knot, const Vec3& feet)
 {
-    m_knotShot = ShowHands(knot, feet, 2.3f, 0.35f, 6.0f);
+    // to untie: from the side that looks on to the next post, so that the view afterwards only draws back and does not turn once more
+    const tie::Ties& ties = m_scene.Ties();
+    const Vec3* next = ties.Held() == nullptr ? ties.NextKnot(feet, m_scene.Moment(), m_scene.Progress()) : nullptr;
+    m_knotShot = ShowHands(knot, feet, 2.3f, 0.35f, 6.0f, next);
 }
 
-bool TownSession::ShowHands(const Vec3& knot, const Vec3& feet, float out, float up, float hold)
+bool TownSession::ShowHands(const Vec3& knot, const Vec3& feet, float out, float up, float hold, const Vec3* toward)
 {
     constexpr float kWide = 0.8f; // UNITS: metres to the side for each metre ahead: the half width of the picture
     constexpr float kBody = 0.35f; // UNITS: metres: half a body
     const float back = std::atan2(feet.x - knot.x, feet.z - knot.z);
     const Vec3 from = m_camera.Position();
-    const float now = std::remainder(std::atan2(from.x - knot.x, from.z - knot.z) - back, 6.2831853f); // where the eye is already: 0 behind her, half a turn before her
+    const float eyeAt = toward != nullptr ? std::atan2(knot.x - toward->x, knot.z - toward->z) : std::atan2(from.x - knot.x, from.z - knot.z);
+    const float now = std::remainder(eyeAt - back, 6.2831853f); // where the eye is already, or is wanted: 0 behind her, half a turn before her
     const float side = now < 0.0f ? -1.0f : 1.0f;
     const float nearest = std::clamp(std::abs(now), 0.95f, 1.9f); // WHY nearest: the eye swept half round her in 0.6 s, from the houses to the sea
     const std::vector<cast::Placed> people = PeopleNow();
@@ -420,14 +420,23 @@ bool TownSession::ShowHands(const Vec3& knot, const Vec3& feet, float out, float
             return p.name != "nagi" && ahead > 0.0f && ahead < out - 0.3f && aside < kWide * ahead + kBody && std::abs(p.feet.y - feet.y) < 2.0f;
         });
     };
-    const float turns[] = {side * nearest, side * 1.3f, side * 0.95f, -side * 0.95f, -side * 1.3f}; // UNITS: radians round the knot
-    constexpr int kTurns = 5;
-    for (int i = 0; i < 2 * kTurns; ++i) // first the views that nobody cuts into, then any
+    struct Try
     {
-        const float turn = turns[i % kTurns];
-        const Vec3 eye{knot.x + out * std::sin(back + turn), knot.y + up, knot.z + out * std::cos(back + turn)};
+        float turn;   ///< UNITS: radians round the knot
+        float over;   ///< UNITS: metres higher
+        bool anybody; ///< whoever cuts in
+    };
+    std::vector<Try> tries = {{side * nearest, 0.0f, false}, {side * 1.3f, 0.0f, false}, {side * 0.95f, 0.0f, false}};
+    if (toward != nullptr)
+    {
+        tries.push_back({side * 0.95f, 1.0f, true}); // over the shoulder of who stands there, before the side that is not asked for
+    }
+    tries.insert(tries.end(), {{-side * 0.95f, 0.0f, false}, {-side * 1.3f, 0.0f, false}, {side * nearest, 0.0f, true}, {-side * 0.95f, 0.0f, true}});
+    for (const Try& t : tries)
+    {
+        const Vec3 eye{knot.x + out * std::sin(back + t.turn), knot.y + up + t.over, knot.z + out * std::cos(back + t.turn)};
         Vec3 inside = eye;
-        if ((i >= kTurns || !cutsIn(eye)) && GlidesTo(from, eye) && m_moments.PushOut(inside, 0.3f, m_gpu.models.Target().state) <= 0.0f)
+        if ((t.anybody || !cutsIn(eye)) && GlidesTo(from, eye) && m_moments.PushOut(inside, 0.3f, m_gpu.models.Target().state) <= 0.0f)
         {
             const CameraPose pose = LookAt(eye, {knot.x, knot.y - 0.1f, knot.z});
             m_knotYaw = pose.yaw;

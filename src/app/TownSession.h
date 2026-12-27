@@ -245,7 +245,7 @@ class TownSession
     void ShowKnot(const Vec3& knot, const Vec3& feet);
     /// The view of what she does with her hands `at` a place, from beside her: `out` metres off and `up` over it, for `hold` seconds at the most.
     /// false: no place for the eye there. The keys go on by the view beneath it.
-    bool ShowHands(const Vec3& at, const Vec3& feet, float out, float up, float hold);
+    bool ShowHands(const Vec3& at, const Vec3& feet, float out, float up, float hold, const Vec3* toward = nullptr);
     void ShowShove(float dt); ///< the block or the crate from beside her while she holds it
     bool m_shoveSettles = false; ///< it slides onto its place: the view is on its way back
     float m_shoveShown = 0.0f; ///< UNITS: seconds left in which nothing else is offered; over 0 all the while she holds it

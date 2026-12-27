@@ -299,12 +299,18 @@ class Ties
         return act;
     }
 
-    /// The nearest knot to `feet` where the rope in her hands could go other than back to where it was; nullptr: no rope in them.
+    /// The nearest knot to `feet` where the rope in her hands, or the one that E would untie, could go other than where it was; nullptr: no such rope.
     const Vec3* NextKnot(const Vec3& feet, day::Moment moment, const day::Day& day) const
     {
-        const Line* held = Held();
+        int line = m_held;
+        const Place* place = nullptr;
+        if (line < 0 && Nearest(feet, moment, day, line, place) != Act::Untie)
+        {
+            return nullptr;
+        }
+        const Line* held = &m_lines[static_cast<std::size_t>(line)];
         const Vec3* next = nullptr;
-        for (std::size_t i = 0; held != nullptr && !held->bare && i < held->places.size(); ++i)
+        for (std::size_t i = 0; !held->bare && i < held->places.size(); ++i)
         {
             const Place& p = held->places[i];
             if (&p != &held->Tied(day, moment) && (next == nullptr || Ground(p.knot, feet) < Ground(*next, feet)))
