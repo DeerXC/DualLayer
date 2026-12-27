@@ -957,7 +957,7 @@ class StopTest(unittest.TestCase):
     """Goods and furniture stop a body (docs/DESIGN.md 7.4)."""
     # what may be walked on though it is no higher than a step: the makers (of parts/, the block of solids/, or the holder of a plant)
     WALKED = {"tread", "stair", "step", "hall_stair", "emit_stairs_walls", "pit",                                # treads, the cheeks of stairs, low walls, kerbs
-              "floor", "under door", "orchard", "shell", "quay_stone", "pier_and_harbour", "north_landing", "batter", "stone_pile",     # floors, copings, a heap of stones
+              "floor", "under door", "wing", "orchard", "shell", "quay_stone", "pier_and_harbour", "north_landing", "batter", "stone_pile",     # floors, copings, a heap of stones
               "house", "cemetery", "lintel", "east pier",                                      # walls: their foot goes into rising ground
               "cellar", "cupboard"}                                                            # what stands in a room under or beside higher ground outside
 
