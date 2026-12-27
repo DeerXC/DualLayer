@@ -165,7 +165,7 @@ inline constexpr float kBeamDown = 0.17f;   ///< radians under the horizon: it m
 inline constexpr float kBeamWide = 0.22f;   ///< a glow is this much of its distance across: TUNE
 inline constexpr float kBeamCore = 0.07f;   ///< and its heart this much: as wide as the step to the next one, or the hearts are seen as a row of beads
 inline constexpr float kBeamGlow = 0.20f;   ///< at the lens: the sea is seen through it. TUNE
-inline constexpr float kBeamAir = 110.0f;   ///< UNITS: metres in which the wet air takes 63% of it (Beer and Lambert): no end is seen. TUNE
+inline constexpr float kBeamAir = 220.0f;   ///< UNITS: metres in which the wet air takes 63% of it (Beer and Lambert): no end is seen. TUNE
 inline constexpr float kBeamFlare = 4.5f;   ///< UNITS: metres across: the glare where the beam leaves the lens. TUNE
 
 /// A light under the beam that goes round with it.
