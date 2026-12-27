@@ -905,6 +905,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Two small acts for each loop of the town's people that had none (2026-12-27, DESIGN 3.11, `data/motion/`).
 - What was left before the doors of the names in the storm night (2026-12-27, DESIGN 6.5, `data/left.tsv`).
 - The cats and gulls made anew as one skin over masses measured on photographs (2026-12-27, DESIGN 6.5, `art/animals`, `tools/art/animals.py`).
+- The full check in 6 minutes in place of 13: the island is built once and kept for every map test and table, no step runs on the slow cores alone, what only compiles waits for nothing, memory is measured (2026-12-27; ARCHITECTURE, The full check; `tools/map/kept.py`, `tools/steps.py`).
 - A gate of the fair over the stair to the upper hall, seen from both ends of its lane (2026-12-27, DESIGN 6.5, `data/left_things.tsv`).
 - Rods and cords of the carried and the left things show their outside; their back was drawn (2026-12-27, `src/render/HeldThings.h`).
 - Three cats with a way to rest and a habit of each, the shares of a kitten, and eyes that look, blink and doze (2026-12-27, DESIGN 6.5, `art/animals/cat.py`, `src/scene/Animals.h`).

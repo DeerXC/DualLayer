@@ -6,13 +6,14 @@
 #   .\tests\run_tests.ps1 -Changed      only the tests that the uncommitted changes can reach (tools/affected_tests.py: what
 #                                       git says changed, and what each test includes); if that cannot be told, every test runs
 #   .\tests\run_tests.ps1 -BuildOnly    build and do not run: -Only route -BuildOnly makes the program that finds the ways of the played runs
+#   .\tests\run_tests.ps1 -Built        run what -BuildOnly has built, and build nothing: tools\check.py builds first, while the town is still made
 # The tests are header-only except where Sources lists a .cpp of the game. /WX (warnings are errors) is on for the tests that
 # have compiled clean on both machines; for the others a warning is printed and tools\check.ps1 reports it as WARN.
 # A plain PowerShell works too: when cl is not on the path, the Visual Studio developer environment is entered here.
 # A build or a test that stands still is ended, and one that takes too long is TOO SLOW: two answers, as nothing is known of the second.
 # Every selected test runs, also after one fails. Exit code: 0 when every test built and passed, 75 when those that did not were all too slow
 # (TOO_SLOW in tools\running.py), otherwise the exit code of the first failure.
-param([string[]]$Only = @(), [switch]$Changed, [switch]$Quiet, [switch]$BuildOnly)
+param([string[]]$Only = @(), [switch]$Changed, [switch]$Quiet, [switch]$BuildOnly, [switch]$Built)
 $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "..\tools\quiet.ps1")
 New-Item -ItemType Directory -Force -Path build\tests | Out-Null
@@ -211,6 +212,15 @@ foreach ($t in $picked)
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
     $state[$t.Name] = @{ Step = "wait"; Proc = $null; BuildCode = $null; RunCode = $null; Dir = $dir; BuildPeak = 0; Began = $null; Moved = $null; Seen = $null; Cpu = 0.0; Stopped = ""; Slow = $false }
 }
+if ($Built)
+{
+    foreach ($t in $picked)
+    {
+        if (-not (Test-Path ("build\tests\test_" + $t.Name + ".exe"))) { Write-Host ("test " + $t.Name + ": not built") -ForegroundColor Red; exit 2 }
+        $state[$t.Name].Step = "built"
+        $state[$t.Name].BuildCode = 0
+    }
+}
 function Start-Step($t, [string]$step)
 {
     $st = $state[$t.Name]
@@ -306,9 +316,9 @@ foreach ($t in $picked)
     $st = $state[$t.Name]
     $ran++
     if (-not $Quiet) { Write-Host ("== test " + $t.Name) -ForegroundColor Cyan }
-    $built = @(Get-Content ($st.Dir + "\build.txt"), ($st.Dir + "\build_err.txt") -Encoding UTF8 -ErrorAction SilentlyContinue)   # cl writes UTF-8 into a file
+    $said = @(if (-not $Built) { Get-Content ($st.Dir + "\build.txt"), ($st.Dir + "\build_err.txt") -Encoding UTF8 -ErrorAction SilentlyContinue })   # cl writes UTF-8 into a file
     # quiet: a clean build says nothing (cl prints the names of its sources); a warning or an error is shown
-    $shown = if ($Quiet -and $st.BuildCode -eq 0) { @($built | Where-Object { "$_" -match "warning|error" }) } else { $built }
+    $shown = if ($Quiet -and $st.BuildCode -eq 0) { @($said | Where-Object { "$_" -match "warning|error" }) } else { $said }
     $shown | ForEach-Object { Write-Host "$_" }
     if ($st.Stopped)
     {

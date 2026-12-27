@@ -9,7 +9,8 @@ one clock, so the run shows that the game can be finished; each part has its mar
 A part that fails takes the parts behind it along, as the save they need is not there. So each of those is played again alone, from the save that
 it expects (save_before), and only what fails there too is a fault of its own.
 Rejected: a run for each part, side by side, because no run would then go from one part into the next.
-The run is hidden, takes about 4 minutes, and is written to build/check/playthrough/.
+The parts that go on from a save of their own (SIDE) are played meanwhile, one after another.
+The run is hidden, takes 3 to 4 minutes, and is written to build/check/playthrough/.
 """
 import argparse
 import re
@@ -152,7 +153,7 @@ def play(folder, options, steps, save=""):
         kept.write_text(save, encoding="utf-8", newline="\n")
     began, saved = time.monotonic(), []
 
-    def look():
+    def look(_held):
         if not saved and kept.is_file():
             saved.append(time.monotonic() - began)
 
@@ -300,9 +301,12 @@ def main():
     lost = ways()
     told = [verdict("the ways of the played runs", ["a way for " + name for name in lost], "found on the map as it is")]
 
+    beside = {}
     if not asked:
         began = time.monotonic()
-        wrong, frames = whole(args.pictures)
+        with ThreadPoolExecutor(1) as pool:
+            beside = {part.name: pool.submit(alone, part) for part in SIDE}
+            wrong, frames = whole(args.pictures)
         broken = [part for part in PARTS if wrong[part.name]]
         print("   the whole game in one run: %d frames, %.0f s%s" % (frames, time.monotonic() - began, "" if not broken else ", broken in: " + broken[0].name), flush=True)
         for part in PARTS:
@@ -312,7 +316,7 @@ def main():
             told.append(verdict(broken[0].title, wrong[broken[0].name], ""))
         asked = [part.name for part in broken[1:]] + [part.name for part in SIDE]
     for name in asked:
-        wrong_alone, seconds = alone(known[name])
+        wrong_alone, seconds = beside[name].result() if name in beside else alone(known[name])
         told.append(verdict(known[name].title, wrong_alone, "alone, %.0f s" % seconds))
     if set(told) != {"OK"}:
         print("   one part again: python tools/playthrough.py --only NAME (%s)" % ", ".join(known))

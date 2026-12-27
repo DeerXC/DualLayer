@@ -129,8 +129,14 @@ class Answers(WithFolder):
 
     def test_time_asleep_counts_for_no_limit(self):
         with mock.patch.object(running, "SLEPT", 0.5):              # each look sleeps longer than that, so all of the 3 s are sleep
-            run = running.watched([running.PYTHON, "-c", "import time; time.sleep(3)"], self.folder / "out.txt", still=1, limit=1, look=lambda: time.sleep(0.7))
+            run = running.watched([running.PYTHON, "-c", "import time; time.sleep(3)"], self.folder / "out.txt", still=1, limit=1, look=lambda _held: time.sleep(0.7))
         self.assertEqual((run.code, run.stopped), (0, ""))
+
+    def test_a_step_tells_when_it_ran_and_what_it_held(self):
+        began = time.monotonic()
+        result = steps.run_step(self.python("holds", "import time\nheld = bytearray(300 << 20); time.sleep(1)"))
+        self.assertGreaterEqual(result.began, began)
+        self.assertTrue(0.25 < result.memory < 0.6, result.memory)      # UNITS: GB, 300 MB and Python itself
 
     def test_silent_work_is_no_hang(self):
         step = self.python("silent", "import time\nend = time.time() + 12\nwhile time.time() < end: pass", still=10)
@@ -154,6 +160,43 @@ class Answers(WithFolder):
         steps.run_all([Step("a", do=nap("a"), lane="x", memory=0), Step("b", do=nap("b"), lane="x", memory=0), Step("c", do=nap("c"), memory=0)])
         self.assertGreaterEqual(spans["b"][0], spans["a"][1])
         self.assertLess(spans["c"][0], spans["a"][1])
+
+    def test_the_small_ones_do_not_overtake_a_big_one(self):
+        began = []
+
+        def nap(name, seconds):
+            def do():
+                began.append(name)
+                time.sleep(seconds)
+                return steps.Result(steps.OK)
+            return do
+        with mock.patch.object(running, "free_memory", lambda: 4.0):
+            steps.run_all([Step("first", do=nap("first", 1), memory=2), Step("big", do=nap("big", 0), memory=3), Step("small", do=nap("small", 0), memory=1)])
+        self.assertEqual(began[:2], ["first", "big"])
+
+    def test_memory_that_is_freed_meanwhile_is_used(self):
+        free, spans = [3.0], {}
+
+        def nap(name):
+            def do():
+                spans[name] = time.monotonic()
+                time.sleep(3)
+                return steps.Result(steps.OK)
+            return do
+
+        def later():                                                # another program ends a moment after the check began
+            time.sleep(1)
+            free[0] = 9.0
+            return steps.Result(steps.OK)
+        with mock.patch.object(running, "free_memory", lambda: free[0]):
+            steps.run_all([Step("later", do=later, memory=0), Step("a", do=nap("a"), memory=2), Step("b", do=nap("b"), memory=2)])
+        self.assertTrue(0.5 < spans["b"] - spans["a"] < 2.9, spans)
+
+    def test_what_a_running_step_will_still_take_is_kept_for_it(self):
+        big, small = Step("big", memory=3), Step("small", memory=2)
+        with mock.patch.object(running, "free_memory", lambda: 4.0):
+            self.assertFalse(steps.fits(small, [big], {}))          # it may still take its 3 GB
+            self.assertTrue(steps.fits(small, [big], {"big": 2.5})) # it has most of them, and they are no longer free
 
     def test_skipped_only_when_nothing_changed(self):
         read = self.folder / "read.txt"
@@ -221,6 +264,13 @@ class Answers(WithFolder):
         for step in check.steps_of(ALL, None, "msbuild", "cl"):
             self.assertLessEqual(set(step.needs), set(names), step.name)
 
+    def test_the_tests_are_run_as_they_were_built(self):
+        built, run = (next(s for s in check.steps_of(ALL, None, "", "") if s.name == name) for name in ("logic tests, built", "logic tests"))
+        self.assertIn(built.name, run.needs)
+        self.assertEqual((set(built.command) - set(run.command), set(run.command) - set(built.command)), ({"-BuildOnly"}, {"-Built"}))
+        self.assertEqual(len(built.makes), len(list((running.ROOT / "tests").glob("test_*.cpp"))))
+        self.assertLessEqual(set(built.makes), set(run.reads))          # an exe that is another one is run again
+
     def test_the_options_leave_out_what_they_say(self):
         def left_out(changed=None, **options):
             return [s for s in check.steps_of(argparse.Namespace(**{**vars(ALL), **options}), changed, "", "") if s.skip]
@@ -228,7 +278,7 @@ class Answers(WithFolder):
         self.assertEqual(len(games), 11)
         self.assertEqual({s.name for s in left_out()}, {"way finder"})
         self.assertEqual({s.name for s in left_out(skip_smoke=True)}, games | {"way finder"})
-        self.assertEqual({s.name for s in left_out(skip_build=True)}, {"build Debug", "build Release", "way finder"})
+        self.assertEqual({s.name for s in left_out(skip_build=True)}, {"build Debug", "build Release", "beside the exe, Debug", "beside the exe, Release", "way finder"})
         self.assertLessEqual(games, {s.name for s in left_out(["tests/test_sea.cpp"], quick=True)})
         self.assertEqual({s.name[:4] for s in left_out(["src/main.cpp"], quick=True)}, {"map "})
         self.assertEqual(left_out(["tools/map/dlt.py"], quick=True), [])

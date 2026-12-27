@@ -77,11 +77,11 @@ The logic tests need no window and no GPU; the shader maths runs on the CPU thro
 | Command | Runs |
 |---|---|
 | `python tools/run_tests.py` | every test with g++ or clang++, on any system; `python tools/run_tests.py town` for one |
-| `.\tests\run_tests.ps1` | the same tests with MSVC, from a plain PowerShell (it enters the Visual Studio environment itself); `-Only town` for one, `-Changed` for what the uncommitted changes can reach, `-Quiet` for one line per passing test, `-BuildOnly` to build and not run. A test that takes no processor time for 60 s is stopped as failed, one still at work after 15 minutes as too slow |
-| `python -m unittest discover -s tools/map/tests` | the Python tests of the map tool |
+| `.\tests\run_tests.ps1` | the same tests with MSVC, from a plain PowerShell (it enters the Visual Studio environment itself); `-Only town` for one, `-Changed` for what the uncommitted changes can reach, `-Quiet` for one line per passing test, `-BuildOnly` to build and not run, `-Built` to run what was built. A test that takes no processor time for 60 s is stopped as failed, one still at work after 15 minutes as too slow |
+| `python -m unittest discover -s tools/map/tests` | the Python tests of the map tool; the town file must be built (`python tools/dlmap.py build`) |
 | `python -m unittest discover -s tools/tests` | the Python tests of the tools; for the check, faults made on purpose (a key taken out, a hang, an error of the debug layer), with a stand-in for the game |
 | `python -m unittest discover -s tools/skin/tests` | the Python tests of the character cooker and the retarget |
-| `.\tools\check.ps1` | everything before a milestone, as the steps of `tools/check.py`: the town file, the tests, a full Debug and Release build, the game played in a hidden window (the computer stays free), the map checks, the Python tests and a repository check. A step whose files have not changed since it passed is skipped, at a milestone too; `-Again` runs all of them, and is needed after an update of Visual Studio or of the graphics driver. The Debug build plays a short run and goes into a photo and back, for the debug layer and the asserts; the Release build walks the whole story once. A line comes as each step ends, then a table with the seconds of each |
+| `.\tools\check.ps1` | everything before a milestone, as the steps of `tools/check.py`: the town file, the tests, a full Debug and Release build, the game played in a hidden window (the computer stays free), the map checks, the Python tests and a repository check. A step whose files have not changed since it passed is skipped, at a milestone too; `-Again` runs all of them, and is needed after an update of Visual Studio or of the graphics driver. The Debug build plays a short run and goes into a photo and back, for the debug layer and the asserts; the Release build walks the whole story once. A line comes as each step ends, then a table with the seconds of each, when it ran and the memory it held |
 | `.\tools\check.ps1 -Quick` | only what a change can reach: the tests that see it, and the game when the code, the shaders, the config, the data, the map, its art or the scripts of the played runs changed |
 | `.\tools\check.ps1 -Since origin/main` | the full check without the story's walk when no file changed since then can reach it |
 | `.\tools\check.ps1 -Only aerial` | one part of the story with the exe that is there; `-Only "map test"` the steps whose names begin so. `-Commit` does not go with it |
@@ -96,7 +96,7 @@ A step of the check ends in one of six ways, and the check passes when none is a
 | Result | Meaning |
 |---|---|
 | OK, WARN | every mark is there; or only one that warns is missing, or a file that the step reads was saved while it ran (`-Commit` refuses then, and a build has failed) |
-| FAILED | a mark is missing, or the program stood still: no frame of the game, or neither output nor processor time, for 2 minutes (10 for the map checks and the Python tests of the characters, which let the others go first; 6 for the story's walk, which watches its own runs) |
+| FAILED | a mark is missing, or the program stood still: no frame of the game, or neither output nor processor time, for 2 minutes (10 for the map checks and the Python tests of the characters, which may stand behind many compilers; 6 for the story's walk, which watches its own runs) |
 | TOO SLOW | the program was still at work at its limit, so nothing is known |
 | NOT RUN | what it needs did not pass or is not there |
 | SKIPPED | an option left it out, or nothing that it reads has changed since it passed (a hash of the contents, kept in `build/check/green.json`; `-Again` skips nothing) |
@@ -166,7 +166,7 @@ The rows are developer views, started with `--moment evening` (the evening) unle
 | `lint` | the code of the map tool that nothing reads |
 | `play [--rebuild] [--exe EXE]` | builds the town if needed and starts the game on it (the Release exe, else the Debug one) |
 | `shot [NAME ...] [--large]` | software-rendered pictures of the island from named places, into `build/dlmap/` (`shot list` names them; 800 x 450, or 1600 x 900 supersampled with `--large`) |
-| `clean` | forgets the pictures kept in `build/dlmap/` |
+| `clean` | forgets the pictures and the island kept in `build/dlmap/` |
 | `plan` | the net of ways as a picture, the closed ways faint |
 | `numbers` | the measured sizes of the island and its net |
 | `export-area NAME [X0 Y0 X1 Y1] [--out FILE]` | the blockout of an area (the island's axes; an area of `spec.ART` knows its own box) as glTF, `build/art/NAME_blockout.glb`, to model the hand-made town over in Blender ([Architecture](ARCHITECTURE.md), Hand-made art) |
