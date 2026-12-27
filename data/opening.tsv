@@ -78,6 +78,8 @@ stand	market_high	14 8.35 -8.2	90 -5
 # over the heads of those who listen, before the wave
 shot	suzu_sings	0.4 3.1 -23.8	-2.4 2.9 -33.1	0.8 8 0.8
 shot	suzu_near	-1 2.75 -29.3	-2.36 2.75 -33.1	2.6 8 0.8
+# over the boats and her to the open sea: the wave stands up behind both
+shot	sea_behind	0.2 2.9 -26.6	0.8 1.8 -34	0.6 8 0.8
 shot	quay_from_market	22 6.5 -40	4 2 -22	1.2 7 1
 place	stair_foot	25.5 8.3 -7	4.5	
 place	stair_foot	3 8.3 -8	4	

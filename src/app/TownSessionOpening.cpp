@@ -160,6 +160,7 @@ bool TownSession::DoOpening(const beats::Step& step)
     if (step.arg == "water=surge")
     {
         m_surgeFor = 0.0f;
+        m_startled.clear();
         return true;
     }
     if (step.arg == "lighthouse=dark")
@@ -206,6 +207,11 @@ bool TownSession::DoOpening(const beats::Step& step)
         if (f.with == thing && state == "here")
         {
             m_gone.erase(std::remove(m_gone.begin(), m_gone.end(), thing), m_gone.end());
+            return true;
+        }
+        if (f.with == thing && state == "brace")
+        {
+            m_startled[thing] = m_surgeFor;
             return true;
         }
         if (f.with == thing)

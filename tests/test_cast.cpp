@@ -221,6 +221,12 @@ void TestListeners()
     one.does = "stand";
     CHECK(dl::cast::Claps(one));
     one.does = "";
+    one.startled = true; // the wave has them: no song, no smile
+    dl::cast::Placed watching = one;
+    watching.idle = Idle::Watch;
+    dl::cast::WatchStage(watching, people[1].feet);
+    CHECK(dl::cast::HeardBy(one, people) == nullptr && !watching.glad && !watching.calm);
+    one.startled = false;
     // who lives: near Nagi, or near the camera of a picture while she is far away
     CHECK(dl::cast::Lives({}, {24.0f, 0.0f, 0.0f}, {90.0f, 0.0f, 0.0f}) && dl::cast::Lives({}, {90.0f, 0.0f, 0.0f}, {0.0f, 3.0f, 24.0f}));
     CHECK(!dl::cast::Lives({}, {90.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 25.1f}));

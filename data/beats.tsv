@@ -92,19 +92,23 @@ opening	5	time:2.5	line		nagi		風が……急に
 opening	5	place:crossing	lock				
 opening	5		shot	suzu_sings			
 opening	5	time:2.4	shot	suzu_near			
-opening	5	time:4.4	shot	quay_from_market			
+opening	5	time:4.4	shot	sea_behind			
 opening	5	time:1.2	props	stair_crowd=here			
 opening	5		props	nagi=market_high			
 opening	5		sound	surge			
 opening	5		props	water=surge			
-# the blow (tools/sound/sounds.toml surge hit) breaks the song in the word, and the last light of the island goes out with it
-opening	5	time:3.4	silence	song_quay			
-opening	5		props	light=night			
+# seen over those in the boats: the sea rises behind her. They see it first; the song breaks off in the word as she looks round (docs/DESIGN.md 5.1)
+opening	5	time:0.6	props	afloat=brace			
+opening	5	time:0.5	props	stage=brace			
+opening	5	time:0.6	silence	song_quay			
+# the water takes the stage under the black between two pictures (scene/FramedShot.h kBlink): the lights, the stage and who was there go out of sight
+opening	5	time:0.75	shot	quay_from_market			
+opening	5	time:0.3	props	light=night			
 opening	5		props	stage=broken			
 opening	5		props	audience=gone			
 opening	5		props	afloat=gone			
 opening	5		props	sail=down			
-opening	5	time:0.9	line		nagi	surprise	歌が……スズ！
+opening	5	time:1.55	line		nagi	surprise	歌が……スズ！
 opening	5	time:3	free				
 opening	5		line		nagi	surprise	海が……！ みんな、上へ！
 # 6: the foot of the stair: the prop breaks and the stair falls, set off there. The picture blinks as it falls: the standing stair

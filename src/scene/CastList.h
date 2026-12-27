@@ -90,6 +90,7 @@ struct Placed
     bool rides = false;
     float boatX = 0.0f;
     float boatZ = 0.0f;
+    bool startled = false; ///< the surge has their eyes, no longer Nagi or the singer; it shows on the face
 };
 
 /// Those the data have watching (stand::Idle::Watch) are glad, those who listen are calm.
@@ -100,8 +101,8 @@ inline void WatchStage(Placed& p, const Vec3& singer)
     {
         return; // Suzu herself
     }
-    p.glad = p.idle == stand::Idle::Watch;
-    p.calm = p.idle == stand::Idle::Listen;
+    p.glad = p.idle == stand::Idle::Watch && !p.startled;
+    p.calm = p.idle == stand::Idle::Listen && !p.startled;
 }
 
 /// UNITS: metres: how tall the placeholder of a person is: a child, someone low, anyone else.
@@ -326,7 +327,7 @@ inline const Placed* HeardBy(const Placed& p, const std::vector<Placed>& people)
     constexpr float kHeard = 8.0f; // UNITS: metres
     constexpr float kBefore = 0.5f; // the cosine of 60 degrees to either side
     constexpr float kLevel = 2.0f;  // UNITS: metres up or down: the stage is a step high, a floor is more
-    if (p.idle != stand::Idle::Stand && p.idle != stand::Idle::Watch && p.idle != stand::Idle::Listen && p.idle != stand::Idle::Sit)
+    if (p.startled || (p.idle != stand::Idle::Stand && p.idle != stand::Idle::Watch && p.idle != stand::Idle::Listen && p.idle != stand::Idle::Sit))
     {
         return nullptr;
     }

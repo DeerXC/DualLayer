@@ -483,6 +483,7 @@ class TownSession
     float m_surgeFor = -1.0f;     ///< UNITS: seconds since the surge began (Models::SetSurge); negative: none
     bool m_lastFinder = false;    ///< the viewfinder stands over the last shot
     bool m_takeLast = false;      ///< the shutter was pressed: this frame's picture is the last photo
+    std::map<std::string, float> m_startled; ///< UNITS: seconds of m_surgeFor: when a group of the opening's figures saw the surge (props GROUP=brace)
     std::map<std::pair<float, float>, const town::Afloat*> m_aboard; ///< by where they stand (x, z): the figures of the opening on a boat, and the boat
     std::vector<std::string> m_gone; ///< the props of the opening that the storm has taken
     bool m_lightsLeave = false;   ///< the island puts its lights out

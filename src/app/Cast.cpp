@@ -543,6 +543,10 @@ Cast::Look Cast::LookOf(const Here& h)
         const Vec3 eyes{feet.x, feet.y + kEyes, feet.z};
         return Look{eyes, std::clamp(TurnTo(p.feet, p.yaw, eyes), -most, most), true};
     };
+    if (h.seat->play.Greets())
+    {
+        return to(h.nagi, kToOther);
+    }
     if (h.seat->play.WithCompany() && h.other != nullptr)
     {
         return to(h.other->p.feet, kToOther);
@@ -564,12 +568,12 @@ void Cast::Dress(Models& models, const Here& h, const Affine& placed, float dt)
         seat.skirt.Update(actor.skirt, actor.model, seat.skin, placed, dt, models.SkirtLook());
         models.SetSkinnedCloth(seat.index, actor.skirt.firstVertex, actor.skirt.vertexCount, seat.skirt.Drawn());
     }
-    const talk::Expression said = talk::ExpressionOf(actor.said, actor.open);
-    if (actor.said == talk::Face::Neutral && p.glad && !actor.glad.empty())
+    const talk::Expression said = talk::ExpressionOf(p.startled ? talk::Face::Surprise : actor.said, actor.open);
+    if (actor.said == talk::Face::Neutral && !p.startled && p.glad && !actor.glad.empty())
     {
         seat.face.SetFace(actor.glad, actor.gladness);
     }
-    else if (actor.said == talk::Face::Neutral && p.calm)
+    else if (actor.said == talk::Face::Neutral && !p.startled && p.calm)
     {
         seat.face.SetFace("relaxed", cast::CalmOf(p.name));
     }

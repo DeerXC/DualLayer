@@ -127,6 +127,14 @@ std::vector<cast::Placed> TownSession::PeopleNow() const
             {
                 people.back().does = "boat";
             }
+            constexpr float kOneAfterAnother = 0.6f; // UNITS: seconds from the first who sees the surge to the last. TUNE: 0.3 .. 0.9
+            const auto saw = m_startled.find(f.with);
+            if (saw != m_startled.end() && m_surgeFor >= saw->second + kOneAfterAnother * cast::PhaseOf(f.name))
+            {
+                people.back().does = "brace";
+                people.back().startled = true;
+                people.back().looks = false;
+            }
         }
     }
     for (std::size_t i = opening; i < people.size(); ++i) // on the stage and in the boats of the public the surge lifts them too
