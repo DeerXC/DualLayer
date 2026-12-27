@@ -10,14 +10,15 @@ from pathlib import Path
 
 import numpy as np
 import shapely
-from shapely.geometry import LineString
+from shapely.geometry import LineString, box
 
 import dlt
 import moved
 from island import ground as G, land as L, mesh as M, palette as P, rules, spec, terrain as T, world
 from island.geo import spline
 from island.parts import flights as flights_
-from island.parts import aerial, beacon, beds, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, looks, planting, q2, radio_room, scenes, sea_watch, stage, studio, wreck
+from island.parts.stonework import footprint
+from island.parts import aerial, beacon, beds, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, looks, planting, q2, quayside, radio_room, scenes, sea_watch, stage, studio, wreck
 
 from . import art, dds, png
 from .tufts import grass_of
@@ -239,7 +240,9 @@ def make_town(record=None):
     out.ground = ground_of(t, kinds)
     out.shore = shore_of(t)
     stairs = flights_.stairs_of(t, blds, sh.plan)
-    objects = world.objects(t, blds, sh, art=np.concatenate([art_triangles(), stairs[0]]))
+    quay = quayside.quayside_of(t, blds, on_the_quay(t, blds, sh.plan))
+    laid = np.concatenate([stairs[0], quay[0]])                        # what is drawn stone by stone
+    objects = world.objects(t, blds, sh, art=np.concatenate([art_triangles(), laid]))
     if record is not None:
         record.update(moved.take(t, blds, sh, objects, gv))
     ov, oc, _oe, _ok, _os, orole, osolid = objects
@@ -250,7 +253,7 @@ def make_town(record=None):
     soup.add(np.concatenate([drawn, walls]), ground, dlt.TERRAIN)
     art_ground(soup, ground, flights)                                  # the ground that is art, through the shader of the terrain (DESIGN 7.13)
     V, ids, kinds = soup.arrays()
-    stands = np.concatenate([V[(kinds == dlt.SOLID) | (kinds == dlt.OVERLAY)], rock_v, art_triangles(), stairs[0]])     # what is drawn beside the ground, which grass keeps clear of
+    stands = np.concatenate([V[(kinds == dlt.SOLID) | (kinds == dlt.OVERLAY)], rock_v, art_triangles(), laid])     # what is drawn beside the ground, which grass keeps clear of
     out.grass = grass_of(grass.tufts(t, blds, V[kinds == dlt.TERRAIN], stands, sh.doors))
     is_rock = np.zeros(len(V), bool)                                    # the ground's: its colliders and the faces of the cliffs (parts/cliffs.py) are read on
     is_rock[:n_ground] = True                                             # the map from the height field, not as buildings
@@ -279,7 +282,7 @@ def make_town(record=None):
     out.yaw, out.pitch = first_frame()
     out.plan = plan_of(t, V, kinds, is_rock)
     out.rules = rules.cooked()                                         # the rules of the day (docs/DESIGN.md 3.14), read by src/scene/Ledger.h
-    art_of(out, mats, [rock_art(rock, skin, t["Hc"]), stair_art(*stairs)])
+    art_of(out, mats, [rock_art(rock, skin, t["Hc"]), stone_art('island stairs', *stairs), stone_art('island quay', *quay)])
     of_the_night(out, mats, t, sh.by_moment)
     ferries(out, mats)                                                 # after the plan: the map on paper is the island's, without a ship
     plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()) + planting.borders(t, blds) + planting.falls(t) + planting.ledges(t))
@@ -380,8 +383,20 @@ def rock_art(rock, skin, H):
     return ("island rocks", meshes, path)
 
 
-def stair_art(tris, normals, sky, family, tones):
-    """The stairs drawn stone by stone (parts/flights.py) as one piece of art on the ramp of shades, as the rocks are: one mesh for each stone and tone."""
+def on_the_quay(t, blds, plan):
+    """[(outline, height)] of what stands on the quay's floor, which its flags end at: the houses with their plinths, and the lowest treads of the stairs that come down to it."""
+    x0, x1 = spec.QUAYSIDE['x']
+    strip = box(x0 - 1.0, -29.0, x1 + 1.0, T.quay_face(11.0) + spec.QUAYSIDE['inland'] + 1.0)
+    out = [(b['poly'].buffer(0.1, join_style='mitre'), b['eave']) for b in blds if b['poly'].intersects(strip)]
+    for item in plan:
+        if item[0] == 'flight':
+            out += [(footprint(tr.a0, tr.b0, tr.a1, tr.b1).buffer(0.01, join_style='mitre'), tr.top) for tr in flights_.laid(plan, item, lambda x, y: T.surface(t['Hc'], x, y))
+                    if footprint(tr.a0, tr.b0, tr.a1, tr.b1).intersects(strip)]
+    return out
+
+
+def stone_art(name, tris, normals, sky, family, tones):
+    """What is drawn stone by stone (parts/flights.py the stairs, parts/quayside.py the quay) as one piece of art on the ramp of shades, as the rocks are: one mesh for each stone and tone."""
     meshes = []
     for f, tone in np.unique(np.stack([family, np.rint(tones / 0.05)], 1), axis=0):
         own = (family == f) & (np.rint(tones / 0.05) == tone)
@@ -390,13 +405,13 @@ def stair_art(tris, normals, sky, family, tones):
         corners, index = np.unique(np.round(corners, 3), axis=0, return_inverse=True)
         uv = np.stack([art.ramp_at(corners[:, 6]), np.full(len(corners), 0.5)], axis=1).astype(np.float32)
         meshes.append(art.ArtMesh(corners[:, :3], corners[:, 3:6], uv, index.reshape(-1, 3).astype(np.uint32), tuple(min(c * tone * 0.05, 1.0) for c in colour), M.ROLE_ID[role], role == "foliage", True))      # (a blade is seen from both sides)
-    return ("island stairs", meshes, ROOT / "build" / "art" / "rock_ramp.png")
+    return (name, meshes, ROOT / "build" / "art" / "rock_ramp.png")
 
 
 def art_of(out, mats, made):
     """The art meshes of every area of spec.ART (docs/ARCHITECTURE.md, Hand-made art): drawn over what they replace, in the game's axes, and the town's one occlusion map, the
     maps of all their pieces packed together (town/art.py atlas), written to build/art/town_ao.dds for `dlt.write` to put beside the town file."""
-    pieces = [(name, [w for m in meshes for w in art.window_meshes(m, spec.WINDOWS["join"])], ao) for name, meshes, ao in art_pieces()] + made     # one mesh a window; `made`: the rocks and the stairs (rock_art, stair_art)
+    pieces = [(name, [w for m in meshes for w in art.window_meshes(m, spec.WINDOWS["join"])], ao) for name, meshes, ao in art_pieces()] + made     # one mesh a window; `made`: the rocks, the stairs and the quay (rock_art, stone_art)
     night = [lit for name, meshes, _ao in pieces for lit in art.night_glass(name, meshes)]      # in the order of atlas's meshes
     rows, meshes = art.atlas(pieces)
     kept = [m.role != M.ROLE_ID["grass"] for m in meshes]                    # the art's ground is terrain (art_ground)

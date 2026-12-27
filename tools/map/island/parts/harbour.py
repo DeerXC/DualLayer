@@ -6,9 +6,9 @@ import numpy as np
 
 from .. import lots, terrain as T, spec
 from ..geo import spline
-from ..mesh import COLOUR_STEP, P, plaster
+from ..mesh import P, plaster
 from ..solids import gate, hut as HS, office as OS
-from . import looks
+from . import looks, quayside
 from .blocks import bollard, centre_half, emit_block, emit_furniture, street_lamp, timber_pile, tone
 from .boats import POST, cleats, moored, rope, tangent, turns
 from .houses import KIND_PLASTER, drawn, windows
@@ -20,8 +20,6 @@ IRON = (0.18, 0.17, 0.16)               # the rail of the office's stair
 
 STONE_B = tuple(np.array(P['stone']) * 0.9)
 TAR = (0.17, 0.14, 0.12)            # tarred timber: the piles of the pier
-PLANK_TONES = (0, 1, 0, -1, 1, 0, 0, -1, 0, 1, -1)      # the planks of the pier, in turn: how many steps of a material's colour (mesh.COLOUR_STEP) lighter than the timber. In whole steps,
-                                                          # because a colour between two is rounded to them channel by channel and turned one plank salmon, the next ochre
 
 
 def gangway(mesh, g, za, zb, piles=True):
@@ -64,7 +62,7 @@ def quay_bodies(mesh):
 
 
 def pier_and_harbour(mesh, skip_bollards=()):
-    """The pier, bollards, the slipway and the crane, the mole.
+    """The pier, bollards, the slipway, the mole, and what stops a body of the pier's deck, the mole and the crane, whose planks, stones and timbers are parts/quayside.py's.
     `skip_bollards`: the x of the bollards that art draws (spec.ART)."""
     x0 = spec.PIER_X
     yface = yf(x0)
@@ -74,13 +72,9 @@ def pier_and_harbour(mesh, skip_bollards=()):
         """The look follows the stuff (spec.PIER_STUFF): raw timber pale, tarred timber black."""
         return tone({'raw timber': P['wood'], 'tarred timber': TAR}[spec.PIER_STUFF[part]], k)
 
-    with mesh.part('wood'):
+    with mesh.part('wood'), mesh.collider():
         mesh.box((x0, yface - L / 2 - 0.2, 0.94), (2.4, L, 0.12), 0, colour('deck'))                       # the deck is one slab, its top the level of the quay
     with mesh.part('wood', False):
-        for k in range(int(L / 0.45)):                                                                   # the planks, each its own tone, a dark joint after each
-            y = yface - k * 0.45 - 0.24
-            for y0, y1, c in ((y, y - 0.41, tuple(c + COLOUR_STEP * PLANK_TONES[k % len(PLANK_TONES)] for c in colour('deck'))), (y + 0.04, y, colour('deck', 0.6))):
-                mesh.quad((x0 - 1.2, y1, 1.003), (x0 + 1.2, y1, 1.003), (x0 + 1.2, y0, 1.003), (x0 - 1.2, y0, 1.003), c)
         for sx in (-1.1, 1.1):                                                                           # a beam under each edge of the deck, on the heads of the piles
             mesh.box((x0 + sx, yface - L / 2 - 0.2, 0.8), (0.14, L, 0.16), 0, colour('stringers', 0.7))
         for k in range(0, int(L / 3.0) + 1):                                               # a bent every 3 m: two round piles and a cross of braces between them
@@ -93,7 +87,6 @@ def pier_and_harbour(mesh, skip_bollards=()):
         for x in np.arange(-20, 44, 6.5):      # bollards along the quay, but those that art draws (spec.ART)
             if float(x) not in skip_bollards:
                 bollard(mesh, x, yf(x) + 0.7, spec.QUAY_Z, P['dark'])
-        crane(mesh, 38.4, yf(41.5) + 1.4)
     gangway(mesh, spec.GANGWAY, spec.QUAY_Z + spec.QUAY_STONE['lip'], spec.MOLE_TOP)                    # the fair's, from the east end of the quay to the mole
     with mesh.part('stone'):
         sw = spec.SLIPWAY      # the slipway: a ramp down into the water
@@ -102,6 +95,11 @@ def pier_and_harbour(mesh, skip_bollards=()):
                   tuple(np.array(P['quay']) * 0.85), 0, 0.8)
         mol = spline(spec.MOLE, 60)      # the mole
         top, foot, wall = spec.MOLE_TOP, spec.MOLE_FOOT, spec.MOLE_WALL
+        mesh.cyl((mol[0][0], mol[0][1]), 1.3, 1.1, top, 5.5, STONE_B, n=10)
+    with mesh.part('stone'), mesh.collider():
+        k = spec.QUAYSIDE['crane']
+        mesh.cyl(k['at'], k['drum'], k['drum'], spec.QUAY_Z, spec.QUAY_Z + 0.5, STONE_B, n=10)
+        mesh.box((*k['at'], (spec.QUAY_Z + k['head']) / 2), (0.36, 0.36, k['head'] - spec.QUAY_Z), 0.0, TAR)
         for i in range(len(mol) - 1):
             a, b = mol[i], mol[i + 1]
             d = b - a; Ln = np.hypot(*d); ang = math.atan2(d[1], d[0])
@@ -115,15 +113,6 @@ def pier_and_harbour(mesh, skip_bollards=()):
             off = spec.MOLE_WIDTH / 2 - wall['thick'] / 2 - 0.05
             parapet_piece(mesh, m - nrm * off, Ln, ang, top, wall, (i - 1 + wall['phase']) % wall['every'] >= wall['run'],
                           (i + 1 + wall['phase']) % wall['every'] >= wall['run'], tone(STONE_B, 0.92 + 0.08 * (i % 2)))
-        mesh.cyl((mol[0][0], mol[0][1]), 1.3, 1.1, top, 5.5, STONE_B, n=10)
-    with mesh.part('stone', False):                                       # both faces of the mole in dressed courses, weed at the water, as the quay's face (quay_stone)
-        q = spec.QUAY_STONE
-        tang = np.gradient(mol, axis=0)
-        side = np.c_[-tang[:, 1], tang[:, 0]] / np.hypot(tang[:, 0], tang[:, 1])[:, None]
-        rng = np.random.default_rng(41)
-        for s_ in (1.0, -1.0):
-            line = mol + side * s_ * (spec.MOLE_WIDTH / 2 + 0.1)
-            courses(mesh, line, q['foot'], top - 0.05, q['course'], q['block'], tone(STONE_B, 0.95), q['weed'], rng)
     with mesh.part('roof'):
         mesh.cone((mol[0][0], mol[0][1]), 1.6, 5.5, 7.2, P['slate'], n=10)
 
@@ -147,42 +136,9 @@ def gate_iron(mesh):
             looks.to_mesh(mesh, c, half, 0.0, b.what)
 
 
-def courses(mesh, line, z0, z1, course, block, base, weed, rng):
-    """Dressed stone along the polyline `line` (x, y points), from z0 to z1, in courses `course` m high of blocks about `block` m long, each course's joints halfway along the
-    blocks of the one under it, each block its own tone of `base`, a little apart from its neighbours so that the joints read; under the line of the weed (z <= `weed`) darker and
-    greener. Each block is 0.3 m deep, centred on the line."""
-    seg = np.diff(line, axis=0)
-    lens = np.hypot(seg[:, 0], seg[:, 1])
-    along = np.concatenate([[0.0], np.cumsum(lens)])
-    total = along[-1]
-
-    def at(s):
-        i = min(int(np.searchsorted(along, s, side='right')) - 1, len(seg) - 1)
-        f = (s - along[i]) / max(lens[i], 1e-9)
-        return line[i] + seg[i] * f, seg[i] / max(lens[i], 1e-9)
-
-    z = z0
-    k = 0
-    while z < z1 - 1e-3:
-        h = min(course, z1 - z)
-        s = -block / 2 if k % 2 else 0.0
-        while s < total:
-            s0, s1 = max(s, 0.0), min(s + block * rng.uniform(0.8, 1.2), total)
-            if s1 - s0 > 0.1:
-                (p0, d), (p1, _) = at(s0), at(s1)
-                m = (p0 + p1) / 2
-                col = tone(base, rng.uniform(0.88, 1.06))
-                if z + h <= weed + 1e-3:
-                    col = tone((col[0] * 0.7, col[1] * 0.78, col[2] * 0.66), 0.75)
-                mesh.box((m[0], m[1], z + h / 2), (np.hypot(*(p1 - p0)) - 0.03, 0.3, h - 0.03), math.atan2(d[1], d[0]), col)
-            s += block * rng.uniform(0.8, 1.2)
-        z += h
-        k += 1
-
-
 def parapet_piece(mesh, c, length, ang, top, wall, first, last, col):
     """One segment of a piece of the mole's parapet, centred at c on the walk (top): the wall under a coping a hand wider and lighter, and where the piece begins
-    or ends (first, last) a pier a little wider than the wall, so that each piece reads as a built length of wall and not as a box. The height is
+    or ends (first, last) a pier a little wider than the wall: what stops a body, drawn by parts/quayside.py parapet. The height is
     MOLE_WALL's in every part: the coping is the top of the wall, not more on it."""
     h, t, cap = wall['height'], wall['thick'], wall['cap']
     mesh.box((c[0], c[1], top + (h - cap) / 2), (length + 0.1, t, h - cap), ang, col)
@@ -195,33 +151,26 @@ def parapet_piece(mesh, c, length, ang, top, wall, first, last, col):
             mesh.box((e[0], e[1], top + h - cap / 2), (wall['pier'] + 0.1, t + 0.3, cap), ang, tone(P['pave'], 0.9))
 
 
-COPING_PROUD = 0.25    # the coping's front stands this far out from the dressed face (0.1 over the stone, 0.15 of overhang)
-
-
 def coping_front():
     """How far the walked edge of the quay, the front of its solid coping, stands out from terrain.quay_face (a boat moored along the quay lies beyond it)."""
-    return spec.QUAY_STONE['front'] + COPING_PROUD
+    return spec.QUAY_STONE['front'] + spec.QUAY_STONE['proud']
 
 
-def quay_stone(mesh, rng):
-    """The dressed face of the quay: courses of stone in front of the ground's own face (which, cut from a grid of half-metre cells, is stepped), weed at the water, and a coping
-    along its top over the stepped edge. The courses are only drawn; the coping is solid, so the walked edge is its front: the ground's last cells, which fall to the
-    sea over half a metre, lie under it, and a body on the lip stands level instead of sliding into the harbour."""
+def quay_stone(mesh):
+    """What stops a body at the edge of the quay, whose stones are parts/quayside.py's: the coping, so the walked edge is its front (the ground's last cells, which fall to the sea over
+    half a metre, lie under it, and a body on the lip stands level instead of sliding into the harbour), and the steps down to the water."""
     q = spec.QUAY_STONE
-    xs = [(-24.0, 45.5)]
-    for g0, g1 in q['gaps']:
-        xs = [(a, b) for (a0, b0) in xs for (a, b) in ((a0, min(b0, g0)), (max(a0, g1), b0)) if b - a > 0.5]
-    lines = [np.array([(x, yf(x) - q['front']) for x in np.linspace(a, b, max(2, int((b - a) / 0.5) + 1))]) for a, b in xs]
-    with mesh.part('stone', False):
-        for line in lines:
-            courses(mesh, line, q['foot'], spec.QUAY_Z - 0.12, q['course'], q['block'], tone(P['quay'], 0.82), q['weed'], rng)
-    with mesh.part('stone', True):
-        for line in lines:
-            for i in range(len(line) - 1):                              # the coping: a dressed lip over the edge, a little proud of the face
-                p0, p1 = line[i], line[i + 1]
+    with mesh.part('stone'), mesh.collider():
+        for a, b in quayside.stretches(q['gaps'], *spec.QUAYSIDE['edge']):
+            line = np.array([(x, yf(x) - q['front']) for x in np.linspace(a, b, max(2, int((b - a) / 0.5) + 1))])
+            for p0, p1 in zip(line, line[1:]):
                 d = p1 - p0; L = np.hypot(*d); u = d / L; nrm = np.array([u[1], -u[0]])
-                m = (p0 + p1) / 2 + nrm * (COPING_PROUD - q['coping'] / 2)
-                mesh.box((m[0], m[1], spec.QUAY_Z - 0.06 + q['lip'] / 2), (L + 0.02, q['coping'], 0.12 + q['lip']), math.atan2(d[1], d[0]), tone(P['quay'], 1.02), tone(P['quay'], 1.08))
+                m = (p0 + p1) / 2 + nrm * (q['proud'] - q['coping'] / 2)
+                mesh.box((m[0], m[1], spec.QUAY_Z - 0.06 + q['lip'] / 2), (L + 0.02, q['coping'], 0.12 + q['lip']), math.atan2(d[1], d[0]), P['quay'])
+        for c, z in quayside.water_steps(spec.QUAYSIDE):
+            u, out = c[3] - c[0], c[1] - c[0]
+            m = c.mean(axis=0)
+            mesh.box((m[0], m[1], (z + q['foot']) / 2), (np.hypot(*u), np.hypot(*out), z - q['foot']), math.atan2(u[1], u[0]), P['quay'])
 
 
 BOAT_SPOTS = [(-14, -33.0, 0.15), (-15.5, -37.0, 0.1), (17.2, -31.5, 0.2), (21, -34.5, 0.1), (29, -37.0, -0.25),      # clear of the stage and its public (spec.STAGE)
@@ -263,7 +212,7 @@ def moorings(k, x, y, a):
         way /= np.linalg.norm(way)
         s = np.linspace(0.0, 4.0, 401)[:, None]                         # to the outer edge of the coping, where the rope bends down
         path = turn + way * s
-        edge = path[int(np.argmax([y < yf(x) - spec.QUAY_STONE['front'] - COPING_PROUD for x, y in path]))]
+        edge = path[int(np.argmax([y < yf(x) - spec.QUAY_STONE['front'] - spec.QUAY_STONE['proud'] for x, y in path]))]
         out.append([(*turn, spec.QUAY_Z + high), (*edge, top + R['over']), end])
     return out
 
@@ -311,20 +260,6 @@ def slipway_z(y):
     sw = spec.SLIPWAY
     head = yf(sw['at']) + 0.2
     return sw['top'] - (sw['top'] - sw['foot']) * float(np.clip((head - y) / sw['run'], 0.0, 1.0))
-
-
-def crane(mesh, cx, cy):
-    """The hand crane over the slipway: a tarred mast on an iron foot, a jib braced from low on the mast out over the water, a stay from the
-    mast head to the jib's tip, and a rope down from the tip to a block and a hook."""
-    tar, rope = P['dark'], (0.32, 0.27, 0.22)
-    top, tip = (cx, cy, 5.2), (cx + 3.0, cy, 5.3)
-    mesh.cyl((cx, cy), 0.32, 0.26, 1.0, 1.25, tone(tar, 1.3), n=8)                       # the foot
-    mesh.tube((cx, cy, 1.25), top, 0.17, 0.13, tar, n=8)                                  # the mast
-    mesh.tube((cx + 0.12, cy, 2.6), tip, 0.1, 0.07, tar, n=6)                             # the jib
-    mesh.tube(top, tip, 0.02, 0.02, rope, n=4, cap=False)                                 # the stay
-    mesh.tube(tip, (tip[0], cy, 3.4), 0.015, 0.015, rope, n=4, cap=False)                # the rope
-    mesh.box((tip[0], cy, 3.3), (0.14, 0.1, 0.22), 0, tone(tar, 1.4))                    # the block
-    mesh.tube((tip[0], cy, 3.19), (tip[0] + 0.08, cy, 3.05), 0.02, 0.02, tone(tar, 1.4), n=4)   # the hook
 
 
 def lamp_spots():

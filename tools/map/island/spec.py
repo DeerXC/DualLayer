@@ -182,8 +182,8 @@ LOFT_HOIST = dict(u=1.25, out=1.25, over=0.45, mast=1.5)            # the beam o
 # the net loft (`up`), where its shape stands against the sky from the quay, beside one that is always there (`old`) and a sling on a beam (`sling`: its u); the height of the line of old storms on the shed's front, over the highest crest of the surge (shaders/surge.hlsli), how low
 # over the quay the damp under it goes, and the runs of the wall that show it (from u to u, a seed)
 KEG = dict(wide=0.44, high=0.56, low=(-1.95, -0.45), up=(-1.75, 0.36), old=(-1.18, 0.40), sling=-2.3, line=3.9, foot=0.45, marks=((-2.5, -1.35, 1.0), (1.35, 2.5, 4.0)))
-CRATES = [dict(u0=-2.4, u1=-0.8, v0=-1.9, v1=0.0, top=2.1), dict(u0=-0.8, u1=0.8, v0=-1.8, v1=0.0, top=3.2),
-          dict(u0=0.8, u1=2.4, v0=-1.7, v1=0.0, top=4.3)]              # in the frame of the second shed: the fair's crates stacked to its roof, each 1.1 m over the last (looked at, not climbed)
+CRATES = [dict(u0=-2.5, u1=-1.3, v0=-5.6, v1=-4.2, top=2.1), dict(u0=-1.3, u1=0.0, v0=-5.6, v1=-4.2, top=1.55),
+          dict(u0=-2.3, u1=-1.1, v0=-4.2, v1=-3.2, top=1.55)]           # in the frame of the third shed: the fair's crates by the crane that landed them, clear of the stall and of the sheds' doors (looked at, not climbed)
 CRATE_STACK = dict(size=(0.8, 0.9, 0.55), slats=3, gap=0.05, board=0.03, apart=0.035, lid=4, woods=(0.45, 0.40, 0.15), fruit=0.34, cloth=(0.7, 0.45))   # how a block of the fair's crates is drawn (fair.crate_stack):
 # a crate at most about this long, deep and high (the block is cut into whole ones); the boards on a side, the gap between them and their thickness; the most a crate stands in from its place
 # in the block; the boards of a lid; the parts of the two woods and of the faded blue; the part of the crates that hold fruit, seen between the boards; the cloth thrown over an edge (wide, hanging)
@@ -503,10 +503,29 @@ QUAY_LAMPS = dict(x0=-18.0, x1=44.0, every=11.0, back=3.0, height=2.9)  # the la
 # meets the office's wall (x, y, z); `fill`: the share of the way it leans over that its upright box takes
 AERIAL = dict(foot=(1.6, -21.55), length=9.0, radius=0.10, split=2.4, knot=1.4, hook=(-6.0, -20.4, 6.8), root=4.0, lean=14.0, stiff=4.6, tip=52.0, yards=((5.4, 1.15), (8.2, 0.85)),
               lead=(3.7, -19.75, 7.9), fill=0.35)
-# the dressed stone of the quay's face (island/parts/harbour.py quay_stone): blocks `block` m long in courses of `course` m, from `foot` under the water to the quay, set
-# `front` m in front of the line of the face (the ground's cells reach no further than that), a solid coping `lip` m over the quay and `coping` m deep; the weed `weed` m over
-# the water; no stone across the pier and the slipway (`gaps`, x from .. to)
-QUAY_STONE = dict(block=1.3, course=0.55, foot=-0.65, front=0.8, lip=0.05, coping=1.0, weed=0.35, gaps=((8.0, 10.4), (39.6, 43.8)))
+# the stone of the quay's edge (parts/harbour.py quay_stone for the body, parts/quayside.py for the eye): the face from `foot` under the water, `front` m in front of the line of the face (the ground's
+# cells reach no further than that), blocks with a `chamfer`, a coping `lip` m over the quay and `coping` m deep that stands `proud` m out of the face; the weed `weed` m over the water; no stone across
+# the pier and the slipway (`gaps`, x from .. to)
+QUAY_STONE = dict(foot=-0.65, front=0.8, lip=0.05, coping=1.0, proud=0.25, chamfer=0.03, weed=0.35, gaps=((8.0, 10.4), (39.6, 43.8)))
+# UNITS: metres: the edge and the floor of the quay stone by stone (parts/quayside.py). The flags from x to x, from `back` to `inland` behind the face: rows `deep`, stones `long`, a `joint` between, none
+# smaller than `least` m2, their edge `worn`, their top `over` the ground, `uneven` (slope), level at the pier for the first `bridged` m, none where the ground under one falls by more than `fall` or leaves the quay's level by `level`; `other` the share
+# of the second stone. The `edge` from x to x: the slabs of the `coping` with their worn `hollow`, the shares with a broken corner and with an iron cramp; the `face` in courses. On it the `rings`, the
+# `ladders`, the `posts` that boats rub on, each at its x; the `steps` down to the water from x eastward, `wide` out from the face, the last one the `landing`. The tone of the
+# flags by the metres behind the face (`zones`), the `mended` patches (x, metres behind the face, long, wide). The `mole`: slabs along its `edge`, `proud` of its faces, `rows` of flags between. The `pier`:
+# planks, how uneven their `ends`, the low `kerbs` along both sides (metres from the face), the `post`s at its head (from the middle, radius, over the deck). The `roofs` of the sheds: gaps
+# up to twice `close` wide are paved over, `rim` in from the edge. The `crane`: its place, the radius of its
+# stone drum, the heights of the post's `head`, of the jib's `tip` and of the `hook`, how far the jib reaches.
+QUAYSIDE = dict(x=(-22.0, 44.0), back=-0.05, inland=7.6, bridged=1.0, deep=(0.55, 0.95), long=(0.85, 1.55), joint=0.025, least=0.10, worn=0.018, over=0.014, uneven=0.003, fall=0.06, level=0.05, other=0.22,
+                tones=(0.92, 0.97, 1.0, 1.04), edge=(-24.0, 45.5), coping=dict(thick=0.24, long=(0.9, 1.7), hollow=0.02, chipped=0.25, cramped=0.6),
+                face=dict(course=(0.30, 0.42), long=(0.6, 1.25), relief=(0.012, 0.04)),
+                rings=(-17.0, -10.0, 19.5, 22.0, 29.0, 35.5), ring=dict(z=0.62, r=0.13), ladders=(-14.5, 5.2, 24.0), ladder=dict(out=0.14, over=0.45, wide=0.42, foot=-0.6, head=1.75, rung=0.28),
+                posts=(-19.0, -16.0, -8.5, 6.6, 20.8, 26.0, 28.0, 31.0, 34.0), post=dict(thick=0.2, foot=-0.65, head=0.98),
+                steps=dict(x=13.4, wide=1.15, count=6, rise=0.155, going=0.34, landing=1.4),
+                zones=((0.0, 1.0, 4.8, 6.4), (1.05, 1.0, 0.97, 0.84)), mended=((-9.0, 2.6, 4.2, 1.5), (4.0, 4.4, 3.4, 1.6), (22.5, 1.6, 5.0, 1.4), (33.0, 3.6, 3.6, 1.8)),
+                mole=dict(proud=0.12, edge=0.62, rows=3, long=(0.9, 1.6), rim_long=(1.0, 1.9), course=(0.36, 0.5), block=(0.7, 1.4)),
+                pier=dict(plank=(0.24, 0.34), gap=0.022, thick=0.06, ends=(-0.03, 0.06), tones=(0.86, 0.93, 1.0, 1.06), kerbs=((0.9, 4.6), (5.4, 8.6), (9.4, 12.1)), post=(1.34, 0.13, 0.78)),
+                roofs=dict(of=('shed1', 'shed2', 'shed3'), close=0.6, rim=0.3, deep=(0.6, 0.85), long=(0.8, 1.4)),
+                crane=dict(at=(37.4, -27.2), drum=0.78, head=5.2, reach=3.7, tip=5.3, hook=2.9))
 # the lines of old storms' water (parts/sea_watch.py, DESIGN 8.9), on the west pier of the corner house's front: from x to x; the rays that find the wall start at y `from`; `face`: the y of the wall there, `stand` that of the
 # handle before it; `wall`: its colour, toward which old paint fades. Each line: metres over the quay, how far it has faded (0 .. 1), the strokes of its date (their heights)
 WATER_LINES = dict(x=(-6.52, -5.96), face=-20.325, stand=-20.9, wall=(0.90, 0.84, 0.70), **{'from': -22.0},
@@ -621,7 +640,7 @@ SCENE_FLOOR = dict(below=1.6, above=1.0)   # the floor under another point of a 
 MOLE_WIDTH = 3.6
 # the parapet on its sea side, in pieces with the sea open between them: `run` of every `every` of the 60 segments of the mole carry a
 # piece, counted from `phase` (2 puts a piece at x -9, where the gulls of B nest in it); each piece under a coping `cap` thick (inside
-# `height`) with a pier `pier` long at each end (harbour.parapet_piece)
+# `height`) with a pier `pier` long at each end (harbour.parapet_piece, quayside.parapet)
 MOLE_WALL = dict(height=0.9, thick=0.5, run=3, every=7, phase=2, cap=0.14, pier=0.6)
 # the fair's paper lanterns along the mole (A): poles on its harbour side `span` m apart, `pole` m high, between x[0] and x[1]; the rope sags `sag` m
 MOLE_LANTERNS = dict(x=(-25.0, 52.0), span=7.2, pole=2.4, sag=0.35)

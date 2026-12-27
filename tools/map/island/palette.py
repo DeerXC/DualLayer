@@ -33,7 +33,7 @@ ACCENT = {"A": "#FDCE7A", "B": "#F7B470"}
 GROUND = dict(
     grass="#84894A", grass_high="#87876A", scrub="#425A2A",
     rock="#8E877C", wall="#B0A38C", sand="#8C8075",
-    earth="#B8976E", paving="#C2A885", stair="#8F8A80", quay="#CCB899",
+    earth="#B8976E", paving="#C2A885", stair="#8F8A80", quay="#B8A485",
     lane="#8F8A80",
 )
 # The sand of the lanes and the courts is nearly grey here. The light of the noon multiplies red, green and blue by 2.3, 2.1 and 2.0 and the grade pushes the colour by 1.32, while

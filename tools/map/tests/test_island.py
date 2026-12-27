@@ -484,7 +484,7 @@ class IslandTest(unittest.TestCase):
         def tops(v, x0, x1, y0, y1):
             inside = (v[:, :, 0] > x0).all(1) & (v[:, :, 0] < x1).all(1) & (v[:, :, 1] > y0).all(1) & (v[:, :, 1] < y1).all(1)
             return v[inside][:, :, 2].max() if inside.any() else -1.0
-        self.assertGreater(tops(a, 23.0, 25.5, -22.0, -20.2), 2.4)               # the first crates
+        self.assertGreater(tops(a, 33.4, 35.2, -27.8, -25.2), 2.0)               # the crates by the crane
         self.assertGreater(tops(a, 45.25, 47.05, -33.2, -31.4), 1.1)             # the middle of the gangway
         self.assertGreater(tops(a, 35.6, 44.0, -4.4, -0.4), 9.3)                  # the middle terrace of the orchard
 

@@ -9,7 +9,7 @@ import numpy as np
 import shapely
 from shapely.geometry import LineString, Point, Polygon
 
-from .. import land as L, terrain as T
+from .. import land as L, spec, terrain as T
 from ..geo import seeded
 from .blocks import flight_treads
 from .stonework import Heap, Relief, along_row, corner_shade, footprint
@@ -711,6 +711,12 @@ def timber_flight(heap, t, treads, runs, k, rng):
             beam((*a, h0 - 0.42), (*b, h1 - 0.42), 0.035, 0.10, float(tones(rng, k)), 'plank')
 
 
+def foot_on_quay(tr):
+    """Whether the lowest tread stands on the paving of the quay (parts/quayside.py pave), whose flags come up to it: a row of the stair's own would lie through them."""
+    q, (x, y) = spec.QUAYSIDE, (tr.a0 + tr.b0) / 2
+    return q['x'][0] < x < q['x'][1] and y < T.quay_face(x) + q['inland'] + 0.6 and tr.top < spec.QUAY_Z + 0.4
+
+
 def apron(heap, t, tr, k, rng):
     """A row of flags on the ground before the lowest step, so a flight stands on a floor and not on a slope of earth."""
     H = t['Hc']
@@ -796,7 +802,8 @@ def stairs_of(t, blds, plan):
         for tr in treads:
             if tr.deep > 0.8:
                 bay(heap, tr, runs, k, rng)
-        apron(heap, t, treads[0], k, rng)
+        if not foot_on_quay(treads[0]):
+            apron(heap, t, treads[0], k, rng)
         head_row(heap, head_of(item, treads, ground), held[-1], k, rng)
         if L.FLIGHTS[wid] == 'timber':
             heap = Heap()

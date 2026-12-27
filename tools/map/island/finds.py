@@ -84,7 +84,7 @@ def harbour():
     a(F('corner supper', 'story', -4.95, -17.2, 'AB', 'a table laid for three over the harbour, to see the lights of the festival from: the family never sat down', on='roof:corner', prop='table_supper', plates=3, candle=False))
     a(F('corner lamp', 'story', -4.35, -20.7, 'AB', 'a lantern on the quay beside the door of the corner house, lit by someone who stayed', prop='lamp_stand'))
     # ---- the sheds and the roof by the sea stair: the roofs are the second street
-    a(F('crates', 'way', 29.0, -21.3, 'A', "the fair's crates, stacked against the second shed, nearly to its roof", on='crate'))
+    a(F('crates', 'way', 34.6, -26.4, 'A', "the fair's crates, landed by the crane", on='crate'))
     a(F('shed roofs view', 'view', 32.7, -19.0, 'AB', 'the whole harbour from the roofs of the sheds (overlook 2)', on='roof:shed2'))
     a(F('shed rope', 'story', 34.5, -17.0, 'AB', 'a coil of tarred rope (it lasts) beside a pale stub (rotted)', on='ground', prop='rope_coil'))
     a(F('sea roof view', 'view', 20.3, -11.4, 'AB', 'the sea stair from above, the market terrace and the clock of the hall', on='roof:sea_roof'))
@@ -92,7 +92,7 @@ def harbour():
     a(F('sea roof bench', 'story', 21.6, -12.0, 'AB', 'a bench facing the stair', on='roof:sea_roof', prop='bench', against_wall=True))
     # ---- the slipway, the crane, the east
     a(F('slip', 'story', 41.7, -30.6, 'AB', "the old cradle: the fair's crates (A), the rails running into the water (B)", prop='cradle'))
-    a(F('crane', 'landmark', 38.4, -27.4, 'AB', 'the crane of the slipway'))
+    a(F('crane', 'landmark', 37.4, -26.2, 'AB', 'the crane of the slipway'))
     a(F('east stair cat', 'story', 42.0, -23.4, 'AB', 'the lamp at the foot of the east stair: a cat on the step (A); its saucer (B)', prop='cat_saucer'))
     # ---- the warehouse lane
     a(F('lane nets', 'story', -11.8, -11.08, 'A', "nets hung across the lane from wall to wall, drying: the way runs under them", prop='nets_hung', span=3.0))

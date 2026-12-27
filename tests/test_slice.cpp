@@ -6,7 +6,7 @@
 //      find that is only a scene may stand where a prop is, so it is not stood on;
 //   2. the island has what the plan puts in the evening: the mole, the gangway to it, the deck of the pier, the roof of the corner house, the
 //      roof of the second shed;
-//   3. the fair's crates against the second shed and the orchard terraces are walls to each other (more than a step), the terraces level with the slope of the stair beside them;
+//   3. the fair's crates by the crane are walls and the front of the second shed is free, the orchard terraces are walls to each other (more than a step), the terraces level with the slope of the stair beside them;
 //   4. the quay is level to the front of its coping: a body set down on the coping stays there and does not slide into the harbour.
 // Returns 1 when a check fails.
 
@@ -23,6 +23,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace
@@ -169,15 +170,12 @@ void TestSecondStreet(const World& w)
     }
     // the corner house: its roof is a floor at 7.3 m
     CHECK(std::fabs(FloorAt(w, -4.95f, -14.0f, 9.0f) - 7.3f) < 0.1f);
-    // the fair's crates against the second shed: three heights, each more than a step over the last
-    const float c1 = FloorAt(w, 29.0f, -21.3f, 7.0f);
-    const float c2 = FloorAt(w, 30.9f, -21.3f, 7.0f);
-    const float c3 = FloorAt(w, 32.5f, -21.3f, 7.0f);
-    const float roof = FloorAt(w, 30.9f, -17.5f, 7.0f);
-    for (const float rise : {c1 - 1.0f, c2 - c1, c3 - c2, roof - c3})
+    // the fair's crates by the crane: each block is a wall to a body on the quay, and the front of the second shed beside the stall is free
+    for (const auto& [x, z] : {std::pair{33.5f, -26.0f}, std::pair{34.7f, -26.2f}, std::pair{33.9f, -24.9f}})
     {
-        CHECK(rise > 0.45f);
+        CHECK(FloorAt(w, x, z, 7.0f) - 1.0f > 0.45f);
     }
+    CHECK(std::fabs(FloorAt(w, 28.1f, -23.15f, 3.0f) - 1.0f) < 0.05f);
     // the roof of the second shed is a floor at 5.3 m
     CHECK(std::fabs(FloorAt(w, 30.0f, -18.6f, 7.0f) - 5.3f) < 0.1f);
     // the orchard: three terraces, each a wall over the one below

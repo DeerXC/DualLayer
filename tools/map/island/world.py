@@ -254,7 +254,7 @@ def objects(t, blds, sh, art=None):
     chalk.chalk_drawings(m, t, blds)
     with m.collider():
         roofs.orchard(m, np.random.default_rng(32))
-    roofs.shed_crates(m, tagged['shed2'], np.random.default_rng(33))
+    roofs.crane_crates(m, tagged['shed3'], np.random.default_rng(33))
     with m.collider():
         harbour.office(m, np.random.default_rng(5))
     with m.collider():
@@ -277,7 +277,7 @@ def objects(t, blds, sh, art=None):
         harbour.sea_gate(m)
     harbour.quay_bodies(m)
     harbour.gate_iron(m)
-    harbour.quay_stone(m, np.random.default_rng(40))
+    harbour.quay_stone(m)
     harbour.lamps(m, skip=art_replaces('lamps'))
     aerial.irons(m)
     edges.cemetery(m, H, np.random.default_rng(15), t)

@@ -278,7 +278,7 @@ class BerthTest(unittest.TestCase):
         for hulls in (self.day, self.night):
             for i in hulls:
                 self.assertTrue(all(hulls[i].distance(hulls[j]) > 0.05 for j in hulls if j < i), i)
-                self.assertTrue(all(y < terrain.quay_face(x) - spec.QUAY_STONE["front"] - harbour.COPING_PROUD - 0.3 for x, y in hulls[i].exterior.coords), i)
+                self.assertTrue(all(y < terrain.quay_face(x) - spec.QUAY_STONE["front"] - spec.QUAY_STONE["proud"] - 0.3 for x, y in hulls[i].exterior.coords), i)
 
     def test_the_ropes_hold_at_both_ends_and_cross_no_boat(self):
         """From the turns on a bollard over the coping to the post at the stern or the bow of the boat's own hull."""
@@ -328,7 +328,7 @@ class WreckTest(unittest.TestCase):
             self.assertGreater(edge[-1], SEA + 1.0)
         self.assertGreater(hull[:, 2].max(), 1.0)
         for x, y, z in hull:
-            self.assertLess(y, terrain.quay_face(x) - spec.QUAY_STONE["front"] - harbour.COPING_PROUD - 0.3)
+            self.assertLess(y, terrain.quay_face(x) - spec.QUAY_STONE["front"] - spec.QUAY_STONE["proud"] - 0.3)
             self.assertGreater(z, terrain.height_at(t["Hc"], x, y))
 
 

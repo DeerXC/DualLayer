@@ -21,8 +21,8 @@ from .fair import crate_stack
 FLOATS = (G.RED, G.CREAM, G.GOLD, G.CREAM)            # the floats of the nets, in the fair's colours
 
 
-def shed_crates(mesh, shed, rng):
-    """The fair's crates, stacked against the front of the second shed: three blocks 1.1 m apart, and the roof 1.0 m over the last."""
+def crane_crates(mesh, shed, rng):
+    """The fair's crates by the crane, three blocks of them."""
     f = Frame(shed)
     for k, c in enumerate(spec.CRATES):
         centre = f.pt(0.5 * (c['u0'] + c['u1']), 0.5 * (c['v0'] + c['v1']))
