@@ -182,6 +182,11 @@ class ScenePlay
         if (m_day.LoadFile(path, error))
         {
             m_returned = true;
+            // the rules may have changed since: what it calls saved is asked of them now, and not first at the next return, which would undo it
+            if (m_rules != nullptr)
+            {
+                tie::Storm(m_ties, *m_rules, m_day, error);
+            }
             return true;
         }
         KeepAside(path, error);

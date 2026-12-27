@@ -960,6 +960,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The shadows of the seven who are out in the storm night are gone, with the drinking and the working (2026-12-28, DESIGN 3.11, `data/shade_parts.tsv`).
 - Suzu's sleeves come to hang over nine frames as Nagi comes near and before a photo of her is drawn: all at once it was 9 ms in one frame (2026-12-28; render/Sleeve.h `Update`, app/Cast.h `PlaceInPhoto`).
 - The slack rope and the crushed crate are shown once, also after the game was closed, and the crate stays crushed (2026-12-28; DESIGN 5; `TownSession::VainTry`).
+- A save is asked anew what the storm left as it is read (2026-12-28; DESIGN 5; `ScenePlay::OpenSave`).
 
 ## m1-models (done, 2026-11-17)
 

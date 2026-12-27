@@ -289,6 +289,18 @@ void TestKept()
     Day vain;
     vain.Move("awning_rope", Moment::Noon, "ring");
     CHECK(tie::Storm(t, lee, vain, error) && !vain.Has("awning") && t.All()[1].InVain(vain));
+    // a save of before that rule calls the awning saved: as it is read it is asked anew, so no return undoes what the night has shown
+    const char* path = "test_ties_lee.tmp";
+    vain.Set("awning");
+    CHECK(vain.SaveFile(path));
+    for (const ledger::Table* now : {&rules, &lee})
+    {
+        ScenePlay play;
+        play.Ties() = t;
+        play.SetRules(now);
+        CHECK(play.OpenSave(path, error) && play.Returned() && play.Progress().Has("awning") == (now == &rules));
+    }
+    std::filesystem::remove(path);
     // with both in reach it goes to the other one, though the one it came from is nearer
     Day other;
     CHECK(t.Use({20.5f, 0, 0}, Moment::Noon, other) == Act::Untie && t.Use({20.5f, 0, 0}, Moment::Noon, other) == Act::Tie &&
