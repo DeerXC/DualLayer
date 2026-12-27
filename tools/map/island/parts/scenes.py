@@ -251,10 +251,16 @@ def barrels(mesh, x, y, z, rng, **_):
     for k in range(3):
         px = x + 0.7 * (k % 2) - 0.35
         py = y + 0.6 * (k // 2)
-        with mesh.part('wood', True):
+        with mesh.part('wood'), mesh.collider():
             mesh.cyl((px, py), 0.34, 0.3, z, z + 0.85, col, n=10)
-        with mesh.part('iron', False):                                                      # a round hoop, a hair outside the staves
-            mesh.cyl((px, py), 0.345, 0.34, z + 0.27, z + 0.33, P['dark'], n=10, cap=False)
+        belly = lambda h: 0.33 - 0.035 * abs(h / 0.425 - 1.0)                                 # wider in the middle, in two bands that meet under a hoop: more of them, each lit flat, met the shade in a stair
+        with mesh.part('wood', False):
+            for h0, h1 in ((0.0, 0.425), (0.425, 0.85)):
+                mesh.cyl((px, py), belly(h0), belly(h1), z + h0, z + h1, col, n=18, cap=False)
+            mesh.cyl((px, py), 0.293, 0.293, z + 0.7, z + 0.82, tone(col, 0.85), n=18)         # the head lies under the ends of the staves
+        with mesh.part('iron', False):                                                      # round hoops, a hair outside the staves
+            for h in (0.05, 0.21, 0.4, 0.59, 0.75):
+                mesh.cyl((px, py), belly(h) + 0.006, belly(h + 0.05) + 0.006, z + h, z + h + 0.05, P['dark'], n=18, cap=False)
 
 
 def mooring_ring(mesh, x, y, z):
@@ -291,8 +297,10 @@ def cradle(mesh, x, y, z, rng, **_):
 
 
 def cat_saucer(mesh, x, y, z, rng, **_):
-    with mesh.part('cloth', False):
-        mesh.blob(np.array([x, y, z + 0.18]), 0.2, 0.7, (0.3, 0.28, 0.28), rng, colvar=0.04)
+    """The saucer that is put down for the cat, with milk in it."""
+    with mesh.part('stone', False):
+        mesh.cyl((x, y), 0.07, 0.115, z + 0.012, z + 0.045, (0.90, 0.88, 0.82), n=16)
+        mesh.cyl((x, y), 0.09, 0.09, z + 0.045, z + 0.049, (0.97, 0.96, 0.92), n=16)
 
 
 def bench(mesh, x, y, z, rng, facing=0.0, soil=None, **_):
