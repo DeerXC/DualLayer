@@ -100,6 +100,12 @@ void TownSession::PlayBeats(Frame& frame)
         }
         m_atSheet = m_shot.Active();
     }
+    // who raises the camera wants to look for herself: a view that is shown lets go, as at a turn of the mouse (LookWithMouse)
+    if (frame.raiseHeld && !m_raiseWasHeld && m_shot.Active() && !m_beat.Locked() && !m_passage.Climbs())
+    {
+        m_shot.Release();
+    }
+    m_raiseWasHeld = frame.raiseHeld;
     if (frame.usePressed && AtStudio())
     {
         frame.usePressed = false;
