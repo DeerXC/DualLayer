@@ -51,12 +51,12 @@ def quay_top(x, y):
 
 # ---------------------------------------------------------------------------------------------------- the lanterns
 
-def lantern_paper(m, top, r, bright=1.0, lit=True):
+def lantern_paper(m, top, r, lit=True):
     """The paper of a lantern of the radius `r` that hangs with its upper cap at `top`, a barrel: `lit`, or plain paper."""
     rings = ((0.0, 0.5), (0.2, 0.9), (0.5, 1.0), (0.8, 0.9), (1.0, 0.5))
     with m.part("lit" if lit else "cloth", False):
         for (h0, r0), (h1, r1) in zip(rings, rings[1:]):
-            m.cyl(top[:2], r * r0, r * r1, top[2] - 2.5 * r * (1 - h0), top[2] - 2.5 * r * (1 - h1), tone(LANTERN, bright) if lit else PAPER, n=10, cap=False, e=0.9 if lit else 0.0)
+            m.cyl(top[:2], r * r0, r * r1, top[2] - 2.5 * r * (1 - h0), top[2] - 2.5 * r * (1 - h1), LANTERN if lit else PAPER, n=10, cap=False, e=0.9 if lit else 0.0)
 
 
 def caps(m, top, r):
@@ -309,7 +309,7 @@ def public_place(k):
 def public_hull(m, k):
     """The public's boat k: the hull, the thwarts the people sit on, and what lies in her stern."""
     (x, y), way, size = public_place(k)
-    strake, bottom = PUBLIC["boats"][k][6:8]
+    strake, bottom = PUBLIC["boats"][k][6:]
     h = big_hull(x, y, way, size, ())
     look = workboat(m, h, strake, bottom, 50 + k)
     with m.part("wood", False):
@@ -324,7 +324,6 @@ def public_lanterns(m, k):
     """The lanterns on the rails and on the foredeck of the public's boat k, which are the island's lights."""
     (x, y), way, size = public_place(k)
     long, beam, depth, bow = size
-    bright = PUBLIC["boats"][k][8]
     put = Hull(x, y, way, fleet.YARD).put
     t = 0.66                                                                         # on the foredeck
     gunwale = hull_section(t, beam, depth, bow)[1]
@@ -334,7 +333,7 @@ def public_lanterns(m, k):
         tops += [put((0.5 * t * long, side * (half + 0.18), gunwale - 0.02)) for side in (1, -1)]
     for top in tops:
         caps(m, top, 0.15)
-        lantern_paper(m, top, 0.15, bright)
+        lantern_paper(m, top, 0.15)
 
 
 # ---------------------------------------------------------------------------------------------------- on the quay, and what a foot meets
