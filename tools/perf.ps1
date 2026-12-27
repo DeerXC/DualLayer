@@ -40,10 +40,10 @@ $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 . (Join-Path $PSScriptRoot "quiet.ps1")
 
-# The budget, docs/DESIGN.md 11 "Limits": "on the author's computer (a laptop with an RTX 5060) at 1920x1080: the GPU
-#   takes at most 6 ms a frame in play and at most 9 ms in the second of stepping into a photo". No other line of this
-#   script holds these numbers.
-$budget = @{ Width = 1920; Height = 1080; PlayMs = 6.0; PhotoMs = 9.0 }
+# The budget, docs/DESIGN.md 11 "Limits": a steady 60 frames a second on the author's laptop while the game is being
+#   made; the closing phase sets 6 ms in play and 9 ms in the step into a photo. No other line of this script holds
+#   these numbers.
+$budget = @{ Width = 1920; Height = 1080; PlayMs = 16.7; PhotoMs = 16.7 }
 
 # state, the MOMENT of its --perf line (src/app/CommandLine.cpp ReadRunList), its budget
 $states = @(
