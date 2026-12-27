@@ -316,19 +316,6 @@ def public_place(k):
     return (x + 0.5 * long * math.cos(way), y + 0.5 * long * math.sin(way)), way + math.pi, (long, beam, depth, bow)
 
 
-def public_seats():
-    """The places in the public's boats: (boat, feet x, y, z, the way they look in radians from east): two on a thwart, facing the bow."""
-    out = []
-    for k in range(len(PUBLIC["boats"])):
-        (x, y), way, (_long, _beam, depth, _bow) = public_place(k)
-        ca, sa = math.cos(way), math.sin(way)
-        for u in PUBLIC["thwarts"]:
-            for v in (0.5 * PUBLIC["apart"], -0.5 * PUBLIC["apart"]):
-                a = u + PUBLIC["feet"]
-                out.append((k, x + a * ca - v * sa, y + a * sa + v * ca, FLOOR * depth, way))
-    return out
-
-
 def public_boat(m, k):
     """The public's boat k: the hull with its flat bottom boards, the thwarts, the lanterns on its rails and on its foredeck, which are the island's lights."""
     middle, way, size = public_place(k)

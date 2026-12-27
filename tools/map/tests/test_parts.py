@@ -22,6 +22,19 @@ from island.solids import church as CH, cottage, office, parts  # noqa: E402
 from island.solids.parts import Face  # noqa: E402
 
 
+def public_seats():
+    """The places in the public's boats: (boat, feet x, y, z, the way they look in radians from east): two on a thwart, facing the bow."""
+    out = []
+    for k in range(len(spec.STAGE_PUBLIC["boats"])):
+        (x, y), way, (_long, _beam, depth, _bow) = stage.public_place(k)
+        ca, sa = math.cos(way), math.sin(way)
+        for u in spec.STAGE_PUBLIC["thwarts"]:
+            for v in (0.5 * spec.STAGE_PUBLIC["apart"], -0.5 * spec.STAGE_PUBLIC["apart"]):
+                a = u + spec.STAGE_PUBLIC["feet"]
+                out.append((k, x + a * ca - v * sa, y + a * sa + v * ca, stage.FLOOR * depth, way))
+    return out
+
+
 class FaceTest(unittest.TestCase):
     def test_out_of_the_wall_is_out_on_every_side(self):
         """A block 1 m out from a face (v from -1 to 0) lies on the outer side of the face, whichever way the face looks."""
@@ -474,11 +487,11 @@ class StageTest(unittest.TestCase):
             self.assertLessEqual(abs(turns[-1]), 25.0)
             self.assertGreaterEqual(0.33 * boat[2] - 0.31 - p["thwarts"][-1] - 0.5 * p["wide"], 0.6)
         self.assertEqual(len({round(t) for t in turns}), len(turns))
-        self.assertTrue(all(hulls[k].contains(Point(x, y)) for k, x, y, _z, _way in stage.public_seats()))
+        self.assertTrue(all(hulls[k].contains(Point(x, y)) for k, x, y, _z, _way in public_seats()))
 
     def test_the_models_afloat_have_seats(self):
         """Those of data/opening.tsv who sit in the public's boats are on seats, one each."""
-        hips = [(x - spec.STAGE_PUBLIC["feet"] * math.cos(w), y - spec.STAGE_PUBLIC["feet"] * math.sin(w)) for _boat, x, y, _z, w in stage.public_seats()]
+        hips = [(x - spec.STAGE_PUBLIC["feet"] * math.cos(w), y - spec.STAGE_PUBLIC["feet"] * math.sin(w)) for _boat, x, y, _z, w in public_seats()]
         taken = [min(range(len(hips)), key=lambda i: math.dist(place, hips[i])) for place in [place[1:] for place in self.watchers("afloat")]]
         self.assertEqual(len(set(taken)), 5)
         self.assertTrue(all(math.dist(place, hips[i]) < 0.05 for place, i in zip([place[1:] for place in self.watchers("afloat")], taken)))

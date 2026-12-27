@@ -9,7 +9,6 @@ Entries before 2026-12-17 point to the sections of the design of two worlds, kep
 
 The first six entries sum up the state of 2026-12-06, in the design of two worlds (A and B); much of it was replaced on 2026-12-17.
 
-- The roads: what is left of an old paving in broken beds in place of strewn flags, the earth no longer burnt to orange by the noon, fewer and more varied pebbles, 2026-12-27: DESIGN 7.13, `land.ROAD_FLAGS`.
 - The switch and the lantern. Two moments with a mask on every polygon, Tab with a ripple, a refused switch, and the lantern's circle that keeps a sphere of A in B.
 - The walking body. Three balls against a triangle grid with step up, clamber and forgiveness; the traveller, a VRoid character skinned on the GPU, moved by clips at three paces with states and foot IK.
 - Light and look. Sun and moon shadows, 32 lamps a frame, a float picture graded in one last pass with bloom, halos and glints, and rain in B sheltered by the moon's shadow map.
@@ -877,6 +876,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The glass of the lamps is dark at noon, 2026-12-27: `render/IslandLights.h` kLightsDay.
 - The public of the stage is the twelve people with a face alone; the still figures and the shader that ducked them are gone, 2026-12-27: DESIGN 8.9.
 - The stair, flags and copings outside the lighthouse laid stone by stone, 2026-12-27: DESIGN 6.12, `parts/beacon_steps.py`.
+- The roads: what is left of an old paving in broken beds in place of strewn flags, the earth no longer burnt to orange by the noon, fewer and more varied pebbles, 2026-12-27: DESIGN 7.13, `land.ROAD_FLAGS`.
 - The rock beside the ways split into leaves with ledges and broken edges, 2026-12-27: DESIGN 7.13, `parts/rockskin.py` leaves.
 - The portraits beside a line in the light of the hour, 2026-12-27: DESIGN 3.11, `render/Subtitle.h` PortraitLight.
 - The darkroom's figures with a dark side, its walls and table red, 2026-12-27: DESIGN 5.2, `shaders/character_pass.hlsli` RED_SHADE.
