@@ -937,6 +937,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The backs of the pews are 0.86 m high in place of 1.1, and who sits in the church is seen from behind (2026-12-27, `spec.PEWS`).
 - The foam round the wrecks and along the quays of the storm night is torn into froth, no plates with hard edges (2026-12-28, ARCHITECTURE, Waves of the sea; `ShoreFroth`).
 - The two boats of the stage and those of its public built as the fishing boats are, with ribs, thwarts, foredecks and rudders (2026-12-27, DESIGN 8.9, `parts/stage.py`).
+- The modelling code of the map has one of each: a rope through points, a timber, the rays of a corner's shade, stones made art (2026-12-28, `island/mesh.py` `line`, `parts/stonework.py` `beam`, `island/shade.py` `sky_share`, `town` `on_the_ramp`).
 
 ## m1-models (done, 2026-11-17)
 
