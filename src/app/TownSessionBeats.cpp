@@ -326,9 +326,12 @@ void TownSession::LookTo(const CameraPose& pose, float in, float hold, float out
     constexpr float kSpares = 2.5f; // UNITS: metres before the point that may be solid: it lies in a wall, or on what is shown
     constexpr float kFarther = 2.0f; // times the shot's own distance: from farther away it is too small to be made out. TUNE: 1.5 .. 3
     constexpr float kNearer = 0.6f;  // and from nearer she stands before it, or it fills the picture
+    constexpr float kBeside = 6.0f; // UNITS: metres from the eye of now: farther off, the way there would lead through the town
     using Way = FramedShot::Way;
     m_mouseStill = 0.0f;
-    if (pose.reach < kClose)
+    const Vec3 eye = m_shot.Weight() > 0.0f ? m_shot.Last().eye : m_camera.Position();
+    const Vec3 there{pose.eye.x - eye.x, pose.eye.y - eye.y, pose.eye.z - eye.z};
+    if (pose.reach < kClose && there.x * there.x + there.y * there.y + there.z * there.z < kBeside * kBeside)
     {
         m_shot.Start(pose, std::max(in, 0.5f), hold, std::max(out, 0.5f));
         return;
@@ -338,7 +341,6 @@ void TownSession::LookTo(const CameraPose& pose, float in, float hold, float out
         m_shot.Start(pose, 0.01f, hold, FramedShot::kBlink, Way::Blink);
         return;
     }
-    const Vec3 eye = m_shot.Weight() > 0.0f ? m_shot.Last().eye : m_camera.Position();
     if (GlidesTo(eye, pose.eye)) // near enough to go there in sight: neither a black nor a look from afar
     {
         m_shot.Start(pose, std::max(in, kEase), hold, std::max(out, kEase));

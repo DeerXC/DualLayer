@@ -337,6 +337,11 @@ void TownSession::TieLines(Frame& frame)
         {
             m_shot.Release();
             m_knotShot = false;
+            if (m_scene.Ties().Held() == nullptr) // WHY only once it is tied: untied, she looks for the next post from where she stood
+            {
+                m_followPose.yaw = m_knotYaw; // the view from before looks at her through the post, with the knot over her face
+                m_camera.SetPose(m_camera.Position(), m_knotYaw, m_camera.Pitch());
+            }
         }
         return;
     }
@@ -394,7 +399,9 @@ void TownSession::ShowKnot(const Vec3& knot, const Vec3& feet)
         Vec3 inside = eye;
         if (GlidesTo(from, eye) && m_moments.PushOut(inside, 0.3f, m_gpu.models.Target().state) <= 0.0f)
         {
-            m_shot.Start(LookAt(eye, {knot.x, knot.y - 0.1f, knot.z}), 0.6f, kLong, 0.6f);
+            const CameraPose pose = LookAt(eye, {knot.x, knot.y - 0.1f, knot.z});
+            m_knotYaw = pose.yaw;
+            m_shot.Start(pose, 0.6f, kLong, 0.6f);
             m_shot.KeepHer();
             m_knotShot = true;
             return;
