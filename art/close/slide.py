@@ -11,7 +11,7 @@ import sys
 
 import numpy as np
 from scipy.cluster.vq import kmeans2
-from scipy.ndimage import minimum_filter
+from scipy.ndimage import maximum_filter, minimum_filter
 from scipy.spatial import ConvexHull, HalfspaceIntersection
 
 from shapes import Piece, rings, rod, turned
@@ -295,13 +295,21 @@ def heap():
                 return
         raise SystemExit("slide.py: a half of the lintel finds no place")
 
+    timber = np.zeros(H.shape, bool)
+
     def prop():
         """The prop in its two ends, thrown against the front of the heap."""
+        before = H.copy()
         for side, b0 in ((-1, -0.5), (1, 0.45)):
             for _ in range(12):
                 if lay("beam", 400, lambda a, b, h, at=b0: abs(b - at) + abs(h - 0.95) + abs(a + 0.55), tip=(0.45, 1.0), spot=lambda r, at=b0: (r.uniform(-0.75, -0.35), at + r.uniform(-0.3, 0.3)),
                        proud=9.0, over=0.5, margin=-0.16, top=lambda a, b: 2.0, yaw=(0.2, np.pi - 0.2) if side > 0 else (np.pi + 0.2, 2 * np.pi - 0.2)):
                     break
+        timber[:] = maximum_filter(H != before, 5)
+
+    def bare(a, b):
+        """Whether a place lies on the prop: a pebble that lay on the end of it hung in the air to the eye."""
+        return timber[tuple(((np.array([a, b]) - LOW) / CELL).astype(int))]
 
     # what comes down between the stones, when the heap is so high: the halves of the lintel, which broke at its crack, and the prop; the last stones lie on them
     between = [(S["first"], lambda: lintel(-1, (0.45, 0.85), S["first"])), (S["second"], lambda: (lintel(1, (0.2, 0.55), S["second"] + 0.25), prop()))]
@@ -319,9 +327,9 @@ def heap():
     body = H.copy()
     for kind, count in (("rubble", S["counts"][0]), ("gravel", S["counts"][1])):
         for _ in range(count):
-            lay(kind, 40, lambda a, b, h: rng.uniform(0, 1.6), lean=1.2, spot=lambda r: (r.normal(-0.3, 0.6), r.uniform(-1.1, 1.1)), top=lambda a, b: crown(a, b) - 0.1, proud=0.8, over=0.3, steep=0.3)
+            lay(kind, 40, lambda a, b, h: rng.uniform(0, 1.6), lean=1.2, spot=lambda r: (r.normal(-0.3, 0.6), r.uniform(-1.1, 1.1)), top=lambda a, b: -9.0 if bare(a, b) else crown(a, b) - 0.1, proud=0.8, over=0.3, steep=0.3)
     for _ in range(S["toe"]):                                               # and what ran out over the landing, small enough to be stepped over
-        lay("gravel" if rng.random() < 0.6 else "rubble", 40, lambda a, b, h: 2.5 * h + rng.uniform(0, 0.5), lean=1.0, spot=lambda r: (-0.72 - abs(r.normal(0, 0.24)), r.uniform(-1.1, 1.1)), top=lambda a, b: 0.45, proud=1.5, over=0.35)
+        lay("gravel" if rng.random() < 0.6 else "rubble", 40, lambda a, b, h: 2.5 * h + rng.uniform(0, 0.5), lean=1.0, spot=lambda r: (-0.72 - abs(r.normal(0, 0.24)), r.uniform(-1.1, 1.1)), top=lambda a, b: -9.0 if bare(a, b) else 0.45, proud=1.5, over=0.35)
     return out, H, body
 
 
