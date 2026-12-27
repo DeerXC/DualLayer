@@ -87,7 +87,6 @@ inline std::vector<Affine> MatricesOf(const Shade& s, float t)
     };
     Affine body = turned(pose.lean, 0.0f, 0.0f);
     body.m[3][0] += pose.x;
-    body.m[3][1] += pose.y;
     std::vector<Affine> out = {body, Compose(turned(-pose.nod, kNeck[0], kNeck[1]), body), Compose(turned(pose.arm, kElbow[0], kElbow[1]), body), turned(0.0f, 0.0f, 0.0f)};
     for (Affine& m : out)
     {

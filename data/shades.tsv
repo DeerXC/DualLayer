@@ -3,9 +3,10 @@
 #   pane    which of its panes in data/doors.tsv, from 0
 #   figure  of data/shade_parts.tsv
 #   place   x in metres from the middle of the pane, and the size
-#   does    stands, drinks, works or laughs
+#   does    stands, drinks (or eats) or works
 # buri and tobi sleep: their windows are lit and nobody is seen
-aji	0	sawa	-0.11 0.87	laughs
+aji	1	aji	-0.265 0.64	drinks
+aji	1	sawa	0.265 0.64	stands
 masu	0	masu	-0.20 1.12	drinks
 hamo	0	hamo	-0.22 0.95	stands
 hamo	0	kisu	0.155 0.90	stands

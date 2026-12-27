@@ -3,7 +3,8 @@
 // Shape:   flat, dark before the glowing pane, of a body, a head, a forearm and what stands before it (render/ShadeBody.h). The window is lit from inside, so
 //          no face and no clothes are seen, and a flat shape does.
 // Motion:  the pose is a function of the seconds alone: a sway of the weight, a nod, the forearm of the one who drinks or works.
-// Rejected: figures of the cast in a room behind the wall: the houses have no rooms, and at this distance only the outline is read.
+// Rejected: one who laughs: without a face it was read as waving or arguing, whatever the head and the shoulders did.
+//           Figures of the cast in a room behind the wall: the houses have no rooms, and at this distance only the outline is read.
 // Plain C++, no Windows: tested without a window (tests/test_homes.cpp).
 // UNITS: metres from the middle of the pane's lower edge, x along the pane; seconds; radians.
 #pragma once
@@ -25,8 +26,7 @@ enum class Does
 {
     Stands,
     Drinks,
-    Works,
-    Laughs
+    Works
 };
 
 struct Shade
@@ -58,7 +58,7 @@ inline bool Parse(const std::string& table, const home::Doors& doors, std::vecto
     out.clear();
     const bool ok = tsv::EachRow(table, [&](const std::vector<std::string>& cells, int number)
     {
-        const char* const kDoes[] = {"stands", "drinks", "works", "laughs"};
+        const char* const kDoes[] = {"stands", "drinks", "works"};
         Shade s;
         std::string does;
         std::string rest;
@@ -66,7 +66,7 @@ inline bool Parse(const std::string& table, const home::Doors& doors, std::vecto
         const auto found = cells.size() == 5 ? std::find(std::begin(kDoes), std::end(kDoes), cells[4]) : std::end(kDoes);
         if (found == std::end(kDoes) || !(std::istringstream(cells[1]) >> s.pane) || cells[2].empty() || !(place >> s.x >> s.size) || place >> rest || s.size <= 0.0f)
         {
-            return tsv::Fail(error, number, "a shade is a home, the number of its pane, a figure, its x and size, and stands, drinks, works or laughs");
+            return tsv::Fail(error, number, "a shade is a home, the number of its pane, a figure, its x and size, and stands, drinks or works");
         }
         s.home = cells[0];
         s.figure = cells[2];
@@ -88,7 +88,6 @@ inline bool Parse(const std::string& table, const home::Doors& doors, std::vecto
 struct Pose
 {
     float x = 0.0f;    ///< the weight, from one foot to the other
-    float y = 0.0f;    ///< a laugh shakes
     float lean = 0.0f; ///< of the body
     float nod = 0.0f;  ///< of the head on it, more: the face down
     float arm = 0.0f;  ///< of the forearm at the elbow; more: up to the mouth
@@ -106,7 +105,7 @@ inline float During(float t, float round, float from, float to, float soft)
     return ease((s - from) / soft) * (1.0f - ease((s - to + soft) / soft));
 }
 
-/// The pose at the second `t`. The rounds of the four are of different lengths, so two at one window never move as one.
+/// The pose at the second `t`. The rounds of the three are of different lengths, so two at one window never move as one.
 inline Pose PoseAt(Does does, float t)
 {
     Pose p;
@@ -125,15 +124,6 @@ inline Pose PoseAt(Does does, float t)
         p.arm = at * (0.27f + 0.42f * std::sin(6.2831853f * 1.3f * t));
         p.nod = 0.18f * at - 0.05f;
         p.lean = 0.03f * at;
-    }
-    if (does == Does::Laughs)
-    {
-        const float laugh = During(t, 5.3f, 0.8f, 3.0f, 0.5f);
-        const float shakes = std::fabs(std::sin(6.2831853f * 1.4f * t)); // nearly three a second
-        p.y = 0.022f * laugh * shakes;
-        p.nod = (0.06f * shakes - 0.36f) * laugh; // the head goes back
-        p.arm = (0.26f + 0.10f * shakes) * laugh; // WHY not up to the mouth: with a hand there she drinks
-        p.lean -= 0.05f * laugh;
     }
     return p;
 }
