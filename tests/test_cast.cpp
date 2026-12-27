@@ -7,7 +7,8 @@
 //   4. who listens: before Suzu, near, in the same moment
 //   5. from one clip to the next (src/app/ClipChange.h), and set down somewhere else within a change
 //   6. data/cast.tsv: every name is a person, a figure of the scenes or the clothes of one, so no model is cooked for nobody
-//   7. data/outfits.tsv: a fault names its line; every place where such a person is has one row, and no row is for nowhere
+//   7. data/outfits.tsv: a fault names its line; every place where such a person is has one row, and no row is for nowhere;
+//      Suzu wears her stage dress everywhere but at noon
 // Build and run (from the repository root):
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_cast.cpp -o test_cast
 #include "app/ClipChange.h"
@@ -306,6 +307,16 @@ void TestData()
     {
         CHECK(places.count({o.person, o.place, o.which}) == 1);
     }
+    std::size_t staged = 0;
+    for (const std::vector<std::string>& at : places) // the rule of Suzu's clothes (DESIGN 6.7), over the places as they are and not over the table
+    {
+        if (at[0] == "suzu")
+        {
+            CHECK(dl::cast::FigureAt(outfits, at[0], at[1], at[2]) == (at[1] == "noon" ? "suzu" : "suzu_stage"));
+            staged += at[1] == "noon" ? 0 : 1;
+        }
+    }
+    CHECK(staged >= 7);
     CHECK(dl::cast::FigureAt(outfits, "suzu", "noon", "") == "suzu" && dl::cast::FigureAt(outfits, "teru", "noon", "") == "teru");
     for (const char* wrong : {"suzu\tnoon\t\n", "suzu\tdawn\t\tsuzu\n", "suzu\tnoon\t\tnobody\n", "suzu\tnoon\t\tsuzu\nsuzu\tnoon\t\tsuzu\n"})
     {
