@@ -258,6 +258,7 @@ void TestChapters()
         CHECK(day.LoadFile(dl::ChapterFile(start), error));
         CHECK(day.Entered("N1") && day.Has("aerial") == (start != dl::GameStart::FirstThread));
         CHECK(day.Save() == TextOf(dl::ChapterFile(start)));
+        CHECK(day.Has("secret_told") == (start != dl::GameStart::FirstThread)); // Kochi was asked to keep it: nobody after him is greeted as the first
     }
     CHECK(dl::ChapterFile(dl::GameStart::Continue) == nullptr);
 }

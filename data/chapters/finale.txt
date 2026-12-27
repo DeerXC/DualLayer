@@ -1,7 +1,7 @@
 # DualLayer save (docs/DESIGN.md 4 and 12.1; scene/Day.h): the progress of one game
 [day]
 version = 1
-flags = aerial names_copied remembered sea_watch stair
+flags = aerial names_copied remembered sea_watch secret_told stair
 facts = aerial_askew aerial_bent bunting_tied gou_timber handcart_stone kochi_noise lintel_crack radio_noise sea_from_square shelter_radio sora_place stage_dress suzu_letters suzu_practice
 talked = gou:noon kochi:evening shelter:night suzu:noon
 photos = E1 E2 N1 N2 N3 N4 N6

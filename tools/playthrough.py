@@ -262,7 +262,8 @@ def alone(part):
     """Plays one part by itself; what is missing, and the seconds."""
     began = time.monotonic()
     folder = OUT / part.name
-    run, log, said, save, _ = play(folder, part.alone, script_of(part), save_before(part))
+    begins = [(10, "put " + part.start)] if part.start else []  # where the part before left her: a save goes on from the gallery
+    run, log, said, save, _ = play(folder, part.alone, begins + script_of(part), save_before(part))
     wrong = end_of(run, log) + missing(part, log, said, save, folder)
     if part is MENUS and save:
         wrong.append("no save before the first return")
@@ -283,6 +284,10 @@ def whole(every):
     noon = told_at(log, "noon1") # the first photo: the way back from it writes the first save
     if saved is not None and noon is not None and saved < noon:
         wrong[PARTS[0].name].append("no save before the first return")
+    last = PARTS[-1]    # what the game has and a part played alone does not get: it would go another way there
+    more = set(fields(save).get("flags", [])) - set(fields(save_before(last))["flags"]) - set(last.save["flags"].split()) - {"lantern"} # she may go back without hanging it
+    if more:
+        wrong[last.name].append("save_before (data/chapters/free_part.txt) without the flags " + " ".join(sorted(more)))
     if end_of(run, log):
         reached = [part.name for part in PARTS if stretch(said, part.name, False)] or [PARTS[0].name]
         wrong[reached[-1]] = end_of(run, log) + wrong[reached[-1]]
