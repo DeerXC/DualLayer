@@ -62,11 +62,12 @@ opening	4		fade_out	0.3
 opening	4		line		nagi		この箱は、ソラと一緒に開けよう
 # 5: the island puts its lights out, in the picture of beat 0, and the sea is at its brightest; the sail alone stays lit, and the song comes up
 # from the quay (docs/DESIGN.md 8.9); over her song the wind and the rain come, then the surge
+# the lights take their time from the summit down (kLightsSeconds, src/app/TownSessionOpening.cpp): the picture stays until the quay is dark
 opening	5	time:0.4	shot	harbour			
 opening	5		fade_in	0.6			
-opening	5	time:2	props	island_lights=off			
+opening	5	time:0.4	props	island_lights=off			
 opening	5		sound	lights_out			
-opening	5	time:1.4	sound	song_quay			
+opening	5	time:3.6	sound	song_quay			
 opening	5	time:1	fade_out	0.3			
 opening	5	time:0.4	props	nagi=market_high			
 opening	5		props	light=storm_comes			

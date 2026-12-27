@@ -31,8 +31,8 @@
 6130 tap E
 6190 report carried
 6360 report dark
-6938 report surge
-7418 walk build/check/way_foot.txt
-7988 report fallen
-9088 report night
-9108 close
+6974 report surge
+7454 walk build/check/way_foot.txt
+8024 report fallen
+9124 report night
+9144 close
