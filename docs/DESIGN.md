@@ -1446,7 +1446,7 @@ Rejected: an outline that glows on approach, because with so few things it is no
 
 ### 10.6 The first minute
 
-The key prompts (`Prompts`) are at the bottom centre, shown only when the act is possible: a tenth of the height above the edge, and in the margin under the subtitle while a line is shown.
+The key prompts (`Prompts`) are at the bottom centre, shown only when the act is possible: in the margin under her feet, which is also the one under the subtitle. Rejected: a tenth of the height above the edge, because the row covered her legs.
 The right button, the mouse, the left button, holding Tab and Q are each explained once, the first time they are needed; after that only the prompt for E remains, in context (「E ほどく」), and a faint offer of M until the map has been opened once.
 Holding Tab shows a ring of progress.
 Beat 9 of the opening prompts the right button to raise the camera, then the mouse for as long as the photo shows beside the view, and the left button once it lies on it. Off the spot the keys that walk are prompted before the mouse. The first photo was put before her and the second has to be found, so near the spots of the aerial the raise and the lining up are prompted once more until a second photo is entered (`ScenePlay::Teaching`); before, nothing after the lighthouse said that the camera can be raised here. Rejected: nothing said between the two, because the photo already looks nearly right, the shutter does not work, and the first act of the game stands still.

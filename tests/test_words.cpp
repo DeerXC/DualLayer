@@ -102,7 +102,7 @@ void TestPromptRow()
         {
             const float h = static_cast<float>(height);
             const dl::PromptRow free = dl::PlacePrompt(height, false);
-            CHECK(free.top > 0.8f * h && free.top + free.height <= 0.91f * h);
+            CHECK(free.top > 0.9f * h && free.top + free.height <= 0.985f * h);
             const dl::PromptRow under = dl::PlacePrompt(height, true);
             CHECK(under.top >= h * (1.0f - dl::subtitle::kMarginBelow) && under.top + under.height <= h);
         }
