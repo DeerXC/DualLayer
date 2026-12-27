@@ -111,6 +111,14 @@ struct ListLine
     Ink ink = Ink::Lost; ///< of a name
 };
 
+/// One row of data/changed.tsv: a photo whose picture is another one from a flag on, and what Nagi notes of it.
+struct PhotoChange
+{
+    std::string photo;
+    std::string flag;
+    std::string line;
+};
+
 /// One row of data/questions.tsv: what Nagi asks herself, from what opens it until what answers it, each a known fact or a flag.
 struct Question
 {
@@ -208,6 +216,51 @@ class Pages
             m_questions = std::move(questions);
         }
         return ok;
+    }
+
+    /// The photos that change, from the text of data/changed.tsv. On a fault: false, `error` names the line, and none are kept.
+    bool ParseChanges(const std::string& table, std::string& error)
+    {
+        m_changes.clear();
+        std::vector<PhotoChange> changes;
+        const bool ok = tsv::EachRow(table,
+                                     [&](const std::vector<std::string>& cells, int number)
+                                     {
+                                         const std::vector<std::string>& ids = day::Photos();
+                                         if (cells.size() != 3 || std::find(ids.begin(), ids.end(), cells[0]) == ids.end() || !day::IsName(cells[1]) || cells[2].empty())
+                                         {
+                                             return tsv::Fail(error, number, "a changed photo is three columns split by tabs: photo, flag, line");
+                                         }
+                                         changes.push_back({cells[0], cells[1], cells[2]});
+                                         return true;
+                                     });
+        if (ok)
+        {
+            m_changes = std::move(changes);
+        }
+        return ok;
+    }
+
+    /// The lines of the photos that the flags of `day` have changed since this was asked last, each once. Their pictures have a pencil dot
+    /// until she has been in them again (Looked).
+    std::vector<std::string> ChangedNow(const day::Day& day)
+    {
+        std::vector<std::string> out;
+        for (const PhotoChange& c : m_changes)
+        {
+            if (day.Has(c.flag) && m_changesTold.insert(c.photo).second)
+            {
+                out.push_back(c.line);
+                m_dotted.insert(c.photo);
+            }
+        }
+        return out;
+    }
+
+    /// She is in the photo `id`: what is new in it has been seen.
+    void Looked(const std::string& id)
+    {
+        m_dotted.erase(id);
     }
 
     const std::vector<Question>& Questions() const
@@ -426,6 +479,15 @@ class Pages
             m_savedSeen.erase(flag);
             m_savedTold.erase(flag);
         }
+        m_changesTold.clear();
+        m_dotted.clear();
+        for (const PhotoChange& c : m_changes)
+        {
+            if (day.Has(c.flag) && unseen.count(c.flag) == 0)
+            {
+                m_changesTold.insert(c.photo);
+            }
+        }
         m_factsSeen = day.Facts();
         for (const FactLine& f : Knows(day)) // the questions too
         {
@@ -509,7 +571,8 @@ class Pages
     std::string Label(const std::string& id, bool entered) const
     {
         const auto place = m_places.find(id);
-        return entered && place != m_places.end() ? place->second + "\xE3\x83\xBB" + HourWord(id) : HourWord(id);
+        const std::string label = entered && place != m_places.end() ? place->second + "\xE3\x83\xBB" + HourWord(id) : HourWord(id);
+        return m_dotted.count(id) > 0 ? "\xE3\x83\xBB" + label : label; // the pencil's dot: it shows something else now
     }
 
     /// Notes the saved of a list that is copied as seen; before that there is no name to fade.
@@ -612,6 +675,9 @@ class Pages
     std::map<std::string, std::string> m_places;              ///< photo id to the name of its place
     std::map<std::string, std::string> m_pictures; ///< by the photo's id
     std::vector<Question> m_questions;
+    std::vector<PhotoChange> m_changes;
+    std::set<std::string> m_changesTold; ///< the photos ChangedNow has given
+    std::set<std::string> m_dotted;      ///< those of them she has not been in since
     std::set<std::string> m_savedTold; ///< the list's flags SavedNow has given
     std::set<std::string> m_savedSeen; ///< the list's flags set when the list was last shown
     std::set<std::string> m_factsSeen; ///< the facts on a sheet of the page of facts shown, or settled
