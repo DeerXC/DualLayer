@@ -4,10 +4,10 @@
 #   to      a hook in the other
 #   sag     metres in the middle
 #   cloths  pairs of a cloth (sheet, towel, shirt, trousers, dress, socks, or flag: a pennant of the fair) and its colour rrggbb, from the first hook on
-# the passage from the quay up to the net loft; in the storm night one sheet was forgotten
-noon evening	-10.14 7.1 -17.48	-6.98 7.1 -17.05	0.16	shirt e9e2d2 towel c8574a shirt 7fa58a
-noon	-10.59 8.22 -14.73	-3.02 8.22 -13.70	0.3	socks e0b04a dress f1ece0
-night	-10.14 7.1 -17.48	-6.98 7.1 -17.05	0.2	sheet dcd8cc
+# the passage from the quay up to the net loft, over the sight through its arch to the shop and the tower; in the storm night one sheet was forgotten
+noon evening	-10.17 10.2 -17.42	-6.95 8.6 -17.15	0.2	shirt e9e2d2 towel c8574a shirt 7fa58a
+noon	-10.59 10.7 -14.73	-7.10 8.6 -14.95	0.3	dress f1ece0 socks e0b04a
+night	-10.17 10.2 -17.42	-6.95 8.6 -17.15	0.3	sheet dcd8cc
 # the lane behind the market hall
 noon evening	-2.50 16.54 1.98	0.51 16.54 -2.55	0.2	trousers 5c6b83 shirt d99a4a towel efe6d2 dress 4f7fa6 socks b0483c
 noon	5.94 19.01 6.09	7.99 19.01 1.95	0.2	towel 7fa58a sheet f1ece0 shirt c8574a
