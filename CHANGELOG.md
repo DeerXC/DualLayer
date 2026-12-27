@@ -739,7 +739,8 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The bare bank from the market up to the hall lane, which could be climbed off any way, is rock now; the played opening takes the ways (2026-12-27, `tests/play_opening.txt`).
 - Rock fills the cliffs right under a house or a road (2026-12-27, DESIGN 7.13, `parts/rockskin.py` Clearance).
 - The father's bench stands on a shelf beside the keeper's stair, the road bench on the church square, and a check holds every bench to its ground (2026-12-27, DESIGN 7.10, `land.STAIR_SEAT`).
-- Built walls of dry stone hold the banks beside the ways, in place of stone drawn on the ground; the lighthouse's round base is cut free of the hill (2026-12-27, DESIGN 7.13, `parts/cutwalls.py`).
+- The lighthouse is a white shaft on a stair of tall arches, with a walled court, a landing over the sea and a lantern under copper; its rooms alone are hand-made (2026-12-27, DESIGN 6.12 and 7.13, `spec.BEACON`, `parts/beacon.py`).
+- Built walls of dry stone hold the banks beside the ways, in place of stone drawn on the ground (2026-12-27, DESIGN 7.13, `parts/cutwalls.py`).
 - Near blocks of rock have a ledge, stones lie at the foot of the rock (2026-12-26, DESIGN 7.13, `parts/rockskin.py`).
 - The evening's level ground takes seven tenths of the sky's violet, and its sea is lighter near and deeper far (2026-12-26, DESIGN 6.4, `config/default.ini`).
 - The rock of the island is one skin of beds and blocks taken by dual contouring, with plants on its ledges; the rocks of a kit in the cliffs and the market's baked rock and ground are gone (2026-12-26, DESIGN 7.13, `parts/rockskin.py`).
