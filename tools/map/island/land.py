@@ -498,8 +498,8 @@ UNDER_HOUSE = dict(front=1.2, rim=0.75, sill=0.6, hump=0.3)
 PLINTH = dict(height=0.6, rise=0.6, slack=0.15, out=0.12, step=0.5, door=0.7, deep=2.5, rock_out=0.35, rock_batter=0.08, rock_max=1.0,
               ledge=1.12)
 # the rubble of the foot of a house over a drop (houses.rubble): courses `high` m high of stones `long` m long, their corners drawn by up to `drawn` m, `joint` m between two of them, standing `proud` m out of the
-# dark core, their edges worn over `worn` m, the stones of the top course up to `over` m higher or lower than it
-RUBBLE = dict(high=(0.4, 0.6), long=(0.4, 0.7), drawn=0.05, joint=0.03, proud=(0.05, 0.14), worn=0.05, over=(-0.08, 0.22), colours=((0.80, 0.76, 0.68), (0.76, 0.72, 0.64), (0.72, 0.68, 0.60)), core=0.5)
+# dark core, their edges worn over `worn` m, the stones of the top course up to `over` m higher or lower than it; none within `clear` m of the edge of a way, where its wall stands
+RUBBLE = dict(high=(0.4, 0.6), long=(0.4, 0.7), drawn=0.05, joint=0.03, proud=(0.05, 0.14), worn=0.05, over=(-0.08, 0.22), clear=0.32, colours=((0.80, 0.76, 0.68), (0.76, 0.72, 0.64), (0.72, 0.68, 0.60)), core=0.5)
 # where a lane crosses a flight that climbs on through it: beside the flight the lane falls to the treads over `ease` m (carve.ease_crossings)
 CROSSING = [dict(flight='seastair', lane='lowlane', ease=1.5)]
 # where a way passes a house closer than that margin, the cut dug a slot between the way's edge and the wall, metres under the way; ground within `way` m of the edge

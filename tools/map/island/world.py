@@ -206,7 +206,7 @@ def in_art_ground(points):
 def draw_houses(m, t, blds):
     """The houses of the plan into m (not the ones built by hand, HERO). Each draws from random generators of its own, seeded by its place (geo.seeded, DESIGN 7.10):
     with 1000 + its index in blds, one fill house fewer gave every house after it a new look."""
-    art_houses = art_replaces('houses')
+    art_houses, ways = art_replaces('houses'), houses.ways_walled(t)
     for b in blds:
         if b['kind'] in HERO:
             continue
@@ -215,7 +215,7 @@ def draw_houses(m, t, blds):
             with m.collider():
                 houses.house(m, b, t, rng)
             if b['plinth']:                                                     # its walls go down to the lowest ground as bare plaster: up to its floor they stand behind a plinth
-                houses.plinth(m, t['Hc'], b, houses.wall_foot(t['Hc'], b, t.get('hole')), level=True, stone_face=b.get('look', {}).get('plinth', True))
+                houses.plinth(m, t['Hc'], b, houses.wall_foot(t['Hc'], b, t.get('hole')), level=True, stone_face=b.get('look', {}).get('plinth', True), ways=ways)
         else:
             houses.house(m, b, t, rng)
 

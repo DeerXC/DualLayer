@@ -509,7 +509,9 @@ def crane(heap, q, rng):
             p, s = c + np.array([math.cos(a), math.sin(a), 0]) * r, c + np.array([math.cos(b), math.sin(b), 0]) * r
             tone = float(rng.choice(q['tones']))
             heap.blocks([[p + up * z0, s + up * z0, s + up * (z1 - 0.01), p + up * (z1 - 0.01)]], [o], 0.015, 0.02, 'quay_face', np.array([tone]))
-            heap.face([p + up * z1 - o * 0.01, s + up * z1 - o * 0.01, c + up * z1], up, 'quay_edge', tone * 0.9)
+            heap.face([p + up * (z1 - 0.012) - o * 0.012, s + up * (z1 - 0.012) - o * 0.012, c + up * (z1 - 0.012)], up, 'quay_face', tone * 0.92)
+            q0, q1 = (c + (v - c) * (1 - 0.035 / r) for v in (p, p + (s - p) * 1.08))                    # what is seen in the joint between two wedges
+            heap.face([q0 + up * z0, q1 + up * z0, q1 + up * (z1 - 0.005), q0 + up * (z1 - 0.005)], o, 'joint', 0.8)
     head = k['head'] - spec.QUAY_Z
     heap.box((c + up * (0.45 + head) / 2, ax), (0.3, 0.3, head - 0.45), 'tar', 1.05, 0.035)
     for z in (0.62, 1.55, 2.5, head - 0.18):
