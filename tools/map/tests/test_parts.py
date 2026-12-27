@@ -13,6 +13,7 @@ import numpy as np  # noqa: E402
 from shapely.geometry import LineString, MultiPoint, Point, Polygon  # noqa: E402
 from shapely.ops import unary_union  # noqa: E402
 
+import kept  # noqa: E402
 from island import land, lots, spec, terrain, world  # noqa: E402
 from island.geo import spline  # noqa: E402
 from island.mesh import COLLIDER, Mesh  # noqa: E402
@@ -306,7 +307,7 @@ SEA = -0.2      # the sea of the game under the water of the harbour (town/__ini
 class WreckTest(unittest.TestCase):
     def test_it_lies_in_the_water_off_the_stone(self):
         """The sea runs in over the gunwale of the stern and leaves that of the bow a metre and more over it; the hull is clear of the quay and the bed."""
-        t, _ = world.build_world()
+        t, _ = kept.world()
         m = Mesh()
         wreck.boat(m)
         V, _c, _e, _k, _s, _r, solid = m.arrays()
@@ -333,7 +334,7 @@ class BenchTest(unittest.TestCase):
         return [MultiPoint(b[:, :2]).convex_hull for b in V[solid == COLLIDER].reshape(-1, 36, 3)]
 
     def test_every_bench_stops_a_body_and_leaves_its_overlook_free(self):
-        t, _blds = world.build_world()
+        t, _blds = kept.world()
         found = self.bodies(lambda m: edges.benches(m, t))
         self.assertEqual(len(found), sum(1 for i in t['overlooks'] if i != 'o2'))                    # (o2 is on a roof, away from the ground)
         for o in t['overlooks'].values():
@@ -351,7 +352,7 @@ class NightBenchTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.t, cls.blds = world.build_world()
+        cls.t, cls.blds = kept.world()
         sh = world.shared(cls.t, cls.blds)
         world.objects(cls.t, cls.blds, sh)
         cls.finds = {f.id: f for f in cls.t["finds"]}
@@ -655,7 +656,7 @@ class NightThingsTest(unittest.TestCase):
 
     def test_no_wall_of_the_cemetery_in_the_nave(self):
         """The line of the cemetery's east wall runs through the church, and no piece of it stands there."""
-        t, _blds = world.build_world()
+        t, _blds = kept.world()
         mesh = Mesh()
         edges.cemetery(mesh, t['Hc'], np.random.default_rng(1), t)
         at = np.array(mesh.V).reshape(-1, 3)
@@ -890,7 +891,7 @@ class ThrownCartTest(unittest.TestCase):
     def test_what_lies_loose_touches_the_tread_under_it(self):
         """In the storm night every wheel and stone of the cart nobody pushed lies within 1 cm of the tread at its own place, or of the stone it fell on, and no corner
         of the stone on the stair is in a higher tread."""
-        t, blds = world.build_world()
+        t, blds = kept.world()
         plan = world.shared(t, blds).plan
         treads = lintel.stall_treads(t, plan)
         cart = next(th for th in lintel.stall_things(t, plan) if th["name"] == "lintel block")
@@ -914,7 +915,7 @@ class ThrownCartTest(unittest.TestCase):
             self.assertLess(corner, foot + 0.01)
 
     def test_a_part_beside_the_stair_is_named(self):
-        t, blds = world.build_world()
+        t, blds = kept.world()
         with self.assertRaisesRegex(SystemExit, "the loose stone"):
             lintel.tread_top(lintel.stall_treads(t, world.shared(t, blds).plan), 0.0, 0.0, "the loose stone")
 
@@ -963,7 +964,7 @@ class StopTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.t, cls.blds = world.build_world()
+        cls.t, cls.blds = kept.world()
         sh = world.shared(cls.t, cls.blds)
         made = []
 
@@ -1054,7 +1055,7 @@ class RoomTest(unittest.TestCase):
     def test_a_lamp_in_a_room_is_told_from_one_outside(self):
         """The plan's rooms: the office on both floors, the lock keeper's hut, the darkroom, the nave and the keeper's room of the lighthouse; outside, a lamp of the quay, the stage, the arcade
         under the market hall and the lanterns beside the door of the church."""
-        _t, blds = world.build_world()
+        _t, blds = kept.world()
         O = spec.OFFICE
         inside = [office.room_lamp("ground_room"), (O["radio"]["light"][0], O["y0"] + O["radio"]["light"][1], office.SILL_Z + O["radio"]["light"][2]), (1.1, -12.4, 7.8),
                   (*spec.HUT["c"], spec.QUAY_Z + 2.0), studio.safelight()[:3], (*spec.CHURCH["c"], spec.CHURCH_FLOOR + 3.0), (spec.LIGHTHOUSE[0] + 1.0, spec.LIGHTHOUSE[1] + 0.5, spec.LIGHT["floor"] + spec.LIGHT["room"][0] + 2.7)]
@@ -1066,7 +1067,7 @@ class RoomTest(unittest.TestCase):
 
     def test_the_lights_of_the_shrines_and_the_suppers(self):
         """Each by its name in the table of finds: the suppers are laid in rooms, but for the table on the open roof of the corner house; the shrines are out of doors."""
-        t, blds = world.build_world()
+        t, blds = kept.world()
         sh = world.shared(t, blds)
         world.objects(t, blds, sh)
         at = {key: place for kind, key, *place in sh.marks if kind == "prop"}

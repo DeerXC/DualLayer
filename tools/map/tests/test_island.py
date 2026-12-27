@@ -6,7 +6,6 @@ by the rules of the game's parser. They do not play the game: that is tests/test
 import math
 import os
 import sys
-import tempfile
 import unittest
 
 import numpy as np
@@ -17,6 +16,7 @@ from shapely.ops import unary_union
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import dlt  # noqa: E402
+import kept  # noqa: E402
 import town  # noqa: E402
 from island import checks, finds, ground, land, lots, net, sight, spec, terrain, ways, world  # noqa: E402
 from island.mesh import Mesh  # noqa: E402
@@ -48,7 +48,7 @@ def behind(p, triangle, out, reach=0.15):
 class IslandTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.t, cls.blds = world.build_world()
+        cls.t, cls.blds = kept.world()
 
     def test_paper_gate(self):
         results, _ = checks.run(self.t, self.blds, art=town.art_triangles())
@@ -56,7 +56,7 @@ class IslandTest(unittest.TestCase):
         self.assertEqual(bad, 0, [r for r in results if not r[1] and not checks.known_open(checks.KNOWN_OPEN, r[0], r[2])])
 
     def test_the_same_plan_gives_the_same_island(self):
-        t2, b2 = world.build_world()
+        t2, b2 = world.build_world()                         # built now; the first is the kept one (kept.py)
         self.assertTrue(np.array_equal(self.t["Hc"], t2["Hc"]))
         self.assertTrue(all(np.array_equal(a["p"], b["p"]) and np.array_equal(a["z"], b["z"]) for a, b in zip(self.t["ways"], t2["ways"])))
         a = world.objects(self.t, self.blds, world.shared(self.t, self.blds))
@@ -502,22 +502,18 @@ class IslandTest(unittest.TestCase):
 
     def test_the_nave_is_level(self):
         """No ground comes up through the floor of the nave: under every cell inside its walls it lies at the church's floor or under it."""
-        t, blds = world.build_world()
+        t, blds = kept.world()
         inside = contains_xy(next(b for b in blds if b["kind"] == "church")["poly"], terrain.GX, terrain.GY)
         self.assertGreater(inside.sum(), 300)
         self.assertLessEqual(float(t["Hc"][inside].max()), spec.CHURCH_FLOOR + 1e-6)
 
     def test_the_town_file_is_read_back(self):
-        made = town.make_town()
-        with tempfile.TemporaryDirectory() as d:
-            path = os.path.join(d, "town.dlt")
-            made.write(path)
-            summary = dlt.read(path)
-        self.assertEqual(len(summary["things"]), 28)      # the marks and lines of the table of finds, the stair's two, the log of the lamp room, the aerial of the evening and of the night, the torn flags on it, the radio room, the notice at its door, the church board, the tin box, the door of the studio and what the storm left at it, the two of the sea watch, the four at home, the two of the favours
+        self.assertFalse(kept.stale(), "data/town.dlt is missing or was not built from the island as it is: python tools/dlmap.py build")
+        summary = dlt.read(kept.TOWN_FILE, geometry=True)
+        self.assertEqual(len(summary["things"]), 28)      # the marks and lines of the table of finds, the stair's two, the log of the lamp room, the aerial of the evening and of the night, the torn flags on it, the radio room, the notice at its door, the church board, the tin box, the door of the studio and what the storm left at it, the two of the sea watch, the two at home, the three of the favours
         self.assertEqual(summary["start"], 0)                # the game opens in A
         self.assertGreater(summary["polygons"], 100000)
-        self.assertEqual(summary["lamps"], len(made.lamps))  # the count of the lamps, kept apart from the rules read after them
-        states = [lamp[-2] for lamp in made.lamps]          # the nights a lamp is dark (spec.LAMP_NIGHTS): in the storm only the church's burn
+        states = [lamp[-1] for lamp in summary["lamp_list"]]  # the nights a lamp is dark (spec.LAMP_NIGHTS): in the storm only the church's burn
         candles = [s for s in states if s == dlt.STORM]      # the candles of the church (spec.CHURCH_CANDLES) and the red lamp of the darkroom burn in the storm's state alone
         self.assertEqual(len(candles), len(church.candle_lights()) + 1)
         self.assertEqual(sum(bool(s & dlt.STORM) for s in states), len(spec.LAMP_NIGHTS["storm_lit"]) + len(candles))

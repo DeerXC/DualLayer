@@ -14,6 +14,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+import kept            # noqa: E402
 from island import lots, mesh as M, spec, terrain, world            # noqa: E402
 from island.geo import place, seeded         # noqa: E402
 from island.parts import beacon, edges, favours, harbour, houses, lighthouse         # noqa: E402
@@ -175,7 +176,7 @@ class ArtTest(unittest.TestCase):
         """What the look script copies from the plan is the plan's: the houses' extent, front and eave, the arches over the lanes, the props of the quay
         and the rail of passage_w; and spec.ART replaces what the art draws, no more and no less."""
         P, piece = art_plan(), spec.ART["harbour"]
-        t, blds = world.build_world()
+        t, blds = kept.world()
         self.assertEqual(P.QUAY_Z, spec.QUAY_Z)
         row = {opt["tag"]: (x0, x1) for (x0, x1, _k, _s, _r, opt) in lots.QUAY_ROW if "tag" in opt}
         tagged = {b["tag"]: b for b in blds if b.get("tag")}
@@ -272,7 +273,7 @@ class ArtTest(unittest.TestCase):
     def test_plain_house_copies(self):
         """The plain houses (art/houses) stand where the plan puts them, each one of the plan's plain rows (lots.PLAIN_ROWS), all of them drawn."""
         P, piece = art_plan("houses"), spec.ART["houses"]
-        t, blds = world.build_world()
+        t, blds = kept.world()
         plain = {b["tag"]: b for b in blds if b["row"] in lots.PLAIN_ROWS}
         self.assertEqual(set(P.HOUSES), set(plain))
         self.assertEqual(set(P.HOUSES), set(piece["houses"]))
@@ -282,7 +283,7 @@ class ArtTest(unittest.TestCase):
     def test_court_houses(self):
         """The houses of the courts (art/courts) stand where the plan puts them, with its eave, roof and chimney (directions.py)."""
         P, piece = art_plan("courts"), spec.ART["courts"]
-        t, blds = world.build_world()
+        t, blds = kept.world()
         mine = {b["tag"]: b for b in blds if b.get("look")}
         self.assertEqual(set(P.FRAMES), set(mine))
         self.assertEqual(set(P.FRAMES), set(piece["houses"]))
@@ -293,7 +294,7 @@ class ArtTest(unittest.TestCase):
         """The doors of the homes (town/homes_tsv.py, data/doors.tsv): each home of data/homes.tsv that has a house on a court has one door, before the door of its front on the
         court's floor, and one or two panes, just before a wall of its house and turned away from it."""
         from town import homes_tsv
-        _t, blds = world.build_world()
+        _t, blds = kept.world()
         mine = {b["tag"]: b for b in blds if b.get("look")}
         rows = homes_tsv.home_rows(blds)
         doors = {r[1]: tuple(map(float, r[2].split())) for r in rows if r[0] == "door"}
@@ -313,7 +314,7 @@ class ArtTest(unittest.TestCase):
     def test_plain_roofs(self):
         """The roofs of the plain houses (DESIGN 6.12) as the generator builds them: all pitched, hipped, gabled or mansards; every slope at
         about 40 degrees (a mansard's lower slopes steep), so no flat top shows from above; a low square chimney on most."""
-        t, blds = world.build_world()
+        t, blds = kept.world()
         plain = [b for b in blds if b.get("tag") in spec.ART["houses"]["houses"]]
         kinds = [b["roof"] for b in plain]
         self.assertTrue(set(kinds) <= {"gable", "hip", "mansard"}, kinds)
@@ -345,7 +346,7 @@ class ArtTest(unittest.TestCase):
         degrees (spec.PLAIN roof pitch) on every slope, the row's gables, the houses on the arches, the office and the hut; the walked ones flat."""
         from island.parts import procida
         from island.solids import hut as HS, office as OS
-        t, blds = world.build_world()
+        t, blds = kept.world()
         lo, hi = spec.PLAIN["roof"]["pitch"]
 
         def angles(tris):
@@ -557,7 +558,7 @@ class ArtTest(unittest.TestCase):
     def test_market_plan_copies(self):
         """The fallen house stands where edges.fallen_house puts it, and the hall's stair reaches the lane where landmarks.hall_stair does."""
         P, piece = art_plan("market"), spec.ART["market"]
-        t, _blds = world.build_world()
+        t, _blds = kept.world()
         self.assertEqual(piece["houses"], ())
         self.assertEqual(set(piece["pieces"]), {"hall", P.FALLEN["way"], "orchard"})
         F, f = P.FALLEN, spec.FALLEN_HOUSE
@@ -591,7 +592,7 @@ class ArtTest(unittest.TestCase):
         import shapely
         from shapely.geometry import Polygon
         from shapely.ops import unary_union
-        t, blds = world.build_world()
+        t, blds = kept.world()
         plan = world.shared(t, blds).plan
         treads = edges.flight_covers(plan, t["Hc"])
         outline = unary_union([cover.buffer(0.01, join_style="mitre") for cover, _sides, _top in treads]).buffer(-0.01, join_style="mitre")
@@ -617,7 +618,7 @@ class ArtTest(unittest.TestCase):
         uneven and worn, and no stone of the flight stands over it."""
         from island import land
         from island.parts import flights
-        t, blds = world.build_world()
+        t, blds = kept.world()
         plan = world.shared(t, blds).plan
         tris, _normals, _shades, _family, _tone = flights.stairs_of(t, blds, plan)
         for wid, item in flights.flights_of(t, plan).items():
@@ -633,7 +634,7 @@ class ArtTest(unittest.TestCase):
         """The rock and the ground of the market keep to the plan's at the plinths of the houses of the stall stair (DESIGN 7.13): right outside a plinth's face the drawn rock
         stands no higher than the plan's ground within 0.3 m of it, and before the store of the west house, under its lantern, all is as level as the square."""
         from island import ground as G
-        t, _blds = world.build_world()
+        t, _blds = kept.world()
         gv, _cell = G.triangles(t)
         plan_ = np.concatenate([gv, np.asarray(t["cliffs"]["tris"], np.float64)])
         rock, ground = t["rock"].tris, gv

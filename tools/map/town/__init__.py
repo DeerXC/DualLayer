@@ -13,6 +13,7 @@ import shapely
 from shapely.geometry import LineString, box
 
 import dlt
+import kept
 import moved
 from island import fleet, ground as G, land as L, mesh as M, palette as P, rules, shade, spec, terrain as T, world
 from island.geo import spline
@@ -252,7 +253,7 @@ def in_house(blds, H, tris):
 
 def make_town(record=None):
     """The `dlt.TownFile` of the island. A dict given as `record` receives the snapshot of the island that moved.py compares between two builds."""
-    t, blds = world.build_world()
+    t, blds = kept.world(fresh=True)
     sh = world.shared(t, blds)
     out = dlt.TownFile(sea=-0.2)                                       # the game's sea lies 0.2 m under the water of the harbour: no two planes at one height
     mats = Materials(out)
