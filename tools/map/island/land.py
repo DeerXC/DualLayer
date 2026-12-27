@@ -593,9 +593,9 @@ GROUND = dict(
     pave_wider=0.15,       # metres: paving and the stone of a stair reach this far past the edge of their way
     stair_ends=0.6,        # metres: ... and the stone of a stair ends this far before the ends of its way
     earth_narrower=0.2,    # metres: an earth path is this much narrower than its way on each side
-    # the ways outside the town, of earth (the olive path, the mule and lighthouse roads and the paths to the cliffs); the `lanes` that run through the courts are of grey sand like
+    # the ways outside the town, of earth (the olive path, the mule, church and lighthouse roads, the paths to the cliffs, the upper north way and the ways at the graves); the `lanes` that run through the courts are of grey sand like
     # them, every other way is paved
-    earth=('olive', 'muleroad', 'lighthouseroad', 'cliffpath_n', 'keeperpath', 'm_ruin'),
+    earth=('olive', 'muleroad', 'churchroad', 'lighthouseroad', 'cliffpath_n', 'keeperpath', 'm_ruin', 'northup', 'cemetery', 'upperarch_s', 'upperarch_n'),
     lanes=('halllane', 'northlow'),
     # where earth or sand runs up to the foot of rock the grass comes back: a strip `wide` m from the rock, more or less by `wander` m over some `size` m, `most` m at most, none where it is under `least` or the rock stands less than `above` m over it.
     # Before, the face stood on the bare ground along one clean line, beside stairs whose every stone is drawn
