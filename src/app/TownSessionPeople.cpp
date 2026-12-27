@@ -56,7 +56,8 @@ void TownSession::AddStanding(day::Moment moment, const Vec3& seenFrom, std::vec
         cast::Placed p{s->person, stand::BodyOf(*s), s->yaw, 0.0f, true, 1u << scene::SceneryOf(moment).state, s->idle};
         const bool low = s->idle == stand::Idle::Sit || s->idle == stand::Idle::Crouch;
         const bool talks = s->person == m_talk.With() && moment == m_scene.Moment();
-        p.does = low || !talks ? s->does : std::string{}; // who stands lets go of it for a word with her
+        const bool turned = talks && (m_talk.Running() || m_talkView.Between() >= 0.01f); // the talk names them until the next one
+        p.does = low || !turned ? s->does : std::string{};                              // who stands lets go of it for a word with her
         if (!low && talks)
         {
             const float toHer = std::atan2(seenFrom.x - p.feet.x, seenFrom.z - p.feet.z);
