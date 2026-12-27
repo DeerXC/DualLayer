@@ -145,7 +145,8 @@ class ScenePlay
         }
         if (m_moment != day::Moment::Night)
         {
-            return m_within < kLookAround ? Lesson::None : Lesson::Return;
+            const bool done = m_day.Where("door_lantern", day::Moment::Noon) == "eaves"; // she has said herself that she goes back to see it burn
+            return !done && m_within < kLookAround ? Lesson::None : Lesson::Return;
         }
         if (m_camera.Matched())
         {

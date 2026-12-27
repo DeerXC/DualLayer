@@ -750,6 +750,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The evening's level ground takes seven tenths of the sky's violet, and its sea is lighter near and deeper far (2026-12-26, DESIGN 6.4, `config/default.ini`).
 - The rock of the island is one skin of beds and blocks taken by dual contouring, with plants on its ledges; the rocks of a kit in the cliffs and the market's baked rock and ground are gone (2026-12-26, DESIGN 7.13, `parts/rockskin.py`).
 - One text at a time: a prompt waits for the words of a scene (2026-12-26, `src/scene/Prompts.h`), the notice of the notebook for every spoken or read line, and the key of the photos in a talk until its line has had the time to be read (2026-12-27, DESIGN 4, `src/render/Book.h`, `src/scene/TalkPlay.h`).
+- Suzu is asked not to sing on the quay before she says where she will; the way back is prompted as the lantern hangs; one thought in passing less (2026-12-27, DESIGN 8.9 and 5.1).
 - The way to the second photo: it is shown beside her words, and the camera, the step onto the spot and the mouse are prompted once more (2026-12-27, DESIGN 3.13 and 10.6).
 - Too late in the evening, her aim is the noon photo of the same pole (2026-12-27, DESIGN 3.13).
 - The other photos have places too: Nagi knows the bent pole from one of them; the lantern at noon says why it is worth a hand (2026-12-27, DESIGN 3.13).

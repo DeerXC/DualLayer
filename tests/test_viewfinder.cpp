@@ -319,6 +319,12 @@ void TestLessons()
     CHECK(play.Teaching() == Lesson::LineUp); // it shows, and 20 degrees are left to turn
     CHECK(!Play(play, At(0, 0, 0)).go && play.Teaching() == Lesson::Shutter);
     CHECK(Shoot(play, At(0, 0, 0)).go && play.Teaching() == Lesson::None); // first she looks around
+    {
+        ScenePlay hung;
+        CHECK(hung.Spots().Parse(Table(), error));
+        Play(hung, At(0, 0, 0));
+        CHECK(Shoot(hung, At(0, 0, 0)).go && hung.Progress().Move("door_lantern", Moment::Noon, "eaves") && hung.Teaching() == Lesson::Return);
+    }
     for (float t = 0.0f; t < ScenePlay::kLookAround; t += camera.dt)
     {
         Play(play, At(0, 0, 90));

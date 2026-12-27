@@ -23,38 +23,41 @@
 3590 report noon3
 3600 put 13.4 16 -0.5 1.6 -0.1
 3630 tap E
-3680 tap E
-3780 tap Q
-3814 tap D
-3822 tap D
-3830 tap D
-3838 tap D
-3846 tap D
-3854 tap D
-3890 tap E
-4170 tap E
-4230 tap E
-4290 tap E
+3800 tap E
+4080 tap E
+4300 tap E
+4600 tap Q
+4634 tap D
+4642 tap D
+4650 tap D
+4658 tap D
+4666 tap D
+4674 tap D
+4710 tap E
+5010 tap E
+5230 tap E
+5450 tap E
+5700 tap E
 # a step away ends the talk, whichever of her lines the photo cut short: no way back while one runs
-4310 put 11.4 16 0.4 1.955 -0.052
-4330 report suzu
-4340 down TAB
-4410 up TAB
-4830 report back
+5760 put 11.4 16 0.4 1.955 -0.052
+5780 report suzu
+5790 down TAB
+5860 up TAB
+6280 report back
 # the view of the church is let go first: no camera is raised while it is on
 # N6 from the church square, and out of it straight into E1 on the quay
-5420 put -36.8 24.6 0.6 3.211 -0.209
-5480 down MOUSERIGHT
-5520 tap MOUSELEFT
-5530 up MOUSERIGHT
-5690 report noon6
-5700 put 0.6 1.05 -27.1 3.6495 0.0698
-5760 down MOUSERIGHT
-5800 tap MOUSELEFT
-5810 up MOUSERIGHT
-5970 report evening1
-5980 down TAB
-6050 up TAB
-6290 put -49.8 24.42 6.2 4.0 -0.1
-6350 report church
-6360 close
+6870 put -36.8 24.6 0.6 3.211 -0.209
+6930 down MOUSERIGHT
+6970 tap MOUSELEFT
+6980 up MOUSERIGHT
+7140 report noon6
+7150 put 0.6 1.05 -27.1 3.6495 0.0698
+7210 down MOUSERIGHT
+7250 tap MOUSELEFT
+7260 up MOUSERIGHT
+7420 report evening1
+7430 down TAB
+7500 up TAB
+7740 put -49.8 24.42 6.2 4.0 -0.1
+7800 report church
+7810 close

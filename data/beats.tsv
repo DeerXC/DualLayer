@@ -347,7 +347,6 @@ pass_lamp	14		line		nagi		このランプ、出しっぱなしだ。……夜に
 pass_pole	14		props	recall=E2			
 pass_pole	14		line		nagi		この柱、ソラの写真にあった。……どこから撮ったんだろう
 pass_mum	14		line		nagi		母さんだ。……雨でも、消えてない
-pass_quiet	14		line		nagi		太鼓も、歌も聞こえない。……祭りの夜なのに
 pass_windows	14		line		nagi	sorrow	どの窓も、暗い。……名前のあった人たちの、家だ
 pass_no_boats	14		shot	harbour_again			
 pass_no_boats	14	time:0.6	line		nagi	sorrow	壊れた船ばかり……漁の船が、帰ってない
