@@ -245,8 +245,8 @@ class Motion(OnTheFigure):
 
     def test_the_keys_of_the_people(self):
         """Whoever stands in data/stands.tsv and has keys: a loop of the name of every idle there and one to talk in, and beside them
-        only the acts that leave one of these (stand_1, stand_ask) and the scenes of data/ending.tsv; the feet still and no sole under the
-        floor."""
+        only the acts that leave one of these (stand_1, stand_ask), the scenes of data/ending.tsv and what a beat asks of the singer
+        (stage=NAME); the feet still and no sole under the floor."""
         rows = [line.split("\t") for line in (ROOT / "data/stands.tsv").read_text(encoding="utf-8").splitlines()
                 if line and not line.startswith("#")]
         idles = {}
@@ -254,6 +254,7 @@ class Motion(OnTheFigure):
             idles.setdefault(row[0], set()).add(row[4].strip())
         scenes = {line.split("\t")[4] for line in (ROOT / "data/ending.tsv").read_text(encoding="utf-8").splitlines()
                   if line.startswith("figure\t")}
+        scenes |= set(re.findall(r"\bstage=(\w+)", (ROOT / "data/beats.tsv").read_text(encoding="utf-8")))
         for person in ("teru", "suzu", "kochi", "gou"):
             file = ROOT / "data/motion" / (person + ".toml")
             motion, keys = keyed.read_motion(file), tomllib.loads(file.read_text(encoding="utf-8"))
