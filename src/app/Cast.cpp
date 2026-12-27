@@ -3,6 +3,7 @@
 
 #include "core/Log.h"
 #include "core/ParallelFor.h"
+#include "scene/BeatPlaces.h"
 #include "scene/Rounds.h"
 
 #include <algorithm>
@@ -149,10 +150,11 @@ void ReadFiles(Files& read)
     }
 }
 
-/// What the people carry on their rounds, by the person: data/rounds.tsv and data/held.tsv.
+/// What the people carry on their rounds and in the opening, by the person: data/rounds.tsv, data/opening.tsv and data/held.tsv.
 struct Hands
 {
     std::vector<rounds::Round> all;
+    beats::BeatPlaces opening;
     std::vector<held::Thing> things;
 
     Hands()
@@ -160,12 +162,22 @@ struct Hands
         std::string rows;
         std::string error;
         rounds::Rounds rounds;
-        if (!rounds.Load("data/rounds.tsv", error) || !tsv::ReadFile("data/held.tsv", rows, error) || !held::Parse(rows, things, error))
+        if (!rounds.Load("data/rounds.tsv", error) || !tsv::ReadFile("data/held.tsv", rows, error) || !held::Parse(rows, things, error) || !opening.Load("data/opening.tsv", error))
         {
-            DL_LOG_ERROR("Cast", "the rounds: %s; nobody carries anything", error.c_str());
+            DL_LOG_ERROR("Cast", "the rounds and the opening: %s; nobody carries anything", error.c_str());
             things.clear();
         }
         all = rounds.All();
+    }
+
+    /// Whether `person` has `thing` at some time: it is carried on the round, or belongs to a loop of the round or of the opening.
+    bool Has(const std::string& person, const held::Thing& thing) const
+    {
+        const std::string loop = thing.loops.empty() ? "" : thing.loops.front();
+        const auto does = [&](const std::string& what) { return !loop.empty() && what == loop; };
+        return std::any_of(all.begin(), all.end(), [&](const rounds::Round& r)
+                           { return r.person == person && std::any_of(r.steps.begin(), r.steps.end(), [&](const rounds::Step& s) { return s.carries == thing.name || does(s.does); }); }) ||
+               std::any_of(opening.Figures().begin(), opening.Figures().end(), [&](const beats::Figure& f) { return f.name == person && does(f.does); });
     }
 
     /// Adds to `out` what `person` carries and is not in it yet.
@@ -173,9 +185,7 @@ struct Hands
     {
         for (const held::Thing& thing : things)
         {
-            const bool his = std::any_of(all.begin(), all.end(), [&](const rounds::Round& r)
-                                         { return r.person == person && std::any_of(r.steps.begin(), r.steps.end(), [&](const rounds::Step& s) { return s.carries == thing.name || (!thing.loop.empty() && s.does == thing.loop); }); });
-            if (his && std::none_of(out.begin(), out.end(), [&](const held::Thing& t) { return t.name == thing.name; }))
+            if (Has(person, thing) && std::none_of(out.begin(), out.end(), [&](const held::Thing& t) { return t.name == thing.name; }))
             {
                 out.push_back(thing);
             }
@@ -696,7 +706,7 @@ void Cast::Dress(Models& models, const Here& h, const Affine& placed, float dt)
 
 void Cast::ShowHands(const Actor& actor, Seat& seat, const cast::Placed& p, const Affine& placed)
 {
-    std::string ofLoop;
+    std::vector<std::string> seen{p.lies.empty() ? p.carries : p.lies};
     for (const held::Thing& thing : actor.things)
     {
         held::Carry(actor.model, thing, seat.skin);
@@ -704,12 +714,12 @@ void Cast::ShowHands(const Actor& actor, Seat& seat, const cast::Placed& p, cons
         {
             held::Lay(actor.model, thing, PlacedAt(p.lain, p.lainYaw), placed, p.laid, seat.skin);
         }
-        if (thing.arms == held::Arms::Loop && seat.play.In(thing.loop, thing.from, thing.to))
+        if (std::any_of(thing.loops.begin(), thing.loops.end(), [&](const std::string& loop) { return seat.play.In(loop, thing.from, thing.to); }))
         {
-            ofLoop = thing.name;
+            seen.push_back(thing.name);
         }
     }
-    held::Show(actor.model, p.lies.empty() ? p.carries : p.lies, ofLoop, seat.skin);
+    held::Show(actor.model, seen, seat.skin);
 }
 
 CastPlay::Begun Cast::Pose(Models& models, const Here& h, Detail detail, float dt)

@@ -3,7 +3,8 @@
 #   thing   its name, as data/rounds.tsv has it in `carries`
 #   joint   that holds it, or hands: level between both hands, and only such a thing can be laid down
 #   arms    both or right: the arms that are laid round it on the way (the loops hold_both and hold_right of the figure's keys);
-#           or a loop and two shares of it, 0 to 1: the thing is seen between them alone
+#           or a loop and two shares of it, 0 to 1: the thing is seen between them alone; several loops: drum+brace. It is given to who
+#           does the first of them in data/rounds.tsv or data/opening.tsv
 #   shape   rod: x y z of both ends, the radius at each; box, ball: x y z of the middle, the size; cord: its points, the radius
 #   colour  rrggbb
 #   numbers metres, in the axes of the model at rest, the arms stretched out: where the joint carries them the thing is in place in its pose;
@@ -111,3 +112,5 @@ net	hips	both	ball	d9772e	0.040 0.315 0.698 0.1 0.1 0.1
 net	hips	both	ball	d9772e	0.306 0.317 0.680 0.1 0.1 0.1
 net	hips	both	cord	d9cfae	-0.130 1.089 0.348 -0.092 1.089 0.348 -0.054 1.082 0.347 -0.015 1.069 0.346 0.023 1.056 0.345 0.061 1.042 0.343 0.099 1.027 0.342 0.137 1.013 0.340 0.175 0.998 0.339 0.214 0.982 0.337 0.252 0.967 0.335 0.290 0.951 0.334 0.006
 net	hips	both	cord	d9cfae	-0.615 0.292 0.745 -0.537 0.298 0.773 -0.458 0.299 0.794 -0.380 0.293 0.805 -0.301 0.283 0.802 -0.223 0.277 0.788 -0.144 0.279 0.766 -0.066 0.288 0.740 0.013 0.301 0.715 0.091 0.309 0.696 0.170 0.308 0.687 0.248 0.299 0.690 0.327 0.288 0.704 0.405 0.282 0.727 0.007
+stick_l	leftHand	drum+brace 0 1	rod	c9a06a	-0.569 1.324 -0.071 -0.853 1.324 0.167 0.0095 0.0075
+stick_r	rightHand	drum+brace 0 1	rod	c9a06a	0.569 1.324 -0.071 0.853 1.324 0.167 0.0095 0.0075

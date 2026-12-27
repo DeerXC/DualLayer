@@ -229,7 +229,8 @@ void TestThings()
     {
         CHECK(!dl::held::Parse(good + fault, things, error) && error.find("line 3:") == 0 && things.empty());
     }
-    CHECK(dl::held::Parse(good, things, error));
+    CHECK(dl::held::Parse("stick\tleftHand\tdrum+brace 0 1\trod\t8a6a42\t0 0 0 0 0 0.3 0.01 0.01\n", things, error) && things[0].loops == std::vector<std::string>({"drum", "brace"}));
+    CHECK(dl::held::Parse(good, things, error) && things[0].loops.empty());
     dl::SkinModel model;
     dl::SkinJoint hand;
     hand.name = "rightHand";
@@ -245,11 +246,11 @@ void TestThings()
         CHECK(v.position[2] > -1.01f && v.position[2] < 0.51f && std::fabs(v.position[0]) < 0.16f && std::fabs(v.position[1]) < 0.03f);
     }
     std::vector<dl::Affine> skin(2);
-    dl::held::Show(model, "broom", "", skin);
+    dl::held::Show(model, {"broom"}, skin);
     CHECK(skin[1].m[0][0] == 1.0f);
-    dl::held::Show(model, "", "broom", skin);
+    dl::held::Show(model, {"", "broom"}, skin);
     CHECK(skin[1].m[0][0] == 1.0f);
-    dl::held::Show(model, "", "", skin);
+    dl::held::Show(model, {""}, skin);
     CHECK(skin[1].m[0][0] == 0.0f && skin[1].m[3][0] == 0.0f && skin[0].m[0][0] == 1.0f);
 }
 

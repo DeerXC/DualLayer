@@ -5,7 +5,8 @@
 //          Rejected: a draw of its own for every thing, a second path through Models for the same picture.
 // Hands:   what both hands carry is held by no joint: it stays level half way between them and turns with them (Carry), as fish in a crate
 //          would fall out of one that goes with the bent back.
-// Loop:    a thing may belong to a loop of the clip (choose: a fruit), and is seen in a part of it only.
+// Loop:    a thing may belong to loops of the clip (choose: a fruit; drum+brace: a stick in each hand), and is seen in a part of them only.
+//          Whoever does the first of them in data/rounds.tsv or data/opening.tsv has it (app/Cast.cpp Hands), so no code names a person.
 // Shapes:  told in the model's own axes with the figure at rest, its arms stretched out to the sides and the palms down: what lies in
 //          a fist runs along z.
 // Plain C++, no Windows: tested without a window (tests/test_rounds.cpp). UNITS: metres; colours sRGB in the file, linear here.
@@ -54,7 +55,7 @@ struct Thing
     std::string joint; ///< that holds it
     Arms arms = Arms::Both;
     std::vector<Part> parts;
-    std::string loop;         ///< Arms::Loop: the loop, and from which to which share of it
+    std::vector<std::string> loops; ///< Arms::Loop: the loops, and from which to which share of them
     float from = 0.0f;
     float to = 1.0f;
     int palms[2] = {-1, -1};  ///< the joints of the left and the right hand, and the middle of each palm at rest (Attach)
@@ -85,7 +86,7 @@ inline std::vector<float> NumbersOf(const std::string& cell)
     return in.eof() ? out : std::vector<float>{};
 }
 
-/// The third column: both, right, or a loop and the two shares between which the thing is seen.
+/// The third column: both, right, or a loop (several: drum+brace) and the two shares between which the thing is seen.
 inline bool ReadArms(const std::string& cell, Thing& out)
 {
     if (cell == "both" || cell == "right")
@@ -94,9 +95,16 @@ inline bool ReadArms(const std::string& cell, Thing& out)
         return true;
     }
     std::istringstream in(cell);
+    std::string names;
     std::string rest;
     out.arms = Arms::Loop;
-    return in >> out.loop >> out.from >> out.to && !(in >> rest) && out.from < out.to;
+    const bool ok = in >> names >> out.from >> out.to && !(in >> rest) && out.from < out.to;
+    std::istringstream each(names);
+    for (std::string name; std::getline(each, name, '+');)
+    {
+        out.loops.push_back(name);
+    }
+    return ok;
 }
 
 /// The rows of data/held.tsv, those of one thing under each other. On a fault: false, `error` names the line, and `out` is empty.
@@ -593,12 +601,12 @@ inline void Lay(const SkinModel& model, const Thing& thing, const Affine& stood,
     }
 }
 
-/// Of the things on `model` only `thing` is seen ("" for none), and `second`, what the loop has: the joints of the others are nothing in `skin` (SkinMatrices).
-inline void Show(const SkinModel& model, const std::string& thing, const std::string& second, std::vector<Affine>& skin)
+/// Of the things on `model` only those named in `seen` are: the joints of the others are nothing in `skin` (SkinMatrices).
+inline void Show(const SkinModel& model, const std::vector<std::string>& seen, std::vector<Affine>& skin)
 {
     for (std::size_t j = model.joints.size(); j-- > 0 && model.joints[j].name.starts_with("held.");)
     {
-        if (model.joints[j].name != JointOf(thing) && model.joints[j].name != JointOf(second) && j < skin.size())
+        if (j < skin.size() && std::none_of(seen.begin(), seen.end(), [&](const std::string& thing) { return model.joints[j].name == JointOf(thing); }))
         {
             skin[j] = Affine{{{0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}}};
         }

@@ -127,10 +127,7 @@ std::vector<cast::Placed> TownSession::PeopleNow() const
             people.push_back({f.name, f.feet, f.yaw, stand::HeadTurn(f.feet, f.yaw, m_player.Feet()), true, scene::kFestival,
                               f.with == "audience" ? stand::Idle::Watch : f.with == "afloat" ? stand::Idle::Sit : stand::Idle::Stand});
             m_gpu.cast.Clothe(people.back(), "opening", f.with);
-            if (f.with == "afloat") // in the boats of the public: on the thwart, to the tune
-            {
-                people.back().does = "boat";
-            }
+            people.back().does = f.with == "afloat" ? "boat" : f.does; // in the boats of the public: on the thwart, to the tune
             constexpr float kOneAfterAnother = 0.6f; // UNITS: seconds from the first who sees the surge to the last. TUNE: 0.3 .. 0.9
             const auto saw = m_startled.find(f.with);
             if (saw != m_startled.end() && m_surgeFor >= saw->second + kOneAfterAnother * cast::PhaseOf(f.name))
