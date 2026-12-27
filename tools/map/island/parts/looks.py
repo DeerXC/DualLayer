@@ -95,7 +95,7 @@ def cap_stone(h):
 
 
 def plaque(h):
-    """A stone tablet on the wall beside the arch, its lines cut in it."""
+    """A stone tablet on the pier of the arch, its lines cut in it."""
     out = [(CUBE, (0.0, 0.0, 0.0), (0.54, 0.05, 0.36), 0.0, 0.0, (0.40, 0.39, 0.37), 0.0),              # its frame, 2.5 cm out of the wall
            (CUBE, (0.0, 0.0, 0.0), (0.46, 0.064, 0.28), 0.0, 0.0, (0.58, 0.56, 0.51), 0.0)]
     rows = ["##########", "..........", "####.#####", "..........", "#######..."]

@@ -734,7 +734,8 @@ def read_things(walls, finds_):
                     nx, ny = -nx, -ny
                     step = min(looks.WALL_THICK, d - 0.2)
                     qx, qy = qx + nx * step, qy + ny * step
-                at = (qx, qy, z + 1.1)                              # a hand
+                proud = f.args.get('proud', 0.0)                    # metres that a pier stands out of the wall there
+                at = (qx + nx * proud, qy + ny * proud, z + 1.1)    # a hand
                 yaw = math.atan2(-nx, ny)                           # its +v, its face, toward the reader
             else:
                 at, yaw = (x, y, z + half[2]), f.args.get('look_yaw', 0.0)
