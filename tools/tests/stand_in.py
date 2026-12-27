@@ -22,7 +22,7 @@ def main():
     steps = [line.split(" ", 2) for line in open(script, encoding="utf-8").read().splitlines() if line and not line.startswith("#")]
     keys, fly, collide, shows_map, size, z = set(), False, True, False, "1600 x 900", -30.0
     with open(option("--log")[0], "w", encoding="utf-8", buffering=1) as log, open(out, "w", encoding="utf-8", buffering=1) as reports:
-        log.write("[   0.001] [INFO ] [Device] feature level 11_1, debug layer ON\n[   0.002] [INFO ] [Models] shadow map: 2048 x 2048\n")
+        log.write("[   0.001] [INFO ] [Device] feature level 11_1, debug layer ON\n[   0.002] [INFO ] [Models] shadow maps: 2 of 2 x 2048 x 2048\n")
         if "--layer-error" in sys.argv:
             log.write("[   0.003] [ERROR] [D3D11] ID3D11DeviceContext::Draw: a wrong call\n")
         for frame in range(int(steps[-1][0]) + 1):

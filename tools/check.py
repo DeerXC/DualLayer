@@ -277,7 +277,7 @@ def steps_of(a, changed, msbuild, cl):
             none("no fall on the pier", "log", "fell: back at"),
             none("no warning in the log", "log", r"\[WARN \]", warns=True),
             has("the debug layer is on", "log", "debug layer ON", warns=True),
-            has("the shadow map is made", "log", r"shadow map: \d+ x \d+", warns=True),
+            has("the shadow map is made", "log", r"shadow maps: \d+ of \d+ x \d+ x \d+", warns=True),
             none("no run without shadows", "log", "could not be made .*no shadows", warns=True)], "tests/play_pier.txt"),
         # WHY a set start: a change of the walk or of the gallery's rail does not move the aim; tests/test_walk.cpp holds the spot and the story's own start
         game("photo, Debug", "Debug", [*photo, photo_save], [
