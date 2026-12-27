@@ -132,6 +132,14 @@ enum class Act
     Hang     ///< the same, from the open to under the eaves. WHY no way back: a second press of E would undo the first result of the game
 };
 
+/// The scene of data/beats.tsv for a try with `line` that did not help. `inHand`: she left the moment `left` with it untied, tied nowhere.
+/// WHY the evening is late even then: the wind has bent the pole by that hour, so another place for the line would not have helped either. One
+/// reason is told, the one that has to change first (DESIGN 8.8).
+inline std::string VainScene(const std::string& line, bool inHand, day::Moment left)
+{
+    return line + (inHand && left != day::Moment::Evening ? "_loose" : "_late");
+}
+
 class Ties;
 inline bool AerialBent(const Ties& ties, const day::Day& day, day::Moment moment);
 

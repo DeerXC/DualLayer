@@ -495,6 +495,14 @@ void TestLeave()
     std::filesystem::remove(path);
 }
 
+/// A try in vain is told by one reason: the hour if she was there in the evening, else that the line went back to its first place.
+void TestVain()
+{
+    CHECK(dl::tie::VainScene("bunting_line", true, Moment::Noon) == "bunting_line_loose");
+    CHECK(dl::tie::VainScene("bunting_line", true, Moment::Evening) == "bunting_line_late");
+    CHECK(dl::tie::VainScene("bunting_line", false, Moment::Evening) == "bunting_line_late");
+}
+
 } // namespace
 
 int main()
@@ -511,6 +519,7 @@ int main()
     TestSwing();
     TestPlay();
     TestLeave();
+    TestVain();
     std::printf("ties: %d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

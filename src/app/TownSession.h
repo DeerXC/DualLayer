@@ -315,7 +315,7 @@ class TownSession
     const char* ShutBy() const; ///< the sequence of data/beats.tsv that says why the studio's door stays shut; none: it opens
     void SayNotYet(); ///< E there begins the finale: the evening, the three threads done
     /// The scene of what she tried with a line in vain, as she goes back to the night with `held` in her hands (nullptr: nothing); "" for none.
-    std::string VainTry(const tie::Line* held) const;
+    std::string VainTry(const tie::Line* held, day::Moment left) const;
     /// Back in the night: what was changed since it was last seen is shown once, by the sequence FLAG_saved of data/beats.tsv.
     void ShowSaved();
     void StartEnding(const char* sequence);

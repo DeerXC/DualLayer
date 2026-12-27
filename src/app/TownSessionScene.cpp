@@ -134,10 +134,11 @@ void TownSession::PlayScene(Frame& frame)
     const tie::Line* held = m_scene.Ties().Held();
     const photo::Spot* seen = m_scene.Camera().Shown();
     const std::string framed = seen != nullptr ? seen->id : std::string(); // the camera is let go of in the frame of the shutter
+    const day::Moment left = m_scene.Moment();
     const ScenePlay::Output out = m_scene.Update(in);
     if (out.go && out.to == day::Moment::Night)
     {
-        m_vain = VainTry(held);
+        m_vain = VainTry(held, left);
     }
     if (held != nullptr && m_scene.Ties().Held() == nullptr && m_vain.empty()) // the way back takes it out of her hands
     {
@@ -669,7 +670,7 @@ void TownSession::PutBody(const ScenePlay::Place& at)
     m_gpu.playerSprings.Reset();
 }
 
-std::string TownSession::VainTry(const tie::Line* held) const
+std::string TownSession::VainTry(const tie::Line* held, day::Moment left) const
 {
     const day::Day& day = m_scene.Progress();
     if (!m_story || day.Has("aerial"))
@@ -680,7 +681,10 @@ std::string TownSession::VainTry(const tie::Line* held) const
     for (const tie::Line& line : m_scene.Ties().All())
     {
         const bool moved = !line.bare && !line.places.empty() && day.Where(line.name, day::Moment::Evening) == line.places.back().name;
-        scene = &line == held ? line.name + "_loose" : scene.empty() && moved ? line.name + "_late" : scene;
+        if (&line == held || (scene.empty() && moved))
+        {
+            scene = tie::VainScene(line.name, &line == held, left);
+        }
     }
     return m_beats.Find(scene) != nullptr ? scene : std::string();
 }

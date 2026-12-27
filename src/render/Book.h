@@ -219,14 +219,17 @@ class Book
         {
             if (f.fact.rfind(pages::kAsks, 0) != 0) // WHY not the questions: read out unasked, they think in the player's place; the page has them
             {
-                m_news.push_back(f.text);
+                m_news.push_back({f.text, ThreadOf(f.fact)});
             }
         }
         if (help::IconNow(m_hint, now))
         {
-            m_news.push_back(now.line);
+            m_news.push_back({now.line, {}});
         }
         m_hint = now;
+        // a slip that still waits as its thread is done would send her back to what she has just mended; the page has the line
+        const auto shown = m_news.begin() + (m_newsSeen > 0.0f && !m_news.empty() ? 1 : 0);
+        m_news.erase(std::remove_if(shown, m_news.end(), [&](const Slip& s) { return !s.thread.empty() && day.Has(s.thread); }), m_news.end());
         PassNews(dt, quiet && m_saved.empty());
     }
 
@@ -257,7 +260,7 @@ class Book
     /// The line beside the icon; "" while there is none, or while it waits.
     std::string_view News() const
     {
-        return m_news.empty() || m_newsSeen <= 0.0f ? std::string_view() : std::string_view(m_news.front());
+        return m_news.empty() || m_newsSeen <= 0.0f ? std::string_view() : std::string_view(m_news.front().line);
     }
 
     Layout Place() const
@@ -324,7 +327,7 @@ class Book
         const float alpha =
             std::min(m_newsSeen, std::clamp(std::min(m_newsFor, SlipSeconds() - m_newsFor) / kIconFade, 0.0f, 1.0f));
         const float scale = subtitle::ScaleFor(std::max(1.0f, std::round(m_height / 270.0f))); // larger than what is said: it stands off the middle of the picture
-        const std::vector<std::string> rows = WrapText(m_news.front(), kIconCells);
+        const std::vector<std::string> rows = WrapText(m_news.front().line, kIconCells);
         const float text = OverlayBatch::TextHeight(scale);
         const float row = std::round(1.3f * text);
         float wide = 0.0f;
@@ -379,9 +382,28 @@ class Book
         }
     }
 
+    /// A line beside the icon, and the flag that marks its thread done; "" for a line of none.
+    struct Slip
+    {
+        std::string line;
+        std::string thread;
+    };
+
+    std::string ThreadOf(const std::string& fact) const
+    {
+        for (const help::Clue& c : m_clues.Rows())
+        {
+            if (c.fact == fact)
+            {
+                return c.thread;
+            }
+        }
+        return {};
+    }
+
     float SlipSeconds() const
     {
-        return IconSeconds(m_news.front());
+        return IconSeconds(m_news.front().line);
     }
 
     std::string LineOver() const
@@ -405,7 +427,7 @@ class Book
     float m_openFor = 0.0f;  ///< UNITS: seconds since the book was opened
     std::vector<std::string> m_saved; ///< the names that the pencil goes through now (render/SavedNames.h)
     float m_savedFor = 0.0f; ///< UNITS: seconds they have been on the screen
-    std::deque<std::string> m_news;
+    std::deque<Slip> m_news;
     float m_newsFor = 0.0f; ///< UNITS: seconds the first of m_news has shown
     float m_newsSeen = 0.0f; ///< 0 .. 1: 0 while it waits for somebody's words (PassNews)
 

@@ -207,6 +207,18 @@ void TestNewsWaits()
     pass(1.0f, false); // sent away near its end: it was read
     pass(1.0f, true);
     CHECK(b.News() != line); // the question that the fact opened may follow
+
+    Book done = Loaded(); // a slip that waits as its thread is done is not told any more
+    Day mended;
+    done.Settle(mended);
+    mended.Learn("gou_timber");
+    done.Update(0.1f, mended, true, true, false);
+    mended.Set("stair");
+    for (int i = 0; i < 300; ++i)
+    {
+        done.Update(0.1f, mended, true, false, true);
+        CHECK(done.News() != "ゴウさんは、祭りが終わるまで木の柱で支えておくつもりだ");
+    }
 }
 
 void TestHelp()
