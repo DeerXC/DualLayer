@@ -533,18 +533,17 @@ void TestLightingSets()
         // a coral or gold rim of a clear colour (the grey of a light over the knee kept off it: chroma over 0.10)
         CHECK(OkHue(rim) > 20.0f && OkHue(rim) < 85.0f && OkChroma(rim) > 0.10f && OkLab(rim).x > OkLab(shaded).x + 0.1f);
     }
-    // the storm night: no stars; a near-grey blue of chroma 0.02 to 0.03 in its middle tones (L 0.32 to 0.36): the zenith keeps
-    // that chroma, the paler horizon a little under it, and the two lie a little either side of that lightness
+    // the storm night: no stars; a deep blue of chroma 0.025 to 0.05, and before its clouds (which take it down again) under the lit stone
     const dl::LightingSet storm = ShippedSet(dl::kLightNight);
     CHECK(storm.stars == 0.0f);
     for (const bool zenith : {true, false})
     {
         const float3 sky = skySeen(dl::kLightNight, zenith);
-        CHECK(OkChroma(sky) > 0.015f && OkChroma(sky) < 0.035f && OkLab(sky).x > 0.28f && OkLab(sky).x < 0.40f);
+        CHECK(OkChroma(sky) > 0.02f && OkChroma(sky) < 0.055f && OkLab(sky).x > 0.24f && OkLab(sky).x < 0.38f);
         CHECK(OkHue(sky) > 220.0f && OkHue(sky) < 280.0f); // still a blue
     }
     const float3 stormTop = skySeen(dl::kLightNight, true);
-    CHECK(OkChroma(stormTop) > 0.02f && OkChroma(stormTop) < 0.03f);
+    CHECK(OkChroma(stormTop) > 0.025f && OkChroma(stormTop) < 0.05f);
     // the clear night: a bright ultramarine (hue 250 to 265) more saturated than the land's 0.06 to 0.12, chroma 0.12 to 0.18, and
     // brighter, the zenith and the band over the horizon alike; the zenith at the saturated end of the range (over 0.15)
     const float3 clearTop = skySeen(dl::kLightClear, true);
@@ -778,9 +777,9 @@ void TestHouseWalls()
             }
             if (m == dl::kLightNight || m == dl::kLightClear)
             {
-                // the storm a near-grey blue, chroma 0.02 to 0.03; the clear night an ultramarine
-                CHECK(meanHue >= 230.0f && meanHue <= 280.0f && meanChroma >= (m == dl::kLightNight ? 0.018f : 0.03f));
-                CHECK(m != dl::kLightNight || meanChroma <= 0.03f);
+                // the storm a deep blue, chroma 0.025 to 0.045; the clear night an ultramarine
+                CHECK(meanHue >= 230.0f && meanHue <= 280.0f && meanChroma >= (m == dl::kLightNight ? 0.025f : 0.03f));
+                CHECK(m != dl::kLightNight || meanChroma <= 0.045f);
             }
             // a wall in the shade of a day keeps its colour (6.2: lightness 0.6 to 0.7 of the lit side): the light the sunlit
             // ground throws back (bounce) lights it as the sky does. The evening's low sun lights the ground little, and its three

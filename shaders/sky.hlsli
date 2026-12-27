@@ -228,8 +228,8 @@ float3 SkySunRings(float3 sky, float3 ray, float3 toSun)
 // is the line where one smooth number passes a value, worked out for the pixel itself, so its edge is a pixel wide anywhere.
 #define SKY_STORM_BEND 0.6f    // the sky plane is met at 1 / (sin(height) + this): 0 is a flat layer, whose far clouds are thin stripes
 #define SKY_STORM_WIND 0.0012f // the plane's units a second: about a pixel a second
-#define SKY_STORM_DARK 0.56f   // the darkest step, a part of the bare sky
-#define SKY_STORM_RATIO 1.6f   // each step this many times the one under it: equal ratios are equal steps to the eye
+#define SKY_STORM_DARK 0.30f   // the darkest step, a part of the bare sky
+#define SKY_STORM_RATIO 1.55f   // each step this many times the one under it: equal ratios are equal steps to the eye
 #define SKY_STORM_MASS 0.55f   // cells of the slow noise to a billow: a heap is about two billows across
 #define SKY_STORM_SMALL 0.28f  // how much the small billows on the large ones push the outline
 #define SKY_STORM_CLOSE 0.6f    // how near two billows are, in depth, where the corner between them closes
@@ -237,7 +237,7 @@ float3 SkySunRings(float3 sky, float3 ray, float3 toSun)
 #define SKY_STORM_LIT 0.045f    // how far the light reaches round a heap from the side of the moon, in the plane's units
 #define SKY_STORM_SIDE 1.4f    // a billow's side toward the moon is up to this many steps lighter
 #define SKY_STORM_EDGE 0.8f     // the open sky beside a heap is this part of a step lighter than it ...
-#define SKY_STORM_OPEN 4.2f     // ... and comes to this step where the nearest heap is
+#define SKY_STORM_OPEN 3.6f     // ... and comes to this step where the nearest heap is
 #define SKY_STORM_WIDE 0.30f    // this far off: a wide opening is lit from within, a small one stays near the tone of the cloud. TUNE
 #define SKY_STORM_HAZE 0.40f   // from this height (a sine) down to the horizon the steps draw together ...
 #define SKY_STORM_FAR 0.95f    // ... by this part, into the tone of the air

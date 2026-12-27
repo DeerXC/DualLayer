@@ -41,7 +41,7 @@ inline constexpr float kHaloStrength = 5.0f; ///< a lamp weaker than this has no
 
 // The torch of the traveller (docs/DESIGN.md 3.7): the light of the night, so it shines in the storm state only. It is a point light
 // until the small beam is made (the renderer has point lights only).
-inline constexpr float kTorchRange = 17.0f;   ///< UNITS: metres the torch lights (its pool: [lighting] lamp_pool of it)
+inline constexpr float kTorchRange = 12.0f;   ///< UNITS: metres the torch lights (its pool: [lighting] lamp_pool of it)
 inline constexpr float kTorchStrength = 6.0f; ///< its strength (a lamp at a door is 10: spec.py DOOR_LAMPS)
 inline constexpr float kTorchSrgb[3] = {1.0f, 0.89f, 0.75f}; ///< sRGB: a warm white; TUNE: paler and the paving under it is a cold grey
 

@@ -293,8 +293,8 @@ float3 RainReflect(float3 sky, float wetness)
 #define RAIN_FILM_SIZE 5.0f   // UNITS: metres: the size of the places where more or less water stands on level stone ...
 #define RAIN_FILM_LEAST 0.45f // ... and the film between them, a part of that in them
 #define RAIN_FILM_DARK 0.08f  // the part of the stone's own light the water takes
-#define RAIN_FILM_LAMP 0.30f  // the strength of a lamp's image on the film ...
-#define RAIN_FILM_MOST 0.35f  // ... the brightness it comes near and never passes (RainFilmLimit) ...
+#define RAIN_FILM_LAMP 0.50f  // the strength of a lamp's image on the film ...
+#define RAIN_FILM_MOST 0.60f  // ... the brightness it comes near and never passes (RainFilmLimit) ...
 #define RAIN_FILM_LONG 0.014f // ... and its spread, the slope variance of the film along the view ...
 #define RAIN_FILM_WIDE 0.0015f // ... and across it: seen low over the ground the image is a long streak toward the eye
 
@@ -413,11 +413,11 @@ float RainSheenLimit(float shine, float wetness)
     return shine - over + RAIN_SHEEN_OVER * over / (RAIN_SHEEN_OVER + over);
 }
 
-// The sky under cloud: its colour leans toward the grey of its own brightness, a little cool and a little darker (`overcast`: 0 .. 1).
+// The sky under cloud: its colour leans toward a cold blue of its own brightness, not a grey (`overcast`: 0 .. 1).
 float3 RainOvercast(float3 sky, float overcast)
 {
     const float grey = dot(sky, float3(0.2126f, 0.7152f, 0.0722f));
-    const float3 flat = float3(grey * 0.94f, grey * 0.98f, grey * 1.06f);
+    const float3 flat = float3(grey * 0.74f, grey * 1.00f, grey * 1.30f);
     return lerp(sky, flat, saturate(overcast) * 0.65f);
 }
 
