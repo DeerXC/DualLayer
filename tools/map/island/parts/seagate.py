@@ -9,7 +9,7 @@ from .. import shade, spec
 from ..geo import seeded
 from ..solids import gate
 from .flights import unit
-from .quayside import bar, beam, block_face, courses, torus, weed_fringe, wheel
+from .quayside import bar, block_face, courses, torus, weed_fringe, wheel
 from .stonework import Heap, along_row
 
 G, W = spec.SEA_GATE, spec.GATE_WORK
@@ -264,7 +264,7 @@ def gate_winch(heap, y, inn):
             for dx in (-0.065, 0.065):
                 rivet(heap, wall(h) + (dx, out * 0.03, 0), NORTH * out, 0.024)
         for a, b in ((wall(0.0), c + (s * 0.34, out * 0.07, 0)), (wall(-0.68) + (0, out * W['stone']['foot_out'], 0), c + (s * 0.34, out * 0.04, -0.02)), (wall(0.52), pin + (s * 0.34, out * 0.06, 0.02)), (c + (s * 0.34, 0, 0), pin + (s * 0.34, 0, 0))):
-            beam(heap, a, b, (0.06, 0.09), 'painted', 1.05)
+            heap.beam(a, b, (0.06, 0.09), 'painted', 1.05, 0.012)
         heap.box((wall(-0.68) + (0, out * (W['stone']['foot_out'] - 0.01), 0), AXES), (0.18, 0.05, 0.24), 'painted', 1.05, 0.012)      # and the shoe of the strut
         for q in (c, pin):                                                                       # the bearings
             heap.box((q + (s * 0.34, 0, 0), AXES), (0.1, 0.15, 0.15), 'iron', 1.25, 0.02)
