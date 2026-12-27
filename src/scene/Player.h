@@ -56,8 +56,9 @@
 // Space:     left-handed, +Y up. With the forward direction f on the ground, right = (f.z, 0, -f.x).
 // UNITS:     metres, seconds, metres per second.
 // Note:      std::max stands in brackets here: windows.h may define max as a macro (docs/CONVENTIONS.md).
-// Files:     the step up and the hold on its lip are defined in scene/PlayerStep.h, included at the end of this header
-//            (header-only: the tests build it with g++ alone).
+// Files:     this header has the settings, what the others ask the body, and the order of a step (Update, Step); its parts are defined in
+//            scene/PlayerSteer.h (the speed from the keys), PlayerGround.h (the solid and the ground) and PlayerStep.h (the step up and the hold
+//            on its lip), included at its end (header-only: the tests build it with g++ alone).
 #pragma once
 
 #include "scene/Camera.h" // Vec3
@@ -538,13 +539,7 @@ class Player
     /// Adds to the wall push the part of the push on the ball at `centre` that comes from walls and from slopes too
     /// steep to stand on. Each contact is asked on its own (Moments::WallPush), so that a floor and a wall touched
     /// together are told apart.
-    void AddWallPush(const Vec3& centre, int state)
-    {
-        if (m_town != nullptr)
-        {
-            m_town->WallPush(centre, m_s.radius, state, kGroundFacing, m_wallX, m_wallZ);
-        }
-    }
+    void AddWallPush(const Vec3& centre, int state);
 
     /// Pushes the three balls out of the solids of `state`; each push moves the whole body. A few rounds, because a
     /// push of one ball can put another one into something. `wall`: add the wall part of every push to m_wallX /
@@ -554,133 +549,23 @@ class Player
     /// depth * n.y * sin(angle) every step (a standing body slid). A wall or a slope that is too steep still pushes
     /// along its normal (a slide). A body in the air always takes the push along the normal: it lands as before, and
     /// the round edge of a ledge it only grazes still pushes it off (tests/reach.h).
-    void ResolveBody(int state, bool wall, bool upright)
-    {
-        for (int round = 0; round < 8; ++round)
-        {
-            bool any = false;
-            for (int i = 0; i < kBalls; ++i)
-            {
-                const Vec3 centre = BallCentre(m_feet, i);
-                const BallResult r = ResolveBall(centre, state);
-                if (r.pushed)
-                {
-                    if (wall)
-                    {
-                        AddWallPush(centre, state);
-                    }
-                    const float px = r.position.x - centre.x;
-                    const float py = r.position.y - centre.y;
-                    const float pz = r.position.z - centre.z;
-                    const float depth2 = px * px + py * py + pz * pz;
-                    if (upright && py > 0.0f && py * py > kGroundFacing * kGroundFacing * depth2 &&
-                        !m_town->OnTiles(centre, m_s.radius, state, kGroundFacing))
-                    {
-                        m_feet.y += depth2 / py; // depth / n.y, with n.y = py / depth
-                    }
-                    else
-                    {
-                        m_feet.x += px;
-                        m_feet.y += py;
-                        m_feet.z += pz;
-                    }
-                    any = true;
-                }
-            }
-            if (!any)
-            {
-                break;
-            }
-        }
-    }
+    void ResolveBody(int state, bool wall, bool upright);
 
     /// True when a tiled roof, and no ground beside it, is just below the feet.
-    bool OnTiles(int state) const
-    {
-        Vec3 lowered = m_feet;
-        lowered.y -= kProbe;
-        return m_town != nullptr && m_town->OnTiles(BallCentre(lowered, 0), m_s.radius, state, kGroundFacing);
-    }
+    bool OnTiles(int state) const;
 
     /// Down a tiled roof: the slide and the walk together keep to airSpeedMax. Over the eave the slide becomes the speed
     /// of the body itself, which the air then holds to the same limit (Steer).
-    void SlideOnTiles(int state)
-    {
-        const bool was = m_onTiles;
-        m_onTiles = !m_grounded && OnTiles(state);
-        if (m_onTiles)
-        {
-            const float speed = std::hypot(m_moveX + m_vx, m_moveZ + m_vz);
-            const float keep = speed > m_s.airSpeedMax ? m_s.airSpeedMax / speed : 1.0f;
-            m_moveX *= keep;
-            m_moveZ *= keep;
-            m_vx *= keep;
-            m_vy *= keep;
-            m_vz *= keep;
-            m_airPeak = m_feet.y; // the fall that a landing counts begins at the eave
-        }
-        else if (was && !m_grounded)
-        {
-            m_moveX += m_vx;
-            m_moveZ += m_vz;
-            m_vx = 0.0f;
-            m_vz = 0.0f;
-        }
-    }
+    void SlideOnTiles(int state);
 
     /// True when something solid is just below the feet, faces up and is no tiled roof.
-    bool StandsOnSomething(int state) const
-    {
-        Vec3 lowered = m_feet;
-        lowered.y -= kProbe;
-        const Vec3 centre = BallCentre(lowered, 0);
-        const BallResult r = ResolveBall(centre, state);
-        if (!r.pushed)
-        {
-            return false;
-        }
-        const float dx = r.position.x - centre.x;
-        const float dy = r.position.y - centre.y;
-        const float dz = r.position.z - centre.z;
-        const float length = std::sqrt(dx * dx + dy * dy + dz * dz);
-        return dy > 0.005f && dy > kGroundFacing * length && !OnTiles(state);
-    }
+    bool StandsOnSomething(int state) const;
 
     /// Keeps a body that stood in the last step on the ground when the ground dropped away by at most the reach of the
     /// snap (kSnapDown, or the step height when it is more): the feet are lowered straight down in small steps until
     /// the probe finds ground that faces up, then settled on it. When there is no such ground within the reach, nothing
     /// changes (an edge: the body falls).
-    bool SnapToGround(int state)
-    {
-        const Vec3 before = m_feet;
-        const float reach = m_s.stepHeight > kSnapDown ? m_s.stepHeight : kSnapDown;
-        for (float down = kSnapStep; down <= reach + 1.0e-4f; down += kSnapStep)
-        {
-            m_feet.y = before.y - down;
-            if (StandsOnSomething(state))
-            {
-                // the height itself between this step and the last: whole steps alone let the body go down a slope
-                // in jerks of up to kSnapStep
-                float air = down - kSnapStep;
-                float ground = down;
-                for (int i = 0; i < 5; ++i)
-                {
-                    const float mid = 0.5f * (air + ground);
-                    m_feet.y = before.y - mid;
-                    (StandsOnSomething(state) ? ground : air) = mid;
-                }
-                m_feet.y = before.y - ground;
-                ResolveBody(state, false, true); // settle on it: the probe found it a few centimetres below
-                if (StandsOnSomething(state) && m_feet.y < before.y)
-                {
-                    return true;
-                }
-                break;
-            }
-        }
-        m_feet = before;
-        return false;
-    }
+    bool SnapToGround(int state);
 
     /// The step up (see Step in the header). The plain move of this step met something; the floor just in front of the
     /// body (a ray down at its front, `stepHeight` high at most) says whether it is a step: a floor that rises by more
@@ -708,127 +593,21 @@ class Player
     bool HoldOnLip(int state);
 
     /// Moves the speed on the ground toward (targetX, targetZ) by at most the acceleration of this moment.
-    void Steer(float targetX, float targetZ, float h)
-    {
-        float accel = m_s.airAccel;
-        const bool steers = m_grounded ? SteerGround(targetX, targetZ, h, accel) : SteerAir(targetX, targetZ, h);
-        if (steers)
-        {
-            MoveToward(targetX, targetZ, accel, h);
-        }
-    }
+    void Steer(float targetX, float targetZ, float h);
 
     /// On the ground: `accel` is that of the start, or of the brake when the keys are let go or point back. False while the body
     /// stands between the brake and the way back (turnHoldSeconds).
-    bool SteerGround(float targetX, float targetZ, float h, float& accel)
-    {
-        const bool wantsToMove = targetX * targetX + targetZ * targetZ > 1.0e-6f;
-        const bool goesOn = targetX * m_moveX + targetZ * m_moveZ >= 0.0f;
-        if (wantsToMove && goesOn)
-        {
-            accel = m_s.groundAccel;
-            m_brake = 0.0f;
-            if (m_hold > 0.0f && WalkSpeedNow() < kStoodStill) // the brake has taken the run away: stand
-            {
-                m_hold -= h;
-                m_moveX = 0.0f;
-                m_moveZ = 0.0f;
-                return false;
-            }
-            m_hold = 0.0f; // turned aside: it never stood
-            return true;
-        }
-        // a brake: set once, from the speed it begins with, so it ends after stopSeconds whatever the speed
-        if (!(m_brake > 0.0f))
-        {
-            m_brake = (std::max)(WalkSpeedNow() / m_s.stopSeconds, kMinBrake);
-            m_hold = 0.0f;
-        }
-        if (wantsToMove && m_brake * m_s.stopSeconds >= kTurnHoldFrom) // (the speed the brake began with)
-        {
-            m_hold = m_s.turnHoldSeconds;
-        }
-        accel = m_brake;
-        return true;
-    }
+    bool SteerGround(float targetX, float targetZ, float h, float& accel);
 
     /// In the air the target gives only the direction (and the speed, when it is more than the body has): the body keeps its
     /// speed, up to airSpeedMax, and the keys bend it. False without a key: the air only drags a little.
-    bool SteerAir(float& targetX, float& targetZ, float h)
-    {
-        m_brake = 0.0f; // a brake begins again on the ground
-        // a sprint gives its speed back to the limit of the air, at once but not in one step
-        float cur = std::sqrt(m_moveX * m_moveX + m_moveZ * m_moveZ);
-        if (cur > m_s.airSpeedMax)
-        {
-            const float to = (std::max)(m_s.airSpeedMax, cur - kAirOverspeedBrake * h);
-            m_moveX *= to / cur;
-            m_moveZ *= to / cur;
-            cur = to;
-        }
-        const float tgt = std::sqrt(targetX * targetX + targetZ * targetZ);
-        if (tgt < 1.0e-3f)
-        {
-            if (cur > 1.0e-4f)
-            {
-                const float to = (std::max)(0.0f, cur - kAirDrag * h);
-                m_moveX *= to / cur;
-                m_moveZ *= to / cur;
-            }
-            return false;
-        }
-        // the keys give the direction; the speed that the body has is kept (or raised to the wish)
-        const float keep = cur > tgt ? cur : tgt;
-        targetX = targetX / tgt * keep;
-        targetZ = targetZ / tgt * keep;
-        return true;
-    }
+    bool SteerAir(float& targetX, float& targetZ, float h);
 
     /// The speed on the ground goes toward the target by at most `accel` * `h`, held back at the start of a run (Drive).
-    void MoveToward(float targetX, float targetZ, float accel, float h)
-    {
-        const float before = WalkSpeedNow();
-        const float wish = std::sqrt(targetX * targetX + targetZ * targetZ);
-        if (m_grounded && before > kArcFrom && wish > kArcFrom && targetX * m_moveX + targetZ * m_moveZ >= 0.0f) // at speed the way bends to the keys and keeps its pace
-        {
-            const float off = std::atan2(m_moveZ * targetX - m_moveX * targetZ, m_moveX * targetX + m_moveZ * targetZ);
-            const float turn = Clamp(off, -m_s.turnRate * h, m_s.turnRate * h);
-            const float c = std::cos(turn);
-            const float s = std::sin(turn);
-            const float x = m_moveX;
-            m_moveX = c * x + s * m_moveZ;
-            m_moveZ = c * m_moveZ - s * x;
-            targetX = m_moveX / before * wish;
-            targetZ = m_moveZ / before * wish;
-        }
-        const float dx = targetX - m_moveX;
-        const float dz = targetZ - m_moveZ;
-        const float gap = std::sqrt(dx * dx + dz * dz);
-        const float most = accel * h;
-        if (gap <= most || gap < 1.0e-6f)
-        {
-            m_moveX = targetX;
-            m_moveZ = targetZ;
-        }
-        else
-        {
-            m_moveX += dx * (most / gap);
-            m_moveZ += dz * (most / gap);
-        }
-        Drive(before, wish, h);
-    }
+    void MoveToward(float targetX, float targetZ, float accel, float h);
 
     /// Over `startShare` of the wished speed the speed on the ground grows by driveAccel only; its direction is free.
-    void Drive(float before, float wish, float h)
-    {
-        const float now = WalkSpeedNow();
-        const float most = (std::max)(before, m_startShare * wish) + m_s.driveAccel * h;
-        if (m_grounded && now > most)
-        {
-            m_moveX *= most / now;
-            m_moveZ *= most / now;
-        }
-    }
+    void Drive(float before, float wish, float h);
 
     /// One small step of `h` seconds, in the order of the Method in the header.
     void Step(float h, float wishX, float wishZ, int state)
@@ -902,66 +681,14 @@ class Player
 
     /// The push from `moved` to where the body is now points away from what was hit: the part of the fall and of the slide that goes
     /// into it is taken away (a floor ends a fall, a ceiling ends a rise, a slope turns the fall into a slide).
-    void TakeContactSpeed(const Vec3& moved)
-    {
-        const float px = m_feet.x - moved.x;
-        const float py = m_feet.y - moved.y;
-        const float pz = m_feet.z - moved.z;
-        const float push = std::sqrt(px * px + py * py + pz * pz);
-        if (push > kTouch)
-        {
-            const float nx = px / push;
-            const float ny = py / push;
-            const float nz = pz / push;
-            const float into = m_vx * nx + m_vy * ny + m_vz * nz;
-            if (into < 0.0f)
-            {
-                m_vx -= into * nx;
-                m_vy -= into * ny;
-                m_vz -= into * nz;
-            }
-        }
-    }
+    void TakeContactSpeed(const Vec3& moved);
 
     /// The walk: only the pushes of solids that are not ground (AddWallPush) take the part into them away. True when there was one.
-    bool TakeWallSpeed()
-    {
-        const float wallPush = std::sqrt(m_wallX * m_wallX + m_wallZ * m_wallZ);
-        if (!(wallPush > kTouch))
-        {
-            return false;
-        }
-        const float hx = m_wallX / wallPush;
-        const float hz = m_wallZ / wallPush;
-        m_hitX = hx;
-        m_hitZ = hz;
-        const float walkInto = m_moveX * hx + m_moveZ * hz;
-        if (walkInto < 0.0f)
-        {
-            m_moveX -= walkInto * hx;
-            m_moveZ -= walkInto * hz;
-        }
-        return true;
-    }
+    bool TakeWallSpeed();
 
     /// Whether the body is on the ground now: it stands by itself, is held on the lip of a step, or (when it stood in the last
     /// step) follows ground that dropped away by no more than the snap.
-    void FindGround(bool stood, int state)
-    {
-        const bool stands = m_vy <= kRising && StandsOnSomething(state);
-        if (stands)
-        {
-            m_lip = false;
-        }
-        m_grounded = stands || (stood && m_vy <= kRising && HoldOnLip(state));
-        const float beforeSnap = m_feet.y;
-        if (!m_grounded && stood && m_vy <= kRising && SnapToGround(state))
-        {
-            m_shown += beforeSnap - m_feet.y; // a step down is eased too
-            m_grounded = true;
-            m_vy = 0.0f; // it walked down: no fall speed is gathered, so there is no landing and no dip
-        }
-    }
+    void FindGround(bool stood, int state);
 
     /// The landing of a fall that touched the ground at `vyBeforeContact`: the recovery and the weight go by the metres fallen, the dip
     /// of the camera and the speed that is lost by the speed of the impact.
@@ -1029,4 +756,6 @@ class Player
 };
 } // namespace dl
 
+#include "scene/PlayerGround.h"
+#include "scene/PlayerSteer.h"
 #include "scene/PlayerStep.h"

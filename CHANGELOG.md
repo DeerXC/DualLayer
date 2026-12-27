@@ -818,6 +818,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - A ray mirrored by the sea stops where it leaves the box round the island: 0.15 ms of the GPU less at the church (2026-12-27, ARCHITECTURE, `shaders/water.hlsli` LeavesIsland).
 - The maths of one box and its look out of Things.h (2026-12-27, `src/scene/ThingBoxes.h`, `ThingLooks.h`).
 - The counters of the traces are gone: nothing had been drawn from them since the glow was dropped (2026-12-27, DESIGN 10.5).
+- The walking body's header in three by subject: the speed from the keys, the ground, the step (2026-12-27, `src/scene/PlayerSteer.h`, `PlayerGround.h`).
 
 ## m1-models (done, 2026-11-17)
 
