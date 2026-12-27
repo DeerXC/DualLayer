@@ -383,7 +383,7 @@ float4 ScenePS(VSOut input, bool solid)
         if (rock > 0.0) // the bare rock of the plan's surface, where a way leaves no room for blocks: painted as they are
         {
             const float2 along = float2(-n.z, n.x) / length(n.xz);
-            const Paint paint = RockfaceAt(input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.y, along.x, along.y, wallPixel);
+            const Paint paint = RockfaceAt(input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.y, along.x, along.y, wallPixel, dot(n, normalize(toLight)));
             surface.albedo *= lerp(float3(1.0, 1.0, 1.0), paint.tone * float3(1.0 + paint.warm, 1.0, 1.0 - paint.warm), rock);
             surface.normal = normalize(n + rock * float3(paint.side * along.x, paint.up, paint.side * along.y));
         }
@@ -420,7 +420,7 @@ float4 ScenePS(VSOut input, bool solid)
             [branch]
             if (kind == PAINT_ROCK)
             {
-                paint = RockfaceAt(input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.y, input.knobs.y, input.knobs.z, wallPixel);
+                paint = RockfaceAt(input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.y, input.knobs.y, input.knobs.z, wallPixel, dot(n, normalize(toLight)));
             }
             else
             {

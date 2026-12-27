@@ -859,6 +859,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - No spikes of ground between a flight and the lane beside it, 2026-12-27: `tools/map/island/carve.py` drop_shoulders.
 - The hall arch's tablet on its pier, seen from the head of the stair, 2026-12-27: `finds.py`.
 - The glass of the lamps is dark at noon, 2026-12-27: `render/IslandLights.h` kLightsDay.
+- The beds of the rock readable in the shade, 2026-12-27: DESIGN 7.13, `shaders/rockface.hlsli` RockShade.
 - The church square paved in pale limestone, 2026-12-27: DESIGN 7.13, `shaders/squarepaving.hlsli` SquareStone.
 - The openings in the storm's cloud soft and without thorns, 2026-12-27: DESIGN 6.3, `shaders/sky.hlsli` SkyStormClouds.
 - The banks beside the stairs, 2026-12-27: grass and small stones at the foot of the rock, beds of rock that take the light, the open sides of steps in courses: DESIGN 7.13.

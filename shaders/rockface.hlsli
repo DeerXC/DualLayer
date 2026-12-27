@@ -28,6 +28,9 @@
 #define ROCK_EDGE_TURN 0.28f // ... which looks up where the bed ends, down where the next begins
 #define ROCK_DARKEST 0.40f   // where the marks meet they do not add up to black, nor to white
 #define ROCK_LIGHTEST 1.32f
+#define ROCK_SHADE_LIFT 1.55f   // how much lighter the side away from the sun or the moon is, by the light that the pale stone and the sea throw back ...
+#define ROCK_SHADE_RELIEF 3.5f  // ... and the power that its tones are raised to: the light there is a third, and so was the step from bed to bed. TUNE: 1 a black mass in the evening
+#define ROCK_SHADE_WARM 0.04f   // how much warmer that light is than the sky's, or the shade is a blue sheet
 #define ROCK_MEAN 0.004f     // added so that the mean of a face is its own colour (TestRockface), and on a level top, which has no cracks ...
 #define ROCK_MEAN_TOP -0.022f // ... but more lichen
 
@@ -38,14 +41,30 @@ float RockCrack(float distance, float width, float pixel)
     return (width / drawn) * (1.0f - smoothstep(0.35f * drawn, 0.75f * drawn, distance));
 }
 
+// How far a block is turned from the sun or the moon, 0 .. 1, by the cosine between them.
+float RockAway(float facing)
+{
+    return 1.0f - smoothstep(-0.55f, -0.05f, facing);
+}
+
+// The paint of the rock where the cosine of its block to the sun or the moon is `facing`: as in the light, and on the side turned away lighter, warmer and with
+// stronger steps. A face that the light only grazes has none of it: beside the lit ones it read as a glowing edge.
+Paint RockShade(Paint o, float facing)
+{
+    const float shade = RockAway(facing);
+    o.tone = lerp(o.tone, ROCK_SHADE_LIFT * pow(o.tone, ROCK_SHADE_RELIEF), shade);
+    o.warm += ROCK_SHADE_WARM * shade;
+    return o;
+}
+
 // How far the line under bed number `bed` is open: one in two is a mere change of tone, another is wide, since lines alike in weight and distance read as courses of a wall.
 float RockOpen(float bed)
 {
     return smoothstep(0.42f, 0.75f, PaintHash(3.0f * bed + 19.0f));
 }
 
-// The paint of the rock at (x, y, z) on a face whose normal rises by `ny`, with the level unit direction (gx, gz) along it; a pixel is `pixel` metres wide.
-Paint RockfaceAt(float x, float y, float z, float ny, float gx, float gz, float pixel)
+// The paint of the rock at (x, y, z) on a face whose normal rises by `ny`, with the level unit direction (gx, gz) along it; a pixel is `pixel` metres wide. `facing`: as in RockShade.
+Paint RockfaceAt(float x, float y, float z, float ny, float gx, float gz, float pixel, float facing)
 {
     Paint o;
     o.tone = 1.0f;
@@ -90,7 +109,8 @@ Paint RockfaceAt(float x, float y, float z, float ny, float gx, float gz, float 
     const float turned = near * upright * PaintSeen(0.5f * ROCK_BED, pixel);
     o.up = turned * ROCK_TURN * (PaintHash(bed + 71.0f) - 0.5f);
     o.side = turned * ROCK_TURN * (PaintHash(bed + 83.0f) - 0.5f);
-    const float patch = PaintTones(PaintNoise(x / 0.8f, y / 0.55f, z / 0.8f), 0.05f);
+    const float lit = 1.0f - RockAway(facing); // the brush's patches and the lichen stay in the light: with the wider steps of the shade they were stains
+    const float patch = lit * PaintTones(PaintNoise(x / 0.8f, y / 0.55f, z / 0.8f), 0.05f);
     o.tone += near * 0.035f * patch;
     o.warm += near * 0.02f * patch;
     const float seen = PaintSeen(3.0f * ROCK_LIP, pixel) * upright;
@@ -111,12 +131,12 @@ Paint RockfaceAt(float x, float y, float z, float ny, float gx, float gz, float 
     }
     // lichen: pale patches with a ragged edge, more of it on what looks up
     const float ragged = lerp(0.5f, PaintNoise(x / 0.07f, y / 0.07f, z / 0.07f), PaintSeen(0.07f, pixel));
-    const float lichen = smoothstep(0.80f, 0.83f, PaintNoise(x / 0.38f + 9.0f, y / 0.38f, z / 0.38f) + 0.18f * ragged + 0.10f * saturate(ny)) * PaintSeen(0.3f, pixel);
+    const float lichen = lit * smoothstep(0.80f, 0.83f, PaintNoise(x / 0.38f + 9.0f, y / 0.38f, z / 0.38f) + 0.18f * ragged + 0.10f * saturate(ny)) * PaintSeen(0.3f, pixel);
     o.tone += near * 0.10f * lichen;
     o.warm += near * 0.045f * lichen;
     o.tone += near * lerp(ROCK_MEAN_TOP, ROCK_MEAN, upright);
     o.tone = min(max(o.tone, ROCK_DARKEST), ROCK_LIGHTEST);
-    return o;
+    return RockShade(o, facing);
 }
 
 #endif
