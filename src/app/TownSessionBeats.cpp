@@ -317,6 +317,8 @@ void TownSession::LookTo(const CameraPose& pose, float in, float hold, float out
     constexpr float kFarther = 2.0f; // times the shot's own distance: from farther away it is too small to be made out. TUNE: 1.5 .. 3
     constexpr float kNearer = 0.6f;  // and from nearer she stands before it, or it fills the picture
     constexpr float kBeside = 6.0f; // UNITS: metres from the eye of now: farther off, the way there would lead through the town
+    constexpr float kTall = 1.6f;   // UNITS: metres: her height
+    constexpr float kBody = 0.3f;   // UNITS: metres from her middle
     using Way = FramedShot::Way;
     m_mouseStill = 0.0f;
     const Vec3 eye = m_shot.Weight() > 0.0f ? m_shot.Last().eye : m_camera.Position();
@@ -340,11 +342,13 @@ void TownSession::LookTo(const CameraPose& pose, float in, float hold, float out
     const Vec3 forward{std::sin(pose.yaw) * std::cos(pose.pitch), std::sin(pose.pitch), std::cos(pose.yaw) * std::cos(pose.pitch)};
     const Vec3 way{pose.eye.x + forward.x * pose.reach - eye.x, pose.eye.y + forward.y * pose.reach - eye.y, pose.eye.z + forward.z * pose.reach - eye.z};
     const float length = std::sqrt(way.x * way.x + way.y * way.y + way.z * way.z);
+    const Vec3 feet = m_player.Feet();
     bool seen = length > kNearer * pose.reach && length < kFarther * pose.reach;
-    for (float d = 0.3f; d < length - kSpares && seen; d += 0.2f)
+    for (float d = 0.3f; d < length - 0.3f && seen; d += 0.2f)
     {
         Vec3 ball{eye.x + way.x * d / length, eye.y + way.y * d / length, eye.z + way.z * d / length};
-        seen = m_moments.PushOut(ball, 0.12f, m_gpu.models.Target().state) <= 0.0f;
+        const bool hers = ball.y > feet.y && ball.y < feet.y + kTall && std::hypot(ball.x - feet.x, ball.z - feet.z) < kBody; // she hides it herself
+        seen = !hers && (d >= length - kSpares || m_moments.PushOut(ball, 0.12f, m_gpu.models.Target().state) <= 0.0f);
     }
     if (seen)
     {
