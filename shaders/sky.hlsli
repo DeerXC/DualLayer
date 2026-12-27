@@ -236,9 +236,8 @@ float3 SkySunRings(float3 sky, float3 ray, float3 toSun)
 #define SKY_STORM_SOLID 0.15f   // this deep inside a heap nothing behind it shows, its edge and its corners being past
 #define SKY_STORM_LIT 0.045f    // how far the light reaches round a heap from the side of the moon, in the plane's units
 #define SKY_STORM_SIDE 1.4f    // a billow's side toward the moon is up to this many steps lighter
-#define SKY_STORM_SOFT 0.16f    // the edge of an opening to the sky is this deep in the far heaps: light comes through it, where a heap before a heap has a line. TUNE
-#define SKY_STORM_OPEN 2.9f     // the step of the open sky
-#define SKY_STORM_RIM 0.6f     // the open sky along a heap is this part of a step lighter
+#define SKY_STORM_OPEN 4.2f     // the step of the open sky where the nearest heap is this far off:
+#define SKY_STORM_WIDE 0.45f    // up to there it comes out of the tone of the far heaps, so a wide opening is lit from within and a small one closes. TUNE
 #define SKY_STORM_HAZE 0.40f   // from this height (a sine) down to the horizon the steps draw together ...
 #define SKY_STORM_FAR 0.95f    // ... by this part, into the tone of the air
 
@@ -367,7 +366,7 @@ float3 SkyStormLit(float2 at, float2 moonward, float3 heaps, float3 closed)
     {
         change.y = heaps.y - SkyStormMiddle(at + moonward).x;
     }
-    if (closed.x > 0.0f && max(heaps.y, heaps.z) < SKY_STORM_SOLID)
+    if (closed.x > -SKY_STORM_WIDE && max(heaps.y, heaps.z) < SKY_STORM_SOLID)
     {
         change.x = heaps.x - SkyStormFar(at + moonward).x;
     }
@@ -377,14 +376,14 @@ float3 SkyStormLit(float2 at, float2 moonward, float3 heaps, float3 closed)
 // The sky of the storm on the ray: `closed` and `lit` of SkyStormHeaps and SkyStormLit on its place, `width` how much `heaps` changes over a
 // pixel, `bare` the sky without clouds. Four steps, counted from 0: the near heaps, the middle ones, the far ones, the open sky, each heap
 // up to SKY_STORM_SIDE lighter where it is lit. The outlines are those of `closed`, whose corners between two billows are round: what is left open between
-// discs has a thorn at every corner, and with its hard pale edge it read as torn paper. The open sky is brightest along a heap, as light behind a cloud is. The moon itself never shows (`toMoon`): near it the
+// discs has a thorn at every corner, and with its hard pale edge it read as torn paper. The open sky has no outline: it comes out of the tone of the far heaps and is
+// brightest in the middle of an opening. Brightest along the heaps, it drew a pale loop round each. The moon itself never shows (`toMoon`): near it the
 // open sky is half a step lighter.
 float3 SkyStormClouds(float3 bare, float3 ray, float3 toMoon, float3 closed, float3 lit, float3 width)
 {
     const float nearMoon = pow(saturate(dot(ray, toMoon)), 6.0f);
     const float3 tone = float3(2.0f, 1.0f, 0.0f) + lit * SKY_STORM_SIDE;
-    float steps = SKY_STORM_OPEN + 0.5f * nearMoon + SKY_STORM_RIM * smoothstep(-0.40f, 0.0f, closed.x);
-    steps = lerp(steps, tone.x, smoothstep(0.0f, SKY_STORM_SOFT, closed.x));
+    float steps = lerp(tone.x, SKY_STORM_OPEN + 0.5f * nearMoon, smoothstep(0.0f, SKY_STORM_WIDE, -closed.x));
     steps = lerp(steps, tone.y, AAStep(0.0f, closed.y, width.y));
     steps = lerp(steps, tone.z, AAStep(0.0f, closed.z, width.z));
     const float far = SKY_STORM_FAR * (1.0f - smoothstep(0.0f, SKY_STORM_HAZE, ray.y));
