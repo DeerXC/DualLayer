@@ -364,6 +364,18 @@ class IslandTest(unittest.TestCase):
         buried = [p.key for p in self.t["plants"] if rock.height(p.x, p.y) > p.z + 1.0 and p.kind != "shrub"]
         self.assertEqual(buried, [])
 
+    def test_no_rock_hangs(self):
+        """Every piece of rock stands on rock or ground (parts/rockskin.py hanging): one leaf with none under it hung on the cliff beside the road like a block stuck on. And the check
+        sees one: a box in the air beside a pillar that stands."""
+        few = land.ROCKSKIN["hang"]["few"]
+        hung = np.round(self.t["rock"].hung / 3.0).astype(int)
+        self.assertLess(np.unique(hung, axis=0, return_counts=True)[1].max(initial=0), 2 * few, hung[:3] * 3)
+        F = np.full((30, 30, 20), 1.0)
+        F[2:8, 2:8, :15] = -1.0
+        self.assertFalse(rockskin.hanging(F, np.zeros(3, int), np.zeros_like(self.t["Hc"]) - 0.1).any())
+        F[15:25, 15:25, 8:12] = -1.0
+        self.assertTrue(rockskin.hanging(F, np.zeros(3, int), np.zeros_like(self.t["Hc"]) - 0.1)[15:25, 15:25, 8].any())
+
     def test_the_walls_of_the_cuts_are_straight_and_stand_off_the_ways(self):
         """A wall that holds a bank (parts/cutwalls.py) is high enough to be one, bends only at corners, and its foot leaves the ways free; no rock comes through its face."""
         c, face = land.CUT_WALL, land.TERRACE_WALL
