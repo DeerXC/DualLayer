@@ -178,9 +178,12 @@ inline Layout Arrange(float width, float height, const std::string& name, const 
         l.card.w = std::round(l.card.h * kCardAspect);
         groupWidth += l.card.w + gap;
     }
-    // the group centred: the card at its left, then the text
-    const float left = std::max(0.0f, std::round((width - groupWidth) * 0.5f)); // a window too narrow: from its edge
-    l.text.x = card ? left + l.card.w + gap : left;
+    // a caption is centred. Who speaks has one left edge for every line, that of a row as wide as rows may be: the card at it, then the text;
+    // one without a card has the text at the same place. A window too narrow: from its edge
+    const float cardWide = std::round(std::round(height * kCardHeight) * kCardAspect) + gap;
+    const float whole = name.empty() ? groupWidth : std::max(groupWidth, cardWide + static_cast<float>(cells) * OverlayBatch::CellWidth(l.lineScale));
+    const float left = std::max(0.0f, std::round((width - whole) * 0.5f));
+    l.text.x = card || !name.empty() ? left + cardWide : left;
     l.name.x = l.text.x;
     if (card)
     {
