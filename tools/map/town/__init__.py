@@ -164,7 +164,10 @@ def of_the_stage(out, mats, put):
 
     first = out.triangle_count()
     m = M.Mesh()
-    stage.workboats(m)
+    stage.stage_hulls(m)
+    put(m, dlt.INTACT, drawn_kind=dlt.SHELL)
+    m = M.Mesh()
+    stage.on_the_boats(m)
     put(m, dlt.INTACT)
     m = M.Mesh()
     for top in stage.rail_places():
@@ -181,7 +184,10 @@ def of_the_stage(out, mats, put):
     for k in range(len(spec.STAGE_PUBLIC["boats"])):
         first = out.triangle_count()
         m = M.Mesh()
-        stage.public_boat(m, k)
+        stage.public_hull(m, k)
+        put(m, UP, drawn_kind=dlt.SHELL)
+        m = M.Mesh()
+        stage.public_lanterns(m, k)
         put(m, UP)
         out.afloat.append((*stage.public_place(k)[0], first, out.triangle_count() - first))
 
@@ -205,7 +211,7 @@ def of_the_night(out, mats, t, by_moment):
         m = M.Mesh()
         make(m)
         put(m, states)
-    for make, states in ((harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN), (stage.lost_hulls, dlt.STORM)):
+    for make, states in ((harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN), (stage.lost_hulls, dlt.STORM), (stage.washed_up, dlt.STORM)):
         m = M.Mesh()
         make(m)
         put(m, states, drawn_kind=dlt.SHELL)
