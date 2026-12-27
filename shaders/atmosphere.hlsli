@@ -14,6 +14,7 @@ float NearSea(float y)
     return 1.0 - smoothstep(skyUpRay.w, skyUpRay.w + skyBand.z, y);
 }
 
+#define SHAFT_FEWEST 3   // samples along the shortest ray
 #define SHAFT_REACH 48.0 // UNITS: metres: how far along the ray of sight the light shafts are looked for (the shadow map is 60 m round)
 
 // A number 0 .. 1 that differs from pixel to pixel (interleaved gradient noise, Jimenez 2014): it moves the samples along a ray, so that the steps of
@@ -36,8 +37,9 @@ float3 LightShafts(float3 dir, float metres, float2 pixel)
     {
         return float3(0.0, 0.0, 0.0);
     }
-    const int steps = clamp((int)(styleLight.w + 0.5), 1, 32);
     const float reach = min(metres, SHAFT_REACH);
+    // the samples lie as far apart on a short ray as on a long one: a wall 10 m away has a fifth of the air before it, and a fifth of the shaft
+    const int steps = clamp((int)ceil(styleLight.w * reach / SHAFT_REACH), SHAFT_FEWEST, 32);
     const float jitter = PixelNoise(pixel);
     float sum = 0.0;
     [loop]
