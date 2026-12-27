@@ -291,6 +291,28 @@ void TestAlbum()
     CHECK(album[0].back == "back one" && album[9].back == "back four" && album[1].back.empty());
 }
 
+/// A photo that a mended thread changes: told once, and dotted until she has been in it again.
+void TestChanges()
+{
+    Pages p;
+    std::string error;
+    CHECK(!p.ParseChanges("E9\taerial\ta line\n", error) && !p.ParseChanges("E2\taerial\n", error));
+    CHECK(p.ParseChanges("E2\taerial\tstraight\nE1\tsea_watch\tempty\n", error));
+    dl::day::Day day;
+    CHECK(p.ChangedNow(day).empty());
+    day.Set("aerial");
+    CHECK(p.ChangedNow(day) == std::vector<std::string>{"straight"} && p.ChangedNow(day).empty());
+    CHECK(p.Album(day)[7].label == "\xE3\x83\xBB" "in the evening" && p.Album(day)[6].label == "in the evening");
+    p.Looked("E2");
+    CHECK(p.Album(day)[7].label == "in the evening");
+    day.Set("sea_watch");
+    p.Settle(day, {"sea_watch"}); // left before the night was seen
+    CHECK(p.ChangedNow(day) == std::vector<std::string>{"empty"});
+
+    std::string text;
+    CHECK(dl::tsv::ReadFile("data/changed.tsv", text, error) && p.ParseChanges(text, error));
+}
+
 /// `n` hiragana A (UTF-8 bytes): of one width in the dots and in the smooth letters.
 std::string Kana(int n)
 {
@@ -939,6 +961,7 @@ int main()
     TestKnows();
     TestQuestions(talks);
     InBothFaces([&] { TestAlbum(); });
+    TestChanges();
     InBothFaces([&] { TestLayout(pages); });
     InBothFaces([&] { TestListFits(pages); });
     TestFlowHidden();

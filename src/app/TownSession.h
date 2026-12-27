@@ -296,7 +296,7 @@ class TownSession
     int ShownPhoto() const; ///< the number of the photo in the viewfinder, -1 for none
     /// The line said now, as a film's subtitle.
     void DrawTalk();
-    void LearnClues(); ///< from what she has read, entered and stands close to
+    void LearnClues(float dt); ///< from what she has read, entered and looked at from near
     bool SoraNear() const;                    ///< she is there, on Nagi's level (3.15)
     void KeepFromSora(const Vec3& before);    ///< Nagi stops by herself; `before`: her feet before this frame's step
     void LookOfSora(float dt);
@@ -435,6 +435,7 @@ class TownSession
     std::unique_ptr<OverlayBatch> m_hud; ///< WHY on the heap: 8.6 MB, too large for the stack
 
     // ---- the scene side (docs/DESIGN.md 3.1, 4)
+    bool m_crateTold = false;            ///< the crushed crate of apples has been shown: it lies there from then on
     std::string m_vain;                  ///< the scene of a try that did not help (data/beats.tsv *_loose, *_late), shown once the night is back; "": none
     bool m_openingDue = false;           ///< and before it the evening that she remembers
     bool m_churchDue = false;            ///< the first return has still to show the light in the church (first_return)
@@ -442,6 +443,7 @@ class TownSession
     ScenePlay m_scene;         ///< the progress, the moment, the camera at the eye
     talk::Talks m_talks;           ///< the people and all they can say
     clue::Clues m_clues;           ///< what a thing read, a photo or a sight teaches (data/clues.tsv)
+    clue::Looks m_looks;           ///< at the things that are clues
     std::string m_readNow;         ///< the thing read since the last look at the clues
     stand::Stands m_stands;        ///< where they stand in each moment
     rounds::Rounds m_rounds;       ///< and who goes about

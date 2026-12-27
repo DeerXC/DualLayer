@@ -125,12 +125,23 @@ void TestReal()
     }
 }
 
+/// A thing is known by one look of kLookSeconds; looking away begins it anew, and each thing has its own.
+void TestLooks()
+{
+    dl::clue::Looks looks;
+    const float half = 0.6f * dl::clue::kLookSeconds;
+    CHECK(!looks.Held("pole", true, half) && !looks.Held("awning", true, half));
+    CHECK(looks.Held("pole", true, half));
+    CHECK(!looks.Held("awning", false, half) && !looks.Held("awning", true, half) && looks.Held("awning", true, half));
+}
+
 } // namespace
 
 int main()
 {
     TestRows();
     TestLearn();
+    TestLooks();
     TestReal();
     std::printf("clues: %d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

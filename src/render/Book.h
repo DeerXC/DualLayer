@@ -64,6 +64,11 @@ class Book
         {
             return false;
         }
+        std::string changed;
+        if (!tsv::ReadFile("data/changed.tsv", changed, error) || !m_pages.ParseChanges(changed, error))
+        {
+            return false;
+        }
         m_pages.SetBacks(spots.Backs());
         m_pages.SetPlaces(spots.Places());
         std::map<std::string, std::string> pictures;
@@ -220,6 +225,10 @@ class Book
                 m_saved.clear();
                 m_pages.RingedSeen(day); // the pencil does not go round them again as the list is opened
             }
+        }
+        for (const std::string& line : back ? m_pages.ChangedNow(day) : std::vector<std::string>{})
+        {
+            m_news.push_back({line, {}});
         }
         for (const pages::FactLine& f : m_pages.Added(day))
         {

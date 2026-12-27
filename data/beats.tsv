@@ -91,7 +91,7 @@ opening	5		props	stage=broken
 opening	5		props	audience=gone			
 opening	5		props	afloat=gone			
 opening	5		props	sail=down			
-opening	5	time:1.55	line		nagi	surprise	歌が……スズ！
+opening	5	time:0.6	line		nagi	surprise	歌が……スズ！
 opening	5	time:2.7	free				
 opening	5		line		nagi	surprise	海が……！ みんな、上へ！
 # 6: the foot of the stair: the prop breaks and the stair falls, set off there. The picture blinks as it falls: the standing stair
@@ -317,6 +317,9 @@ bunting_line_loose	12	time:0.4	shot	aerial_pole
 bunting_line_loose	12	time:0.5	line		nagi	sorrow	旗が、また柱に……。誰かが、結び直したんだ
 bunting_line_late	12	time:0.4	shot	aerial_pole			
 bunting_line_late	12	time:0.5	line		nagi	sorrow	柱は、夕方にはもう曲がってたんだ。……遅かった
+# the crate of apples pushed under the lintel (DESIGN 8.10): crushed, and the stair is down. A draft (2026-12-28)
+apple_crate_late	12	time:0.4	shot	crate_night			
+apple_crate_late	12	time:1.2	line		nagi	sorrow	りんごの箱が、つぶれてる。……木じゃ、もたないんだ
 
 # The return after Suzu changed her mind (DESIGN 8.9): she stands in the church
 # the song the wave broke off in the opening is heard again, from another place; then who sings, and before whom. It ends in the rest after

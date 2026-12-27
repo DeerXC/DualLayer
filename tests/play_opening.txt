@@ -32,7 +32,7 @@
 6190 report carried
 6360 report dark
 6974 report surge
-7454 walk build/check/way_foot.txt
-8024 report fallen
-9124 report night
-9144 close
+7397 walk build/check/way_foot.txt
+7967 report fallen
+9067 report night
+9087 close

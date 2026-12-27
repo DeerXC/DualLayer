@@ -3,7 +3,7 @@
 #   fact   the known fact it becomes (a row of data/facts.tsv)
 #   shown  read:THING    the thing of the map is read (E)
 #          photo:ID      the photo is entered (a row of data/photos.tsv)
-#          near:THING    she comes close to the thing while it is as the storm left it (shut: Things::Set opens it when
+#          near:THING    she stands close to the thing and looks at it for a moment while it is as the storm left it (shut: Things::Set opens it when
 #                        the past was mended)
 #   until  the flag from which it is no longer there to be seen (Suzu has left the stage of the quay); none: always
 #   moment the only moment that shows it: night, noon or evening; none: any

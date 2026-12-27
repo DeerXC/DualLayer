@@ -29,6 +29,10 @@ void TownSession::BookKeys(Frame& frame)
     const float height = static_cast<float>(m_gpu.device->Height());
     const day::Day& day = m_scene.Progress();
     m_book.SetWindow(width, height);
+    if (m_scene.Moment() != day::Moment::Night)
+    {
+        m_book.Pages().Looked(m_scene.Through());
+    }
     m_book.Update(frame.dt, day, !m_opening && m_ending.empty() && day.Has(pages::kCopied),
                   m_scene.Returned() && m_scene.Moment() == day::Moment::Night && m_ending.empty(),
                   !LineShown() && m_wordsLeft <= 0.0f && !m_beat.Playing() && !m_gpu.models.Switching() && m_ending.empty()); // no clue beside a scene or over a print, and none once Sora is found
