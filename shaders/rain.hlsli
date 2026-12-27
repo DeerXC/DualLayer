@@ -417,7 +417,7 @@ float RainSheenLimit(float shine, float wetness)
 float3 RainOvercast(float3 sky, float overcast)
 {
     const float grey = dot(sky, float3(0.2126f, 0.7152f, 0.0722f));
-    const float3 flat = float3(grey * 0.74f, grey * 1.00f, grey * 1.30f);
+    const float3 flat = float3(grey * 0.58f, grey * 0.96f, grey * 1.45f);
     return lerp(sky, flat, saturate(overcast) * 0.65f);
 }
 
