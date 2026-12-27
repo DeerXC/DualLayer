@@ -785,8 +785,9 @@ class LighthouseRoomsTest(unittest.TestCase):
         back = (-math.sin(yaw), -math.cos(yaw))
         wall = self.inner(low + 1.5)
         self.assertLess(math.hypot(x + 1.4 * back[0], y + 1.4 * back[1]), wall)
-        px, py, pz = lighthouse.rise()
-        for end in (_up[1], down[0]):
+        came = lighthouse.rise()
+        leaves = (spec.LIGHTHOUSE[0] + x0, spec.LIGHTHOUSE[1] + 0.5 * (y0 + y1), came[2])     # the middle of the open side: all of the trap is in reach
+        for end, (px, py, pz) in ((_up[1], came), (down[0], leaves)):
             for a, b in zip(end[:3], (px, pz, py)):
                 self.assertAlmostEqual(a, b)
 

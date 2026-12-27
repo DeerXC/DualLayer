@@ -842,6 +842,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The people in a picture of the story move by the distance of its camera; the singer and her public stood frozen while Nagi was on the hill (2026-12-27, DESIGN 8.9, `src/scene/CastList.h`).
 - The lighthouse's court paved in rings, its wall closed up to the road, 2026-12-27: DESIGN 7.13, `spec.BEACON`.
 - The lighthouse burns in the evening, dark again in the night after the title, 2026-12-27: DESIGN 5.1, `town::LanternBurns`.
+- E at the trap in the keeper's floor is heard from anywhere on it: walked up to, it had been just out of reach, 2026-12-27: DESIGN 3.7, `data/links.tsv`.
 - The beam of the ending long and narrow, its light on the foam and the walls it passes; the storm's clouds one tone at the horizon, 2026-12-27: DESIGN 5.4, `scene/Clockwork.h`, `shaders/water.hlsli`.
 
 ## m1-models (done, 2026-11-17)

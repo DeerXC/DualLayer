@@ -215,6 +215,13 @@ void TestData()
         return false;
     };
     CHECK(offered("lamp_down") && offered("tower_down") && !offered("gallery_down"));
+    // whoever walks up to the trap from the open side, or from the foot of the ladder, is stopped on it by the rail: E takes her down there
+    const dl::Vec3 onTrap{-2.2f, 54.8f, 14.0f};
+    for (const float degrees : {45.0f, 60.0f, 90.0f, 135.0f})
+    {
+        const Way* way = links.Offer(onTrap, degrees * 0.017453293f);
+        CHECK(way != nullptr && way->name == "tower_down");
+    }
     links.Take(links.Ways()[0]);
     CHECK(offered("lamp_down") && offered("tower_down") && !offered("gallery_down"));
     for (const Way& way : links.Ways())

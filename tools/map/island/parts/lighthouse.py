@@ -231,7 +231,7 @@ def hole_rail(mesh, hole, end, foot, thick=0.04):
 
 
 def rise():
-    """Where she stands before the trap in the keeper's floor, coming up from the ground or going down (data/links.tsv): (x, y, z) of the island."""
+    """Where she stands before the trap in the keeper's floor, coming up from the ground (data/links.tsv): (x, y, z) of the island."""
     x, y = spec.LIGHTHOUSE
     u, v = spec.KEEPER['rise']
     return x + u, y + v, spec.LIGHT['floor'] + spec.LIGHT['room'][0]
