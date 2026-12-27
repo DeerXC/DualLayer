@@ -70,10 +70,15 @@ void TextureCache::Shutdown()
 ID3D11ShaderResourceView* TextureCache::Get(const std::string& path, bool linear)
 {
     const std::string key = TextureKey(path);
-    for (const Entry& entry : m_entries)
+    for (Entry& entry : m_entries)
     {
         if (entry.key == key && entry.linear == linear)
         {
+            if (!entry.view && entry.kept)
+            {
+                const auto same = std::find_if(m_entries.begin(), m_entries.end(), [&](const Entry& e) { return e.view && e.mark == entry.mark && e.linear == linear; });
+                entry.view = same != m_entries.end() ? same->view : UploadReady(*entry.kept);
+            }
             return entry.view.Get();
         }
     }
@@ -128,6 +133,45 @@ void TextureCache::Prepare(const std::vector<Wanted>& files)
                 });
 }
 
+std::size_t TextureCache::PutAway(ID3D11ShaderResourceView* view)
+{
+    const auto one = std::find_if(m_entries.begin(), m_entries.end(), [&](const Entry& e) { return view != nullptr && e.view.Get() == view; });
+    if (one == m_entries.end())
+    {
+        return 0;
+    }
+    const auto alike = [&](const auto& known) { return known.mark == one->mark && known.linear == one->linear; };
+    std::shared_ptr<const Ready> kept;
+    const auto before = std::find_if(m_entries.begin(), m_entries.end(), [&](const Entry& e) { return e.kept && alike(e); });
+    const auto ready = std::find_if(m_ready.begin(), m_ready.end(), [&](const Ready& r) { return (!r.image.Empty() || !r.packed.empty()) && alike(r); });
+    if (before != m_entries.end())
+    {
+        kept = before->kept;
+    }
+    else if (ready != m_ready.end())
+    {
+        kept = std::make_shared<const Ready>(*ready);
+    }
+    else
+    {
+        return 0;
+    }
+    std::size_t bytes = kept->image.rgba.size() * 4 / 3; // with its mipmaps
+    for (const std::vector<blocks::Block>& level : kept->packed)
+    {
+        bytes += level.size() * sizeof(blocks::Block);
+    }
+    for (Entry& entry : m_entries)
+    {
+        if (entry.view.Get() == view)
+        {
+            entry.kept = kept;
+            entry.view.Reset();
+        }
+    }
+    return bytes;
+}
+
 void TextureCache::Forget(const std::string& path)
 {
     const std::string key = TextureKey(path);
@@ -154,7 +198,7 @@ ComPtr<ID3D11ShaderResourceView> TextureCache::Load(const std::string& path, con
     const auto ready = std::find_if(m_ready.begin(), m_ready.end(), [&](const Ready& r) { return (!r.image.Empty() || !r.packed.empty()) && r.mark == mark && r.linear == linear; });
     if (ready != m_ready.end())
     {
-        return ready->packed.empty() ? Upload(ready->image, path.c_str(), linear) : UploadPacked(*ready);
+        return UploadReady(*ready);
     }
     Image image;
     std::string error;
@@ -164,6 +208,11 @@ ComPtr<ID3D11ShaderResourceView> TextureCache::Load(const std::string& path, con
         return nullptr;
     }
     return Upload(image, path.c_str(), linear);
+}
+
+ComPtr<ID3D11ShaderResourceView> TextureCache::UploadReady(const Ready& ready) const
+{
+    return ready.packed.empty() ? Upload(ready.image, ready.path.c_str(), ready.linear) : UploadPacked(ready);
 }
 
 // The picture as an sRGB texture (linear: a plain UNORM one) with a full chain of mipmaps.

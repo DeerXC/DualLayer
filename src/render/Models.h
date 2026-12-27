@@ -393,6 +393,12 @@ class Models
     /// `index` and has a face, a cloth and a pose of its own. Returns its number, -1 when its buffer could not be made (logged).
     int CopySkinnedModel(int index);
 
+    /// Skinned model `index` (AddSkinnedModel's number) and its copies leave the video memory: their buffers, and the pictures that no other
+    /// material wears. They keep their numbers and are not drawn. `model`: the one that was added. The first time before the next PreparePictures (TextureCache::PutAway).
+    void PutAwaySkinnedModel(int index, const SkinModel& model);
+    /// And come back. False: a buffer could not be made (logged), it stays away.
+    bool TakeOutSkinnedModel(int index, const SkinModel& model);
+
     /// Which pictures skinned model `index` is in. WHY the default leaves it out of the photos: Nagi is in none of them.
     using Shown = SkinnedShown;
     void SetSkinnedShown(int index, Shown shown);
@@ -745,6 +751,8 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_materialBuffer;             // b4: cbuffer Material
     /// A face buffer of `vertices` moves, all 0, for `model`; false when it could not be made (logged).
     bool MakeMoves(GpuSkinned& model, std::size_t vertices, const char* name);
+    bool MakeSkinnedBuffers(GpuSkinned& added, const SkinModel& model, const SkinnedShape& shape, const char* name);
+    void GetSkinnedPictures(const SkinModel& model, const std::vector<int>& materials, const char* name);
     // ---- the parts of DrawSkinnedModels, one model each (ModelsSkinned.cpp)
     void UploadPendingMoves(ID3D11DeviceContext* context, GpuSkinned& model);
     bool WritePalette(ID3D11DeviceContext* context, const GpuSkinned& model, float wet, bool shadow);

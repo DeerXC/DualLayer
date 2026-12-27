@@ -25,6 +25,7 @@
 #include "render/BlockColour.h"
 #include "render/Image.h"
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -55,17 +56,24 @@ class TextureCache
     /// The file has been written anew: the next Get reads it again.
     void Forget(const std::string& path);
 
+    /// The texture leaves the video memory and its blocks stay in the main memory, until Get is asked for its file again. Call it before the
+    /// next Prepare after the one that made it, the first time; later calls need no Prepare. Whoever borrowed `view` must not use it any
+    /// more. A texture that no Prepare made stays. Returns the bytes let go.
+    std::size_t PutAway(ID3D11ShaderResourceView* view);
+
     /// A white texel: what a material without a texture (or with a file that failed) samples, so the shader needs no
     /// branch. Made the first time it is asked for.
     ID3D11ShaderResourceView* White();
 
   private:
+    struct Ready;
     struct Entry
     {
         std::string key;                                       // TextureKey of the path (render/TextureKey.h)
         std::string mark;                                      // ContentMark of its bytes
         bool linear = false;                                   // UNORM, not UNORM_SRGB
-        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> view; // null: the file could not be made into a texture
+        Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> view; // null: the file could not be made into a texture, or it is put away
+        std::shared_ptr<const Ready> kept;                     // what it goes up from again (PutAway); null: it was never put away
     };
     struct Ready
     {
@@ -79,6 +87,7 @@ class TextureCache
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> Load(const std::string& path, const std::string& mark, bool linear) const;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> Upload(const Image& image, const char* name, bool linear) const;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> UploadPacked(const Ready& ready) const;
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> UploadReady(const Ready& ready) const;
 
     Microsoft::WRL::ComPtr<ID3D11Device> m_device;
     // WHY a vector and not a map: a scene has a handful of textures; a linear search over a few keys is as fast and
