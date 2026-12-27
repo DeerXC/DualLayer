@@ -880,6 +880,8 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Two small acts for each loop of the town's people that had none (2026-12-27, DESIGN 3.11, `data/motion/`).
 - What was left before the doors of the names in the storm night (2026-12-27, DESIGN 6.5, `data/left.tsv`).
 - The cats and gulls made anew as one skin over masses measured on photographs (2026-12-27, DESIGN 6.5, `art/animals`, `tools/art/animals.py`).
+- A gate of the fair over the stair to the upper hall, seen from both ends of its lane (2026-12-27, DESIGN 6.5, `data/left_things.tsv`).
+- Rods and cords of the carried and the left things show their outside; their back was drawn (2026-12-27, `src/render/HeldThings.h`).
 
 ## m1-models (done, 2026-11-17)
 

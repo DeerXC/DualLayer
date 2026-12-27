@@ -98,3 +98,7 @@ night	umbrella	17.10 13.21 36.64	60 -0 0	light
 night	suitcase	31.77 13.21 9.70	205 -0 -2	
 night	mill	-19.99 13.63 42.92	60 0 0	
 night	vane	-19.95 14.23 42.95	60 0 0	spins
+# the way into the upper hall from the lane behind it: the committee of the fair set a gate over the head of the stair; the storm took a lantern of it
+night noon evening	fairgate	15.00 17.20 5.47	0 0 0	
+night noon evening	gatelamp	15.00 17.20 5.47	0 0 0	
+noon evening	gatelamp_east	15.00 17.20 5.47	0 0 0	
