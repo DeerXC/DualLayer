@@ -383,7 +383,7 @@ void TestSky()
                 const float3 heaps = fields.heaps;
                 const float3 closed = fields.closed;
                 const float3 next = SkyStormHeaps(SkyStormPlace(ray(altitude, bearing + 0.0005f), 40.0f)).heaps;
-                ++inLayer[heaps.z > 0.0f ? 0 : heaps.y > 0.0f ? 1 : heaps.x > 0.0f ? 2 : 3];
+                ++inLayer[closed.z > 0.0f ? 0 : closed.y > 0.0f ? 1 : closed.x > SKY_STORM_SOFT / 2.0f ? 2 : 3];
                 ++all;
                 // smooth where an outline or the rim along it is cut: no step from one pixel (0.0005 radians) to the next
                 // (a layer hidden behind a nearer one is not worked out)
@@ -421,20 +421,19 @@ void TestSky()
         outward = place;
     }
     CHECK(runsOut && Near(planeLength(SkyStormPlace(ray(0.0f, 1.0f), 0.0f)), 1.0f / SKY_STORM_BEND, 1.0e-3f));
-    // the layers in their order, the open sky the lightest, the sharp corner between two billows dark, and the gaps lighter near the moon
+    // the layers in their order, the open sky the lightest and lighter near the moon; the outline is that of the rounded field, and the far heaps end softly
     {
         const float3 r = ray(0.5f, 1.0f);
         const float3 outside(-1.0f, -1.0f, -1.0f);
-        const auto tone = [&](const float3& heaps, const float3& closed, const float3& moon) {
-            return SkyStormClouds(bare, r, moon, heaps, closed, none, none).x;
-        };
-        const float open = tone(outside, outside, noMoon);
-        const float far = tone(float3(0.5f, -1.0f, -1.0f), outside, noMoon);
-        const float middle = tone(float3(0.5f, 0.5f, -1.0f), outside, noMoon);
-        const float near = tone(float3(0.5f, 0.5f, 0.5f), outside, noMoon);
+        const auto tone = [&](const float3& closed, const float3& moon) { return SkyStormClouds(bare, r, moon, closed, none, none).x; };
+        const float open = tone(outside, noMoon);
+        const float far = tone(float3(0.5f, -1.0f, -1.0f), noMoon);
+        const float middle = tone(float3(0.5f, 0.5f, -1.0f), noMoon);
+        const float near = tone(float3(0.5f, 0.5f, 0.5f), noMoon);
         CHECK(near < middle && middle < far && far < open);
-        CHECK(Near(tone(outside, float3(0.2f, -1.0f, -1.0f), noMoon), far, 1.0e-6f));
-        CHECK(tone(outside, outside, r) > open && tone(outside, outside, r * -1.0f) == open);
+        const float edge = tone(float3(0.5f * SKY_STORM_SOFT, -1.0f, -1.0f), noMoon);
+        CHECK(edge > far && edge < open && Near(tone(float3(SKY_STORM_SOFT, -1.0f, -1.0f), noMoon), far, 1.0e-6f));
+        CHECK(tone(outside, r) > open && tone(outside, r * -1.0f) == open);
     }
     // the keys of the sets of light (the stars, the clouds, the sea of each set), a value too large pulled in
     dl::Config c;

@@ -232,11 +232,13 @@ float3 SkySunRings(float3 sky, float3 ray, float3 toSun)
 #define SKY_STORM_RATIO 1.6f   // each step this many times the one under it: equal ratios are equal steps to the eye
 #define SKY_STORM_MASS 0.55f   // cells of the slow noise to a billow: a heap is about two billows across
 #define SKY_STORM_SMALL 0.28f  // how much the small billows on the large ones push the outline
-#define SKY_STORM_CLOSE 0.5f    // how near two billows are, in depth, where the corner between them closes
+#define SKY_STORM_CLOSE 0.6f    // how near two billows are, in depth, where the corner between them closes
 #define SKY_STORM_SOLID 0.15f   // this deep inside a heap nothing behind it shows, its edge and its corners being past
 #define SKY_STORM_LIT 0.045f    // how far the light reaches round a heap from the side of the moon, in the plane's units
 #define SKY_STORM_SIDE 1.4f    // a billow's side toward the moon is up to this many steps lighter
-#define SKY_STORM_RIM 0.8f     // the open sky along a heap is this part of a step lighter
+#define SKY_STORM_SOFT 0.16f    // the edge of an opening to the sky is this deep in the far heaps: light comes through it, where a heap before a heap has a line. TUNE
+#define SKY_STORM_OPEN 2.9f     // the step of the open sky
+#define SKY_STORM_RIM 0.6f     // the open sky along a heap is this part of a step lighter
 #define SKY_STORM_HAZE 0.40f   // from this height (a sine) down to the horizon the steps draw together ...
 #define SKY_STORM_FAR 0.95f    // ... by this part, into the tone of the air
 
@@ -284,8 +286,9 @@ float2 SkyBillows(float x, float z, float cut, float seed)
 }
 
 // How deep the place `at` of the sky's plane is in the heaps of one layer (SkyBillows): billows `size` units of the plane apart, with small ones on
-// them that make their arcs uneven; `cut` 0 .. 1 is how much of the layer is open.
-float2 SkyStormHeap(float2 at, float size, float cut, float seed)
+// them that make their arcs uneven; `cut` 0 .. 1 is how much of the layer is open. `round`: how far the corners between the small ones are filled in too: at 1 the
+// outline is a soft bay, which suits an opening to the sky, but a heap before others is known by its billows.
+float2 SkyStormHeap(float2 at, float size, float cut, float seed, float round)
 {
     const float x = at.x / size;
     const float z = at.y / size;
@@ -295,8 +298,8 @@ float2 SkyStormHeap(float2 at, float size, float cut, float seed)
     {
         return large;
     }
-    const float small = SKY_STORM_SMALL * SkyBillows(2.7f * x, 2.7f * z, 0.0f, seed + 1.0f).x;
-    return float2(large.x + small, large.y + small);
+    const float2 small = SkyBillows(2.7f * x, 2.7f * z, 0.0f, seed + 1.0f);
+    return float2(large.x + SKY_STORM_SMALL * small.x, large.y + SKY_STORM_SMALL * lerp(small.x, small.y, round));
 }
 
 // The place of the ray `ray` on the sky's plane at the time `time`: straight up its middle, the far clouds nearer than on a flat layer
@@ -310,15 +313,15 @@ float2 SkyStormPlace(float3 ray, float time)
 // The three layers at the place `at`, their cells of billows and their cuts: the nearer, the larger and the more open.
 float2 SkyStormFar(float2 at)
 {
-    return SkyStormHeap(at, 0.15f, 0.54f, 6.0f);
+    return SkyStormHeap(at, 0.15f, 0.54f, 6.0f, 1.0f);
 }
 float2 SkyStormMiddle(float2 at)
 {
-    return SkyStormHeap(at, 0.22f, 0.62f, 19.0f);
+    return SkyStormHeap(at, 0.22f, 0.62f, 19.0f, 0.25f);
 }
 float2 SkyStormNear(float2 at)
 {
-    return SkyStormHeap(at, 0.32f, 0.68f, 83.0f);
+    return SkyStormHeap(at, 0.32f, 0.68f, 83.0f, 0.25f);
 }
 
 // The fields the storm's sky is cut from at the place `at`: `heaps` x, y, z how deep it is in the heaps of the far, the middle and the near
@@ -371,20 +374,19 @@ float3 SkyStormLit(float2 at, float2 moonward, float3 heaps, float3 closed)
     return smoothstep(-0.10f, 0.45f, change);
 }
 
-// The sky of the storm on the ray: `heaps`, `closed` and `lit` of SkyStormHeaps and SkyStormLit on its place, `width` how much `heaps` changes over a
+// The sky of the storm on the ray: `closed` and `lit` of SkyStormHeaps and SkyStormLit on its place, `width` how much `heaps` changes over a
 // pixel, `bare` the sky without clouds. Four steps, counted from 0: the near heaps, the middle ones, the far ones, the open sky, each heap
-// up to SKY_STORM_SIDE lighter where it is lit. The open sky is brightest along a heap, as light behind a cloud is, and fades into the heap in the
-// sharp corners between two billows (`closed`): no splinter of light is left there. The moon itself never shows (`toMoon`): near it the
+// up to SKY_STORM_SIDE lighter where it is lit. The outlines are those of `closed`, whose corners between two billows are round: what is left open between
+// discs has a thorn at every corner, and with its hard pale edge it read as torn paper. The open sky is brightest along a heap, as light behind a cloud is. The moon itself never shows (`toMoon`): near it the
 // open sky is half a step lighter.
-float3 SkyStormClouds(float3 bare, float3 ray, float3 toMoon, float3 heaps, float3 closed, float3 lit, float3 width)
+float3 SkyStormClouds(float3 bare, float3 ray, float3 toMoon, float3 closed, float3 lit, float3 width)
 {
     const float nearMoon = pow(saturate(dot(ray, toMoon)), 6.0f);
     const float3 tone = float3(2.0f, 1.0f, 0.0f) + lit * SKY_STORM_SIDE;
-    const float3 corner = smoothstep(0.0f, 0.12f, closed);
-    float steps = 3.4f + 0.5f * nearMoon + SKY_STORM_RIM * smoothstep(-0.40f, 0.0f, max(heaps.x, max(heaps.y, heaps.z)));
-    steps = lerp(lerp(steps, tone.x, corner.x), tone.x, AAStep(0.0f, heaps.x, width.x));
-    steps = lerp(lerp(steps, tone.y, corner.y), tone.y, AAStep(0.0f, heaps.y, width.y));
-    steps = lerp(lerp(steps, tone.z, corner.z), tone.z, AAStep(0.0f, heaps.z, width.z));
+    float steps = SKY_STORM_OPEN + 0.5f * nearMoon + SKY_STORM_RIM * smoothstep(-0.40f, 0.0f, closed.x);
+    steps = lerp(steps, tone.x, smoothstep(0.0f, SKY_STORM_SOFT, closed.x));
+    steps = lerp(steps, tone.y, AAStep(0.0f, closed.y, width.y));
+    steps = lerp(steps, tone.z, AAStep(0.0f, closed.z, width.z));
     const float far = SKY_STORM_FAR * (1.0f - smoothstep(0.0f, SKY_STORM_HAZE, ray.y));
     return bare * (SKY_STORM_DARK * pow(SKY_STORM_RATIO, lerp(steps, 1.7f, far)));
 }
