@@ -88,7 +88,6 @@ opening	5	time:3	sound	song_quay
 opening	5	time:0.8	line		nagi		……スズの歌だ
 opening	5	time:2.8	props	light=storm_comes			
 opening	5	time:0.7	free				
-opening	5	time:2.5	line		nagi		風が……急に
 opening	5	place:crossing	lock				
 opening	5		shot	suzu_sings			
 opening	5	time:2.4	shot	suzu_near			
@@ -286,10 +285,9 @@ missed	10		line		nagi		……ずれてる。写真と景色を、重ねないと
 # The return after the lantern at the lighthouse door was hung (DESIGN 10.6): the first result, a draft of a line with it
 lantern_saved	12	time:2	lock				
 lantern_saved	12		shot	lantern_night			
-lantern_saved	12	time:0.8	line		nagi		昼に掛けたランプだ。……まだ、燃えてる
-lantern_saved	12	time:3.4	free				
 # what the lantern was for: the rule of the game in her words, before the first name
-lantern_saved	12	time:1.2	line		nagi	surprise	昼を変えたら、夜も……！
+lantern_saved	12	time:1.4	line		nagi	surprise	昼を変えたら、夜も……！
+lantern_saved	12	time:3.6	free				
 
 # The return that finds the aerial straight (DESIGN 8.8): what she changed, before she walks on
 aerial_saved	12	time:1.2	shot	aerial_pole			
@@ -349,7 +347,6 @@ pass_pole	14		props	recall=E2
 pass_pole	14		line		nagi		この柱、ソラの写真にあった。……どこから撮ったんだろう
 pass_mum	14		line		nagi		母さんだ。……雨でも、消えてない
 pass_no_boats	14		shot	harbour_again			
-pass_no_boats	14	time:0.6	line		nagi	sorrow	壊れた船ばかり……漁の船が、帰ってない
 pass_boats	14		shot	harbour_again			
 pass_teru	14		line		teru	sorrow	ソラー！　……返事をしてくれ
 pass_stair	14		line		nagi		ここで、みんな……。今度は、落ちない
