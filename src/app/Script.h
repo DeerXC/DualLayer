@@ -17,7 +17,7 @@
 //            FRAME walk FILE              from then on W is held and she is turned along the way of FILE (printed by test_route night);
 //                                 the log says when she is there, or where she stands still
 //            FRAME wait            the script's clock stands from here until the game lets her walk: a scene may grow or shrink, and the
-//                                 steps after it need no new numbers. After 30 s it goes on, and the log says so as an error
+//                                 steps after it need no new numbers. Not before a key that a scene waits for. After 30 s it goes on, and the log says so as an error
 //            FRAME report LABEL   one line `FRAME LABEL | state` is written to OUT (the state is the title bar's text)
 //            FRAME picture FILE   the picture of that frame is written to FILE (PNG): a strip of a motion in one run
 //            FRAME trace FILE     from then on every frame writes her joints in the world to FILE (Gpu::TracePlayer): a motion as

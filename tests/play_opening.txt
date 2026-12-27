@@ -26,7 +26,6 @@
 4130 walk build/check/way_pier.txt
 4490 report stage
 # E: Suzu says who has waited
-4529 wait
 4530 tap E
 5340 report lintel
 5790 report home
