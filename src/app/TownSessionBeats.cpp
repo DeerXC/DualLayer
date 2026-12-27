@@ -279,7 +279,7 @@ void TownSession::SayInPassing(const Frame& frame)
 
 const aim::Aim* TownSession::NoteAim()
 {
-    const aim::Aim* now = m_story && !m_opening && m_ending.empty() ? m_aims.Now(m_scene.Progress(), m_scene.Moment()) : nullptr;
+    const aim::Aim* now = m_story && !m_opening && m_ending.empty() ? m_aims.Now(m_scene.Progress(), m_scene.Moment(), m_book.Followed(m_scene.Progress())) : nullptr;
     m_book.SetAim(now != nullptr ? now->line : std::string());
     return now;
 }
@@ -297,7 +297,7 @@ void TownSession::KeepAim(const Frame& frame)
     {
         return;
     }
-    if (std::string line = m_aims.Update(frame.dt, day, moment); !line.empty())
+    if (std::string line = m_aims.Update(frame.dt, day, moment, m_book.Followed(day)); !line.empty())
     {
         const bool hint = line == now->stuck;
         if (const beats::Shot* there = hint ? m_endPlaces.FindShot(now->shot) : nullptr; there != nullptr)

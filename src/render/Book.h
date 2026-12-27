@@ -96,6 +96,12 @@ class Book
         return !m_saved.empty();
     }
 
+    /// The open threads that the player follows (help::Clues::Followed).
+    std::vector<std::string> Followed(const day::Day& day) const
+    {
+        return m_clues.Followed(day);
+    }
+
     void SetSettings(const NotebookSettings& page, const help::HelpSettings& help)
     {
         m_settings = page;

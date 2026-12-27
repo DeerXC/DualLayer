@@ -6,7 +6,7 @@
 //      has a row already, a thread whose rows are split); a refused file keeps none
 //   2. the real data: 20 clues, five for each of the four threads in the order aerial, sea watch, stair, family; the
 //      threads are flags of the Day; the first row holds the two lines DESIGN 10.9 quotes
-//   3. the order: the first unread clue of the earliest open thread; a later clue read first changes nothing; a
+//   3. the order: the first unread clue of the thread whose clue was read last, or of the earliest open one; a
 //      thread done, or every clue of it read, leads on to the next one
 //   4. the levels: vague before exact_seconds, exact with the circle from then on, no circle for a clue with no
 //      place; an unwritten line shows the mark ? (pages::kPlaceholder)
@@ -140,8 +140,14 @@ void TestOrder()
     done.Learn("s1");
     CHECK(c.For(done, 0.0f, s).fact == "s2");
     Day later;
-    later.Learn("s1"); // a clue of a later thread read: the earliest open thread still comes first
+    later.Learn("s1"); // a clue of a later thread read: help goes on with the thread she follows
+    CHECK(c.For(later, 0.0f, s).fact == "s2");
+    later.Learn("s2"); // all of it read: the earliest open thread
     CHECK(c.For(later, 0.0f, s).fact == "a1");
+    later.Learn("a1"); // the newest clue first, and a done thread is followed no longer
+    CHECK(c.Followed(later) == std::vector<std::string>({"aerial", "sea_watch"}));
+    later.Set("aerial");
+    CHECK(c.Followed(later) == std::vector<std::string>({"sea_watch"}));
 }
 
 void TestLevels()
@@ -197,9 +203,9 @@ void TestProgress()
     CHECK(stuck.Seconds() == 0.0f && c.For(day, stuck.Seconds(), s).level == 1);
     stuck.Update(200.0f, day);
     CHECK(c.For(day, stuck.Seconds(), s).level == 2);
-    day.Learn("s2"); // a fact of a later thread is progress as well, though the target stays
+    day.Learn("s2"); // a fact of a later thread is progress as well, and the target goes over to it
     stuck.Update(10.0f, day);
-    CHECK(stuck.Seconds() == 0.0f && c.For(day, stuck.Seconds(), s).fact == "a2");
+    CHECK(stuck.Seconds() == 0.0f && c.For(day, stuck.Seconds(), s).fact == "s1");
     stuck.Update(200.0f, day);
     day.Set("awning"); // a flag gained
     stuck.Update(10.0f, day);
@@ -210,11 +216,11 @@ void TestProgress()
     stuck.Update(10.0f, day);
     CHECK(stuck.Seconds() == 0.0f);
     // the icon again when the next clue turns exact, even straight from an exact line of the clue before
-    const Hint a2 = c.For(day, 500.0f, s);
-    day.Learn("a2");
     const Hint s1 = c.For(day, 500.0f, s);
-    CHECK(a2.level == 2 && a2.fact == "a2" && s1.fact == "s1");
-    CHECK(IconNow(a2, s1) && IconNow(c.For(day, 0.0f, s), s1));
+    day.Learn("s1");
+    const Hint a2 = c.For(day, 500.0f, s);
+    CHECK(s1.level == 2 && s1.fact == "s1" && a2.fact == "a2");
+    CHECK(IconNow(s1, a2) && IconNow(c.For(day, 0.0f, s), a2));
 }
 
 void TestDone()

@@ -60,6 +60,11 @@ void TestRecords()
     CHECK(day.Flags().size() == 1);
     CHECK(day.Learn("storm_tonight") && day.Knows("storm_tonight") && !day.Knows("aerial"));
     CHECK(!day.Learn("storm tonight") && day.Facts().size() == 1);
+    // the facts keep the order she learned them in, over a save as well; one learned again stays where it was
+    Day read;
+    std::string error;
+    CHECK(day.Learn("aerial_bent") && day.Learn("storm_tonight") && read.Load(day.Save(), error));
+    CHECK(read.Trail() == std::vector<std::string>({"storm_tonight", "aerial_bent"}));
     // talks by moment: the first meeting lasts until a talk in any moment
     CHECK(!day.Met("suzu"));
     CHECK(day.Talk("suzu", Moment::Noon));
