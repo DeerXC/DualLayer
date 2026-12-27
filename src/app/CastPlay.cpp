@@ -13,6 +13,9 @@ namespace
 constexpr float kLoopSeconds = 0.30f; // UNITS: seconds from one loop to the next. TUNE: 0.2 .. 0.5
 constexpr float kLetGo = 0.50f;       // UNITS: seconds from an act back to the loop when Nagi comes. TUNE: 0.3 .. 0.7
 constexpr float kBeside = 0.29f;      // of a walk's cycle: the lifted foot passes the one that stands
+constexpr float kGreets = 6.0f;       // UNITS: metres: this near she is greeted. WHY over stand::kTurnsNone: the heads turn to her after it. TUNE: 5 .. 7
+constexpr float kAway = 14.0f;        // UNITS: metres: farther off she has been away, and is greeted again
+constexpr float kIntoGreeting = 0.45f; // UNITS: seconds from the loop into the greeting: she walks on meanwhile
 constexpr float kIntoAct = 0.80f;     // UNITS: seconds from the loop into an act: the weight may be on the other leg. TUNE: 0.5 .. 1
 
 /// UNITS: seconds of one round of a loop, whose last frame runs on into its first.
@@ -132,6 +135,22 @@ const SkinClip* CastPlay::OwnAct(const std::vector<SkinClip>& clips, const std::
     return acts > 0 ? Named(clips, of + "_" + std::to_string(m_clock.Next(acts))) : nullptr;
 }
 
+bool CastPlay::Greets() const
+{
+    return Acts() && m_plays.now.act->name.ends_with("_greet");
+}
+
+bool CastPlay::Meets(const Around& around)
+{
+    m_met = m_met && around.nagi < kAway;
+    if (m_met || !around.faces || around.nagi > kGreets)
+    {
+        return false;
+    }
+    m_met = true;
+    return true;
+}
+
 CastPlay::Begun CastPlay::LetGo()
 {
     const bool between = m_withCompany;
@@ -170,6 +189,17 @@ CastPlay::Begun CastPlay::MoveOn(const std::vector<SkinClip>& clips, const Aroun
     {
         m_plays.before.MoveOn(metres, -1.0f, dt);
         m_plays.MoveOn(dt, m_seconds);
+    }
+    if (Greets())
+    {
+        return Begun::Nothing; // it is for her
+    }
+    const SkinClip* const greeting = Named(clips, Now()->name + "_greet");
+    if (greeting != nullptr && Meets(around))
+    {
+        const Begun over = LetGo();
+        Change({Now(), 0.0f, greeting}, kIntoGreeting);
+        return over;
     }
     if (around.busy)
     {

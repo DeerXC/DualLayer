@@ -90,6 +90,7 @@ struct Placed
     bool rides = false;
     float boatX = 0.0f;
     float boatZ = 0.0f;
+    bool greets = false;   ///< a day like any other: they greet Nagi as she comes near (app/CastPlay.h), as nobody does in the storm
     bool startled = false; ///< the surge has their eyes, no longer Nagi or the singer; it shows on the face
 };
 

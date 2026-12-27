@@ -6,6 +6,7 @@
 //   4. Nagi near, or a line: nothing begins, an act on its way is let go, and what was owed is forgotten
 //   5. a change that begins within another one starts from the pose that is shown
 //   6. a walk begins no act; a person without clips plays nothing
+//   7. Nagi is greeted once as she comes near before them, to the end though she comes nearer, and again only when she has been away
 // Build and run (from the repository root):
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_castplay.cpp src/app/CastPlay.cpp src/render/SkinClip.cpp src/render/SkinModel.cpp src/render/Material.cpp src/core/Config.cpp -o test_castplay
 #include "app/CastPlay.h"
@@ -191,6 +192,32 @@ void TestNagi()
     CHECK(play.Free() && !play.WithCompany());
 }
 
+void TestGreeting()
+{
+    std::vector<dl::SkinClip> clips = kClips;
+    clips.push_back(Clip("stand_greet", 2.0f, 0.1f));
+    const auto at = [](float metres, bool faces) { return dl::CastPlay::Around{metres < 3.5f, false, false, {500.0f, 900.0f}, -1.0f, metres, faces}; };
+    dl::CastPlay play = Standing();
+    const auto greetings = [&](float metres, bool faces, int frames)
+    {
+        int begun = 0;
+        for (int f = 0; f < frames; ++f)
+        {
+            const bool before = play.Greets();
+            play.MoveOn(clips, at(metres, faces), 0.0f, kFrame);
+            begun += play.Greets() && !before ? 1 : 0;
+        }
+        return begun;
+    };
+    CHECK(greetings(9.0f, true, 60) == 0);  // too far
+    CHECK(greetings(5.0f, false, 60) == 0); // behind them
+    CHECK(greetings(5.0f, true, 30) == 1);
+    CHECK(play.Greets() && greetings(2.0f, true, 60) == 0 && play.Greets()); // she comes nearer: it goes on
+    CHECK(greetings(2.0f, true, 60) == 0 && !play.Greets());                 // over
+    CHECK(greetings(9.0f, true, 60) == 0 && greetings(5.0f, true, 60) == 0); // she was not away
+    CHECK(greetings(20.0f, true, 10) == 0 && greetings(5.0f, true, 10) == 1);
+}
+
 /// A line begins some frames after an act was let go, or into the act: two changes, the second within the first.
 void TestCutIn()
 {
@@ -240,6 +267,7 @@ int main()
     TestTwo();
     TestListen();
     TestNagi();
+    TestGreeting();
     TestCutIn();
     TestWalk();
     std::printf("castplay: %d checks passed, %d failed\n", g_checks - g_failed, g_failed);

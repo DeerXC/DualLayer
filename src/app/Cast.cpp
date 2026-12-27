@@ -625,7 +625,10 @@ CastPlay::Begun Cast::Pose(Models& models, const Here& h, Detail detail, float d
     {
         const bool busy = cast::Attends(p, h.nagi) || actor.talks;
         const bool company = h.other != nullptr && cast::Chats(p) && h.other->seat->play.CanAnswer(h.other->actor->clips) && !cast::Attends(h.other->p, h.nagi) && !h.other->actor->talks;
-        begun = seat.play.MoveOn(actor.clips, {busy, h.singer != nullptr && cast::Claps(p), company, h.rest, p.left}, moved, dt);
+        constexpr float kSees = 1.4f; // UNITS: radians to either side: she is before them. TUNE: 1 .. 1.6
+        const bool faces = p.greets && p.looks && std::fabs(h.nagi.y - p.feet.y) < stand::kTurnsNone && std::fabs(TurnTo(p.feet, p.yaw, h.nagi)) < kSees;
+        const float toHer = std::hypot(h.nagi.x - p.feet.x, h.nagi.z - p.feet.z);
+        begun = seat.play.MoveOn(actor.clips, {busy, h.singer != nullptr && cast::Claps(p), company, h.rest, p.left, toHer, faces && !actor.talks}, moved, dt);
     }
     const Look look = LookOf(h);
     const bool looks = look.on && !inScene; // a keyed scene turns the heads itself

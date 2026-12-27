@@ -65,6 +65,7 @@ void TownSession::AddStanding(day::Moment moment, const Vec3& seenFrom, std::vec
         }
         p.reads = m_fan.Showing() && talks;
         p.headTurn = stand::HeadTurn(p.feet, p.yaw, seenFrom);
+        p.greets = moment != day::Moment::Night;
         people.push_back(p);
     }
     for (const auto& [round, now, lies, stays] : m_rounds.There(moment, m_scene.Progress()))
@@ -78,6 +79,7 @@ void TownSession::AddStanding(day::Moment moment, const Vec3& seenFrom, std::vec
         p.laid = lies.share;
         p.left = now.walks ? now.left : -1.0f;
         p.headTurn = stand::HeadTurn(p.feet, p.yaw, seenFrom);
+        p.greets = moment != day::Moment::Night;
         people.push_back(p);
     }
     Watching(people, from);

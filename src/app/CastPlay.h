@@ -1,11 +1,12 @@
 // CastPlay.h - what a person plays (app/Cast.h): the loop of their idle, and now and then a small act over it.
 // Acts:    <loop>_1, <loop>_2 .. are a person's own; <loop>_ask and <loop>_answer are for two who stand together (data/company.tsv):
 //          one asks, the other answers a second later; listen_1 .. are for those who hear Suzu, and one who begins it draws the
-//          others after them. A person without a clip of the name goes without the act.
+//          others after them; <loop>_greet is for Nagi, once as she comes near, and again when she has been away.
+//          A person without a clip of the name goes without the act.
 // Blended: an act is keyed from the first pose of its loop and back to it (tools/skin/keyed.py). It may begin anywhere in the
 //          loop, so the start is blended; the end is not, the loop goes on from its first pose. A change that begins within
 //          another one starts from the pose on the screen, as the player's do (render/ClipStates.h).
-// Nagi:    who attends to her or talks begins nothing, and what they were about is let go.
+// Nagi:    who attends to her or talks begins nothing, and what they were about is let go, but for the greeting.
 // Plain C++, no Windows: tested without a window (tests/test_castplay.cpp).
 #pragma once
 
@@ -44,6 +45,8 @@ class CastPlay
         bool company = false; ///< the other one of the two is there and CanAnswer
         cast::Rest rest;      ///< between two acts
         float left = -1.0f;   ///< UNITS: metres to the end of the way; under 0: it is not known
+        float nagi = 1.0e6f;  ///< UNITS: metres to her
+        bool faces = false;   ///< she is before them, where they see her
     };
 
     /// An act begun in this frame that concerns others.
@@ -73,6 +76,8 @@ class CastPlay
     /// In the loop called `loop`, between the shares `from` and `to` of it.
     bool In(const std::string& loop, float from, float to) const { return Now() != nullptr && !Acts() && Now()->name == loop && m_plays.now.cycle >= from && m_plays.now.cycle < to; }
     bool Acts() const { return m_plays.now.act != nullptr; }
+    /// The act that is on is the one for Nagi.
+    bool Greets() const;
     /// Free to be asked: no act, no change, nothing owed.
     bool Free() const { return Now() != nullptr && !Acts() && !m_plays.Mixes() && m_owed.empty(); }
     /// Free, and has a clip of `clips` to answer with.
@@ -84,6 +89,8 @@ class CastPlay
     /// To `next` in `seconds`; within another change from the pose that is shown.
     void Change(const Playing& next, float seconds);
     void Begin(const SkinClip& act);
+    /// Whether she has just come near, and has not been greeted since she was last away.
+    bool Meets(const Around& around);
     /// Nagi is here, or a line is said: back to the loop, and nothing is owed.
     Begun LetGo();
     /// The owed act begins when its time has come and nothing else is on.
@@ -100,6 +107,7 @@ class CastPlay
     float m_owedIn = 0.0f;  ///< UNITS: seconds until it does
     bool m_askNext = false; ///< every second act is one for two
     bool m_withCompany = false;
+    bool m_met = false;     ///< Nagi has been greeted, and has not been away since
 };
 
 } // namespace dl
