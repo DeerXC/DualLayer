@@ -128,7 +128,6 @@ opening	6		shot	lighthouse_dark
 opening	6	time:0.9	line		nagi		石段が……。父さん、灯台に、いて
 opening	6	time:4.2	props	lighthouse=dark			
 opening	6		sound	lighthouse_out			
-opening	6	time:1	line		nagi	surprise	灯台が、消えた……
 opening	6	time:2.8	sound	boat_horn			
 opening	6	time:0.8	fade_out	0.3			
 opening	6	time:0.35	shot	boats_at_sea			
@@ -300,7 +299,6 @@ aerial_saved	12	time:0.8	line		nagi	surprise	柱が、まっすぐだ
 aerial_saved	12	time:3.4	shot	boats_night			
 aerial_saved	12	time:0.8	props	mast_lamps=on			
 # drafts (2026-12-25, 2026-12-27)
-aerial_saved	12	time:1.6	line		nagi	smile	船が……港に、いる
 # and those who were in them: a name crossed off the list has a face
 aerial_saved	12	time:4.2	shot	crew_night			
 aerial_saved	12	time:1	line		aji	smile	無線が、帰れって言ってな。……命拾いしたよ
@@ -318,8 +316,7 @@ bunting_line_late	12	time:1	line		nagi	sorrow	柱は、夕方にはもう曲が�
 sea_watch_saved	12	time:0.6	sound	song_church			
 sea_watch_saved	12	time:0.8	line		nagi	surprise	……歌？
 sea_watch_saved	12	time:1.4	shot	church_night			
-sea_watch_saved	12	time:1	line		nagi	smile	スズ……。みんなも、いる
-sea_watch_saved	12	time:5.6	silence	song_church			
+sea_watch_saved	12	time:6.6	silence	song_church			
 
 # The other three of the list, the same way (docs/DESIGN.md 10.1): what stands or burns now, and the names go from the corner's list
 # the stair stands, and the man who propped it is seen among the living; drafts (2026-12-27). What he says when asked stays in data/talk.tsv saved.gou
@@ -351,7 +348,6 @@ pass_lamp	14		line		nagi		このランプ、出しっぱなしだ。……夜に
 pass_pole	14		props	recall=E2			
 pass_pole	14		line		nagi		この柱、ソラの写真にあった。……どこから撮ったんだろう
 pass_mum	14		line		nagi		母さんだ。……雨でも、消えてない
-pass_windows	14		line		nagi	sorrow	どの窓も、暗い。……名前のあった人たちの、家だ
 pass_no_boats	14		shot	harbour_again			
 pass_no_boats	14	time:0.6	line		nagi	sorrow	壊れた船ばかり……漁の船が、帰ってない
 pass_boats	14		shot	harbour_again			

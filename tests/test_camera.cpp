@@ -517,6 +517,36 @@ void Jumps(dl::FramedShot& shot, const dl::CameraPose& follow, float& eye, float
 }
 
 // Broken off before it arrived, a shot that took over from another goes back from the picture on the screen.
+/// What is told over a view holds it (Stay): past its own time, until nobody asks, and never against the player.
+void TestStay()
+{
+    for (const dl::FramedShot::Way way : {dl::FramedShot::Way::Fly, dl::FramedShot::Way::Blink})
+    {
+        const auto play = [&](dl::FramedShot& shot, float seconds, bool stay)
+        {
+            for (float t = 0.0f; t < seconds; t += 1.0f / 60.0f)
+            {
+                if (stay)
+                {
+                    shot.Stay();
+                }
+                shot.Update(1.0f / 60.0f);
+            }
+        };
+        dl::FramedShot shot;
+        shot.Start(dl::LookAt({5.0f, 4.0f, 3.0f}, {9.0f, 1.0f, 3.0f}), 0.5f, 1.0f, 0.5f, way);
+        play(shot, 6.0f, true);
+        CHECK(shot.Active() && Near(shot.Weight(), 1.0f));
+        play(shot, 1.0f, false);
+        CHECK(!shot.Active());
+        shot.Start(dl::LookAt({5.0f, 4.0f, 3.0f}, {9.0f, 1.0f, 3.0f}), 0.5f, 3.0f, 0.5f, way);
+        play(shot, 1.0f, true);
+        shot.Release();
+        play(shot, 1.5f, true);
+        CHECK(!shot.Active());
+    }
+}
+
 void TestChainedRelease()
 {
     using Way = dl::FramedShot::Way;
@@ -673,6 +703,7 @@ int main()
     TestFramedShot();
     TestShotWays();
     TestChainedRelease();
+    TestStay();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

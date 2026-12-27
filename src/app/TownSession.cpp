@@ -745,6 +745,10 @@ void TownSession::PlaceEye(const Frame& frame)
     }
     if (m_shot.Active()) // a framed shot (scene/FramedShot.h): the follow pose is kept under it, the view mixed toward it
     {
+        if (m_book.TellsNames() && !m_beat.Playing())
+        {
+            m_shot.Stay(); // on the saved until their names are ringed: she goes on with the next aim, and stands nowhere in between
+        }
         m_shot.Update(frame.dt);
         m_followPose = {m_camera.Position(), m_camera.Yaw(), m_camera.Pitch()};
         const CameraPose view = m_shot.View(m_followPose);

@@ -29,4 +29,3 @@ pass_stair	night stair !sora	28.5 10.74 -1.6	2
 # the ways of the first hour of the night, from the lighthouse to the church and down to the office (drafts of 2026-12-27)
 pass_no_boats	night !aerial	-21 21.5 4	3
 # out of the lane on to the quay, where the arch opens on what the wave left of the stage (a draft of 2026-12-27)
-pass_windows	night names_copied !aerial	-26.5 11.7 -10	3

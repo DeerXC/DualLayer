@@ -71,6 +71,7 @@ class FramedShot
         Blink ///< to the pose and back under a short black: for what cannot be seen from here
     };
     static constexpr float kBlink = 0.3f;   ///< UNITS: seconds from the picture to black, and from black to the picture. TUNE: 0.2 .. 0.5
+    static constexpr float kStay = 0.3f; ///< UNITS: seconds that a view stays after the last frame that asked for it (Stay)
     static constexpr float kRelease = 0.4f; ///< UNITS: seconds of the way back for a player who breaks the shot off. TUNE: 0.2 .. 0.6
 
     /// Starts the shot toward `pose`: `easeIn` seconds to it, `hold` on it, `easeOut` back. A shot that is still on hands over from its view of now.
@@ -82,6 +83,7 @@ class FramedShot
         m_way = way;
         m_in = std::max(easeIn, 0.01f);
         m_keepsHer = false;
+        m_letGo = false;
         m_hold = std::max(hold, 0.0f);
         m_out = std::max(easeOut, 0.01f);
         m_most = 1.0f;
@@ -90,9 +92,19 @@ class FramedShot
         m_active = true;
     }
 
+    /// It stands on its pose for this frame too, however long it was to hold: what is told over it is not over. Nothing once it goes back.
+    void Stay()
+    {
+        if (m_active && !m_letGo && m_time >= m_in && m_time <= m_in + m_hold)
+        {
+            m_hold = std::max(m_hold, m_time - m_in + kStay);
+        }
+    }
+
     /// The view goes back now, eased as at the end of the shot.
     void LetGo()
     {
+        m_letGo = true;
         m_time = std::max(m_time, m_in + m_hold);
     }
 
@@ -110,6 +122,7 @@ class FramedShot
         {
             return; // on its way back already
         }
+        m_letGo = true;
         if (m_way == Way::Blink)
         {
             const bool cut = m_time >= m_in;
@@ -156,6 +169,7 @@ class FramedShot
         m_most = 1.0f;
         m_chained = false;
         m_fresh = false;
+        m_letGo = false;
         m_active = true;
     }
 
@@ -284,6 +298,7 @@ class FramedShot
     float m_most = 1.0f;    ///< the share the way back begins with
     float m_time = 0.0f;
     bool m_chained = false; ///< begun while another was on
+    bool m_letGo = false;   ///< by the player or by a scene: Stay holds it no more
     bool m_fresh = false;   ///< no picture of it yet
     bool m_active = false;
     bool m_keepsHer = false;
