@@ -851,6 +851,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The singer and the five in the boats rise and lean with their boat as the surge comes; the stage rose through her before (2026-12-27, DESIGN 5.1, `shaders/character_pass.hlsli`).
 - The way from the lighthouse to the church: a handcart of oil, drying fish, a game half played, the keeper's oilskin, book and lamp in his court; what was lost there in the storm (2026-12-27, DESIGN 6.5, `data/left.tsv`).
 - The hair and the jacket of the student feel a start, a stop, a turn and the breeze (2026-12-27, `src/render/SpringBones.h`, `tools/skin/hang.py`, DESIGN 6.7).
+- One list of sources for the logic tests, read by both compilers; the hosted Linux run had failed since the morning (2026-12-27, `tools/run_tests.py`).
 
 ## m1-models (done, 2026-11-17)
 

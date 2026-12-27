@@ -134,12 +134,13 @@ Options ParseOptions(int argc, const char* const* argv, const Config& config)
         }
         if (word == "--size" && values >= 1)
         {
-            int w = 0;
-            int h = 0;
-            if (sscanf_s(argv[i + 1], "%dx%d", &w, &h) == 2 && w > 0 && h > 0)
+            char* end = nullptr; // strtol and not sscanf_s, which only MSVC has: the tests are built with g++ too
+            const long w = std::strtol(argv[i + 1], &end, 10);
+            const long h = *end == 'x' ? std::strtol(end + 1, nullptr, 10) : 0;
+            if (w > 0 && h > 0)
             {
-                o.width = w;
-                o.height = h;
+                o.width = static_cast<int>(w);
+                o.height = static_cast<int>(h);
             }
             else
             {

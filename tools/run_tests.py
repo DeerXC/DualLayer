@@ -10,8 +10,7 @@ Usage, from any folder:
     python tools/run_tests.py --cxx clang++    another compiler (default: $CXX, then g++, then clang++, then c++)
     python tools/run_tests.py --export         write data/town.dlt first (python tools/dlmap.py build)
 
-Where the sources of a test come from: the g++ line in the header comment of tests/test_<name>.cpp is the one list of them, so
-there is nothing to keep in step here. Each test is a program of its own that needs no window and no GPU. The tests that read
+Where the sources of a test come from: the table $Tests of tests/run_tests.ps1 is the one list of them, for both compilers. Each test is a program of its own that needs no window and no GPU. The tests that read
 data/town.dlt (town, route, things, map, firstminute, lighting, look, rain, ledger) need that file: it is not in git; --export (or python tools/dlmap.py
 build) makes it.
 Exit code: 0 when every selected test built and passed, 1 when one did not, 2 when the call itself was wrong.
@@ -20,7 +19,6 @@ import argparse
 import concurrent.futures
 import os
 import re
-import shlex
 import shutil
 import subprocess
 import sys
@@ -37,33 +35,22 @@ FLAGS = ["-std=c++20", "-O2", "-ffp-contract=off", "-Wall", "-Wextra", "-Wshadow
 VERDICT = re.compile(r"checks? passed|\d+ passed, \d+ failed|^all .*passed", re.I)
 
 
+def listed_sources():
+    """Name of a test -> its .cpp files, from the rows `@{ Name = "x"; Sources = @("tests\\test_x.cpp", ...); ... }` of run_tests.ps1."""
+    text = (TESTS / "run_tests.ps1").read_text(encoding="utf-8-sig")
+    return {name: [f.replace("\\", "/") for f in re.findall(r'"([^"]+)"', files)]
+            for name, files in re.findall(r'@\{\s*Name\s*=\s*"(\w+)"\s*;\s*Sources\s*=\s*@\(([^)]*)\)', text)}
+
+
 class Test:
     """One test program: its name, the sources it is built from and whether it reads the town file."""
 
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, sources):
         self.path = path
         self.name = path.stem[len("test_"):]
+        self.sources = sources
         text = path.read_text(encoding="utf-8")
-        self.sources = self._sources(text) or ["tests/" + path.name]
         self.needs_town = "kPath" in text or "town.dlt" in text
-
-    @staticmethod
-    def _sources(text: str):
-        """The .cpp files of the g++ line of the header comment. A long command goes on in the next comment lines (more
-        sources, or only "-o name"): they are joined until the "-o" that ends it, at most three lines more."""
-        lines = text.split("\n")
-        for i, line in enumerate(lines):
-            if not (line.startswith("//") and "g++" in line):
-                continue
-            command = line[2:].strip().rstrip("\\")
-            k = i + 1
-            while "-o" not in command.split() and k <= i + 3 and k < len(lines) and lines[k].startswith("//"):
-                command += " " + lines[k][2:].strip().rstrip("\\")
-                k += 1
-            names = [token for token in shlex.split(command) if token.endswith(".cpp")]
-            if names:
-                return names
-        return None
 
 
 def find_compiler(wanted):
@@ -130,7 +117,13 @@ def main(argv):
     p.add_argument("--build-timeout", type=int, default=600, help="seconds a build may take")
     args = p.parse_args(argv)
 
-    tests = [Test(f) for f in sorted(TESTS.glob("test_*.cpp"))]
+    listed = listed_sources()
+    files = sorted(TESTS.glob("test_*.cpp"))
+    unlisted = [f.name for f in files if f.stem[len("test_"):] not in listed]
+    if unlisted:
+        print("not in the table of tests/run_tests.ps1: " + ", ".join(unlisted))
+        return 2
+    tests = [Test(f, listed[f.stem[len("test_"):]]) for f in files]
     known = {t.name for t in tests}
     wrong = [n for n in args.names if n.removeprefix("test_") not in known]
     if wrong:
