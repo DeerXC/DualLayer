@@ -19,6 +19,11 @@ evening	fan	-3.24 33.09 24.73	117 -19 -14
 # the climb under the pennants: who hung them left the ladder, the last line half let down, and the lanterns that wait
 noon evening	flagwork	-10.20 25.32 13.56	74 0 0	firm
 noon evening	lamps	-11.40 24.44 11.20	-125 0 23	firm
+# the way from the lighthouse to the church: the keeper's oil half way up, fish in the wind of the sea, a game under the trees
+noon evening	oilcart	5.80 39.00 14.68	236 0 0	firm
+noon evening	drying	-23.60 20.20 33.35	1 0 0	firm
+noon evening	squid	-20.30 20.20 33.50	8 0 0	firm
+noon evening	game	-35.20 23.29 21.45	-92 -1 -3	
 # noon and evening, at the doors of the names, each after its line in data/homes.tsv
 noon evening	lunch	-11.42 11.65 -1.90	80 0 0	
 noon evening	boots	-8.74 11.52 -1.03	160 0 0	
@@ -51,6 +56,9 @@ evening	vane	7.95 9.88 -4.13	180 0 0	spins
 evening	pot	7.60 8.32 -7.95	0 0 0	firm
 evening	stool	8.55 8.30 -8.00	80 0 0	
 # the storm night, the way to the church: they ran
+night	lantern	-15.80 20.20 32.70	60 -3 -9	
+night	bundle	-21.80 20.20 33.70	20 -4 6	
+night	fan	-26.80 20.20 34.60	200 0 0	
 night	sandal	-26.25 11.61 -10.99	-69 -20 -9	
 night	lantern	-30.18 13.16 -12.44	-17 -7 -17	
 night	spilled	-32.06 14.17 -6.42	-129 23 -3	
