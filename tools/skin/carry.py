@@ -363,10 +363,10 @@ def led(ring, goal, corners, middle):
     return np.concatenate((line + share * (on - line), ring[1:]))
 
 
-def strap(cooked, images, slim=1.0, shoulder=SHOULDER):
+def strap(cooked, images, slim=1.0, shoulder=SHOULDER, cushion=PAD):
     """The strap's mesh, its vertices' joints and weights (a column more than the figure has joints: the camera's), and
     the camera's place: its joint, its axes as rows, and the joint of the body it hangs on. `slim`: the share of its width and its
-    pad's that is left; `shoulder`: another place than SHOULDER."""
+    pad's that is left; `shoulder` and `cushion`: other ones than SHOULDER and PAD."""
     broad = slim * WIDTH
     tri, kept, _ = torso(cooked, images)
     corners = cooked["positions"][tri].astype(float)
@@ -415,9 +415,9 @@ def strap(cooked, images, slim=1.0, shoulder=SHOULDER):
     ease = np.clip((end - CLIP[1]) / 0.02, 0, 1)
     half = (TAB_WIDTH + (broad - TAB_WIDTH) * ease * ease * (3 - 2 * ease)) / 2
     peak = int(np.argmax(line[:, 1]))
-    over = np.clip(1 - np.abs(far - far[peak]) / PAD[0], 0, 1)      # 1 in the middle of the pad, 0 at its ends
+    over = np.clip(1 - np.abs(far - far[peak]) / cushion[0], 0, 1)      # 1 in the middle of the pad, 0 at its ends
     pad = np.nonzero(over > 0)[0]
-    padded = slim * PAD[1] / 2 * np.minimum(1.0, 0.72 + 3 * over)
+    padded = slim * cushion[1] / 2 * np.minimum(1.0, 0.72 + 3 * over)
     # off the cloth: over the highest of its layers under the ribbon (the blouse's hem lies on the skirt)
     for _ in range(4):
         lack = np.zeros(len(line))
@@ -473,7 +473,7 @@ def strap(cooked, images, slim=1.0, shoulder=SHOULDER):
     def place(metres):
         return int(np.argmin(np.abs(far - metres)))
     ribbon(0, len(line) - 1, half, THICK, "strap", "edge")
-    ribbon(pad[0], pad[-1], padded, PAD[2] + 0.0045, "pad", "pad", -0.0045)     # down to the cloth: no strap to be seen under it
+    ribbon(pad[0], pad[-1], padded, cushion[2] + 0.0045, "pad", "pad", -0.0045)     # down to the cloth: no strap to be seen under it
     for start, stop in (CLIP, (far[-1] - CLIP[1], far[-1] - CLIP[0])):
         ribbon(place(start), place(stop), TAB_WIDTH / 2 + 0.0025, THICK + 0.0036, "clip", "clip", -0.0008)
         ribbon(place((start + stop) / 2 - 0.004), place((start + stop) / 2 + 0.004), 0.0035, 0.0010, "strap", "edge", THICK + 0.0028)
@@ -502,7 +502,7 @@ def quantized(w):
     return ids.astype(np.uint8), b.astype(np.uint8)
 
 
-def add(cooked, images, colours=None, slim=1.0, shoulder=SHOULDER):
+def add(cooked, images, colours=None, slim=1.0, shoulder=SHOULDER, cushion=PAD):
     """Adds the strap and the camera to the cooked character: a joint with its spring, a part, a material, two images. `colours`: other
     values than COLOURS for some of its names; `slim` and `shoulder` as in `strap`."""
     unknown = set(colours or {}) - set(COLOURS)
@@ -511,7 +511,7 @@ def add(cooked, images, colours=None, slim=1.0, shoulder=SHOULDER):
     colours = {**COLOURS, **(colours or {})}
     import cook
     names = [j["name"] for j in cooked["joints"]]
-    band, w, (pivot, turn, bearer) = strap(cooked, images, slim, shoulder)
+    band, w, (pivot, turn, bearer) = strap(cooked, images, slim, shoulder, cushion)
     rest = cook.bind_globals(cooked["joints"])
     world = np.eye(4)
     world[:3, :3] = turn

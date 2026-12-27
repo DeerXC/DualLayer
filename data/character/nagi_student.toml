@@ -19,6 +19,7 @@ shade = [0.56, 0.56, 0.66]
 [camera]                            # the strap narrow, so the pale lapel shows on both sides of it, and a dull brown: red over the navy was too loud
 slim = 0.68
 shoulder = [-0.072, 1.36]
+cushion = [0.075, 0.033, 0.0020]     # a flat, tapering one: the broad one ended in a square stub over the lapel
 
 [camera.colours]
 strap = [[104, 84, 72], [72, 56, 58]]
@@ -29,7 +30,7 @@ pad = [[92, 74, 64], [64, 50, 52]]
 cloth = "Bottoms"
 axis = 0.085
 hides = [0.795, 1.06]
-at = [[0.70, 0.85, 0.91], [0.80, 0.86, 0.88], [0.88, 0.92, 0.88], [0.96, 0.95, 0.94], [1.03, 1.0, 1.0]]
+at = [[0.70, 0.82, 0.89], [0.80, 0.84, 0.87], [0.88, 0.92, 0.88], [0.96, 0.95, 0.94], [1.03, 1.0, 1.0]]
 
 [_Hair_00_HAIR]                     # the author's own hair and its colour
 factor = [1.0, 1.0, 1.0, 1.0]
@@ -110,7 +111,7 @@ drawn = ["Bottoms"]
 
 [[dye]]                             # VRoid's shorts are black with a yellow seam
 cloth = "Bottoms"
-colour = [38, 40, 47]
+colour = [44, 51, 68]                # navy, apart from the black top
 detail = 0.8
 
 [[cast]]                            # the strap and the camera on the jacket: the light that does not get in between

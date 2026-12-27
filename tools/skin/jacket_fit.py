@@ -186,13 +186,14 @@ def with_arms(body, weights, points, share, lower):
     return weights
 
 
-def lower_share(body, points, side):
-    """How much of a sleeve's point goes with the lower arm: from none to all across the plane that halves the elbow."""
+def lower_share(body, points, side, bend):
+    """How much of a sleeve's point goes with the lower arm: from none to all across the plane that halves the elbow.
+    `bend`: where it begins and ends, in metres before and behind that plane; a wide one rounds the elbow off."""
     shoulder, elbow, hand = (body.joints[side + bone] for bone in ("UpperArm", "LowerArm", "Hand"))
     upper = (elbow - shoulder) / np.linalg.norm(elbow - shoulder)
     lower = (hand - elbow) / np.linalg.norm(hand - elbow)
     across = (upper + lower) / np.linalg.norm(upper + lower)
-    return shape.smooth((points - elbow) @ across, -0.060, 0.040)
+    return shape.smooth((points - elbow) @ across, *bend)
 
 
 def under_the_arm(around, a, b):
@@ -241,7 +242,7 @@ def sleeve_weights(p, body, trunk_weights, points, side, from_a):
     rows, around = p["sleeve"]["rows"], p["sleeve"]["around"]
     n = rows * around
     grid = points[:n].reshape(rows, around, 3)
-    lower = lower_share(body, points, side)
+    lower = lower_share(body, points, side, p["sleeve"]["bend"])
     seam = shape.seam_share(grid[0][:, 2], p["armhole"])
     reach = 0.062 - 0.010 * shape.smooth(seam, 0.1, 0.5)            # metres below the seam where the cloth is all the arm's
     on_top = seam[None] + (1 - seam[None]) * shape.smooth(shape.down_the_rows(grid), 0, reach[None])
@@ -257,7 +258,8 @@ def piece_weights(p, body, trunk_weights, name, points, from_a):
     if name.startswith("sleeve"):
         weights = sleeve_weights(p, body, trunk_weights, points, side, from_a)
     elif name.startswith("cuff"):
-        weights = with_arms(body, trunk_weights.at(points), points, np.ones(len(points)), lower_share(body, points, side))
+        lower = lower_share(body, points, side, p["sleeve"]["bend"])
+        weights = with_arms(body, trunk_weights.at(points), points, np.ones(len(points)), lower)
     elif name in NO_ARM:
         weights = trunk_weights.at(points)
     else:
@@ -382,18 +384,19 @@ def material_slots(made, word):
     return {k for k, m in enumerate(made.data.materials) if word in m.name}
 
 
-def under_the_sleeves(body):
+def under_the_sleeves(p, body):
     """Two masks over the body's points: the skin that is taken away, as the sleeves always cover it, and the wider part of the
     arm that has to stay covered."""
     x = body.points[:, 0]
+    sleeve = p["sleeve"]
+    end = sleeve["long"] * np.linalg.norm(np.subtract(sleeve["wrist"], sleeve["shoulder"]))
     away, covered = np.zeros(len(x), bool), np.zeros(len(x), bool)
     for sign, side in ((1, "L_"), (-1, "R_")):
         shoulder, elbow = body.joints[side + "UpperArm"], body.joints[side + "LowerArm"]
-        length = np.linalg.norm(elbow - shoulder)
-        down = (body.points - shoulder) @ ((elbow - shoulder) / length)
+        down = (body.points - shoulder) @ (elbow - shoulder) / np.linalg.norm(elbow - shoulder)
         on = x * sign > 0
-        covered |= on & (body.arm_share > 0.5) & (down < length + 0.046)
-        away |= on & (down < length + 0.028) & ((body.arm_share > 0.05) | (abs(x) > 0.20))
+        covered |= on & (body.arm_share > 0.5) & (down < end - 0.009)
+        away |= on & (down < end - 0.018) & ((body.arm_share > 0.05) | (abs(x) > 0.20))
     return away, covered
 
 
@@ -497,14 +500,15 @@ def outer_skin(tree, points, normals, among):
 
 
 def covered_skin(body, whole, tree, points, normals, away, covered):
-    """The points of the arms' skin that the jacket covers in the A pose, or that must lie in the cuff in any case."""
+    """The points of the arms' skin that the jacket covers in the A pose, or that must lie in the cuff in any case.
+    A sleeve is within 3 cm of the skin; cloth further out is the trunk, which a bare forearm faces and is not covered by."""
     skin = material_slots(whole, "_Body_")
     on_skin = sorted({v for face in whole.data.polygons if face.material_index in skin for v in face.vertices})
     out = []
     for i in on_skin:
         if body.arm_share[i] > 0.5 and not away[i]:
             normal = Vector(normals[i])
-            if covered[i] or tree.ray_cast(Vector(points[i]) + normal * 0.0005, normal, 0.15)[0] is not None:
+            if covered[i] or tree.ray_cast(Vector(points[i]) + normal * 0.0005, normal, 0.03)[0] is not None:
                 out.append(i)
     return out
 
@@ -675,7 +679,7 @@ def main():
     whole.data = body.object.data.copy()
     whole.hide_render = True
     bpy.context.scene.collection.objects.link(whole)
-    away, covered = under_the_sleeves(body)
+    away, covered = under_the_sleeves(p, body)
     top_slots = make_top(p["top"], body, whole, away)
 
     if args.pictures:

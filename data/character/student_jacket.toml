@@ -47,17 +47,18 @@ rows = 40                           # points along
 around = 48                         # points round
 shoulder = [0.112, 0.018, 1.340]    # the arm's axis: the left shoulder
 wrist = [0.292, 0.018, 1.045]       # and the left wrist
-long = 0.78                         # share of the axis the sleeve covers
+long = 0.53                         # share of the axis the sleeve covers
 # radius: metres down the axis, radius
-radius = [[0.0, 0.0440], [0.08, 0.0405], [0.16, 0.0378], [0.24, 0.0378], [0.27, 0.0382]]
+radius = [[0.0, 0.0440], [0.08, 0.0405], [0.16, 0.0400], [0.24, 0.0400], [0.27, 0.0382]]
 # bend_out: metres down the axis, the arm's own middle off it: up and out
 bend_out = [[0.05, 0.0], [0.14, 0.006], [0.21, 0.0125], [0.30, 0.0140]]
 bend_back = [[0.05, 0.0], [0.14, 0.0015], [0.21, 0.0085], [0.30, 0.0095]]       # and back
+bend = [-0.014, 0.030]              # metres before and behind the elbow in which the cloth goes over to the forearm: wider, the elbow is a ball
 cap = 0.007                         # the shoulder's fullness on top
 
 [cuff]
-high = 0.085                        # share of the axis
-radius = [[0.0, 0.0440], [0.08, 0.0405], [0.16, 0.0378], [0.24, 0.0378], [0.30, 0.0382]]     # as the sleeve's
+high = 0.080                        # share of the axis
+radius = [[0.0, 0.0440], [0.08, 0.0405], [0.16, 0.0400], [0.24, 0.0400], [0.30, 0.0382]]     # as the sleeve's
 
 [opening]                           # the front view of the neck: her right edge and her left fold line, closed above the neck
 right = [[0.026, 1.180], [-0.008, 1.240], [-0.040, 1.300], [-0.056, 1.365], [-0.060, 1.420]]
@@ -77,8 +78,8 @@ thick = 0.0032
 
 [lapel]                             # between the fold line and the free edge, on her left
 fold = [[0.026, 1.180], [0.030, 1.240], [0.036, 1.300], [0.050, 1.368], [0.060, 1.401]]
-edge_low = [[0.028, 1.177], [0.090, 1.240], [0.1370, 1.315]]      # from the zip's top to the point
-edge_high = [[0.1370, 1.315], [0.1165, 1.357], [0.097, 1.392]]    # from the point to the neck
+edge_low = [[0.028, 1.177], [0.084, 1.2465], [0.1410, 1.313]]      # from the zip's top to the point
+edge_high = [[0.1410, 1.313], [0.1150, 1.352], [0.097, 1.392]]    # from the point to the neck
 lift = 0.0026                       # off the trunk
 roll = 0.0012                       # and more in the middle, as a folded cloth rolls
 lift_edge = 0.0008                  # and more toward the free edge
