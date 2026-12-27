@@ -1,8 +1,26 @@
 # Gou's colours over his VRoid file (tools/skin/cook.py --look; docs/DESIGN.md 6.7). What the values mean is said in
 # nagi.toml. A man of the quay: skin browned by the sun (in the file itself), white shirt, khaki, boots.
 
+[face]                              # features.py: long, low eyes without lashes under level brows, a broad jaw and mouth
+lashes = false
+eye = [0.96, 0.90]
+brow = [1.0, 0.72]
+brow_up = -0.008
+brow_bend = 0.35
+brow_tilt = 7
+jaw = 0.12
+chin = -0.02
+mouth = 1.12
+
+[hair]                              # short, the locks before the ears cut over the brow (tools/skin/wig.py); the file lies beside his own
+file = "crowd_l2.vrm"
+colour = [52, 40, 34]
+short = [0.052, 0.015]
+round = 0.8                         # one band of light over the head
+
 [_Hair_00_HAIR]
-emissive = [0.16, 0.16, 0.17]
+emissive = [0.0, 0.0, 0.0]          # no light spots of this hair's picture and no rim: on hair this dark both were grey wet patches
+rim = [0.0, 0.0, 0.0]
 shade = [0.50, 0.50, 0.58]
 shift = -0.05
 toony = 0.90
@@ -12,9 +30,8 @@ emissive = [0.0, 0.0, 0.0]
 shade = [0.50, 0.50, 0.58]
 shift = -0.05
 
-[rest]                              # the lids a little higher than VRoid made them: a smile half shut them; a little of angry levels the brows
+[rest]                              # the lids a little higher than VRoid made them: a smile half shut them
 blink = -0.08
-angry = 0.12
 
 [_SKIN]
 factor = [0.88, 0.82, 0.78, 1.0]

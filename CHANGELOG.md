@@ -956,6 +956,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - A broken pose reads nothing beside the table of the sleeves' body: a number that is none got past the clamp (2026-12-28; render/Sleeve.cpp `Reach`).
 - The clothes of a photo stay in the video memory while the photos are drawn: they went up and down once for each of them, 4 to 13 ms a time (2026-12-28; ARCHITECTURE "The people"; `cast::ClothesLeave`).
 - Who plays the drum on the stage has a stick in each hand; the tables say who, by the loop (2026-12-28, DESIGN 6.5, `data/held.tsv`).
+- Teru and Gou have a new face and new hair, and new portraits (2026-12-28, DESIGN 6.7, `data/character/teru.toml`, `gou.toml`, `tools/skin/wig.py`).
 - Hamo and Isa hold the rail with the back long and the face to the wave (2026-12-28, DESIGN 8.9).
 - Hamo and Isa have loops for the boat and Nishi for the drum, and for the surge (2026-12-28, DESIGN 8.9, `data/motion/crowd_e.toml`, `crowd_k.toml`, `crowd_f.toml`).
 - Hamo and Isa sit in the near boat of the public, Iwa in the far one, Nishi plays the drum; Ana, Rei and Tai leave the quay before the wave (2026-12-28, DESIGN 8.9, `data/opening.tsv`).
