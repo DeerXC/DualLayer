@@ -793,6 +793,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The boats in the harbour heave and roll with the swell (2026-12-27, DESIGN 6.5, `shaders/surge.hlsli`).
 - The shadow of who lives there behind the lit window of a saved home (2026-12-27, DESIGN 3.11, `data/shades.tsv`).
 - Things at the doors of the names, each after what is said there (2026-12-27, DESIGN 6.5, `data/left.tsv`).
+- The market of the evening: a rack of paper windmills that turn, two who choose one, a pot that steams (2026-12-27, DESIGN 6.5, `data/left.tsv`).
 - Two on the bench of the lighthouse road in the evening, a cat and a gull on its wall (2026-12-27, DESIGN 6.5, `data/rounds.tsv`, `data/animals.tsv`).
 - Eight of the crowd have a walk of their own by age and dress, and loops of work (2026-12-27, `data/motion/crowd_e.toml` to `crowd_l.toml`).
 - A step of a beat can break a sound off, and the drums of the festival sink as the lights go out; the song of the dark needs both and is not in the scene yet (2026-12-27, `src/scene/Beats.h`, `src/sound/Sources.h`).

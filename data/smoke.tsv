@@ -2,9 +2,12 @@
 #   moments night, noon, evening: those the fire burns in
 #   at      x y z in metres, the game's axes (y up): the top of the chimney
 #   size    of the smoke, 1: puffs of 1 m
+#   kind    nothing: smoke; or steam: thin wisps over a pot, 1: of a pot 0.4 m wide
 # noon and evening: the house beside the net-loft passage, sky behind it from the whole quay; the next one to the west would smoke before the church tower
-noon evening	-11.42 17.0 -16.73	1.4
+noon evening	-11.42 17.0 -16.73	1.4	
 # noon: the kitchen over the fried fish of the market. The evening: supper at the fishermen's houses, over the mule road and on the north court
-noon	31.15 20.9 -2.11	1.1
-evening	-15.31 18.2 -2.68	1
-evening	-23.4 22.2 40.0	1
+noon	31.15 20.9 -2.11	1.1	
+evening	-15.31 18.2 -2.68	1	
+evening	-23.4 22.2 40.0	1	
+# the evening, the market: the steam of the pot
+evening	7.4 9.19 -7.95	1	steam

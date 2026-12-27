@@ -100,7 +100,9 @@ inline Vec3 Rocked(const Left& l, float t, float wind)
 {
     if (l.spins)
     {
-        return {0.0f, 0.0f, wind * (7.0f * t + 4.0f * std::sin(0.9f * t))}; // faster and slower with the gusts, never back
+        // faster and slower with the gusts, never back; each at its own pace, or a rack of them turns as one wheel
+        const float own = 5.3f * l.at.x + 7.9f * l.at.y + 3.1f * l.at.z;
+        return {0.0f, 0.0f, wind * ((7.0f + std::sin(own)) * t + 4.0f * std::sin(0.9f * t + 0.6f * l.at.x)) + own};
     }
     if (!l.light)
     {

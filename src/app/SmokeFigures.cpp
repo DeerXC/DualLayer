@@ -22,10 +22,12 @@ void SmokeFigures::Init(Models& models)
         DL_LOG_ERROR("Smoke", "data/smoke.tsv: %s; no chimney smokes", error.c_str());
         return;
     }
-    const SkinModel model = smoke::MakeSmoke();
+    int first[2] = {-1, -1}; // of the smoke and of the steam: the others are copies
     for (std::size_t i = 0; i < m_chimneys.size(); ++i)
     {
-        const int index = m_figures.empty() || m_figures[0] < 0 ? models.AddSkinnedModel(model, "Models.Skinned.Smoke") : models.CopySkinnedModel(m_figures[0]);
+        int& like = first[m_chimneys[i].steam ? 1 : 0];
+        const int index = like < 0 ? models.AddSkinnedModel(smoke::MakeSmoke(m_chimneys[i].steam), "Models.Skinned.Smoke") : models.CopySkinnedModel(like);
+        like = like < 0 ? index : like;
         if (index >= 0)
         {
             models.SetSkinnedPose(index, {0.0f, 0.0f, 0.0f}, 0.0f, 0u, {});
@@ -48,7 +50,7 @@ void SmokeFigures::Place(Models& models, float dt, unsigned states)
         if (m_figures[i] >= 0)
         {
             // 3 s apart, so two chimneys never puff together
-            models.SetSkinnedPose(m_figures[i], {c.at.x, c.at.y, c.at.z}, 0.0f, mine, mine != 0 ? smoke::MatricesOf(m_seconds + 3.0f * static_cast<float>(i), c.size) : std::vector<Affine>{});
+            models.SetSkinnedPose(m_figures[i], {c.at.x, c.at.y, c.at.z}, 0.0f, mine, mine != 0 ? smoke::MatricesOf(m_seconds + 3.0f * static_cast<float>(i), c.size, c.steam) : std::vector<Affine>{});
         }
     }
 }

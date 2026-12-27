@@ -29,6 +29,24 @@ noon evening	clogs	16.10 13.36 38.87	166 0 0
 noon evening	chair3	-34.18 13.80 -7.40	-100 0 0	
 noon evening	festive	32.06 13.22 11.20	-140 0 0	
 noon evening	sandals	-19.59 13.62 41.48	-125 0 0	
+# the evening, the market: a rack of paper windmills by the wall, and a pot for who comes up from the quay
+evening	rack	8.55 8.32 -4.05	-180 0 0	firm
+evening	vane	9.15 9.10 -4.17	180 0 0	spins
+evening	vane_blue	8.85 9.10 -4.17	180 0 0	spins
+evening	vane_rose	8.55 9.10 -4.17	180 0 0	spins
+evening	vane	8.25 9.10 -4.17	180 0 0	spins
+evening	vane_blue	7.95 9.10 -4.17	180 0 0	spins
+evening	vane_blue	9.00 9.49 -4.15	180 0 0	spins
+evening	vane_rose	8.70 9.49 -4.15	180 0 0	spins
+evening	vane	8.40 9.49 -4.15	180 0 0	spins
+evening	vane_blue	8.10 9.49 -4.15	180 0 0	spins
+evening	vane_rose	9.15 9.88 -4.13	180 0 0	spins
+evening	vane	8.85 9.88 -4.13	180 0 0	spins
+evening	vane_blue	8.55 9.88 -4.13	180 0 0	spins
+evening	vane_rose	8.25 9.88 -4.13	180 0 0	spins
+evening	vane	7.95 9.88 -4.13	180 0 0	spins
+evening	pot	7.60 8.32 -7.95	0 0 0	firm
+evening	stool	8.55 8.30 -8.00	80 0 0	
 # the storm night, the way to the church: they ran
 night	sandal	-26.25 11.61 -10.99	-69 -20 -9	
 night	lantern	-30.18 13.16 -12.44	-17 -7 -17	

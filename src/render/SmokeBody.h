@@ -12,12 +12,14 @@
 namespace dl::smoke
 {
 
-/// The model of a chimney's smoke, of puffs of 1 m round the origin. Every chimney uses the same one.
-inline SkinModel MakeSmoke()
+/// The model of a chimney's smoke, of puffs of 1 m round the origin; every chimney uses the same one. `steam`: of a pot, in the light of the dusk.
+inline SkinModel MakeSmoke(bool steam = false)
 {
     PropMesh puff;
+    // a wisp is one long drop, so its balls stand on each other, left and right: an S
+    constexpr float kDrops[3][4] = {{-0.35f, -0.22f, 0.0f, 0.62f}, {0.35f, 0.05f, 0.0f, 0.66f}, {-0.25f, 0.34f, 0.0f, 0.44f}};
     constexpr float kBalls[3][4] = {{0.0f, 0.0f, 0.0f, 0.72f}, {0.24f, 0.10f, 0.08f, 0.50f}, {-0.22f, 0.07f, -0.10f, 0.54f}}; // x y z across
-    for (const auto& b : kBalls)
+    for (const auto& b : steam ? kDrops : kBalls)
     {
         held::Part ball;
         ball.shape = "ball";
@@ -30,7 +32,8 @@ inline SkinModel MakeSmoke()
     }
     const float unit[3] = {1, 1, 1};
     const float white[3] = {0.80f, 0.80f, 0.82f};
-    PropMesh paint = PropBox(unit, white); // the material of a figure
+    const float thin[3] = {0.60f, 0.55f, 0.62f}; // what is behind it shows in the colour
+    PropMesh paint = PropBox(unit, steam ? thin : white); // the material of a figure
     paint.toon.shadeColour[0] = 0.46f;     // the shade of the clouds: blue-grey
     paint.toon.shadeColour[1] = 0.54f;
     paint.toon.shadeColour[2] = 0.68f;
@@ -59,21 +62,21 @@ inline SkinModel MakeSmoke()
     return model;
 }
 
-/// The matrices of the smoke of `size` at the second `t`.
-inline std::vector<Affine> MatricesOf(float t, float size)
+/// The matrices of the smoke of `size` at the second `t`; `steam` as of a pot.
+inline std::vector<Affine> MatricesOf(float t, float size, bool steam = false)
 {
     constexpr float kY[3] = {0, 1, 0};
     std::vector<Affine> skin(static_cast<std::size_t>(kPuffs));
     for (int i = 0; i < kPuffs; ++i)
     {
-        const Puff puff = PuffAt(t, i);
+        const Puff puff = steam ? WispAt(t, i) : PuffAt(t, i);
         Affine& m = skin[static_cast<std::size_t>(i)];
         m = RotationAxis(kY, puff.turn);
         for (int row = 0; row < 3; ++row)
         {
             for (int k = 0; k < 3; ++k)
             {
-                m.m[row][k] *= size * puff.wide;
+                m.m[row][k] *= size * (row == 1 ? puff.tall : puff.wide);
             }
         }
         m.m[3][0] = size * puff.from.x;
