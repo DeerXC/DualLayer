@@ -135,7 +135,6 @@ void TownSession::MoveFigure(const Frame& frame, const Vec3& feet)
         motion.ramp = [this, state](float x, float z, float yTop, float yBottom, float& y) {
             return m_moments.FloorAt(x, z, yTop, yBottom, state, y);
         };
-        m_airSeconds += frame.dt;
         const LightingSet& light = m_gpu.models.LightingOf(m_gpu.models.Target());
         motion.wind = Breeze(light.windStrength, light.wind, m_airSeconds);
         m_gpu.AnimatePlayerSkin(motion);
@@ -170,6 +169,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
     }
     const Vec3 feet = m_player.Feet();
     bool skinShown = false; // the cooked traveller is seen (third person)
+    m_airSeconds += frame.still ? 0.0f : frame.dt; // the wind goes on when she is not drawn: the others stand in it too
     if (frame.orbit)
     {
         if (!frame.still) // her last pose stays behind a menu
@@ -209,7 +209,13 @@ void TownSession::BuildDrawTable(const Frame& frame)
     const Vec3 cameraAt = m_camera.Position();
     const unsigned shown = scene::StateBit(m_gpu.models.OnScreen().state) | scene::StateBit(m_gpu.models.Target().state); // two during a ripple
     drawn = m_things.AddDraw(table, drawn, kDrawCapacity, &cameraAt, shown); // looks near, boxes far
-    const std::vector<cast::Placed> people = PeopleNow();
+    std::vector<cast::Placed> people = PeopleNow();
+    const LightingSet& light = m_gpu.models.LightingOf(m_gpu.models.Target());
+    const Vec3 wind = OnClothes(Breeze(light.windStrength, light.wind, m_airSeconds));
+    for (cast::Placed& p : people)
+    {
+        p.air = m_gpu.cast.Feels(p) && !RoofOver(p.feet) ? wind : Vec3{};
+    }
     if (m_gpu.cast.Has("nagi") && std::any_of(people.begin(), people.end(), [](const cast::Placed& p) { return p.name == "nagi"; }))
     {
         skinShown = false; // a scene has a figure of her, and there is one Nagi

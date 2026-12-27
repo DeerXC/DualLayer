@@ -95,6 +95,8 @@ class Skirt
     void Update(const SkirtMesh& mesh, const SkinModel& model, const std::vector<Affine>& skin, const Affine& world, float dt,
                 const SkirtSettings& settings);
 
+    float wind[3] = {0, 0, 0}; ///< UNITS: m/s, the world's axes: the air where the figure stands
+
     /// Forgets the swing: the next Update takes the pose's own shape.
     void Reset()
     {
@@ -115,6 +117,9 @@ class Skirt
   private:
     std::vector<float> m_angle; ///< per point: the angle of the link to it now, over the one at rest
     std::vector<float> m_speed; ///< and radians a second
+    std::vector<float> m_twist; ///< per row of a long skirt under the band: radians its ring stands behind (< 0) or ahead of the hips
+    std::vector<float> m_spin;  ///< and radians a second, in the world
+    float m_lastYaw = 0.0f;     ///< the way the hips face in the world a frame ago
     std::vector<float> m_cage;
     std::vector<float> m_drawn;
     float m_lastPlace[3] = {}; ///< the waist in the world a frame ago

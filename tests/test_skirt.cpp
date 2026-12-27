@@ -472,6 +472,16 @@ void TestAir()
     const float back = Hangs(mesh, skirt.Cage(), 12) - Hangs(mesh, mesh.rest, 12);
     CHECK(front <= 0.1f);
     CHECK(back > 3.0f && back < 20.0f);
+
+    // a wind from behind on one who stands lifts the hem before her; the same wind on one who goes along with it as fast does nothing
+    dl::Skirt blown;
+    blown.wind[2] = 6.0f;
+    for (int f = 0; f < 240; ++f)
+    {
+        blown.Update(mesh, model, skin, dl::Affine{}, kDt, dl::SkirtSettings{});
+    }
+    CHECK(Hangs(mesh, blown.Cage(), 4) - Hangs(mesh, mesh.rest, 4) > 1.0f);
+    CHECK(Hangs(mesh, blown.Cage(), 12) - Hangs(mesh, mesh.rest, 12) <= 0.1f);
 }
 
 // An arm that hangs with its hand inside the skirt is turned out until the hand has its room, and comes back after; one
@@ -613,6 +623,24 @@ void TestLong()
         }
     }
     CHECK(most > -1.0f && most < 0.025f); // sixteen columns lie flat between them, and the leg goes out between two
+
+    // a turn on the spot: the hem stands behind the hips on the way, is thrown out a little, and comes to rest where it hung
+    const std::vector<dl::Affine> rest(model.joints.size());
+    const float up[3] = {0.0f, 1.0f, 0.0f};
+    dl::Skirt turned;
+    float behind = 0.0f;
+    float out = 0.0f;
+    for (int f = 0; f < 240; ++f)
+    {
+        turned.Update(mesh, model, rest, dl::RotationAxis(up, 3.0f * kDt * static_cast<float>(std::min(f, 30))), kDt, dl::SkirtSettings{});
+        const std::size_t hem = (kRings - 1) * kColumns + 4; // straight ahead
+        const float* at = &turned.Cage()[3 * hem];
+        behind = std::min(behind, std::atan2(at[0], at[2]) - std::atan2(mesh.rest[3 * hem], mesh.rest[3 * hem + 2]));
+        out = std::max(out, Hangs(mesh, turned.Cage(), 4) - Hangs(mesh, still.Cage(), 4));
+    }
+    CHECK(behind < -0.08f && behind > -0.31f);
+    CHECK(out > 1.0f && out < 9.0f);
+    CHECK(Apart(turned.Cage(), still.Cage()) < 0.003f);
 }
 
 void TestResets()

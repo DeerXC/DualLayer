@@ -92,6 +92,7 @@ struct Placed
     float boatZ = 0.0f;
     bool greets = false;   ///< a day like any other: they greet Nagi as she comes near (app/CastPlay.h), as nobody does in the storm
     bool startled = false; ///< the surge has their eyes, no longer Nagi or the singer; it shows on the face
+    Vec3 air{};             ///< UNITS: m/s: the wind where they stand (render/Breeze.h); none under a roof and in a photo
     std::string wears = {}; ///< the row of data/cast.tsv whose model they are here (FigureAt); "": that of their name
 };
 

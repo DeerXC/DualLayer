@@ -69,6 +69,22 @@ void HoldSprings(SkinModel& model)
     }
 }
 
+/// What the wind takes along of a figure in wide sleeves (SpringBones.h SkinSpring::air); the springs of the others know no air.
+void OpenToTheAir(SkinModel& model)
+{
+    constexpr float kHair = 0.006f;   // a third of [motion] hair_air of the traveller: with more the locks were blown into the open sleeves
+    constexpr float kRibbon = 0.010f; // the ends of a bow: as heavy as the cloth they lie on: lighter, they stood off the skirt like sticks. TUNE: 0.005 .. 0.02
+    constexpr float kBends = 0.40f;   // UNITS: radians, 23 degrees a joint, three of them
+    for (SkinSpring& spring : model.springs)
+    {
+        spring.air = spring.name == "Hair" ? kHair : spring.name == "Ribbon" ? kRibbon : 0.0f;
+        for (std::size_t n = 0; spring.name == "Ribbon" && n < spring.joints.size(); ++n)
+        {
+            spring.joints[n].swingMost = kBends;
+        }
+    }
+}
+
 /// What the files of one figure hold.
 struct Files
 {
@@ -110,6 +126,10 @@ void ReadFiles(Files& read)
     RemoveSprings(read.model, "SleeveRight");
     RemoveSprings(read.model, "Bust"); // as the player's (Gpu.cpp)
     HoldSprings(read.model);
+    if (read.sleeves.vertexCount > 0)
+    {
+        OpenToTheAir(read.model);
+    }
     std::erase_if(read.things, [&](held::Thing& thing) { return !held::Attach(read.model, thing, read.noThing); });
     const std::string stem = file.substr(0, file.size() - 4);
     if (!ReadSkinClips(stem + ".dla", read.model, read.clips, read.noClip))
@@ -629,13 +649,17 @@ void Cast::Dress(Models& models, const Here& h, const Affine& placed, float dt)
     const cast::Placed& p = h.p;
     if (actor.skirt.vertexCount > 0)
     {
+        if (actor.sleeves.vertexCount > 0) // the clothes that are made for the wind
+        {
+            seat.skirt.wind[0] = p.air.x, seat.skirt.wind[1] = p.air.y, seat.skirt.wind[2] = p.air.z;
+        }
         seat.skirt.Update(actor.skirt, actor.model, seat.skin, placed, dt, models.SkirtLook());
     }
     if (actor.sleeves.vertexCount > 0)
     {
-        constexpr float still[3] = {0.0f, 0.0f, 0.0f};
+        const float air[3] = {p.air.x, p.air.y, p.air.z};
         seat.sleeves.MakeRoom(actor.sleeves, actor.model, seat.skin, seat.skirt.Cage(), actor.skirt.columns);
-        seat.sleeves.Update(actor.sleeves, actor.model, seat.skin, placed, still, dt);
+        seat.sleeves.Update(actor.sleeves, actor.model, seat.skin, placed, air, dt);
         seat.sleeves.LayHair(actor.sleeves, actor.model, seat.skin, dt);
         const std::uint32_t first = JoinCloth(actor.skirt, seat.skirt, actor.sleeves, seat.sleeves, seat.cloth);
         models.SetSkinnedCloth(seat.index, first, static_cast<std::uint32_t>(seat.cloth.size() / 8), seat.cloth);
@@ -755,6 +779,7 @@ CastPlay::Begun Cast::Pose(Models& models, const Here& h, Detail detail, float d
     seat.detail = detail;
     if (detail == Detail::Whole)
     {
+        seat.springs.wind[0] = p.air.x, seat.springs.wind[1] = p.air.y, seat.springs.wind[2] = p.air.z;
         seat.springs.Update(actor.model, turns, placed, dt);
     }
     seat.skin = SkinMatrices(actor.model, turns);

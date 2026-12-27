@@ -113,6 +113,11 @@ constexpr float kLapFrom = 0.9f;   ///< .. and from how far raised on
 constexpr float kBend = 0.8f;      ///< UNITS: radians a link: the most the cloth bends down past what lifts it
 constexpr float kFree = 0.25f;     ///< UNITS: radians the hips may turn a pleat out with no thigh raised toward it
 constexpr float kAirSeconds = 0.12f; ///< UNITS: seconds over which the speed the air sees is averaged
+constexpr float kCatches = 0.90f;   ///< the part of a wind that gets hold of it: the skirt stands closed and broad before it, where a sleeve is edge on. TUNE: 0.5 .. 1.2
+constexpr float kLaid = 0.10f;      ///< UNITS: radians: the most the air lays a long skirt in: the room it has at rest to the shins, which only a step asks for
+constexpr float kTwist = 0.30f;     ///< UNITS: radians: the most the hem of a long skirt stands behind the hips in a turn. TUNE: 0.2 .. 0.4
+constexpr float kFlares = 0.12f;    ///< UNITS: radians: the most a turn throws it out
+constexpr float kTurned = 1.0f;     ///< UNITS: radians in a frame that are no turn
 constexpr float kTrails = 0.4f;     ///< the share of the air's press that lifts the hem behind her: the skirt is its own lee there
 constexpr std::size_t kBesideColumns = 2; ///< columns to each side that draw one along
 constexpr float kThrown = 0.15f;   ///< how much of the speed the body gives a pleat it keeps when it leaves: air holds the rest
@@ -496,6 +501,14 @@ void RemoveSprings(SkinModel& model, const char* springName)
                         model.springs.end());
 }
 
+/// `values` of a ring of columns at the place `at`, counted in columns.
+static float Between(const float* values, std::size_t columns, float at)
+{
+    const float whole = std::floor(at);
+    const std::size_t a = static_cast<std::size_t>(static_cast<long long>(whole) + static_cast<long long>(columns)) % columns;
+    return values[a] + (values[(a + 1) % columns] - values[a]) * (at - whole);
+}
+
 void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vector<Affine>& skin, const Affine& world,
                    float dt, const SkirtSettings& settings)
 {
@@ -522,7 +535,7 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
     const float follow = fresh ? 1.0f : 1.0f - std::exp(-dt / kAirSeconds);
     m_air[0] += (speed.x - m_air[0]) * follow;
     m_air[2] += (speed.z - m_air[2]) * follow;
-    const V3 blown{-m_air[0], 0.0f, -m_air[2]};
+    const V3 blown{wind[0] * kCatches - m_air[0], 0.0f, wind[2] * kCatches - m_air[2]};
     const V3 air = V3{Dot(blown, Turned(world, {1.0f, 0.0f, 0.0f})), 0.0f, Dot(blown, Turned(world, {0.0f, 0.0f, 1.0f}))} * settings.air;
     m_lastPlace[0] = place.x;
     m_lastPlace[1] = place.y;
@@ -657,6 +670,44 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
     const float z = std::clamp(settings.damping, 0.05f, 0.99f);
     const float trail = std::clamp(settings.trail, 0.0f, 0.8f);
     const float level = fresh ? 0.0f : 1.0f - std::exp(-std::max(settings.even, 0.0f) * dt);
+
+    // A turn of a long skirt: each ring is a spring about the plumb line and follows the hips late, the hem last. WHY: a pleat only swings in
+    // its own plane, which turns with the hips, so a turn on the spot left the whole cloth a rigid cone.
+    std::vector<float> twist(links, 0.0f);
+    std::vector<float> flare(links, 0.0f);
+    if (mesh.isLong)
+    {
+        const V3 ahead = Turned(world, Turned(hips, {0.0f, 0.0f, 1.0f}));
+        const float yaw = std::atan2(ahead.x, ahead.z);
+        const float turned = std::remainder(yaw - m_lastYaw, 2.0f * kPi);
+        m_lastYaw = yaw;
+        if (fresh || m_twist.size() != links || std::fabs(turned) > kTurned)
+        {
+            m_twist.assign(links, 0.0f);
+            m_spin.assign(links, 0.0f);
+        }
+        else
+        {
+            for (std::size_t r = 0; r < links; ++r)
+            {
+                const float hangs = static_cast<float>(r + 1) / static_cast<float>(links);
+                const float w = w0 * (1.0f + trail * (1.0f - 2.0f * hangs));
+                const float turn = w * std::sqrt(1.0f - z * z);
+                const float fade = std::exp(-z * w * dt);
+                const float off = m_twist[r] - turned;
+                const float v = m_spin[r];
+                m_twist[r] = fade * (off * std::cos(turn * dt) + (v + z * w * off) * std::sin(turn * dt) / turn);
+                m_spin[r] = fade * (v * std::cos(turn * dt) - (z * w * v + w * w * off) * std::sin(turn * dt) / turn);
+                twist[r] = kTwist * std::tanh(m_twist[r] / kTwist) * hangs;
+                // what turns is thrown out by the square of its speed, against its weight
+                flare[r] = kFlares * std::tanh(m_spin[r] * m_spin[r] * Length(Get(mesh.rest, (mesh.band + 1 + r) * columns) - waist) / kGravity / kFlares);
+            }
+        }
+    }
+    const float step = 2.0f * kPi / static_cast<float>(columns); // the columns stand close to even
+    const V3 first{mesh.away[0], 0.0f, mesh.away[1]};
+    const V3 second{mesh.away[2], 0.0f, mesh.away[3]};
+    const float order = Cross(first, second).y > 0.0f ? 1.0f : -1.0f;
     std::vector<float> over(columns); // the row's angles over those at rest
     std::vector<float> speeds(columns);
     for (std::size_t r = 0; r < links; ++r)
@@ -668,10 +719,20 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
         const float cosine = std::cos(turn * dt);
         const float sine = std::sin(turn * dt) / turn;
         const std::size_t row = (mesh.band + 1 + r) * columns;
+        if (twist[r] != 0.0f) // a pleat is over the leg of the place it is turned to
+        {
+            const std::vector<float> own(&lift[r * columns], &lift[r * columns] + columns);
+            for (std::size_t c = 0; c < columns; ++c)
+            {
+                const float at = static_cast<float>(c) + order * twist[r] / step;
+                lift[r * columns + c] = Between(own.data(), columns, at) + Between(&mesh.angle[row], columns, at) - mesh.angle[row + c];
+            }
+        }
         for (std::size_t c = 0; c < columns; ++c)
         {
             const std::size_t i = row + c;
-            const float pressed = std::max(Dot(air, away[c]), 0.0f) * kTrails + std::min(Dot(air, away[c]), 0.0f);
+            const float inward = std::min(Dot(air, away[c]), 0.0f);
+            const float pressed = std::max(Dot(air, away[c]), 0.0f) * kTrails + (mesh.isLong ? std::max(inward, -kLaid) : inward) + flare[r];
             const float to = (Dot(push, away[c]) / kGravity + pressed) * hangs;
             float now = std::max(to, lift[r * columns + c]);
             float then = 0.0f;
@@ -711,6 +772,16 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
             const float angle = mesh.angle[i] + now;
             const V3 link = away[c] * std::sin(angle) + plumb * std::cos(angle);
             Put(m_cage, i, Get(m_cage, i - columns) + link * mesh.length[i] + aside[c] * mesh.aside[i]);
+        }
+    }
+    for (std::size_t r = 0; r < links && mesh.isLong; ++r)
+    {
+        const float axis[3] = {-plumb.x, -plumb.y, -plumb.z};
+        const Affine turn = RotationAxis(axis, twist[r]);
+        const V3 middle = Place(hips, waist);
+        for (std::size_t i = (mesh.band + 1 + r) * columns; i < (mesh.band + 2 + r) * columns; ++i)
+        {
+            Put(m_cage, i, middle + Turned(turn, Get(m_cage, i) - middle));
         }
     }
 

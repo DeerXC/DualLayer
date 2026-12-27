@@ -454,6 +454,8 @@ void TestBodysWay()
     springs.wind[0] = 0.0f;
     for (float t = 0.0f; t < 60.0f; t += 0.1f)
     {
+        const dl::Vec3 storm = dl::OnClothes(dl::Breeze(1.0f, 90.0f, t));
+        CHECK(std::hypot(storm.x, storm.z) < 8.001f); // a storm is let through no harder than this
         const dl::Vec3 air = dl::Breeze(0.5f, 90.0f, t);
         CHECK(air.x > 0.0f && std::hypot(air.x, air.z) < 1.25f * 0.5f * dl::kFullWind);
     }
