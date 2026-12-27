@@ -56,6 +56,8 @@ struct Paint
     float warm;  // what red gains and blue loses, a part of the colour
     float shine;
     float power;
+    float up;    // how far the surface leans to the sky (under 0: to the ground) ...
+    float side;  // ... and along its level direction: what is added to its normal (rock alone)
 };
 
 // The number of the kind that a vertex carries in `knob` (knobs.x), 0 for a vertex with a code of another sort: glass, a lamp, dry stone, the ground.
@@ -137,6 +139,8 @@ Paint PaintworkAt(int kind, float x, float y, float z, float ny, float gx, float
     Paint o;
     o.tone = 1.0f;
     o.warm = 0.0f;
+    o.up = 0.0f;
+    o.side = 0.0f;
     o.shine = k.shine;
     o.power = k.power;
     if (pixel < PAINT_FAR)
