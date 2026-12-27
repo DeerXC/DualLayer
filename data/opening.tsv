@@ -25,11 +25,11 @@ figure	crowd_f	17.5 1 -26.6	200	early
 figure	crowd_g	18.4 1 -26.9	220	early
 # who watches her from the hoisting of the sail to the wave (docs/DESIGN.md 8.9): Ayu beside Sayo (crowd_a), who is of her house, Tobi alone before the others
 figure	crowd_a	1.00 1.05 -26.45	206	audience
-figure	ayu	0.36 1.05 -26.72	200	audience
-figure	tobi	-1.05 1.05 -27.50	190	audience
+figure	ayu	0.27 1.05 -26.70	200	audience
+figure	tobi	-0.95 1.05 -27.25	190	audience
 figure	crowd_f	-1.65 1.05 -26.61	187	audience
 figure	crowd_e	-2.40 1.05 -27.05	181	audience
-figure	crowd_k	-3.05 1.05 -26.80	175	audience
+figure	crowd_k	-3.10 1.05 -26.70	175	audience
 figure	crowd_c	-3.90 1.05 -27.10	168	audience
 # and five in the public's boats, on the seats that the shot suzu_sings shows from near by (tools/map/island/parts/stage.py public_seats: the boards under the hips)
 figure	crowd_i	2.52 0.24 -29.46	247.5	afloat
