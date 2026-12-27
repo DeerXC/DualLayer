@@ -75,7 +75,9 @@ opening	5		fade_in	0.6
 opening	5	time:0.4	props	island_lights=off			
 opening	5		sound	lights_out			
 opening	5	time:2.7	sound	song_quay			
-opening	5	time:1	fade_out	0.3			
+opening	5		sound	song_drum			
+# the cut to the stage falls on a beat of the song: the hands of Nishi begin with it (tools/sound/sounds.toml song_drum)
+opening	5	time:1.06	fade_out	0.3			
 opening	5	time:0.4	props	nagi=market_high			
 opening	5		props	light=storm_comes			
 opening	5		shot	suzu_sings			
@@ -92,7 +94,9 @@ opening	5		props	water=surge
 # the surge runs at 0.55 of its pace until the cut (app/TownSessionOpening.cpp): 0.6, 0.3, 0.6 and 0.95 s of its own time
 opening	5	time:1.1	props	afloat=brace			
 opening	5	time:0.55	props	stage=brace			
+# his stick stops in the air: no stroke is heard, and she sings on alone
 opening	5		props	player=brace			
+opening	5		silence	song_drum			
 opening	5	time:1.1	silence	song_quay			
 # the water takes the stage under the black between two pictures (scene/FramedShot.h kBlink): the lights, the stage and who was there go out of sight
 opening	5	time:1.7	shot	quay_from_market			

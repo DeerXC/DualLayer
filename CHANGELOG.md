@@ -906,6 +906,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - What is only seen is noted after a look of 1.2 s from near, never by nearness alone (2026-12-28, DESIGN 4, `src/scene/Clues.h` Looks).
 - A photo of the evening that a mended thread has changed is noted once and dotted in the album (2026-12-28, DESIGN 3.3, `data/changed.tsv`).
 - The crate of apples under the lintel is seen crushed on the first return, and is played by `tests/play_crate.txt` (2026-12-28, DESIGN 8.10).
+- Nishi's drum is heard under the song on the stage and stops before it as the surge is seen (2026-12-28, DESIGN 10.8, `data/beats.tsv`).
 - The falling of the stair is seen from before the arch: Gou and the three behind him stand clear of each other (2026-12-28, DESIGN 5.1, `data/opening.tsv`).
 - The list of names leaves the last photo of the ending more room, its letters as large as before (2026-12-28, DESIGN 4, `src/render/NotebookPage.h`).
 - Gou is on the list of the lost, at his prop as the stair falls: 21 names, four at the stair (2026-12-28, DESIGN 4, 8.10, `data/lost.tsv`).

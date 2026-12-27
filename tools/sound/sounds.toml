@@ -175,6 +175,23 @@ notes = [[0, 1], [2, 1], [4, 1], [7, 3], [9, 1], [7, 1], [4, 1], [2, 3], [-99, 1
 voice = { slope = 1.1, formants = [[800.0, 1.0, 130.0], [1200.0, 0.6, 160.0], [2900.0, 0.22, 260.0]], vibrato_hz = 5.4, vibrato = 0.011, vibrato_after = 0.35, glide = 0.05, breath_db = -30.0 }
 wet = 0.45
 
+# The drum that Nishi strikes while she sings, begun in the frame the song begins in. strokes: [beat of the round, strength], those of his
+# hands in data/motion/crowd_f.toml (loop drum: 0, 1, 2, 2.5, 3, 4, 5, 6, 6.5, 7), two beats later: he is first seen, and his hands begin,
+# on the third beat of the song (the times in data/beats.tsv, opening 5). Of a tempo with the song; a sung one with another needs both anew.
+[song_drum]
+loop = true
+loud = -31.0
+rate = 32000
+channels = 1
+centre = [90, 1500]
+seed = 59
+tempo = 84.0
+beats = 8
+strokes = [[0, 0.8], [0.5, 0.45], [1, 0.7], [2, 1.0], [3, 0.7], [4, 0.8], [4.5, 0.45], [5, 0.7], [6, 1.0], [7, 0.7]]
+hz = 118.0
+drum = { bend = 0.35, ring = 0.6, stick = 0.9 }
+wet = 0.3
+
 [festival_music]
 loop = true
 loud = -23.0

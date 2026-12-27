@@ -2,7 +2,7 @@
 # tabs:
 #   sound  a point sound of data/sounds.tsv, which also names its moment
 #   thing  the thing of the map it comes from, or a place of the plan by its name, or a thing of data/left.tsv, heard in the
-#          moments it is there in
+#          moments it is there in, or a group of one person of data/opening.tsv
 #   inner  metres: heard in full within this
 #   outer  metres: silent from here
 #   when   empty: always; one flag of the day, or ! and a flag; festival: in the festival night of the opening
@@ -20,6 +20,8 @@ festival_music	hall arch	5	55
 festival_night	aerial evening	6	60	festival
 # Suzu's song goes up the whole slope to the house (8.9), from the pole beside the stage.
 song_quay	aerial evening	6	170	played
+# The drum before Nishi, who strikes it: the group `player` of data/opening.tsv. The metres of the song, so that one does not outlast the other.
+song_drum	player	6	170	played
 song_church	church board	6	170	played
 ferry_engine	pier end	4	35	festival
 

@@ -100,6 +100,23 @@ class BeatPlaces
     const std::vector<Shot>& Shots() const { return m_shots; }
     const Shot* FindShot(const std::string& name) const { return Find(m_shots, name); }
     const std::vector<Figure>& Figures() const { return m_figures; }
+    /// The one person of a group of one (a sound comes from them: data/sources.tsv); null when the group has nobody or several.
+    const Figure* OneOf(const std::string& group) const
+    {
+        const Figure* one = nullptr;
+        for (const Figure& f : m_figures)
+        {
+            if (f.with == group)
+            {
+                if (one != nullptr)
+                {
+                    return nullptr;
+                }
+                one = &f;
+            }
+        }
+        return one;
+    }
 
   private:
     template <typename T> static const T* Find(const std::vector<T>& rows, const std::string& name)

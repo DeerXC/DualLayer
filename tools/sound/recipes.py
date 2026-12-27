@@ -428,6 +428,17 @@ def song_quay(p, rng):
 
 
 @recipe
+def song_drum(p, rng):
+    """The drum beside the singer, one round of its strokes: a stick on a skin over a barrel, in the open air."""
+    beat = 60.0 / p["tempo"]
+    n = s.count(p["beats"] * beat)
+    out = np.zeros(n)
+    for at, strength in p["strokes"]:
+        s.lay(out, drum(1.4, p["hz"] * rng.uniform(0.99, 1.01), p["drum"], rng), at * beat, strength * rng.uniform(0.92, 1.0), loop=True)
+    return s.mono(s.room(s.unit(out), 0.9, p["wet"], 3500.0, rng, loop=True))
+
+
+@recipe
 def festival_music(p, rng):
     """The festival's drums from a loudspeaker on a pole: a large drum, a small one and a hand bell, two bars and their
     answer, with the small unevenness of hands."""

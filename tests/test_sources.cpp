@@ -5,6 +5,7 @@
 //      of the radio's two sounds of the night one is heard, by the aerial; the noise reaches the end of the net loft lane well, before the office's window is in sight
 // Returns 1 when a check fails.
 #include "check.h"
+#include "scene/BeatPlaces.h"
 #include "scene/LeftThings.h"
 #include "scene/Things.h"
 #include "sound/Sources.h"
@@ -63,6 +64,8 @@ void TestReal()
     std::string rows;
     std::vector<dl::left::Left> left;
     CHECK(dl::tsv::ReadFile("data/left.tsv", rows, error) && dl::left::Parse(rows, left, error));
+    dl::beats::BeatPlaces opening;
+    CHECK(opening.Load("data/opening.tsv", error) && opening.OneOf("player") != nullptr && opening.OneOf("audience") == nullptr);
     dl::day::Day before;
     dl::day::Day mended;
     mended.Set("aerial");
@@ -74,7 +77,8 @@ void TestReal()
             ++i;
         }
         const bool lies = std::any_of(left.begin(), left.end(), [&r](const dl::left::Left& l) { return l.thing == r.thing; });
-        CHECK((i < town.things.size()) + (town.PlaceOf(r.thing) != nullptr) + lies == 1); // one of the three, or the first would hide the others
+        const bool person = opening.OneOf(r.thing) != nullptr;
+        CHECK((i < town.things.size()) + (town.PlaceOf(r.thing) != nullptr) + lies + person == 1); // one of the four, or the first would hide the others
         for (std::size_t m = 0; lies && m < 3; ++m) // one of a name in a moment: the sound has one place
         {
             CHECK(std::count_if(left.begin(), left.end(), [&](const dl::left::Left& l) { return l.thing == r.thing && l.moments[m]; }) <= 1);

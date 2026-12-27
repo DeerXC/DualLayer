@@ -69,6 +69,7 @@ void TownSession::EndOpening()
     m_gpu.models.SetSailLight(0.0f);
     m_sail = scene::Sail::Half;
     m_sound.Silence("song_quay");
+    m_sound.Silence("song_drum");
     m_gpu.models.GoTo(scene::SceneryOf(day::Moment::Night), 0.0f);
     m_shot.HandBack();
     PutBody(m_rememberedAt);

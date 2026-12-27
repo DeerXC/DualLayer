@@ -143,7 +143,8 @@ void TownSession::PlaySounds(float seconds)
     for (const sound::Source& s : m_sources.All())
     {
         const town::Place* place = m_town.PlaceOf(s.thing);
-        const Vec3* lies = place != nullptr ? &place->at : m_gpu.left.At(s.thing, shown.state);
+        const beats::Figure* person = m_places.OneOf(s.thing);
+        const Vec3* lies = place != nullptr ? &place->at : person != nullptr ? &person->feet : m_gpu.left.At(s.thing, shown.state);
         Vec3 at = lies != nullptr ? *lies : Vec3{};
         const bool heard = !InMenu() && shown != scene::kCalm && s.Heard(m_scene.Progress(), m_opening, festival, m_sound.Playing(s.sound)) &&
                            (lies != nullptr || ThingAt(s.thing.c_str(), at));
