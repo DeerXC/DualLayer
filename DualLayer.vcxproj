@@ -90,6 +90,7 @@
     <ClCompile Include="src\render\PhotoTargets.cpp" />
     <ClCompile Include="src\app\AnimalFigures.cpp" />
     <ClCompile Include="src\app\WashingFigures.cpp" />
+    <ClCompile Include="src\app\LeftFigures.cpp" />
     <ClCompile Include="src\app\SmokeFigures.cpp" />
     <ClCompile Include="src\app\Cast.cpp" />
     <ClCompile Include="src\app\CastPlay.cpp" />
@@ -229,6 +230,7 @@
     <ClInclude Include="src\render\CharacterProps.h" />
     <ClInclude Include="src\render\AnimalBody.h" />
     <ClInclude Include="src\render\WashingBody.h" />
+    <ClInclude Include="src\render\LeftBody.h" />
     <ClInclude Include="src\render\SmokeBody.h" />
     <ClInclude Include="src\render\HeldThings.h" />
     <ClInclude Include="src\render\CharacterLook.h" />
@@ -307,6 +309,7 @@
     <ClInclude Include="src\scene\Ties.h" />
     <ClInclude Include="src\scene\Animals.h" />
     <ClInclude Include="src\scene\Washing.h" />
+    <ClInclude Include="src\scene\LeftThings.h" />
     <ClInclude Include="src\scene\Smoke.h" />
     <ClInclude Include="src\scene\Rounds.h" />
     <ClInclude Include="src\scene\Stands.h" />
@@ -339,6 +342,7 @@
     <ClInclude Include="src\scene\Day.h" />
     <ClInclude Include="src\app\AnimalFigures.h" />
     <ClInclude Include="src\app\WashingFigures.h" />
+    <ClInclude Include="src\app\LeftFigures.h" />
     <ClInclude Include="src\app\SmokeFigures.h" />
     <ClInclude Include="src\app\Cast.h" />
     <ClInclude Include="src\app\CastPlay.h" />

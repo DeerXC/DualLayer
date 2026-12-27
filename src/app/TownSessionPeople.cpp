@@ -153,6 +153,7 @@ void TownSession::StepRoundPeople(const Vec3& before, const Frame& frame)
             feet.push_back(p.feet);
         }
     }
+    m_gpu.left.AddFirm(frame.solidState, feet); // she goes round a cart as round a person
     const auto stands = [&](const Vec3& at)
     {
         constexpr float kBall = 0.3f; // UNITS: metres: a little less than her body, as she stands touching a wall

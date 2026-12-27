@@ -133,6 +133,7 @@ $tests = @(
     @{ Name = "quality"; Sources = @("tests\test_quality.cpp", "src\core\Config.cpp");                                        Flags = @("/WX") },
     @{ Name = "cast";      Sources = @("tests\test_cast.cpp");                                                              Flags = @("/WX") },
     @{ Name = "animals";   Sources = @("tests\test_animals.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX", "/O2") },
+    @{ Name = "left";      Sources = @("tests\test_left.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX", "/O2") },
     @{ Name = "smoke";     Sources = @("tests\test_smoke.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX", "/O2") },
     @{ Name = "washing";   Sources = @("tests\test_washing.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX", "/O2") },
     @{ Name = "rounds";    Sources = @("tests\test_rounds.cpp", "src\render\SkinModel.cpp", "src\render\Material.cpp", "src\core\Config.cpp"); Flags = @("/WX", "/O2") },

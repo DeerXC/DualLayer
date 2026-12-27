@@ -430,6 +430,43 @@ inline PropMesh MeshOf(const Part& part)
     return mesh;
 }
 
+/// Adds `mesh` to `model`, held by `joint` alone, in one draw with all that has its colour.
+inline void AddTo(SkinModel& model, const PropMesh& mesh, int joint)
+{
+    // the draw of this colour, or a new one; its indices are put in before those of the draws after it
+    std::size_t p = 0;
+    while (p < model.parts.size() && !std::equal(mesh.material.baseColorFactor, mesh.material.baseColorFactor + 3, model.materials[static_cast<std::size_t>(model.parts[p].material)].baseColorFactor))
+    {
+        ++p;
+    }
+    if (p == model.parts.size())
+    {
+        model.parts.push_back({static_cast<int>(model.materials.size()), static_cast<std::uint32_t>(model.indices.size()), 0});
+        model.materials.push_back(mesh.material);
+        model.toons.push_back(mesh.toon);
+    }
+    const std::uint32_t base = static_cast<std::uint32_t>(model.vertices.size());
+    for (SkinnedVertex v : mesh.vertices)
+    {
+        v.joints[0] = static_cast<std::uint8_t>(joint);
+        v.weights[0] = 255;
+        v.weights[1] = v.weights[2] = v.weights[3] = 0;
+        model.vertices.push_back(v);
+    }
+    std::vector<std::uint32_t> more;
+    for (const std::uint32_t i : mesh.indices)
+    {
+        more.push_back(base + i);
+    }
+    SkinPart& of = model.parts[p];
+    model.indices.insert(model.indices.begin() + of.firstIndex + of.indexCount, more.begin(), more.end());
+    of.indexCount += static_cast<std::uint32_t>(more.size());
+    for (std::size_t later = p + 1; later < model.parts.size(); ++later)
+    {
+        model.parts[later].firstIndex += static_cast<std::uint32_t>(more.size());
+    }
+}
+
 /// Gives `model` the thing and a joint for it. Call it before the clips are read, as they count the joints. False: no such joint, or no room.
 inline bool Attach(SkinModel& model, Thing& thing, std::string& error)
 {
