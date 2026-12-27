@@ -623,17 +623,43 @@ def driftwood(m):
 
 
 def fallen_lantern(m, x, y, turn, press):
-    """A paper lantern on its side, wet and pressed flat to the share `press` of its height."""
-    rings = ((-0.18, 0.08), (-0.10, 0.145), (0.0, 0.16), (0.10, 0.145), (0.18, 0.08))
+    """A paper lantern on its side, wet and pressed flat to the share `press` of its height: the paper drawn in between its hoops, a dent
+    where it struck, a cap at each end and the cord that tore."""
+    hoops, around, long, r = 9, 24, 0.20, 0.16
     z, t = quay_top(x, y), math.radians(turn)
+    wet, hoop = (0.72, 0.60, 0.40), (0.40, 0.31, 0.20)
 
-    def point(a, r, k):
-        q = 2.0 * math.pi * k / 10
-        return x + a * math.cos(t) - r * math.cos(q) * math.sin(t), y + a * math.sin(t) + r * math.cos(q) * math.cos(t), z + press * (0.16 + r * math.sin(q))
+    def place(a, across, up):
+        return x + a * math.cos(t) - across * math.sin(t), y + a * math.sin(t) + across * math.cos(t), z + up
+
+    def point(a, share, k):
+        q = 2.0 * math.pi * k / around
+        dent = 1.0 - 0.32 * math.exp(-((a - 0.06) / 0.07) ** 2 - ((math.remainder(q - 1.9, 2.0 * math.pi)) / 0.6) ** 2)
+        s = share * r * dent
+        return place(a, s * math.cos(q) * (1.0 + 0.35 * (1.0 - press)), press * (r + s * math.sin(q)))
+    rings = []                                                          # (along, share of the radius, its colour up to the next)
+    for k in range(hoops):
+        a = long * (2.0 * k / (hoops - 1) - 1.0)
+        full = math.sqrt(1.0 - 0.78 * (a / long) ** 2)
+        rings.append((a - 0.003, full, hoop))
+        rings.append((a + 0.003, full, wet))
+        if k + 1 < hoops:
+            b = a + long / (hoops - 1)
+            rings.append((b, 0.955 * math.sqrt(1.0 - 0.78 * (b / long) ** 2), wet))
     with m.part("cloth", False):
-        for (a0, r0), (a1, r1) in zip(rings, rings[1:]):
-            for k in range(10):
-                m.quad(point(a0, r0, k), point(a1, r1, k), point(a1, r1, k + 1), point(a0, r0, k + 1), (0.90, 0.85, 0.73))
+        for (a0, r0, col), (a1, r1, _next) in zip(rings, rings[1:]):
+            for k in range(around):
+                m.quad(point(a0, r0, k), point(a1, r1, k), point(a1, r1, k + 1), point(a0, r0, k + 1), col)
+    with m.part("iron", False):
+        for a, out in ((-long - 0.003, -0.022), (long + 0.003, 0.022)):
+            for k in range(around):
+                p, q = point(a, 0.50, k), point(a, 0.50, k + 1)
+                p1, q1 = point(a + out, 0.50, k), point(a + out, 0.50, k + 1)
+                m.quad(*((p, p1, q1, q) if out > 0 else (q, q1, p1, p)), IRON)
+                m.tri(*((place(a + out, 0.0, press * r), p1, q1)[::1 if out > 0 else -1]), IRON)
+        cord = [place(long + 0.022, 0.0, press * r), place(long + 0.07, 0.03, 0.05), place(long + 0.13, 0.02, 0.008), place(long + 0.20, -0.05, 0.008), place(long + 0.27, -0.03, 0.008)]
+        for p, q in zip(cord, cord[1:]):
+            m.tube(p, q, 0.005, 0.005, HEMP, n=5, cap=False)
 
 
 def broken(m):
