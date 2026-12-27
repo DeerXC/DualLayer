@@ -1,8 +1,10 @@
 // Animals.h - the cats and gulls of the town (docs/DESIGN.md 6.5): where each is in a moment and how it moves. data/animals.tsv, one row an
 //             animal, read and checked here; render/AnimalBody.h turns a pose into the matrices of its body.
-// Method:  a pose is a function of the animal's own seconds (Sitting, Standing, Circling, Flying), as a round is (scene/Rounds.h). An animal
+// Method:  a pose is a function of the animal's own seconds (Resting, Standing, Circling, Flying), as a round is (scene/Rounds.h). An animal
 //          holds a pose and changes it at once: Held gives a new value every few seconds and goes there fast. That is what tells a gull
 //          from a machine; a head that swings evenly reads as a toy.
+// Cats:    each rests in its own way and has a habit of it (Does). The three had one body and one set of moves with other seeds, and were seen as
+//          one cat three times: a seed changes when a thing is done, never what is done. The look is in the lids and the eyes, joints of their own.
 // Nagi:    a cat turns its head to her when she is near, and raises its tail when she is beside it; when she only stands there it looks elsewhere
 //          for a while. A gull that sees her come draws itself up and turns away with one eye on her; when she comes closer it flies to its other
 //          place, and comes back when she has gone. This is all that is kept from frame to frame (Animal).
@@ -19,8 +21,10 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <iterator>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace dl::animals
@@ -42,9 +46,11 @@ inline constexpr float kPace = 6.5f;    ///< UNITS: m/s from one place to the ot
 /// The parts that move, of a cat and of a gull; every file of data/animals has them all, in this order.
 enum Joint
 {
-    Body, Head, Folded, Legs, LeftInner, LeftOuter, RightInner, RightOuter, Tail1, Tail2, Tail3, Tail4, JointCount
+    Body, Head, Folded, Legs, LeftInner, LeftOuter, RightInner, RightOuter, Tail1, Tail2, Tail3, Tail4,
+    LeftEar, RightEar, LeftEye, RightEye, Lids, Leg, Paw, JointCount
 };
-inline constexpr const char* kJointNames[JointCount] = {"body", "head", "folded", "legs", "left_inner", "left_outer", "right_inner", "right_outer", "tail1", "tail2", "tail3", "tail4"};
+inline constexpr const char* kJointNames[JointCount] = {"body", "head", "folded", "legs", "left_inner", "left_outer", "right_inner", "right_outer", "tail1", "tail2", "tail3", "tail4",
+                                                       "left_ear", "right_ear", "left_eye", "right_eye", "lids", "leg", "paw"};
 
 /// A turn from rest. UNITS: radians: pitch over the x axis (positive: down), yaw over y (positive: to +x), roll over z (positive: +x goes up).
 struct Turn
@@ -68,10 +74,14 @@ struct Pose
 
 enum class Does
 {
-    Sit,   ///< a cat
+    Sit,   ///< a cat on its haunches: it licks a paw, and lifts it to who stops beside it
+    Loaf,  ///< a cat with its paws under it: it dozes, and opens its eyes to who stops beside it
+    Lie,   ///< a cat with its paws out: it looks after what flies, and puts its head aside to who stops beside it
     Stand, ///< a gull, with a second place to fly to
     Circle ///< a gull in the air: feet is the middle, `to` the radius, the seconds of a turn (negative: the other way round) and the rise and fall
 };
+
+inline bool IsCat(Does does) { return does == Does::Sit || does == Does::Loaf || does == Does::Lie; }
 
 struct Spot
 {
@@ -102,8 +112,11 @@ inline bool Parse(const std::string& table, std::vector<Spot>& out, std::string&
         {
             const bool cat = cells[0].rfind("cat", 0) == 0;
             s.body = cells[0];
-            s.does = cells[2] == "sit" ? Does::Sit : cells[2] == "stand" ? Does::Stand : Does::Circle;
-            good = (cells[2] == "sit" || cells[2] == "stand" || cells[2] == "circle") && cat == (s.does == Does::Sit) && (cat ? cells[5].empty() : ParseNumbers(cells[5], s.to));
+            constexpr std::pair<const char*, Does> kDoes[] = {{"sit", Does::Sit}, {"loaf", Does::Loaf}, {"lie", Does::Lie}, {"stand", Does::Stand}, {"circle", Does::Circle}};
+            const auto does = std::find_if(std::begin(kDoes), std::end(kDoes), [&cells](const auto& d) { return cells[2] == d.first; });
+            good = does != std::end(kDoes);
+            s.does = good ? does->second : Does::Sit;
+            good = good && cat == IsCat(s.does) && (cat ? cells[5].empty() : ParseNumbers(cells[5], s.to));
             good = good && (cells[1] == "noon" || cells[1] == "evening" || cells[1] == "night") && (s.does != Does::Circle || (s.to.x > 1.0f && std::fabs(s.to.y) > 1.0f));
             s.moment = cells[1] == "noon" ? day::Moment::Noon : cells[1] == "evening" ? day::Moment::Evening : day::Moment::Night;
             std::istringstream yaw(cells[4]);
@@ -112,7 +125,7 @@ inline bool Parse(const std::string& table, std::vector<Spot>& out, std::string&
         }
         if (!good)
         {
-            return tsv::Fail(error, number, "an animal is a body, noon, evening or night, sit (a cat), stand or circle (a gull), x y z, a yaw, and of a gull three numbers more");
+            return tsv::Fail(error, number, "an animal is a body, noon, evening or night, sit, loaf or lie (a cat), stand or circle (a gull), x y z, a yaw, and of a gull three numbers more");
         }
         out.push_back(s);
         return true;
@@ -148,17 +161,47 @@ inline float Held(float t, float every, float quick, std::uint32_t seed)
     return std::lerp(Chance(seed, n - 1u), Chance(seed, n), Ease((t - turn * every - late) / quick));
 }
 
-/// A cat that sits: it breathes, looks here and there, and the end of the tail moves. `toHer` is the turn of the head to Nagi, taken by `heed` 0 .. 1;
-/// `beside` 0 .. 1: she is next to it.
-inline Pose Sitting(const Spot& s, float t, std::uint32_t seed, float toHer, float heed, float beside = 0.0f)
+/// 0 .. 1 .. 0 between `from` and `to`, up and down within `quick`.
+inline float Span(float t, float from, float to, float quick) { return Ease((t - from) / quick) * (1.0f - Ease((t - to) / quick)); }
+
+/// How far a cat has its eyes shut: `rests` 0 open .. 1 shut, and a blink now and then: a slow one while it looks at Nagi (`heed`), as cats do
+/// to those they trust. The slowest is over within `kEvery`.
+inline float Shut(float t, std::uint32_t seed, float rests, float heed)
+{
+    constexpr float kEvery = 3.4f;
+    const float into = std::fmod(t, kEvery);
+    const float at = 1.4f + 1.0f * Chance(seed + 11u, static_cast<std::uint32_t>(t / kEvery));
+    const float slow = std::lerp(0.09f, 0.34f, heed);
+    return std::lerp(rests, 1.0f, Span(into, at, at + slow, slow));
+}
+
+/// A cat at rest: it breathes, looks here and there, and the end of the tail moves. `toHer` is the turn of the head to Nagi, taken by `heed` 0 .. 1;
+/// `beside` 0 .. 1: she is next to it. The eyes go first and the head comes after them; the ears go with neither.
+inline Pose Resting(const Spot& s, float t, std::uint32_t seed, float toHer, float heed, float beside = 0.0f)
 {
     Pose p;
     p.feet = s.feet;
     p.yaw = s.yaw;
-    p.breath = 1.0f + 0.012f * std::sin(6.2831853f * t / 2.8f);
-    p.turns[Head].yaw = std::lerp(0.75f * Held(t, 4.6f, 0.45f, seed), toHer, heed);
-    p.turns[Head].pitch = std::lerp(0.05f + 0.14f * Held(t, 6.1f, 0.6f, seed + 1u), -0.22f - 0.16f * beside, heed); // up at her
+    const bool dozes = s.does == Does::Loaf;
+    const float wakes = dozes ? std::max(beside, 0.5f * heed) : 1.0f;
+    p.breath = 1.0f + (dozes ? 0.018f : 0.012f) * std::sin(6.2831853f * t / (dozes ? 3.6f : 2.8f));
+    const float every = s.does == Does::Lie ? 2.7f : 4.6f; // UNITS: seconds from one look to the next
+    const float wanders = 0.75f * Held(t, every, 0.45f, seed) * wakes;
+    p.turns[Head].yaw = std::lerp(wanders, toHer * wakes, heed);
+    p.turns[Head].pitch = std::lerp(0.05f + 0.14f * Held(t, 6.1f, 0.6f, seed + 1u), -0.20f - 0.14f * beside, heed * wakes); // up at her
     p.turns[Head].roll = 0.08f * Held(t, 7.3f, 0.5f, seed + 2u) * (1.0f - heed);
+    // the eyes are where the head will be: the look of 0.35 s from now
+    const float soon = std::lerp(0.75f * Held(t + 0.35f, every, 0.1f, seed) * wakes, toHer, heed);
+    const float aside = std::clamp(soon - p.turns[Head].yaw, -0.26f, 0.26f) + 0.07f * Held(t, 1.3f, 0.06f, seed + 6u);
+    const float up = 0.10f * Held(t, 1.9f, 0.06f, seed + 8u) * (1.0f - heed) - 0.12f * heed;
+    p.turns[LeftEye] = p.turns[RightEye] = {up, aside, 0.0f};
+    for (const std::uint32_t side : {0u, 1u})
+    {
+        Turn& ear = p.turns[LeftEar + side];
+        const float hears = Held(t, 2.3f, 0.12f, seed + 20u + side);
+        ear.yaw = 0.30f * hears * (1.0f - 0.7f * heed);
+        ear.roll = (side == 0u ? 1.0f : -1.0f) * 0.10f * std::max(hears, 0.0f); // out a little as it listens behind it
+    }
     p.turns[Body].roll = 0.012f * Held(t, 9.0f, 1.6f, seed + 3u);
     // the tail: a slow curl that runs out to its end, and now and then a flick of the last two parts
     constexpr float kFlickEvery = 5.3f;
@@ -166,16 +209,54 @@ inline Pose Sitting(const Spot& s, float t, std::uint32_t seed, float toHer, flo
     const float flick = since < 0.9f && Chance(seed + 5u, static_cast<std::uint32_t>(t / kFlickEvery)) > -0.3f ? std::sin(6.2831853f * since / 0.45f) * std::sin(3.14159265f * since / 0.9f) : 0.0f;
     for (int k = 0; k < 4; ++k)
     {
-        p.turns[Tail1 + k].yaw = 0.03f * static_cast<float>(k + 1) * std::sin(6.2831853f * t / 4.2f - 0.8f * static_cast<float>(k)) + (k >= 2 ? 0.34f * flick : 0.0f);
+        p.turns[Tail1 + k].yaw = (dozes ? 0.015f : 0.03f) * static_cast<float>(k + 1) * std::sin(6.2831853f * t / 4.2f - 0.8f * static_cast<float>(k)) + (k >= 2 ? 0.34f * flick * wakes : 0.0f);
     }
-    // she is beside it: it leans to her, and the end of the tail comes up from the ground and beats, while the rest stays round its feet
-    p.turns[Body].pitch = 0.07f * beside;
+    // she is beside it: the end of the tail comes up from the ground and beats, while the rest stays where it lies
     constexpr float kBeat = 1.9f; // UNITS: seconds from one beat to the next: quick up, slow down
     const float into = std::fmod(t, kBeat);
-    const float up = Ease(into / 0.35f) * (1.0f - Ease((into - 0.5f) / 1.1f));
+    const float beat = Ease(into / 0.35f) * (1.0f - Ease((into - 0.5f) / 1.1f));
     p.turns[Tail3].pitch = -0.12f * beside; // the end lies toward +z at rest: less than 0 is up
-    p.turns[Tail4].pitch = -(0.30f + 0.55f * up) * beside;
-    p.turns[Tail4].yaw += 0.35f * up * beside;
+    p.turns[Tail4].pitch = -(0.24f + 0.22f * beat) * beside;
+    p.turns[Tail3].yaw += 0.40f * beside; // out to the side, where it is seen from before the cat
+    p.turns[Tail4].yaw += 0.40f * beat * beside;
+
+    float rests = 0.0f; // how far the eyes are shut without a blink
+    if (s.does == Does::Sit)
+    {
+        // it licks its paw with its eyes nearly shut; to her it lifts the paw as if to touch her
+        constexpr float kWash = 17.0f; // UNITS: seconds from one wash to the next
+        const float washes = std::fmod(t + 9.0f, kWash);
+        const float licks = Span(washes, 1.0f, 6.0f, 0.6f) * (1.0f - Ease(heed));
+        const float lick = std::sin(6.2831853f * t / 0.62f);
+        const float reach = Span(std::fmod(t, 5.0f), 0.6f, 2.6f, 0.45f) * beside;
+        p.turns[Leg].pitch = -1.15f * licks - 1.30f * reach;
+        p.turns[Leg].yaw = 0.35f * licks + 0.55f * reach; // beside the face, never before it
+        p.turns[Paw].pitch = (-1.50f + 0.13f * lick) * licks - (0.80f + 0.30f * std::sin(6.2831853f * t / 0.8f)) * reach;
+        p.turns[Head].pitch = std::lerp(p.turns[Head].pitch, 0.27f + 0.09f * lick, licks);
+        p.turns[Head].yaw = std::lerp(p.turns[Head].yaw, 0.40f, licks);
+        p.turns[Head].roll += 0.14f * licks;
+        p.turns[LeftEye].yaw = p.turns[RightEye].yaw = aside * (1.0f - licks);
+        rests = 0.85f * licks;
+        p.turns[Body].pitch = 0.03f * beside * (1.0f - reach);
+    }
+    else if (dozes)
+    {
+        // the head sinks for some seconds, comes up at once, and sinks again; awake it looks at her
+        constexpr float kNod = 7.5f; // UNITS: seconds
+        const float nod = std::fmod(t, kNod);
+        const float sinks = Ease(nod / 6.2f) * (1.0f - Ease((nod - 6.6f) / 0.35f)) * (1.0f - wakes);
+        p.turns[Head].pitch += 0.18f * sinks;
+        p.turns[Head].roll += 0.10f * sinks;
+        // the eyes are open at once, and grow small again while she stays
+        rests = std::lerp(0.90f + 0.10f * sinks, 0.10f + 0.65f * Span(std::fmod(t, 8.0f), 3.0f, 6.0f, 1.2f), Ease(3.0f * wakes));
+    }
+    else
+    {
+        // it puts its head aside at her and feels the ground with a paw
+        p.turns[Head].roll += 0.30f * beside * Held(t, 3.1f, 0.35f, seed + 9u);
+        p.turns[Leg].pitch = -0.35f * Span(std::fmod(t, 6.7f), 1.0f, 1.25f, 0.2f);
+    }
+    p.turns[Lids].pitch = std::lerp(3.05f, 0.75f, Shut(t, seed, rests, heed * wakes)); // down and back in the head; up over the eye
     return p;
 }
 
@@ -350,7 +431,7 @@ struct Animal
             return;
         }
         const auto off = [&her](const Vec3& at) { return std::hypot(her.x - at.x, her.y - at.y, her.z - at.z); };
-        if (spot.does == Does::Sit)
+        if (IsCat(spot.does))
         {
             const float way = std::remainder(std::atan2(her.x - spot.feet.x, her.z - spot.feet.z) - spot.yaw, 6.2831853f);
             const float gap = off(spot.feet);
@@ -395,9 +476,9 @@ struct Animal
 
     Pose Now() const
     {
-        if (spot.does == Does::Sit)
+        if (IsCat(spot.does))
         {
-            return Sitting(spot, seconds, seed, toHer, heed, Ease(beside));
+            return Resting(spot, seconds, seed, toHer, heed, Ease(beside));
         }
         if (spot.does == Does::Circle)
         {

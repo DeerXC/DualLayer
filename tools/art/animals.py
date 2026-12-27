@@ -2,7 +2,7 @@
 
     python tools/art/animals.py [cat_red ...]
 
-Under a minute for each. Every file has the twelve joints of scene/Animals.h in their order, so that a pose fits any of them; those that an animal has not
+One to two minutes for each. Every file has the same joints of scene/Animals.h in their order, so that a pose fits any of them; those that an animal has not
 carry nothing. Needs numpy and scikit-image.
 """
 import argparse
@@ -16,9 +16,10 @@ sys.path[:0] = [str(ROOT / "art" / "animals"), str(ROOT / "tools" / "skin")]
 import cat  # noqa: E402
 import cook  # noqa: E402
 import gull  # noqa: E402
-from form import Skin, wing  # noqa: E402
+from form import Skin, any_of, wing  # noqa: E402
 
-JOINTS = ["body", "head", "folded", "legs", "left_inner", "left_outer", "right_inner", "right_outer", "tail1", "tail2", "tail3", "tail4"]
+JOINTS = ["body", "head", "folded", "legs", "left_inner", "left_outer", "right_inner", "right_outer", "tail1", "tail2", "tail3", "tail4",
+          "left_ear", "right_ear", "left_eye", "right_eye", "lids", "leg", "paw"]
 SHADE = 0.6  # the colour where the light does not reach, of the lit one
 
 
@@ -86,12 +87,28 @@ class Body:
 
 
 def make_cat(name):
-    ground, coat, tail, iris = cat.COATS[name]
-    body = Body(cat.JOINTS)
-    body.skin(Skin(cat.masses()), 6400, ground, coat)
-    body.skin(Skin(cat.tail()), 1100, ground, tail, 0.045)
+    rests, ground, stripes, white, inner, nose, iris = cat.CATS[name]
+    h, joints, masses, line, whites, back = rests()
+    joints.update(body=(None, (0, 0, 0)), lids=("head", tuple(cat.eye_at(h, 0.0))))
+    for s, side in ((-1.0, "left"), (1.0, "right")):
+        joints[side + "_eye"] = ("head", tuple(cat.eye_at(h, s)))
+        joints[side + "_ear"] = ("head", (s * .052 + h[0], .040 + h[1], -.010 + h[2]))
+    body = Body(joints)
+    bands, tip = cat.rings(line)
+    coat = [(any_of(*back, cat.brow(h)), stripes), (any_of(cat.muzzle(h), *whites), white)] if stripes else []
+    paw = [m for m in masses if m[0] in ("leg", "paw")]  # a skin of its own that goes into the breast: joined to the other paw it would pull that along
+    whole = Skin([m for m in masses if m[0] not in ("leg", "paw")] + cat.face(h))
+    body.skin(whole, 5450, ground, coat + [(cat.ears(h), inner), (cat.nose(h), nose)], 0.016)
+    if paw:
+        body.skin(Skin(paw), 420, ground, [(any_of(*whites[1:]), white)])
+    body.skin(cat.mouth(h, whole.field), 240, cat.PUPIL if stripes else inner)
+    body.skin(Skin(cat.ways(line)), 900, ground, [(bands, stripes), (tip, stripes)] if stripes else [], 0.045)
     for s in cat.SIDES:
-        body.skin(cat.eye(s), 300, iris, [(cat.pupil(s), cat.PUPIL)])
+        body.skin(cat.eye(h, s), 300, iris, [(cat.pupil(h, s), cat.PUPIL), (cat.gleam(h, s), cat.GLEAM)])
+        lid = cat.lid(h, s)
+        weights = np.zeros((len(lid[0]), len(JOINTS)))
+        weights[:, JOINTS.index("lids")] = 1.0
+        body.add(lid, weights, [ground, cat.PUPIL if stripes else inner])
     return body
 
 
@@ -111,7 +128,7 @@ def make_gull(_):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    names = [*cat.COATS, "gull"]
+    names = [*cat.CATS, "gull"]
     parser.add_argument("names", nargs="*", metavar="NAME", help="of " + ", ".join(names))
     args = parser.parse_args()
     out = ROOT / "data" / "animals"

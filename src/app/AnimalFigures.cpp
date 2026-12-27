@@ -81,7 +81,7 @@ void AnimalFigures::Place(Models& models, float dt, const Vec3& her, const Vec3&
         }
         const animals::Pose pose = a.Now();
         const float off = std::hypot(pose.feet.x - eye.x, pose.feet.y - eye.y, pose.feet.z - eye.z);
-        const bool seen = off < (a.spot.does == animals::Does::Sit ? kSeenCat : kSeenGull);
+        const bool seen = off < (animals::IsCat(a.spot.does) ? kSeenCat : kSeenGull);
         models.SetSkinnedPose(f.index, {pose.feet.x, pose.feet.y, pose.feet.z}, pose.yaw, seen ? f.state : 0u, animals::MatricesOf(m_bodies[f.body].model, pose));
     }
 }

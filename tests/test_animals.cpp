@@ -30,7 +30,7 @@ void Fastest(Animal a, const Vec3& her, float seconds, float& moves, float& turn
         const Pose now = a.Now();
         moves = std::max(moves, Off(now.feet, before.feet) / kDt);
         turns = std::max(turns, std::fabs(std::remainder(now.yaw - before.yaw, 6.2831853f)) / kDt);
-        for (std::size_t j = 0; now.spread == before.spread && j < now.turns.size(); ++j) // wings that are folded have no turn
+        for (std::size_t j = 0; now.spread == before.spread && j < LeftEar; ++j) // wings that are folded have no turn; ears and eyes are quick
         {
             turns = std::max({turns, std::fabs(now.turns[j].pitch - before.turns[j].pitch) / kDt, std::fabs(now.turns[j].yaw - before.turns[j].yaw) / kDt, std::fabs(now.turns[j].roll - before.turns[j].roll) / kDt});
         }
@@ -145,6 +145,47 @@ void TestCat()
     CHECK(cat.heed < 0.1f); // she only stands there
 }
 
+/// Each of the three rests in its own way: alone and with her beside it, how far the lids are down in the mean and how high the paw comes.
+void TestWays()
+{
+    struct Seen
+    {
+        float shut = 0.0f;
+        float paw = 0.0f;
+        float moves = 0.0f;
+        float turns = 0.0f;
+    };
+    const auto watch = [](Does does, const Vec3& her)
+    {
+        Animal cat;
+        cat.spot = {"cat", day::Moment::Noon, does, {0, 0, 0}, 0.0f, {}};
+        cat.seed = 3;
+        Seen seen;
+        for (int i = 0; i < 60 * 6; ++i)
+        {
+            cat.Update(1.0f / 60.0f, her);
+            const Pose now = cat.Now();
+            seen.shut += (3.05f - now.turns[Lids].pitch) / 2.30f / 360.0f;
+            seen.paw = std::min(seen.paw, now.turns[Leg].pitch);
+        }
+        Fastest(cat, her, 60.0f, seen.moves, seen.turns);
+        return seen;
+    };
+    const Vec3 gone{1000, 0, 0};
+    const Vec3 beside{0.4f, 0, 1.0f};
+    const Seen sits = watch(Does::Sit, beside);
+    const Seen dozes = watch(Does::Loaf, gone);
+    const Seen wakes = watch(Does::Loaf, beside);
+    const Seen lies = watch(Does::Lie, gone);
+    CHECK(sits.paw < -1.0f && dozes.paw > -0.01f);
+    CHECK(dozes.shut > 0.8f && wakes.shut < 0.6f && lies.shut < 0.3f && lies.shut > 0.0f);
+    for (const Seen& s : {sits, dozes, wakes, lies})
+    {
+        std::printf("  a cat turns at %.1f, moves %.3f, shut %.2f\n", static_cast<double>(s.turns), static_cast<double>(s.moves), static_cast<double>(s.shut));
+        CHECK(s.moves < 0.01f && s.turns < 12.0f);
+    }
+}
+
 void TestWary()
 {
     Animal gull;
@@ -182,7 +223,7 @@ void TestBodies()
             CHECK(p.firstIndex == at);
             at += p.indexCount;
         }
-        CHECK(at == m.indices.size() && m.parts.size() <= 9 && m.indices.size() / 3 < 9000);
+        CHECK(at == m.indices.size() && m.parts.size() <= 10 && m.indices.size() / 3 < 9000);
         std::printf("  %s: %zu triangles, %zu draws\n", b.name.c_str(), m.indices.size() / 3, m.parts.size());
         // every triangle's front is the side its normals face (clockwise, left-handed: the cross of two edges points out)
         int wrong = 0;
@@ -207,7 +248,7 @@ void TestBodies()
         CHECK(low > -0.02f && low < 0.02f);
         Pose rest;
         const std::vector<Affine> skin = MatricesOf(m, rest);
-        CHECK(std::fabs(RestOf(m, Head).y) > 0.2f && std::fabs(skin[Head].m[3][1]) < 1e-5f && std::fabs(skin[Tail4].m[3][0]) < 1e-5f && skin[LeftOuter].m[0][0] == 0.0f);
+        CHECK(RestOf(m, Head).y > 0.15f && std::fabs(skin[Head].m[3][1]) < 1e-5f && std::fabs(skin[Tail4].m[3][0]) < 1e-5f && skin[LeftOuter].m[0][0] == 0.0f);
     }
 }
 } // namespace
@@ -218,6 +259,7 @@ int main()
     TestShipped();
     TestFlight();
     TestCat();
+    TestWays();
     TestWary();
     TestBodies();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
