@@ -277,6 +277,7 @@ def objects(t, blds, sh, art=None):
     with m.collider():
         harbour.sea_gate(m)
     harbour.quay_bodies(m)
+    harbour.roof_stair_body(m)
     harbour.gate_iron(m)
     harbour.quay_stone(m)
     harbour.lamps(m, skip=art_replaces('lamps'))

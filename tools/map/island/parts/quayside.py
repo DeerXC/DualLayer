@@ -325,6 +325,27 @@ def lay_steps(heap, q, rng):
                 heap.blocks(quads[own], np.tile((*-u, 0.0), (own.sum(), 1)), rng.uniform(0.008, 0.02, own.sum()), 0.02, family, rng.choice(q['tones'], own.sum()), 0.004, rng)
 
 
+def roof_stair_sides(heap, t, q):
+    """The stones beside the stair to the shed roofs: the ramp of the ground under it is wider than the stair, so blocks lie on it that step down with the treads; and the buttress that closes
+    the pit between the roof and the wall of the lane (its body: parts/harbour.py)."""
+    k, rng = q['roof_stair'], seeded('stones beside the roof stair')
+    stone = L.STAIR_WALL['all']['stone']
+
+    def lay(x0, x1, y0, y1, low, top):
+        n = max(1, int(round((top - low) / k['course'])))
+        for i, (z0, z1) in enumerate(zip(np.linspace(low, top, n + 1), np.linspace(low, top, n + 1)[1:])):
+            m = x0 + (x1 - x0) * rng.uniform(0.4, 0.6)
+            for a, b in ((x0, m), (m, x1)):
+                heap.box((((a + b) / 2, (y0 + y1) / 2, (z0 + z1) / 2), np.eye(3)), (b - a - 0.012, y1 - y0 - 0.012, z1 - z0 - 0.006), stone, float(rng.choice(q['tones'])), 0.015, (-1, 1) if i < n - 1 else (-1,))
+        heap.box((((x0 + x1) / 2, (y0 + y1) / 2, (low + top) / 2 - 0.015), np.eye(3)), (x1 - x0 - 0.05, y1 - y0 - 0.05, top - low - 0.03), 'joint', 1.05, covered=(-1,))
+    ys = np.linspace(*k['y'], k['blocks'] + 1)
+    for side in (-1, 1):
+        x0, x1 = sorted(k['x'] + side * v for v in k['off'])
+        for ya, yb in zip(ys, ys[1:]):                                                       # from the head down
+            lay(x0, x1, yb, ya, k['low'], float(T.surface(t['Hc'], np.array([k['x']]), np.array([ya]))[0]) + k['over'])
+    lay(*k['pit'])
+
+
 def shed_roofs(heap, blds, taken, q, rng):
     """The walked roofs of the boat sheds in slabs, one pavement over the three and the joints between them: a bare sheet showed neither its size nor where one shed ends."""
     k = q['roofs']
@@ -566,5 +587,6 @@ def quayside_of(t, blds, taken):
     mole(heap, q, rng)
     crane(heap, q, rng)
     shed_roofs(heap, blds, [s for s, high in taken if abs(high - spec.SHEDROOF_Z) < 0.5 and s.area < 6.0], q, rng)
+    roof_stair_sides(heap, t, q)
     tris, normals, dims, family, tone = heap.arrays()
     return tris, normals, corner_shade(relief, tris, normals, dims), family, tone

@@ -525,6 +525,8 @@ QUAYSIDE = dict(x=(-22.0, 44.0), back=-0.05, inland=7.6, bridged=1.0, deep=(0.55
                 mole=dict(proud=0.12, edge=0.62, rows=3, long=(0.9, 1.6), rim_long=(1.0, 1.9), course=(0.36, 0.5), block=(0.7, 1.4)),
                 pier=dict(plank=(0.24, 0.34), gap=0.022, thick=0.06, ends=(-0.03, 0.06), tones=(0.86, 0.93, 1.0, 1.06), kerbs=((0.9, 4.6), (5.4, 8.6), (9.4, 12.1)), post=(1.34, 0.13, 0.78)),
                 roofs=dict(of=('shed1', 'shed2', 'shed3'), close=0.6, rim=0.3, deep=(0.6, 0.85), long=(0.8, 1.4)),
+                # the stones on the ramp beside the stair to these roofs: its middle `x`, how far `off` they lie, from the head to the foot (`y`), `over` the ramp; the `pit` one: x, y, z from and to
+                roof_stair=dict(x=35.5, off=(1.2, 2.12), y=(-12.9, -15.0), blocks=4, course=0.3, low=4.9, over=0.035, pit=(33.3, 33.9, -14.35, -13.15, 3.9, 6.65)),
                 crane=dict(at=(37.4, -27.2), drum=0.78, head=5.2, reach=3.7, tip=5.3, hook=2.9))
 # the lines of old storms' water (parts/sea_watch.py, DESIGN 8.9), on the west pier of the corner house's front: from x to x; the rays that find the wall start at y `from`; `face`: the y of the wall there, `stand` that of the
 # handle before it; `wall`: its colour, toward which old paint fades. Each line: metres over the quay, how far it has faded (0 .. 1), the strokes of its date (their heights)

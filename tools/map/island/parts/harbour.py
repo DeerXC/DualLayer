@@ -61,6 +61,13 @@ def quay_bodies(mesh):
             mesh.box((x, y, QUAY_Z + 0.5 * high), (long, deep, high), math.atan2(along[1], along[0]), P['wood'])
 
 
+def roof_stair_body(mesh):
+    """What stops a body of the stones beside the stair to the shed roofs: the buttress over the pit between the roof and the wall of the lane (quayside.roof_stair_sides)."""
+    x0, x1, y0, y1, low, top = spec.QUAYSIDE['roof_stair']['pit']
+    with mesh.part('stone'), mesh.collider():
+        mesh.box(((x0 + x1) / 2, (y0 + y1) / 2, (low + top) / 2), (x1 - x0, y1 - y0, top - low), 0.0, P['stone'], bottom=False)
+
+
 def pier_and_harbour(mesh, skip_bollards=()):
     """The pier, bollards, the slipway, the mole, and what stops a body of the pier's deck, the mole and the crane, whose planks, stones and timbers are parts/quayside.py's.
     `skip_bollards`: the x of the bollards that art draws (spec.ART)."""
