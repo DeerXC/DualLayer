@@ -13,6 +13,7 @@ S = B["stair"]
 X, Y = spec.LIGHTHOUSE
 FLOOR = spec.LIGHT["floor"]
 LOW = FLOOR + S["low"]
+END_WALL = S["end_wall"]        # metres: how thick the wall at the end of the landing is
 STEP = 2.0                      # degrees: how fine a turned face is cut
 
 
@@ -72,7 +73,7 @@ def oil_treads():
     """The treads: (from, to in degrees, height). A tread lies half a riser over the slope at its lower edge and half a riser under it at its upper one, as the treads of the plan's stairs."""
     n = S["steps"]
     rise, turn = -S["low"] / n, (S["top"] - S["foot"]) / n
-    return [(S["foot"] + turn * (k - 0.5), S["foot"] + turn * (k + 0.5), LOW + rise * k) for k in range(1, n)]
+    return [(S["foot"] + turn * (k - 0.5), min(S["foot"] + turn * (k + 0.5), S["top"]), LOW + rise * k) for k in range(1, n + 1)]
 
 
 def stair_arches():

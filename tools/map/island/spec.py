@@ -321,8 +321,8 @@ LIGHT_TOP = LIGHT['floor'] + LIGHT['top']               # the floor of the lamp 
 # `paved`: the flags of the court in rings round the shaft: from, to (degrees), where the first ring begins, how wide a ring is, how long its stones, the strip of earth and grass left at the
 # foot of the wall; `mouth`: where the road comes in (from, to, how far out): its earth goes on to the door, no flag lies on the slope; `oil`, `rope`: the keeper's cans and his coil of rope at the foot of the shaft (degrees, metres from the axis).
 # `stair`: down round the west side on arches, `r` its outer face, `inner` the inner side of its parapet, `bed` how far it goes into the shaft; the flight goes from `top` down to `foot` (degrees), the landing on to `end`; its floor
-# goes on `over` degrees level into the court, over the edge of the ground's cells there;
-# `low` over the floor; `steps` risers; `parapet`: the head of its wall and of its coping, `sill` how much lower they are on the landing, where she looks at the sea; `wide`: how much farther out the end of the landing goes (degrees, metres). `walk`: the middle and the width of the way on it (ways.py `beaconstair`).
+# goes on `over` degrees level into the court, over the edge of the ground's cells there, and its flags on to the azimuth `flags`, where the road comes in;
+# `low` over the floor; `steps` risers; `parapet`: the head of its wall and of its coping, `end_wall`: how thick the wall at the end of the landing is; `sill` how much lower they are on the landing, where she looks at the sea; `wide`: how much farther out the end of the landing goes (degrees, metres). `walk`: the middle and the width of the way on it (ways.py `beaconstair`).
 # `arches`: (degrees, half a width) under the landing and the flight; `crown`: how far the stones over an arch keep under the walk, and the depth of its ring.
 # `feet`: (from, to, in degrees, the height its foot stands at) of each pier; a foot is `steps` of `high`, each `wider` than the one over it.
 # `rock`: the shoulder of rock that bears the piers: (degrees, its foot, the radius there, the height it leans out from, its radius and its height at the top). It leans out over the
@@ -336,9 +336,9 @@ LIGHT_TOP = LIGHT['floor'] + LIGHT['top']               # the floor of the lamp 
 # `plinth`: the plain course at the foot of the shaft: its two parts beside the door (from, to), how far out, how high
 BEACON = dict(court=((318.0, 6.2), (340.0, 6.2), (344.0, 5.0), (373.5, 5.0), (375.0, 7.2), (398.0, 7.4), (410.0, 7.3), (420.0, 6.9), (430.0, 6.45), (444.0, 6.0)), walls=((318.0, 340.0, -9.0), (375.0, 444.0, -5.5)),
               wall=dict(thick=0.36, high=0.75, cap=0.12), bench=(27.0, 54.0, 0.56, 0.47),
-              paved=dict(turn=(321.0, 442.0), inner=4.30, mouth=(338.0, 382.0, 7.6), rows=0.62, long=(0.5, 0.85), strip=0.42, colours=((0.74, 0.69, 0.61), (0.70, 0.65, 0.58), (0.78, 0.73, 0.65))),
+              paved=dict(turn=(338.0, 442.0), inner=4.30, mouth=(338.0, 382.0, 7.6), rows=0.62, long=(0.5, 0.85), strip=0.42, colours=((0.74, 0.69, 0.61), (0.70, 0.65, 0.58), (0.78, 0.73, 0.65))),
               oil=((57.5, 4.62), (61.5, 4.66)), rope=(68.0, 4.80),
-              stair=dict(r=5.95, inner=5.72, bed=4.0, top=318.0, foot=226.0, end=174.0, over=8.0, low=-5.1, steps=30, parapet=(0.93, 1.07), sill=0.12, wide=((174.0, 0.35), (182.0, 0.35), (192.0, 0.0))), walk=(5.13, 1.1),
+              stair=dict(r=5.95, inner=5.72, bed=4.0, top=318.0, foot=226.0, end=174.0, end_wall=0.30, over=8.0, flags=338.0, low=-5.1, steps=30, parapet=(0.93, 1.07), sill=0.12, wide=((174.0, 0.35), (182.0, 0.35), (192.0, 0.0))), walk=(5.13, 1.1),
               arches=((211.0, 1.24), (241.33, 1.20), (272.0, 1.20), (302.67, 1.20)), crown=(0.12, 0.28),
               feet=((174.0, 199.06, -12.0), (222.94, 229.77, -12.0), (252.89, 260.44, -11.4), (283.56, 291.11, -9.7), (314.23, 318.0, -8.0)), foot=dict(steps=3, high=0.35, wider=0.08),
               rock=((166.0, -14.9, 5.6, -10.5, 6.0, -5.3), (176.0, -15.4, 6.0, -10.5, 6.55, -7.0), (185.0, -16.2, 5.6, -11.3, 6.45, -8.8), (191.0, -17.0, 5.20, -12.7, 6.20, -12.0),

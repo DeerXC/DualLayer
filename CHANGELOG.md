@@ -874,6 +874,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - No spikes of ground between a flight and the lane beside it, 2026-12-27: `tools/map/island/carve.py` drop_shoulders.
 - The hall arch's tablet on its pier, seen from the head of the stair, 2026-12-27: `finds.py`.
 - The glass of the lamps is dark at noon, 2026-12-27: `render/IslandLights.h` kLightsDay.
+- The stair, flags and copings outside the lighthouse laid stone by stone, 2026-12-27: DESIGN 6.12, `parts/beacon_steps.py`.
 - The rock beside the ways split into leaves with ledges and broken edges, 2026-12-27: DESIGN 7.13, `parts/rockskin.py` leaves.
 - The portraits beside a line in the light of the hour, 2026-12-27: DESIGN 3.11, `render/Subtitle.h` PortraitLight.
 - The darkroom's figures with a dark side, its walls and table red, 2026-12-27: DESIGN 5.2, `shaders/character_pass.hlsli` RED_SHADE.

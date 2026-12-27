@@ -215,15 +215,15 @@ def laid_up(heap, a, b, foot, top, out, k, rng):
 
 
 def flag(heap, corners, z, k, tone, rng, sunk=0.0, side=0.0):
-    """A flag of a landing: `corners` (4, 2) and its height (one, or one a corner), a chamfer all round and under it its sides, `side` m high."""
+    """A flag of a landing: `corners` (n, 2), going round, and its height (one, or one a corner), a chamfer all round and under it its sides, `side` m high."""
     c = np.asarray(corners, float)
-    mid = c.mean(axis=0)
+    n, mid = len(c), c.mean(axis=0)
     inner = c + (mid - c) / np.maximum(np.linalg.norm(mid - c, axis=1, keepdims=True), 1e-9) * k['chamfer'] * 1.6
-    tilt = rng.uniform(-0.004, 0.004, 4)
-    low, high = np.c_[c, np.full(4, z - sunk - k['chamfer'] * 0.7) + tilt], np.c_[inner, np.full(4, z - sunk) + tilt]
+    tilt = rng.uniform(-0.004, 0.004, n)
+    low, high = np.c_[c, np.full(n, z - sunk - k['chamfer'] * 0.7) + tilt], np.c_[inner, np.full(n, z - sunk) + tilt]
     heap.face(high, (0, 0, 1), k['tread'], tone)
-    for i in range(4):
-        j = (i + 1) % 4
+    for i in range(n):
+        j = (i + 1) % n
         o = np.r_[(c[i] + c[j]) / 2 - mid, 0.0]
         heap.face([low[i], low[j], high[j], high[i]], unit(o) + (0, 0, 1.0), k['tread'], tone * 0.97)
         if side:
@@ -417,9 +417,20 @@ class Run:
                 self.c.append(a); self.n.append(na); self.top.append(it[5][0])
             self.c.append(b); self.n.append(nb); self.top.append(it[5][1])
             self.base.append(it[1][2] - it[2][2] / 2)
+        self.low = min(self.base)
+        self.measure()
+
+    @classmethod
+    def along_line(cls, c, n, top):
+        """A run that is no cheek of the plan: its points, what lies across it at each, the heights of its top."""
+        out = cls.__new__(cls)
+        out.c, out.n, out.top = c, n, top
+        out.measure()
+        return out
+
+    def measure(self):
         self.c, self.n, self.top = np.array(self.c), np.array(self.n), np.array(self.top)
         self.s = np.r_[0.0, np.cumsum(np.hypot(*np.diff(self.c, axis=0).T))]
-        self.low = min(self.base)
         d = np.diff(self.c, axis=0)
         h = np.unwrap(np.arctan2(d[:, 1], d[:, 0]))
         self.bends = [self.s[i + 1] for i in range(len(h) - 1) if abs(h[i + 1] - h[i]) > math.radians(5)]

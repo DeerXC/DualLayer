@@ -19,7 +19,7 @@ from island import fleet, ground as G, land as L, mesh as M, palette as P, rules
 from island.geo import spline
 from island.parts import flights as flights_
 from island.parts.stonework import footprint
-from island.parts import aerial, beacon, beds, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, lintel, looks, planting, quayside, radio_room, scenes, sea_watch, stage, studio, wreck
+from island.parts import aerial, beacon, beacon_steps, beds, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, lintel, looks, planting, quayside, radio_room, scenes, sea_watch, stage, studio, wreck
 
 from . import art, dds, png
 from .tufts import grass_of
@@ -281,7 +281,8 @@ def make_town(record=None):
     out.shore = shore_of(t)
     stairs = flights_.stairs_of(t, blds, sh.plan)
     quay = quayside.quayside_of(t, blds, on_the_quay(t, blds, sh.plan))
-    laid = np.concatenate([stairs[0], quay[0]])                        # what is drawn stone by stone
+    light = beacon_steps.steps_of(t)
+    laid = np.concatenate([stairs[0], quay[0], light[0]])                        # what is drawn stone by stone
     objects = world.objects(t, blds, sh, art=np.concatenate([art_triangles(), laid]))
     if record is not None:
         record.update(moved.take(t, blds, sh, objects, gv))
@@ -327,7 +328,7 @@ def make_town(record=None):
     out.yaw, out.pitch = first_frame()
     out.plan = plan_of(t, V, kinds, is_rock)
     out.rules = rules.cooked()                                         # the rules of the day (docs/DESIGN.md 3.14), read by src/scene/Ledger.h
-    art_of(out, mats, [rock_art(rock, skin, t["Hc"]), stone_art('island stairs', *stairs), stone_art('island quay', *quay), *ferry_art()])
+    art_of(out, mats, [rock_art(rock, skin, t["Hc"]), stone_art('island stairs', *stairs), stone_art('island quay', *quay), stone_art('lighthouse stair', *light), *ferry_art()])
     of_the_night(out, mats, t, sh.by_moment)
     ferries(out, mats)                                                 # after the plan: the map on paper is the island's, without a ship
     plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()) + planting.borders(t, blds) + planting.falls(t) + planting.ledges(t))
