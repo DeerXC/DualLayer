@@ -939,6 +939,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The two boats of the stage and those of its public built as the fishing boats are, with ribs, thwarts, foredecks and rudders (2026-12-27, DESIGN 8.9, `parts/stage.py`).
 - The modelling code of the map has one of each: a rope through points, a timber, the rays of a corner's shade, stones made art (2026-12-28, `island/mesh.py` `line`, `parts/stonework.py` `beam`, `island/shade.py` `sky_share`, `town` `on_the_ramp`).
 - A measured view says how busy other programs kept the GPU, and one over the budget beside them is called disturbed (2026-12-28, ARCHITECTURE, GPU time; `app/PerfLine.h` `GpuOthers`).
+- Sawa, Masu, Hira, Haze, Ayu and Tobi have a face, a build and clothes of their own; each is put together from VRoid files that exist by one command (2026-12-28, DESIGN 6.7, `tools/skin/person.py`, `data/character/`).
 
 ## m1-models (done, 2026-11-17)
 
