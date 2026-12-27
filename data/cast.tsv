@@ -47,3 +47,5 @@ tai	build/cast/crowd_i.dls	quiet
 ana	build/cast/crowd_g.dls	quiet
 hira	build/cast/hira.dls	quiet
 haze	build/cast/haze.dls	quiet
+# two of the quay (data/lost.tsv); Meba, the third child on the list, has no figure (docs/DESIGN.md 6.7)
+ayu	build/cast/ayu.dls	quiet
