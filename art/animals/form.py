@@ -130,10 +130,12 @@ class Skin:
         n = np.stack([self.field(p + e * np.eye(3)[k]) - self.field(p - e * np.eye(3)[k]) for k in range(3)], axis=1)
         return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
 
-    def mesh(self, triangles, colours=()):
-        """The points, their normals, the triangles and the colour of each (`paint`)."""
+    def mesh(self, triangles, colours=(), within=None):
+        """The points, their normals, the triangles and the colour of each (`paint`); of the box `within` alone, from corner to corner."""
         lo = np.min([f.box[0] for _, f, _, away in self.masses if not away], axis=0) - 3 * self.step
         hi = np.max([f.box[1] for _, f, _, away in self.masses if not away], axis=0) + 3 * self.step
+        if within is not None:
+            lo, hi = np.maximum(lo, within[0]), np.minimum(hi, within[1])
         axes = [np.arange(a, b, self.step) for a, b in zip(lo, hi)]
         grid = np.stack(np.meshgrid(*axes, indexing="ij"), axis=-1).reshape(-1, 3)
         volume = np.concatenate([self.field(part) for part in np.array_split(grid, max(1, len(grid) // 200000))]).reshape([len(a) for a in axes])

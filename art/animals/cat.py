@@ -21,12 +21,13 @@ AROUND = 56                   # points along the edge of an eye's opening
 # pupil: half its width and height; pads: the two of the whiskers; snout: metres the muzzle stands out; cheeks: how broad; ears: how far apart, high, broad;
 # blaze: the white runs up the bridge of the nose
 BROAD = dict(skull=(.0785, .0690, .0660), eye=(.0355, .0030, .0415), out=16, wide=.0195, up=.0142, down=.0126, tilt=.08, point=1.12, pupil=(.0086, .0126),
-             pads=(.0204, .0158), snout=.006, cheeks=.94, ears=(1.12, .84, 1.10), blaze=False)
+             pads=(.0186, .0160), snout=.006, cheeks=.94, ears=(1.12, .84, 1.10), blaze=False)
 EVEN = dict(skull=(.0740, .0700, .0660), eye=(.0340, .0030, .0420), out=15, wide=.0205, up=.0150, down=.0125, tilt=.15, point=1.16, pupil=(.0092, .0132),
             pads=(.0160, .0132), snout=.008, cheeks=.88, ears=(1.0, 1.0, 1.0), blaze=True)
 SLIM = dict(skull=(.0705, .0610, .0660), eye=(.0338, .0070, .0430), out=14, wide=.0208, up=.0140, down=.0112, tilt=.21, point=1.24, pupil=(.0080, .0124),
-            pads=(.0170, .0136), snout=.010, cheeks=.83, ears=(1.0, 1.15, 1.0), blaze=False)
+            pads=(.0170, .0136), snout=.008, cheeks=.83, ears=(1.0, 1.15, 1.0), blaze=False)
 PUPIL, GLEAM, LINE, SLIT = "1c1b1e", "ffffff", "141317", "77727f"  # of the black one: the edge round its eyes, and the slit of the shut ones
+MOUTH = "5b3a34"  # softer than the line round the eyes, so that these are seen first
 
 
 def ways(rings):
@@ -131,11 +132,14 @@ def face(h):
               ("head", bump(h, (s * .042 * h.skull[0] / .0740, .016, -.004), (.0290, .0340, .0400)), .026, False),                       # the temple, one line from the ear to the cheek
               ("head", skull(h, (s * .050, -.020, .004, .026, .024), (s * .066 * k, -.023, -.003, .0190, .0180), (s * .075 * k, -.028, -.008, .0120, .0115)), .030, False),  # the tuft of the cheek
               ("head", ball(eye_at(h, s), (EYE_BALL + .0012,) * 3), .014, False),                                      # the lids over the ball
-              ("head", bump(h, (s * .0205, -.0265, .0490 + .7 * out), (.0150, .0150, .0160)), .022, False),                         # the side of the nose, from the eye to the pad
-              ("head", bump(h, (s * .0125, -.0370, .0600 + out), (wide, high, .0190)), .014, False),                       # the pad of the whiskers
+              ("head", bump(h, (s * .0205, -.0265, .0490 + .7 * out), (.0150, .0150, .0160)), .023, False),                         # the side of the nose, from the eye to the pad
               (side, ear(h, s, (.0405, .030, .008, .0380, .0200), (.0550, .067, .010, .0275, .0130), (.0690, .103, .010, .0060, .0050)), .018, False)]
     m += [("head", skull(h, (0, .004, .0530, .0145, .0115), (0, -.013, .0660 + .7 * out, .0115, .0108), (0, -.0215, .0740 + out, .0098, .0085)), .018, False),  # the bridge of the nose
-          ("head", skull(h, (0, -.0380, .0100, .0275, .0180), (0, -.0455, .0400 + .4 * out, .0205, .0135), (0, -.0500, .0655 + out, .0150, .0110)), .012, False)]  # the jaw, that ends in the chin
+          ("head", skull(h, (0, -.0380, .0100, .0275, .0180), (0, -.0455, .0400 + .4 * out, .0205, .0135), (0, -.0500, .0570 + out, .0125, .0090)), .012, False),  # the jaw
+          ("head", skull(h, (0, -.0220, .0705 + out, .0105, .0090), (0, -.0310, .0690 + out, .0110, .0090), (0, -.0390, .0655 + out, .0110, .0090)), .012, False)]  # the lip: one easy line in profile from the nose to the mouth
+    m += [("head", bump(h, (s * .80 * wide, -.0375, .0600 + out), (wide, high, .0175)), .012, False) for s in SIDES]              # the two pads of the whiskers, round and full
+    m += [("head", bump(h, (0, -.0530, .0585 + out), (.0145, .0090, .0110)), .008, False),                                        # the chin, a small ball under them
+          ("head", skull(h, (0, -.0240, .0808 + out, .0020, .0020), (0, -.0320, .0790 + out, .0022, .0022), (0, -.0390, .0762 + out, .0022, .0022), (0, -.0440, .0730 + out, .0020, .0020)), .003, True)]  # the groove from the nose down
     for s in SIDES:
         m += [(None, ear(h, s, (.0510, .046, .0285, .0110, .0080), (.0530, .056, .0262, .0170, .0090), (.0560, .068, .0232, .0160, .0095), (.0605, .080, .0212, .0105, .0085), (.0665, .096, .0150, .0025, .0045)), .005, True)]
     return m
@@ -294,27 +298,65 @@ def front(h, head, x, y):
     return z[np.argmax(head.field(h.at + np.stack([np.full(521, x), np.full(521, y), z], axis=1)) < 0)]
 
 
+def snout(h, more=0.0):
+    """The part of the head that is cut finer than the rest: the pads, the nose and the chin, `more` metres larger all round."""
+    return bump(h, (0, -.0370, .0660 + h.snout), (.0400 + more, .0300 + more, .0300 + more))
+
+
 def mouth(h, head):
-    """A short line from the nose down, and two that fall away from it along the pads, laid on the skin of `head`."""
-    def on(x, y):
-        return (x, y, front(h, head, x, y) - .0004, .0011, .0011)
-    wide = .92 * h.pads[0]
-    lines = [[on(0, -.0265), on(0, -.0370)]] + [[on(0, -.0370), on(s * .40 * wide, -.0428), on(s * .80 * wide, -.0445), on(s * 1.12 * wide, -.0432)] for s in SIDES]
-    return Skin([("head", skull(h, *line), .001, False) for line in lines], step=.0010)
+    """Laid on the skin of `head`: a short line down the groove, and from its foot a shallow cup to each side that holds a pad from below, its end a little
+    higher than its beginning: content, and no wider than the pads. One line across both cheeks is a drawn smile; two that only fall look stern."""
+    wide = h.pads[0]
+
+    def on(x, y, thick):
+        return (x, y, front(h, head, x, y) + .0001, thick, thick)
+    lines = [[on(0, y, .0009) for y in np.linspace(-.0275, -.0425, 9)]]
+    for s in SIDES:
+        way = [on(s * 1.30 * wide * q, -.0425 - .0040 * np.sin(np.pi * q) + .0016 * q, t)
+               for q, t in zip(np.linspace(.12, 1, 8), (.0010, .0011, .0011, .0011, .0010, .0009, .0007, .0004))]
+        lines.append([on(0, -.0425, .0009)] + way)
+    return Skin([("head", skull(h, *line), .001, False) for line in lines], step=.0008)
+
+
+def whiskers(h, head):
+    """Three to a side, thin blades of two faces that hang a little: the points, normals and triangles."""
+    v, f = [], []
+    wide, high = h.pads
+    for s in SIDES:
+        for row, (up, out, rise) in enumerate(((.25, 1.00, .10), (-.05, 1.12, -.02), (-.35, 1.02, -.14))):
+            x, y = s * 1.15 * wide, -.0375 + up * high
+            root = np.array([x, y, front(h, head, x, y) - .0010])
+            way = np.array([s * .94, rise, -.16])
+            count = 6
+            for k in range(count):
+                q = k / (count - 1)
+                at = root + .058 * out * q * way + np.array([0, -.006 * q * q, -.010 * q * q])
+                half = np.array([0, .00075 * (1 - q) + .00008, 0])
+                v += [at + half, at - half]
+                if k:
+                    n = len(v)
+                    f += [(n - 4, n - 3, n - 2), (n - 3, n - 1, n - 2), (n - 4, n - 2, n - 3), (n - 3, n - 2, n - 1)]
+    v = np.array(v) + h.at
+    return v, np.tile((0.0, .6, .8), (len(v), 1)), np.array(f), np.full(len(f), -1)
+
+
+# the edge of the nose, its right half from the middle of the top to its foot: broad wings, and a stem that runs down into the groove
+NOSE = ((0, -.0182), (.0040, -.0180), (.0074, -.0186), (.0090, -.0203), (.0082, -.0221), (.0052, -.0234), (.0030, -.0253), (.0018, -.0275), (0, -.0284))
 
 
 def nose(h, head):
-    """A small triangle with its point down and round corners, laid on the skin of `head`; as the skin of the whole is too coarse for its corners."""
-    line, corner = [], .0019
-    for x, y, first in ((.0054, -.0192, -30), (-.0054, -.0192, 90), (0, -.0249, 210)):
-        a = np.radians(first + np.linspace(0, 120, 7))
-        line.append(np.stack([x + corner * np.cos(a), y + corner * np.sin(a)], axis=1))
-    line = np.vstack(line)
-    middle, count = line.mean(axis=0), len(line)
-    rows = ((1.0, -.0004, 1.0), (.88, .0010, .5), (.5, .0017, .15), (.02, .0018, 0.0))  # the share of the line, how high it stands, how far its normal leans out
-    v = np.array([(*q, front(h, head, *q) + high) for k, high, _ in rows for q in middle + k * (line - middle)]) + h.at
-    out = np.hstack([line - middle, np.zeros((count, 1))])
+    """The nose, laid on the skin of `head`, as the skin of the whole is too coarse for its corners."""
+    half = np.array(NOSE)
+    line = np.vstack([half, half[-2:0:-1] * (-1, 1)])
+    for _ in range(2):  # its corners rounded: each edge cut at a quarter from both ends
+        line = np.stack([.75 * line + .25 * np.roll(line, -1, axis=0), .25 * line + .75 * np.roll(line, -1, axis=0)], axis=1).reshape(-1, 2)
+    middle, count = np.array((0, -.0212)), len(line)
+    along = np.roll(line, -1, axis=0) - np.roll(line, 1, axis=0)
+    out = np.hstack([np.stack([-along[:, 1], along[:, 0]], axis=1), np.zeros((count, 1))])
+    out *= np.sign(np.einsum("ij,ij->", out[:, :2], line - middle))
     out /= np.linalg.norm(out, axis=1, keepdims=True)
+    rows = ((1.0, -.0008, 1.0), (.90, .0014, .7), (.60, .0026, .25), (.02, .0029, 0.0))  # the share of the line, how high it stands, how far its normal leans out
+    v = np.array([(*q, front(h, head, *q) + high) for k, high, _ in rows for q in middle + k * (line - middle)]) + h.at
     n = head.normal(v) + np.vstack([lean * out for _, _, lean in rows])
     f = outward(v, n, strips(len(rows), count))
     return v, n / np.linalg.norm(n, axis=1, keepdims=True), f, np.full(len(f), -1)
@@ -324,7 +366,7 @@ def muzzle(h):
     """The white of the face: over both pads and the chin, and with a blaze in a line that grows thin up the bridge of the nose."""
     wide = h.pads[0]
     over = [(.058, .0006), (.036, .0036), (.012, .0062), (-.010, .0105), (-.019, .0170)] if h.blaze else [(-.009, .0006), (-.013, .0085), (-.018, .0165)]
-    bridge = over + [(-.026, wide + .0130), (-.036, wide + .0165), (-.046, wide + .0125), (-.057, .0270), (-.068, .0235), (-.080, .0230)]
+    bridge = over + [(-.026, wide + .0130), (-.036, wide + .0165), (-.046, wide + .0150), (-.056, .0300), (-.068, .0240), (-.080, .0230)]
     up, across = np.array(bridge[::-1]).T
     fine = np.linspace(up[0], up[-1], 257)
     across = np.array([np.interp(np.linspace(y - .005, y + .005, 11), up, across).mean() for y in fine])  # its corners rounded
@@ -332,7 +374,7 @@ def muzzle(h):
 
     def field(p):  # seen from the front alone: a line across the skin where it turns away stays clean
         x, y, z = (p - h.at).T
-        side, back = np.abs(x) - np.interp(y, up, across, left=0.0, right=-.01) + .010, np.interp(y, (-.066, -.044), (.020, .032)) - z + .010
+        side, back = np.abs(x) - np.interp(y, up, across, left=0.0, right=-.01) + .010, np.interp(y, (-.066, -.044), (.012, .024)) - z + .010
         return np.maximum(np.hypot(np.maximum(side, 0), np.maximum(back, 0)), np.minimum(np.maximum(side, back), 0)) - .010  # its corner on the cheek is round
     return field
 

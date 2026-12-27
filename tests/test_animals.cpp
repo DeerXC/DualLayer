@@ -223,7 +223,7 @@ void TestBodies()
             CHECK(p.firstIndex == at);
             at += p.indexCount;
         }
-        CHECK(at == m.indices.size() && m.parts.size() <= 10 && m.indices.size() / 3 < 10000);
+        CHECK(at == m.indices.size() && m.parts.size() <= 10 && m.indices.size() / 3 < 12000);
         std::printf("  %s: %zu triangles, %zu draws\n", b.name.c_str(), m.indices.size() / 3, m.parts.size());
         // every triangle's front is the side its normals face (clockwise, left-handed: the cross of two edges points out)
         int wrong = 0;

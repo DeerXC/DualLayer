@@ -39,9 +39,9 @@ class Body:
         self.points.append(np.hstack([v, n, weights]))
         self.count += len(v)
 
-    def skin(self, form, triangles, ground, colours=(), blend=0.012):
+    def skin(self, form, triangles, ground, colours=(), blend=0.012, within=None):
         """colours: a field and the colour of where it is less than 0, each over those before it."""
-        mesh = form.mesh(triangles, [field for field, _ in colours])
+        mesh = form.mesh(triangles, [field for field, _ in colours], within)
         self.add(mesh, form.hold(mesh[0], JOINTS, blend), [ground] + [c for _, c in colours])
 
     def sheet(self, rows, triangles, side, joint, above, below, colours):
@@ -104,12 +104,15 @@ def make_cat(name):
     coat = [(any_of(*back, cat.brow(h)), stripes), (any_of(cat.muzzle(h), *whites), white)] if stripes else []
     paw = [m for m in masses if m[0] in ("leg", "paw")]  # a skin of its own that goes into the breast: joined to the other paw it would pull that along
     whole = Skin([m for m in masses if m[0] not in ("leg", "paw")] + cat.face(h))
-    body.skin(whole, 5800, ground, coat + [(cat.ears(h), inner), (cat.hole(h), None)], 0.016)
+    body.skin(whole, 5600, ground, coat + [(cat.ears(h), inner), (cat.hole(h), None), (cat.snout(h, -.0015), None)], 0.016)
+    fine, reach = Skin(whole.masses, .0016), np.array((.044, .034, .034))  # the same surface once more, finer: no seam is seen between the two
+    middle, edge = h.at + (0, -.0370, .0660 + h.snout), cat.snout(h)
+    body.skin(fine, 2200, ground, coat + [(cat.hole(h), None), (lambda p: -edge(p), None)], 0.016, (middle - reach, middle + reach))
     if paw:
         body.skin(Skin(paw), 420, ground, [(any_of(*whites[1:]), white)])
-    body.skin(cat.mouth(h, whole), 240, cat.PUPIL if stripes else inner)
-    button = cat.nose(h, whole)
-    body.add(button, held(len(button[0]), "head"), [nose])
+    body.skin(cat.mouth(h, whole), 360, cat.MOUTH if stripes else inner)
+    for piece, colour in ((cat.nose(h, whole), nose), (cat.whiskers(h, whole), white or cat.SLIT)):
+        body.add(piece, held(len(piece[0]), "head"), [colour])
     body.skin(Skin(cat.ways(line)), 900, ground, [(bands, stripes), (tip, stripes)] if stripes else [], 0.045)
     for s in cat.SIDES:
         body.skin(cat.eye(h, s), 460, iris, [(cat.shade(h, s), dark), (cat.pupil(h, s), cat.PUPIL), (cat.gleams(h, s), cat.GLEAM)])
