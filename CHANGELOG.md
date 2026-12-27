@@ -905,6 +905,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - A photo of the evening that a mended thread has changed is noted once and dotted in the album (2026-12-28, DESIGN 3.3, `data/changed.tsv`).
 - The crate of apples under the lintel is seen crushed on the first return, and is played by `tests/play_crate.txt` (2026-12-28, DESIGN 8.10).
 - At noon a door is answered by one who is at home, or by nobody: who is out in the town is not heard there too (2026-12-28, DESIGN 3.11, `data/homes.tsv`).
+- The evening remembered is about 6 s shorter: pictures without words, no line cut (2026-12-28, DESIGN 5.1).
 - The fish shop's awning takes two photos: a ring and an old pile to tie it to, and a wind cloth that shows in the evening which one holds; a rope on the lee side is seen slack in the night (2026-12-28, DESIGN 8.6, `tests/play_lee.txt`).
 - The student of the crossing has a name, Haya, and is the one who shelters in the church; the captain has sailed before the wave (2026-12-28, DESIGN 1.3, 9).
 - A played script may wait until the game lets her walk (2026-12-28, `src/app/Script.h`).
