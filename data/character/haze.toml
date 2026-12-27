@@ -1,0 +1,86 @@
+# A woman of 66 who looks after the candles at the church door: silver hair in a bun, a dark blouse, a long dark skirt.
+# Put together by tools/skin/person.py from VRoid files that exist (docs/DESIGN.md 6.7), which says what the tables are; the values of [face] are in
+# features.py, of [build] in build.py, of the marks in painted.py and bands.py. Colours are sRGB.
+
+[files]
+body = "crowd_c.vrm"
+hair = "crowd_e.vrm"
+lashes = false
+
+[kin]                               # a face of its own (tools/skin/kin.py)
+faces = [["crowd_g2.vrm", 0.5], ["teru_v2.vrm", 0.35]]
+
+[face]
+eye = [0.88, 0.66]
+tilt = -7
+iris = 0.86
+brow = [1.1, 0.85]
+brow_up = 0.012
+brow_tilt = -6
+nose = 1.25
+nose_up = -0.02
+mouth = 1.05
+jaw = -0.03
+chin = 0.05
+cheek = -0.06
+
+[build]
+height = 1.66
+head = 0.97
+hips = 0.566
+torso = [0.94, 0.92]
+arm = 1.02
+arm_thick = 0.9
+leg_thick = 0.92
+hand = 0.98
+neck = 1.05
+
+[rest]
+relaxed = 0.35
+
+[colours]
+skin = [0.88, 0.78, 0.74]
+iris = ["2C333C", "6A7A84"]
+years = 1.0
+
+[[dye]]
+cloth = "_HAIR"
+colour = "ACA8A6"
+detail = 0.45
+
+[[dye]]
+cloth = "FaceBrow"
+colour = "9A9490"
+detail = 0.2
+
+[[dye]]
+cloth = "FaceEyeline"
+colour = "6B5650"
+detail = 0.2
+
+[[dye]]
+cloth = "Tops"
+colour = "3A3A48"
+detail = 0.5
+
+[[dye]]
+cloth = "Bottoms"
+colour = "33313A"
+detail = 0.5
+
+[[dye]]
+cloth = "Shoes"
+colour = "2A2628"
+detail = 0.5
+
+[[mark]]
+kind = "no_locks"
+over_mouth = 0.02
+
+[motion]                            # whose motions they are, solved for this body
+clips = [
+    ["player", "walk,idle_l"],
+    ["crowd_g", "stand,stand_1,stand_2"],
+    ["suzu", "talk"],
+    ["crowd_k", "saved,saved_1,saved_2"],
+]

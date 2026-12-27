@@ -41,9 +41,9 @@ aji	build/cast/crowd_h.dls	quiet
 sawa	build/cast/sawa.dls	quiet
 buri	build/cast/crowd_l.dls	quiet
 masu	build/cast/masu.dls	quiet
-# the three of the stair, the one of the fish shop and the one of the candles; the last has the face of one of the boats, who stands on the quay, never in one view with this one
+# the three of the stair, the one of the fish shop and the one of the candles
 kare	build/cast/crowd_j.dls	quiet
 tai	build/cast/crowd_i.dls	quiet
 ana	build/cast/crowd_g.dls	quiet
 hira	build/cast/hira.dls	quiet
-haze	build/cast/crowd_h.dls	quiet
+haze	build/cast/haze.dls	quiet
