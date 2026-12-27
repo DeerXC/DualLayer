@@ -18,7 +18,7 @@ from island import fleet, ground as G, land as L, mesh as M, palette as P, rules
 from island.geo import spline
 from island.parts import flights as flights_
 from island.parts.stonework import footprint
-from island.parts import aerial, beacon, beds, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, looks, planting, q2, quayside, radio_room, scenes, sea_watch, stage, studio, wreck
+from island.parts import aerial, beacon, beds, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, lintel, looks, planting, quayside, radio_room, scenes, sea_watch, stage, studio, wreck
 
 from . import art, dds, png
 from .tufts import grass_of
@@ -78,7 +78,7 @@ def things_of(t, blds, mats):
     out = []
     plan = world.shared(t, blds).plan
     walls = world.wall_faces(blds, plan)                                # the faces a drawn mark is put on
-    for th in scenes.read_things(walls, t["finds"]) + q2.stall_things(t, plan) + lighthouse.keeper_things(blds)[0] + aerial.aerial_things() + fish_shop.awning_things() + [favours.candles_thing(), favours.lantern_thing()] + radio_room.room_things() + studio.door_things() + church.board_things() + lighthouse.tin_things() + [sea_watch.lines_thing(), sea_watch.bag_thing()] + home.things():
+    for th in scenes.read_things(walls, t["finds"]) + lintel.stall_things(t, plan) + lighthouse.keeper_things(blds)[0] + aerial.aerial_things() + fish_shop.awning_things() + [favours.candles_thing(), favours.lantern_thing()] + radio_room.room_things() + studio.door_things() + church.board_things() + lighthouse.tin_things() + [sea_watch.lines_thing(), sea_watch.bag_thing()] + home.things():
         boxes = [(state, states_of(moment), mats.thing(mat), (c[0], c[2], c[1]), (hf[0], hf[2], hf[1]), (rest[0] if rest else 0.0), looks.in_game(rest[1] if len(rest) > 1 else '', hf))
                  for state, moment, mat, c, hf, *rest in th["boxes"]]           # rest: the yaw, and the look: its name (island/parts/looks.py) or its parts
         h = th["handle"]
@@ -200,7 +200,7 @@ def of_the_night(out, mats, t, by_moment):
         return kept
     for make, states in ((church.nave_shelter, dlt.STORM), (studio.mud_line, dlt.STORM), (home.pale_trace, dlt.INTACT),
                          (harbour.fair_ropes, dlt.INTACT | dlt.NIGHT_MENDED), (wreck.sail, dlt.NIGHT_BROKEN),
-                         (functools.partial(q2.propped_lintel, t=t), dlt.INTACT), (stage.solids, dlt.INTACT), (stage.ashore, dlt.INTACT), (stage.quay_benches, dlt.INTACT), (stage.made_ready, HALF), (stage.crowd, UP), (stage.broken, dlt.STORM), (fish_shop.awning_whole, dlt.INTACT)):
+                         (functools.partial(lintel.propped_lintel, t=t), dlt.INTACT), (stage.solids, dlt.INTACT), (stage.ashore, dlt.INTACT), (stage.quay_benches, dlt.INTACT), (stage.made_ready, HALF), (stage.crowd, UP), (stage.broken, dlt.STORM), (fish_shop.awning_whole, dlt.INTACT)):
         m = M.Mesh()
         make(m)
         put(m, states)

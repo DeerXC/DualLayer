@@ -236,7 +236,7 @@ STALL = dict(s=5.7, depth=1.2, jamb=0.72, foot=1.9, lintel_bottom=2.9, lintel_to
              houses=(5.7, 11.7), west_d=3.5, east_d=2.4,       # the two houses along the stair, from s to s (a stair that climbs under the houses), their depths,
              house_gap=0.3)                    # how far from the stair's edge they stand
 
-# the mason's handcart with its stack of stone (parts/q2.py; DESIGN 8.10): its half size (along, across, up); the bed's height and thickness, the wheels' width
+# the mason's handcart with its stack of stone (parts/lintel.py; DESIGN 8.10): its half size (along, across, up); the bed's height and thickness, the wheels' width
 # across and their place along, the height of the handle and how far it leans back, the height of the rope round the stones; the stones from the foot up: (along, across, high,
 # turn in radians, tone); what the mason sets on them when the cart is home: his last stone (along, across, turn), to the foot of `cap` (long, across, thick), the plate driven in under the lintel, as
 # deep as the lintel, so that its front edge is seen in the lintel's own face; `new`: the tone of these two, fresh cut, a step paler than the old stones. UNITS: metres over the paving
@@ -245,7 +245,7 @@ CART = dict(half=(0.40, 0.26, 0.99), bed=(0.36, 0.07), wheel=(0.46, 0.06, 0.08),
 # the same cart in the storm night when nobody has pushed it: the fall of the portal threw it on its side, away from the way for a body. (along, across) are from the middle of the cart that stood there,
 # across toward the house. `half`: the box round what lies there; `foot`: where the soles of its wheels are; `lie`: the two stones that lie by the bed, each (along, across, its middle over the tread,
 # turn, roll); `loose`: the third stone, which rolled down toward the square, (along, across, turn), and `wheel`: the wheel that came off and leans on it, (along, across, turn, roll): these two lie on the
-# tread at their own place, a step lower than the cart (q2.tread_top). UNITS: metres, radians
+# tread at their own place, a step lower than the cart (lintel.tread_top). UNITS: metres, radians
 THROWN = dict(half=(0.42, 0.36, 0.55), foot=-0.34, lie=((0.12, 0.33, 0.26, 0.25, 0.0), (0.20, 0.27, 0.793, -0.35, 0.20)),
               loose=(-0.84, -0.02, 0.60), wheel=(-1.03, 0.26, 0.60, 1.22))
 # the fallen portal in the storm night: the box of the fill that closes the stair, half along, across and up, and its middle over the ground; its pieces, each (what it is, along the

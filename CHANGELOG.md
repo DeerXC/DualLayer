@@ -895,6 +895,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Those in the boats and the singer see the surge come: they point, grip and duck, the song breaks off as she looks round, over the boats to the open sea (2026-12-27, DESIGN 5.1 and 8.9, `data/beats.tsv`).
 - Three of the town greet Nagi as she comes near, each in a way of their own (2026-12-27, DESIGN 6.5, `src/app/CastPlay.h`).
 - Gulls over the drying fish, the pot and the paper windmills of the evening are heard from their places (2026-12-27, DESIGN 10.8, `data/sources.tsv`).
+- The parts of the map named by what they hold: `lintel.py` and `headland.py` in place of `q2.py` and `q4.py`, 2026-12-27 (`docs/ARCHITECTURE.md`, the table of the map).
 - The still people in the public's boats duck as the surge nears, a boat at a time (2026-12-27, DESIGN 8.9, `shaders/surge.hlsli`).
 - Pennants up the climb behind the market hall, a rest on its landing, and the traces of the flight from the lighthouse to the square (2026-12-27, DESIGN 6.5, `data/left.tsv`).
 - Cats and gulls answer Nagi before she is on them (2026-12-27, DESIGN 6.5, `src/scene/Animals.h`).

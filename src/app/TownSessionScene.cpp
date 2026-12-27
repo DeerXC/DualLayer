@@ -21,7 +21,7 @@ constexpr float kLetGoSeconds = 0.6f;  // UNITS: seconds from her eye out to beh
 constexpr char kLineBack[] = "THE LINE IS TOO SHORT: BACK TO ITS PLACE"; // a row of data/text_ja.tsv
 constexpr char kLineFell[] = "THE LINE IS TOO SHORT: IT FELL"; // the same, in the evening
 constexpr char kDoorLantern[] = "door lantern"; // tools/map/island/parts/favours.py: its first box is on the stone, its last on the hook
-constexpr char kStoneBlock[] = "lintel block"; // tools/map/island/parts/q2.py: pushed under the lintel it holds the stair
+constexpr char kStoneBlock[] = "lintel block"; // tools/map/island/parts/lintel.py: pushed under the lintel it holds the stair
 
 const town::ThingDef* DoorLanternOf(const town::TownData& town)
 {
