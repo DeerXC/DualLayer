@@ -176,13 +176,20 @@ finale	3	time:2	shot	dark_sora
 # draft (2026-12-25), for the author to correct:
 finale	3	time:0.5	line		sora	sorrow	おねえちゃんに、おまつり見せたかったの
 finale	3	time:4.6	line		sora	sorrow	……ママにも、会いたかった
-finale	3	time:3.5	shot	dark_photo			
+# how she came in, and why nobody heard of her that night. Drafts (2026-12-27)
+finale	3	time:3.6	line		sora		かぎ、ずっと持ってたの。……ないしょで
+finale	3	time:4.6	line		sora	sorrow	写真を見てたら、ねむっちゃった
+finale	3	time:3.6	shot	dark_photo			
 finale	3	time:0.5	line				夕凪の空を照らす
 # 4: what is in her heart
+# whose words they are; what they mean is not said (DESIGN 1.4)
+finale	3	time:3.4	line		sora	smile	……ママの字だよ
 finale	4	time:3	shot	dark_both			
 finale	4	time:0.5	line		nagi	sorrow	ひとりにして、ごめん
 finale	4	time:3.5	shot	dark_nagi			
-finale	4	time:0.5	line		nagi	smile	……今夜は一緒に、灯台で見よう
+# what the night of before did to this room, as much of it as is said (DESIGN 8.11)
+finale	4	time:0.5	line		nagi	sorrow	この部屋にも、夜には海が来る
+finale	4	time:3.8	line		nagi	smile	……今夜は一緒に、灯台で見よう
 finale	4	time:4	fade_out	1			
 finale	4	time:1.2	props	scene=ending			
 

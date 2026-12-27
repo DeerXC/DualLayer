@@ -1365,6 +1365,7 @@ The drawing is on the wall over the bed, in coloured chalk, without writing: Mum
 Teru's note to Sora (5.1, beat 4) lies on the table from the festival night on.
 Rejected: a bare hook with no trace, because one empty hook of five reads as a spare one.
 In the evening E3, shown to Teru, has him take a lamp along when he goes to look for Sora. In the night it stands beside him on the market square, the one warm light of the lower town (`town::AddGroundLamp`). Why: every photo that is entered should change something that can be seen, and E3 alone changed nothing; it also leads to the one who knows that the studio is locked. He is asked for the sake of the dark and nothing is said of a storm. Rejected: the lighthouse wound in the evening so that it burns through the night, because that is the last act of the ending (5.4).
+He greets her once in the night and once more by day, whichever came first: a day meeting that kept silent because she had met him in the other night was too cold for a father. In the finale Sora says that she had kept the key and fell asleep over the photos, and that the words on the back are their mother's hand; Nagi says only that the sea comes into this room at night.
 Teru's log is the words of the table and nothing after them: what became of Sora is left unsaid (9).
 Rejected: a trail of chalk marks through the lanes to the cellar of the bell stair, with a map of a hideout and a child's lantern: it tells of a child found there, and Sora is in the studio.
 

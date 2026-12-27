@@ -440,6 +440,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The hint of an aim is said after a minute without progress, never at once after a failure (2026-12-27, DESIGN 10.1).
 - The favours that save a name are aims between the sea watch and the stair (2026-12-27, DESIGN 8.6).
 - Everyone a deed saved is seen in the night after it: the three of the stair, ヒラ and ハゼ (2026-12-27, DESIGN 10.1).
+- Teru greets her by day although he met her in the night, and Sora says how she came into the darkroom (2026-12-27, DESIGN 8.11).
 - The bunting let go of in the evening hangs down the wall and lies on the quay, where it is picked up; at noon it is still tied on again (2026-12-27, DESIGN 3.6, 8.8).
 - The board at the church door with its lists of names, the tin box on the lighthouse gallery, shut and open, and the aisle of the nave level: ground stood 0.75 m through its floor; things out of the picture are no longer drawn (2026-12-23; DESIGN 5.1, 10.6, `parts/church.py`, `parts/lighthouse.py`, `render/Culling.h`).
 - The day ferry of noon, coming alongside outside the mole, the first prop of one state in the batch and the solid of its state (2026-12-23; DESIGN 5.1, `parts/ferry.py`, `spec.py` DAY_FERRY).

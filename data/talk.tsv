@@ -27,9 +27,22 @@ saved.haze	haze	night	flag:candles		haze	smile	もう少しで、壁にぶつか
 # (person *: everyone but Nagi and Sora; speaker *: the person met). A moment is one word, so it stands once for each. In full to
 # the first person of the game; to the others Nagi's line alone, and their own talk goes on at once
 # her father sees first that she is back, then keeps the secret. Draft (2026-12-25), for the author to correct
-back.teru	teru	noon	first	set:secret_told	teru	surprise	ナギ？　……帰ってたのか
+# he has not seen her that day, though she has met him in the night. Drafts (2026-12-27)
+back.teru	teru	noon	!talked:noon !talked:evening	set:secret_told	teru	surprise	ナギ？　……帰ってたのか
+back.teru					nagi		うん。……ただいま
+back.teru					teru	smile	……おかえり。よく、帰ってきた
 back.teru					nagi		父さん。……ソラには、まだ内緒にしてて
 back.teru					teru		……わかった
+dusk.teru	teru	evening	!talked:noon !talked:evening	set:secret_told	teru	surprise	ナギ……？　最後の船は、まだのはずだ
+dusk.teru					nagi		……先に、来ちゃった。ただいま
+dusk.teru					teru	smile	……そうか。よく、帰ってきた
+dusk.teru					nagi		ソラには、まだ内緒にしてて
+dusk.teru					teru		……わかった
+# in the night, before what he tells of his search
+night.teru	teru	night	!talked:noon !talked:evening !talked:night !flag:teru_light	learn:teru_studio	teru	surprise	ナギ！？　……無事だったか
+night.teru					teru	sorrow	ソラが、いないんだ。……どこにも
+night.teru					teru	sorrow	嵐の前に、写真館も見た。鍵がかかってた
+night.teru					nagi		……見つける。必ず
 short.noon	*	noon	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
 short.evening	*	evening	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
 secret.noon	*	noon	first	set:secret_told	*	surprise	ナギ！？
@@ -50,6 +63,10 @@ dress.shown					nagi	sorrow	……うまく、言えない
 # a photo that means something to the one it is shown to, and is not the one that helps. Drafts (2026-12-25), for the author to correct
 dress.now	suzu	evening	photo:E1		suzu	surprise	え、いまの私？　……昼に見てたら、ひっくり返ってたかも
 room.teru	teru	night	photo:E4		teru	sorrow	……母さんの部屋だ。合い鍵は、もう何年も見つからん
+room.teru.noon	teru	noon	photo:E4		teru	sorrow	母さんの写真館だ。……鍵は、かけたままにしてある
+room.teru.noon					teru		合い鍵だけが、うちの鍵かけから消えてな。……ずっと前だ
+room.teru.dusk	teru	evening	photo:E4		teru	sorrow	母さんの写真館だ。……鍵は、かけたままにしてある
+room.teru.dusk					teru		合い鍵だけが、うちの鍵かけから消えてな。……ずっと前だ
 pole.shown	kochi	evening	photo:E2 !flag:aerial		kochi		旗の重みで、傾いてるのか。……いや、祭りの間だけだ
 # the photo of him below the lighthouse, shown to him: he takes a lamp along (8.11). Drafts (2026-12-25), for the author to correct
 lamp.teru	teru	evening	photo:E3 !flag:teru_light	set:teru_light	teru	surprise	……ソラが、撮ったのか
