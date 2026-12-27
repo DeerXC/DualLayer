@@ -113,6 +113,7 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     m_gpu.shades.Init(m_gpu.models, m_doors); // after the doors, whose panes they stand at
     StartPhotos();
     m_book.SetSettings(notepage::ReadNotebookSettings(m_config), help::ReadHelpSettings(m_config));
+    m_aims.SetHintAfter(help::ReadHelpSettings(m_config).aimHintSeconds);
     if (std::string error; !m_scene.Ties().Load("data/ties.tsv", error))
     {
         DL_LOG_ERROR("Main", "no line can be untied: %s", error.c_str());
@@ -360,6 +361,7 @@ void TownSession::ReloadConfig()
     m_scene.SetSettings(photo::ReadViewfinder(m_config));
     m_sightSettings = sight::ReadSightSettings(m_config);
     m_book.SetSettings(notepage::ReadNotebookSettings(m_config), help::ReadHelpSettings(m_config));
+    m_aims.SetHintAfter(help::ReadHelpSettings(m_config).aimHintSeconds);
     LoadTalks();
     m_menu.SetVolumes(menu::LoadSettingsFile(m_settingsFile, sound::ReadVolumes(m_config)));
     SetSoundVolumes();

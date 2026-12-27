@@ -2,7 +2,7 @@
 // She says it once as it changes; from then on it is the first line of the notebook. It says why she goes, never what to do there.
 // Which:  the opening names it by a step (props aim=NAME in data/beats.tsv); from the first photo on it is the first row whose
 //         conditions hold for the day, so a save, a chapter and a return all give the same one without a record of their own.
-// Stuck:  a row may have a second line, said once after kStuck seconds with the same aim: the hint, and with it the photo or the
+// Stuck:  a row may have a second line, said once after [help] aim_hint_seconds with the same aim and nothing found: the hint, and with it the photo or the
 //         place she thinks of. WHY not with the first: after a try in vain it told the answer before the player had looked for one.
 // Rejected: a mark in the world or on the screen's edge, because the player then follows the mark and no longer looks at the town.
 // Plain C++, no Windows: tested without a window (tests/test_aims.cpp).
@@ -19,7 +19,6 @@
 namespace dl::aim
 {
 
-inline constexpr float kStuck = 60.0f; ///< with one aim before its second line. TUNE: 45 .. 180
 inline constexpr char kByStep[] = "step"; ///< the condition of a row that only a step of the opening names
 
 struct Aim
@@ -87,6 +86,12 @@ class Aims
         return nullptr;
     }
 
+    /// UNITS: seconds with one aim, and nothing found, before its second line.
+    void SetHintAfter(float seconds)
+    {
+        m_hintAfter = seconds;
+    }
+
     /// Once a frame while she is free to go. What she says now: the line of a new aim, or its second line; "" for nothing.
     std::string Update(float dt, const day::Day& day, day::Moment moment, bool opening)
     {
@@ -96,11 +101,20 @@ class Aims
         {
             m_said = name;
             m_for = 0.0f;
+            m_hinted = false;
             return now != nullptr ? now->line : std::string();
         }
+        const std::size_t found = day.Facts().size() + day.Flags().size();
+        m_for = found != m_found ? 0.0f : m_for; // whoever finds something is not stuck
+        m_found = found;
         const float before = m_for;
         m_for += dt;
-        return now != nullptr && before < kStuck && m_for >= kStuck ? now->stuck : std::string();
+        if (now == nullptr || m_hinted || before >= m_hintAfter || m_for < m_hintAfter)
+        {
+            return {};
+        }
+        m_hinted = true;
+        return now->stuck;
     }
 
     /// A new game or another one goes on: its aim is said anew.
@@ -115,7 +129,10 @@ class Aims
     std::vector<Aim> m_aims;
     std::string m_named; ///< by the last step
     std::string m_said;
-    float m_for = 0.0f; ///< since it was said
+    float m_for = 0.0f;       ///< UNITS: seconds since it was said, or since something was found
+    float m_hintAfter = 60.0f; ///< UNITS: seconds: [help] aim_hint_seconds
+    std::size_t m_found = 0;  ///< the facts and the flags of the day at that time
+    bool m_hinted = false;    ///< the second line was said
 
     static bool Add(std::vector<Aim>& aims, const std::vector<std::string>& cells, int number, std::string& error)
     {

@@ -263,6 +263,7 @@ void TestSettings()
     if (shipped.LoadFile("config/default.ini").errors.empty())
     {
         CHECK(shipped.GetFloat("help", "exact_seconds", -1.0f) > 0.0f); // the section is there
+        CHECK(shipped.GetFloat("help", "aim_hint_seconds", -1.0f) > 0.0f);
         CHECK(std::fabs(dl::help::ReadHelpSettings(shipped).exactSeconds - HelpSettings{}.exactSeconds) < 1.0e-6f);
     }
     else

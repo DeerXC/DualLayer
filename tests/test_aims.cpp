@@ -2,7 +2,7 @@
 //   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_aims.cpp -o test_aims
 //   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only aims
 // What is checked: wrong rows are refused; the first row that holds is the aim, and in the opening only the named one; it is said
-// once, its second line once after kStuck; the shipped rows give an aim at every point of the story until Sora is found.
+// once, its second line once after its time, and what is found starts the time again; the shipped rows give an aim at every point of the story until Sora is found.
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -41,6 +41,24 @@ void TestRows()
     for (int i = 0; i < 300; ++i)
     {
         said += a.Update(1.0f, day, Moment::Night, true) == "up the hill" ? 1 : 0;
+    }
+    CHECK(said == 1);
+    CHECK(a.Name("home"));
+    a.Restart();
+    a.Name("home");
+    a.SetHintAfter(10.0f);
+    CHECK(a.Update(1.0f, day, Moment::Night, true) == "go home");
+    for (int i = 0; i < 9; ++i)
+    {
+        CHECK(a.Update(1.0f, day, Moment::Night, true).empty());
+    }
+    Day finds;
+    finds.Set("bell");
+    CHECK(a.Update(1.0f, finds, Moment::Night, true).empty()); // it would have come now
+    said = 0;
+    for (int i = 0; i < 30; ++i)
+    {
+        said += a.Update(1.0f, finds, Moment::Night, true) == "up the hill" ? 1 : 0;
     }
     CHECK(said == 1);
     CHECK(a.Update(0.1f, day, Moment::Night, false) == "the boats");

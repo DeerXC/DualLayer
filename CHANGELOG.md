@@ -438,6 +438,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The first noon shows the lantern with its empty hook as she says why; one question at a time on the way to the radio (2026-12-27, DESIGN 3.13, `data/clues.tsv`).
 - At the close the ring round the last name is drawn in sight, and the photo is laid beside the names (2026-12-27, DESIGN 5.4).
 - The hint of an aim is said after a minute without progress, never at once after a failure (2026-12-27, DESIGN 10.1).
+- The time of that hint is in the config, and what is found starts it again (2026-12-27, `config/default.ini` [help]).
 - The favours that save a name are aims between the sea watch and the stair (2026-12-27, DESIGN 8.6).
 - Everyone a deed saved is seen in the night after it: the three of the stair, ヒラ and ハゼ (2026-12-27, DESIGN 10.1).
 - Teru greets her by day although he met her in the night, and Sora says how she came into the darkroom (2026-12-27, DESIGN 8.11).
