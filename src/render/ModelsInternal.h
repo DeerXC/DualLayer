@@ -3,7 +3,8 @@
 // ModelsInternal.h - what the files of Models share and nothing outside them may use: the paths of the shaders, the
 //                    constant buffers as C++ structs (each mirrors a cbuffer of a shader field for field), the built-in
 //                    values and the look of the ripple. Included only by render/Models*.cpp.
-// Files:   Models.cpp         Init, Shutdown, the states, the pictures and their samples, the settings, the keys and Draw
+// Files:   Models.cpp         Init, Shutdown, the settings, the keys and Draw
+//          ModelsTargets.cpp  the render states, the pictures drawn into and their samples, the one triangle over a target
 //          ModelsShaders.cpp  every shader: made at Init and again by F5
 //          ModelsMeshes.cpp   the shapes, the figure and the occlusion map of the town on the GPU
 //          ModelsScene.cpp    one picture of a moment: its frame constants, the lamps, the sky, the objects

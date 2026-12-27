@@ -2,7 +2,7 @@
 // Frustum:   the planes of what a view-projection matrix keeps, read from the matrix itself (Gribb and Hartmann, 2001):
 //            a point is kept when -w <= x <= w, -w <= y <= w and 0 <= z <= w (Direct3D's clip space), and each of those
 //            six sums is a plane in world space. It works the same for the perspective of the camera and the orthographic
-//            box of the shadow. The shadow raster does not clip depth (Models.cpp, shadowRaster: a caster nearer the light
+//            box of the shadow. The shadow raster does not clip depth (ModelsTargets.cpp, shadowRaster: a caster nearer the light
 //            than the box is flattened onto its front, so a tall wall behind the box still casts): its frustum keeps only
 //            the four sides.
 // Casters:   the shadow pass leaves out what stands beside or behind the picture and casts away from it (CasterFrustum): the picture

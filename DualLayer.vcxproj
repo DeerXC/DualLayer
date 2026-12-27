@@ -131,6 +131,7 @@
     <ClCompile Include="src\render\ModelsScene.cpp" />
     <ClCompile Include="src\render\ModelsShaders.cpp" />
     <ClCompile Include="src\render\ModelsShadow.cpp" />
+    <ClCompile Include="src\render\ModelsTargets.cpp" />
     <ClCompile Include="src\render\ModelsTown.cpp" />
     <ClCompile Include="src\render\ModelsWater.cpp" />
     <ClCompile Include="src\render\ModelsSeaGlow.cpp" />

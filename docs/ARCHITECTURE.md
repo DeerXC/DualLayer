@@ -306,7 +306,7 @@ Whatever reads a picture reads it at one sample: before the water `CopyForReflec
 After the scene each picture's colour is resolved for the ripple's composite, the bloom and the grade.
 The colour's resolve is a full-screen pass (`PSResolveColour`) that weights each sample by 1 / (1 + its luminance after the exposure) before the mean (Karis 2014): the hardware's plain mean lets a bright lamp or sky carry the pixel against a dark roof, and the edge stays hard after the grade.
 MSAA shades a pixel once and only gives the edges of triangles more samples, so a cut inside a pixel shader (the toon steps of the sun, the cloud's silhouette, lit side and rim, the overcast's steps, the end of a foam line or of the rain's sheen) is drawn one pixel wide by `AAStep` (`shaders/lighting.hlsli`): a smoothstep over the change of its input over one pixel (`fwidth`), taken where the neighbouring pixels run the same code (after the cloud march, not inside it).
-Cut-out materials (`PSTextured`, alpha mode cutout) draw their edge by alpha-to-coverage (the blend is made in `src/render/Models.cpp`): the alpha, sharpened to one pixel round the cutoff (`CoverageOf`), is the share of the samples covered; the picture's alpha keeps the moment.
+Cut-out materials (`PSTextured`, alpha mode cutout) draw their edge by alpha-to-coverage (the blend is made in `src/render/ModelsTargets.cpp`): the alpha, sharpened to one pixel round the cutoff (`CoverageOf`), is the share of the samples covered; the picture's alpha keeps the moment.
 A skinned MToon material still clips.
 A photo's picture (`render/ModelsPhoto.cpp`) has the same samples as the frame's.
 
