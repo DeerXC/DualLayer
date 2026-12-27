@@ -48,6 +48,7 @@ class Cut:
     stripes: tuple                  # metres up: from, to
     under: float                    # what is left of the light under the next crease
     crease: float                   # and the light on the pressed edge
+    waves: tuple = ()               # lines of waves over the pleats, each [count round, metres up, tall, thick, sRGB]
     waist: float = 0.0              # metres: a dress is cut through here, and the skirt sewn on (0: the cloth is a skirt)
 
 
@@ -213,6 +214,11 @@ def sewn_on(cooked, dense, band):
     return out / out.sum(1, keepdims=True)
 
 
+def crest(turn, count, height, tall):
+    """The height of a line of `count` waves round the body, each with a round crest `tall` metres over its trough; `turn`: 0 .. 1."""
+    return height + tall * (0.5 + 0.5 * np.cos(2 * np.pi * turn * count))
+
+
 def picture(cut):
     """The skirt's picture: a column of CELL texels a pleat, the band and the hem as the rows lie."""
     linear = lambda c: (np.array(c, float) / 255) ** 2.2
@@ -235,10 +241,15 @@ def picture(cut):
     for low, high in cut.stripes:
         edge = np.clip(np.minimum(y - low, high - y) / 0.0004 + 0.5, 0, 1)[:, None, None]
         colour = colour * (1 - edge) + linear(cut.stripe) * edge
-    colour = np.clip(colour * shade[..., None], 0, 1)
-    cell = np.round(255 * colour ** (1 / 2.2)).astype(np.uint8)
+    whole = np.tile(colour, (1, cut.pleats, 1))
+    # a line runs on over the pleats as they lie closed: what is under the next one goes on with it
+    turn = (np.arange(cut.pleats)[None, :, None] + np.minimum(u / hidden, 1.15)[:, None, :]).reshape(TALL, -1) / cut.pleats
+    for count, height, tall, thick, tint in cut.waves:
+        off = np.abs(y[:, None] - crest(turn + 1.4 * height, count, height, tall))
+        whole += (linear(tint) - whole) * np.clip((thick - off) / 0.002 + 0.5, 0, 1)[..., None]
+    whole = np.clip(whole * np.tile(shade, (1, cut.pleats))[..., None], 0, 1)
     data = io.BytesIO()
-    Image.fromarray(np.tile(cell, (1, cut.pleats, 1))).save(data, "PNG")
+    Image.fromarray(np.round(255 * whole ** (1 / 2.2)).astype(np.uint8)).save(data, "PNG")
     return data.getvalue()
 
 
