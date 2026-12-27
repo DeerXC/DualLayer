@@ -46,6 +46,7 @@ void TownSession::FollowStorm()
     {
         m_things.Set(pole, !tie::AerialBent(m_scene.Ties(), m_scene.Progress(), moment), m_moments);
     }
+    m_things.Set("aerial flags", !tie::FlagsLeft(m_scene.Ties(), m_scene.Progress()), m_moments); // open: nothing of them
     // the favours: what the storm left, and before it where a keg or a lamp was put by then
     const day::Moment moment = m_scene.Moment();
     for (const tie::Line& line : m_scene.Ties().All())

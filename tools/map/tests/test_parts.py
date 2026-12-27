@@ -79,6 +79,13 @@ class AerialTest(unittest.TestCase):
                 self.assertLessEqual(len(box[6]), 32)
 
 
+    def test_the_flags_are_a_thing_of_their_own(self):
+        """The night's pole has no bunting among its boxes, so that it can stand bent without it; without the bunting there is nothing at all."""
+        things = {t["name"]: t for t in aerial.aerial_things()}
+        self.assertEqual([(b[0], b[1]) for b in things["aerial flags"]["boxes"]], [(0, "B")] * 4)
+        self.assertEqual([(b[0], b[1]) for b in things["aerial night"]["boxes"]], [(0, "B")] * 2 + [(1, "B")] * 2)
+
+
 class FavoursTest(unittest.TestCase):
     """The things of the favours (docs/DESIGN.md 8.6; parts/favours.py)."""
     SHED = dict(c=(25.85, -16.55), w=5.0, d=7.0, t=(0.995, -0.1))

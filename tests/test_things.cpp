@@ -462,7 +462,7 @@ void TestData()
 {
     const town::TownData& t = Town();
     CHECK(t.startState == dl::scene::kStateEvening); // the game starts in the evening
-    CHECK(t.things.size() == 26); // the marks of the table of finds (tools/map/island/finds.py), the stair's two, the log of the lamp room, the aerial's two,
+    CHECK(t.things.size() == 27); // the marks of the table of finds (tools/map/island/finds.py), the stair's two, the log of the lamp room, the aerial's two,
                                   // the way to the radio room and what is in it, the notice at the office's door (tools/map/island/parts/radio_room.py), the church board, the tin box, the door of the studio and what the storm left there (studio.py)
                                   // the sea watch's two (tools/map/island/parts/sea_watch.py) and the two at home (home.py), the awning (fish_shop.py), the keg, the candles and the lantern at the lighthouse door (favours.py)
     struct Want
@@ -520,6 +520,21 @@ void TestData()
         const int bent = night ? dl::scene::kStateStorm : dl::scene::kStateEvening;
         CHECK(aside[0][bent] > 1.0f && aside[1][bent] < 0.01f);
         CHECK(night || (aside[0][dl::scene::kStateNoon] < 0.01f && aside[1][dl::scene::kStateNoon] < 0.01f));
+    }
+    // the torn bunting of the bent pole (8.8): in the storm night only, and nothing is there once it is set open; the pole beside it stays as it is
+    {
+        const auto flags = std::find_if(t.things.begin(), t.things.end(), [](const town::ThingDef& d) { return d.name == "aerial flags"; });
+        CHECK(flags != t.things.end() && flags->text.empty() && flags->boxes.size() == 4);
+        for (const town::ThingBox& b : flags != t.things.end() ? flags->boxes : std::vector<town::ThingBox>{})
+        {
+            CHECK(b.state == 0 && b.states == dl::scene::kStorm);
+        }
+        town::Things things;
+        things.Init(t);
+        town::TriMesh none;
+        std::array<town::TriMesh, dl::scene::kStateCount> props;
+        town::Moments moments(&none, props);
+        CHECK(!things.IsOpen("aerial flags") && things.Set("aerial flags", true, moments) && things.IsOpen("aerial flags") && !things.IsOpen("aerial night"));
     }
     // the tin box (docs/DESIGN.md 5.1, beat 8): in the storm night only, shut until the beats open it; no hand reaches it, and it stops no foot
     {

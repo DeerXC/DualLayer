@@ -163,7 +163,7 @@ class ScenePlay
     /// `here`: play goes on in that moment.
     void Follow(day::Moment moment, const Place& here)
     {
-        m_ties.LetGo(m_moment, m_day);
+        m_ties.Leave(m_moment, m_day);
         m_left = here; // a return from it needs a place that is not the origin of the map
         m_moment = moment;
         m_held = 0.0f;
@@ -300,7 +300,7 @@ class ScenePlay
     /// Back to the night: a line in her hands is let go, and the table of the day says what the storm made of the rest.
     void Settle(std::string& error)
     {
-        m_ties.LetGo(m_moment, m_day);
+        m_ties.Leave(m_moment, m_day);
         m_moment = day::Moment::Night;
         m_through.clear();
         if (m_rules != nullptr)

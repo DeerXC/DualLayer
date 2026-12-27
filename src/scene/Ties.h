@@ -5,7 +5,8 @@
 //           by the one rule of Day::Where and nothing is kept here but what her hands hold.
 // Left:     a line let go of without a new place (she leaves the moment, or walks off farther than the line is long)
 //           is tied by the festival people to its first place, the tallest pole: the try that fails in 8.8. So a line is
-//           always tied somewhere, and there is no state of a line lying about.
+//           always tied somewhere, and there is no state of a line lying about. Only the night's picture knows more: the aerial's
+//           line in her hands as she leaves the evening is kept as loose (Leave), and that night has no flags on the pole.
 // Bare:     a line whose fixed end is `-` is no rope but a thing by itself (the keg, the candles). Its places are where it can stand:
 //           taken up and put down it goes the way of a line, and with both places at one spot E changes the first for the other,
 //           once: with no word of it, a second press would undo the first.
@@ -44,6 +45,7 @@ inline constexpr float kAside = 0.10f;
 inline constexpr float kSlack = 3.0f; ///< UNITS: metres the line reaches past its farthest place before it slips away
 
 inline constexpr const char* kEavesFact = "under the eaves"; ///< the same: a thing of one spot is hung there for good (Act::Hang)
+inline constexpr const char* kLoose = "loose"; ///< in place of the name of a place in the Day: untied from the aerial in the evening and tied nowhere by her
 inline constexpr const char* kAerialFact = "the aerial's line"; ///< tools/map/island/rules.py FACTS
 
 /// What one line saves.
@@ -113,10 +115,12 @@ struct Line
         }
         return nullptr;
     }
-    /// Where the line is tied in `moment`: where the Day says, else the first place.
+    /// Where the line is tied in `moment`: where the Day says, else the first place. Loose in the evening (kLoose), it is where noon left it:
+    /// a line tied to the lamp at noon after that still saves the pole.
     const Place& Tied(const day::Day& day, day::Moment moment) const
     {
-        const Place* p = Find(day.Where(name, moment));
+        const std::string at = day.Where(name, moment);
+        const Place* p = Find(at == kLoose ? day.Where(name, day::Moment::Noon) : at);
         return p != nullptr ? *p : places.front();
     }
 };
@@ -352,6 +356,17 @@ class Ties
         return true;
     }
 
+    /// She leaves `moment` with what is in her hands. As LetGo, but the aerial's line taken off in the evening is written down as loose: no
+    /// flags are on the pole that night (FlagsLeft). The pole is bent by then all the same.
+    void Leave(day::Moment moment, day::Day& day)
+    {
+        const Line* held = Held();
+        if (LetGo(moment, day) && moment == day::Moment::Evening && held->Tied(day, moment).Has(kAerialFact))
+        {
+            day.Move(held->name, moment, kLoose);
+        }
+    }
+
   private:
     std::vector<Line> m_lines;
     int m_held = -1; ///< an index into m_lines; -1: the hands are empty
@@ -406,13 +421,10 @@ class Ties
     void TieTo(const Place& place, day::Moment moment, day::Day& day)
     {
         const Line& l = *Held();
-        if (l.Tied(day, moment).name != place.name)
+        day.Unmove(l.name, moment);
+        if (l.Tied(day, moment).name != place.name) // else back where the hours before left it: no act, and noon carries into this moment again
         {
-            day.Unmove(l.name, moment);
-            if (l.Tied(day, moment).name != place.name) // back where the hours before left it: no act, and noon carries into this moment again
-            {
-                day.Move(l.name, moment, place.name);
-            }
+            day.Move(l.name, moment, place.name);
         }
         m_held = -1;
     }
@@ -455,6 +467,13 @@ inline bool AerialBent(const Ties& ties, const day::Day& day, day::Moment moment
         }
     }
     return false;
+}
+
+/// The storm has left torn bunting on the aerial: a line was on it as the night came, not taken off in the evening.
+inline bool FlagsLeft(const Ties& ties, const day::Day& day)
+{
+    const auto on = [&day](const Line& l) { return l.Tied(day, day::Moment::Night).Has(kAerialFact) && day.Where(l.name, day::Moment::Night) != kLoose; };
+    return std::any_of(ties.All().begin(), ties.All().end(), on);
 }
 
 /// The facts of a place as the bits of the table; a fact the table does not name has none.

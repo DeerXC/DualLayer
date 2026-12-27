@@ -165,6 +165,44 @@ void TestStorm()
     CHECK(!tie::Storm(t, empty, kept, error) && !error.empty() && kept.Has("aerial"));
 }
 
+/// The torn bunting of the storm night (DESIGN 8.8): on the bent pole unless she took the line off it in the evening, and the same after a save.
+void TestFlagsLeft()
+{
+    Ties t = Lines();
+    const auto left = [&t](const Day& day) // as it is, and as a save gives it back
+    {
+        const char* path = "test_ties_flags.tmp";
+        std::string error;
+        Day kept;
+        CHECK(day.SaveFile(path) && kept.LoadFile(path, error));
+        std::filesystem::remove(path);
+        CHECK(tie::FlagsLeft(t, kept) == tie::FlagsLeft(t, day) && AerialBent(t, kept, Moment::Night) == AerialBent(t, day, Moment::Night));
+        return tie::FlagsLeft(t, day);
+    };
+    Day day;
+    CHECK(left(day)); // never untied
+    t.Use(kAtAerial, Moment::Noon, day);
+    t.Leave(Moment::Noon, day);
+    CHECK(left(day) && day.Where("bunting_line", Moment::Night).empty()); // left loose at noon: somebody ties it on again
+
+    Day lamp;
+    t.Use(kAtAerial, Moment::Evening, lamp);
+    t.Use(kAtLamp, Moment::Evening, lamp);
+    CHECK(!left(lamp) && AerialBent(t, lamp, Moment::Night));
+
+    Day carried;
+    t.Use(kAtAerial, Moment::Evening, carried);
+    t.Leave(Moment::Evening, carried);
+    CHECK(!left(carried) && AerialBent(t, carried, Moment::Night) && !Saved(t, carried) && t.Held() == nullptr);
+    Day back = carried; // the next time she ties it to the pole herself
+    t.Use(kAtAerial, Moment::Evening, back);
+    t.Use(kAtAerial, Moment::Evening, back);
+    CHECK(left(back));
+    t.Use(kAtAerial, Moment::Noon, carried); // and the right act at noon still counts after the vain one of the evening
+    t.Use(kAtLamp, Moment::Noon, carried);
+    CHECK(!left(carried) && !AerialBent(t, carried, Moment::Night) && Saved(t, carried));
+}
+
 void TestBentKnot()
 {
     Ties t;
@@ -464,7 +502,15 @@ void TestPlay()
     {
         play.Update(in);
     }
-    CHECK(play.Ties().Held() == nullptr && !play.Progress().Has("aerial"));
+    CHECK(play.Ties().Held() == nullptr && !play.Progress().Has("aerial") && tie::FlagsLeft(play.Ties(), play.Progress()));
+
+    play.Follow(Moment::Evening, {}); // carried off from the evening
+    CHECK(play.Ties().Use(kAtAerial, Moment::Evening, play.Progress()) == Act::Untie);
+    for (int i = 0; i < 15 && play.Moment() != Moment::Night; ++i)
+    {
+        play.Update(in);
+    }
+    CHECK(play.Moment() == Moment::Night && !tie::FlagsLeft(play.Ties(), play.Progress()));
 }
 
 void TestLeave()
@@ -514,6 +560,7 @@ int main()
     TestTable();
     TestHands();
     TestStorm();
+    TestFlagsLeft();
     TestBentKnot();
     TestKept();
     TestBare();

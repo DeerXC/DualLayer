@@ -1,9 +1,10 @@
 """The harbour office's radio aerial (docs/DESIGN.md 8.8; spec.AERIAL), the tallest pole of the quay: a wooden mast in bands of cream and red with an iron topmast, two yards
 and the wires between them.
 
-It stands straight, or bent toward the hook that the bunting line pulls from, and at the storm night a bent one is wound with torn bunting. The shape is a condition of the
-day (scene/Ties.h AerialBent), so the pole is two things of the town file, each with a shut state (bent, as long as nothing is mended) and an open one (straight): one for the
-evening and one for the storm night, as a mast bent in the night can still stand straight in the evening. No hand uses them (a thing with no line of text, scene/Things.h).
+It stands straight, or bent toward the hook that the bunting line pulls from, and at the storm night a bent one is wound with torn bunting, unless the line was taken off it in the
+evening. The shape is a condition of the day (scene/Ties.h AerialBent), so the pole is two things of the town file, each with a shut state (bent, as long as nothing is mended) and an open one (straight): one for the
+evening and one for the storm night, as a mast bent in the night can still stand straight in the evening. The torn bunting is a third (Ties.h FlagsLeft), which has nothing in
+its open state. No hand uses them (a thing with no line of text, scene/Things.h).
 
 The mast is a curve: at s metres along it from the foot it leans by lean(s) from the upright: a little at its root, `lean` degrees up to `stiff` and then more and more, up to `tip` at its head.
 Every part of it is placed by that curve, so the straight pole is the same pole with no lean.
@@ -213,17 +214,22 @@ def mast_box(state, moment, s0, s1, bent, parts):
     return (state, moment, "aerial", tuple(c), half, yaw, look)
 
 
-def pole(state, moment, bent, torn=False):
-    """The boxes of one pole: what a body meets, and the rest over its head. The storm night's is painted darker, as every colour of that night is (docs/DESIGN.md 6.2)."""
+def pole(state, moment, bent):
+    """The boxes of one pole: what a body meets, and the rest over its head."""
     a = A["split"]
-    looks = [(0.0, a, foot_parts(bent)), (a, A["length"], head_parts(bent))] + ([(1.0, 2.1, parts) for parts in torn_parts()] if torn else [])
+    return boxes_of(state, moment, bent, [(0.0, a, foot_parts(bent)), (a, A["length"], head_parts(bent))])
+
+
+def boxes_of(state, moment, bent, looks):
+    """A box for each look (from where to where along the mast, its parts). The storm night's is painted darker, as every colour of that night is (docs/DESIGN.md 6.2)."""
     shade = 0.72 if moment == "B" else 1.0
     return [mast_box(state, moment, s0, s1, bent, [(*p[:5], tone(p[5], shade), p[6]) for p in parts]) for s0, s1, parts in looks]
 
 
 def aerial_things():
-    """The aerial as two things of the town file. Noon is before the wind and the festival night after it, whatever is mended: both stand in either state of the evening's."""
+    """The aerial as two things of the town file, and what is left of the bunting as a third. Noon is before the wind and the festival night after it, whatever is mended: both stand in either state of the evening's."""
     x, y = A["foot"]
     base = dict(verb="open", handle=(x, y, spec.QUAY_Z + 1.0), item="", after="", text="")
     return [dict(base, name="aerial evening", boxes=pole(0, "evening+festival", True) + pole(0, "noon", False) + pole(1, "festival", True) + pole(1, "evening+noon", False)),
-            dict(base, name="aerial night", boxes=pole(0, "B", True, torn=True) + pole(1, "B", False))]
+            dict(base, name="aerial night", boxes=pole(0, "B", True) + pole(1, "B", False)),
+            dict(base, name="aerial flags", boxes=boxes_of(0, "B", True, [(1.0, 2.1, parts) for parts in torn_parts()]))]
