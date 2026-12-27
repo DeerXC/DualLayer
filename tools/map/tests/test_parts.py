@@ -897,7 +897,7 @@ class ThrownCartTest(unittest.TestCase):
         across, wide, _along = spec.CART["wheel"]
         size_of = {shape: (across, across, wide) for shape, _c in close.close_meshes()["cart wheel"]}
         for k, stone in enumerate(spec.CART["stones"]):
-            size_of.update({shape: (*stone[:2], stone[2] - spec.CART["joint"]) for shape, _c in close.close_meshes()["cart stone %d" % (k + 1)]})
+            size_of.update({shape: (*stone[:2], stone[2] - spec.CART["joint"]) for shape, _c in close.close_meshes()["thrown stone %d" % (k + 1)]})
         pieces = []                                                         # (middle, size, turn, foot, top) of each, in the island's axes
         for state, moment, mat, centre, _half, ang, look in cart["boxes"]:
             if (state, moment, mat) != (0, "B", "block"):

@@ -428,4 +428,5 @@ def shoes():
 MAKE = {"note": note, "supper": lambda: supper(False), "supper eaten": lambda: supper(True), "tin shut": lambda: tin(False), "tin open": lambda: tin(True), "first photo": first_photo, "log noise": lambda: log_paper(False), "log clear": lambda: log_paper(True),
         "notice": notice, "plaque": plaque, "suzu bag": suzu_bag, "letter": envelope, "clothes": clothes, "shoes": shoes, "table things": table_things,
         "slide square": lambda: slide.fallen()[0], "slide lane": lambda: slide.fallen()[1], "cart stone 1": lambda: slide.dressed(0), "cart stone 2": lambda: slide.dressed(1),
-        "cart stone 3": lambda: slide.dressed(2), "cart stone last": lambda: slide.dressed(3), "cart wheel": slide.cart_wheel, "apple crate": slide.apple_crate}
+        "cart stone 3": lambda: slide.dressed(2), "cart stone last": lambda: slide.dressed(3), "cart wheel": slide.cart_wheel, "apple crate": slide.apple_crate,
+        "thrown stone 1": lambda: slide.dressed(0, True), "thrown stone 2": lambda: slide.dressed(1, True), "thrown stone 3": lambda: slide.dressed(2, True), "prop stub": slide.prop_stub}

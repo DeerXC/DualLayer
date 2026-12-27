@@ -43,9 +43,9 @@ class Stone:
                     n = np.zeros(3)
                     n[i], n[j] = s, t
                     self.cut(n, half[i] + half[j] - worn, "edge")
-        for k in range(3) if hewn else ():                                  # a face squared by hand: three planes more on it, each leant a hair (`hewn`: how much)
+        for k in range(3) if hewn else ():                                  # a face squared by hand: five planes more on it, each leant a hair (`hewn`: how much)
             for s in (-1, 1):
-                for _ in range(3):
+                for _ in range(5):
                     n, at = rng.normal(0, hewn, 3), rng.uniform(-0.6, 0.6, 3) * half
                     n[k], at[k] = s, s * half[k]
                     self.cut(n, n @ at, "skin")
@@ -125,9 +125,9 @@ def ground(clear=True):
     H = np.full(A.shape, S["floor"])
     for k in range(8):
         H[A > S["steps"][0] + k * S["steps"][1]] = S["floor"] + (k + 1) * S["steps"][2]
-    H[np.abs(B) > S["wall"][0]] = np.maximum(H, S["wall"][1])[np.abs(B) > S["wall"][0]]
     jamb = (np.abs(A) < L["depth"] / 2) & (np.abs(B) > S["wide"] / 2)
     H[jamb] = L["lintel_bottom"]
+    H[~jamb & (np.abs(B) > S["wall"])] = 9.0                              # nothing lies on the walls beside the stair
     H[np.abs(B) > S["wide"] / 2 + L["jamb"]] = 9.0
     for a0, a1, b0, b1 in S["clear"] if clear else ():
         H[(A > a0) & (A < a1) & (B > b0) & (B < b1)] = 9.0
@@ -177,10 +177,10 @@ def reach_at(h):
     return -np.interp(f, *S["front"]), np.interp(f, *S["back"])
 
 
-def let_down(stone, H, rng, tries, wish, lean=0.3, spot=None, yaw=(0.0, 2 * np.pi), top=None, tip=None, proud=2.6, over=0.0, margin=0.012):
+def let_down(stone, H, rng, tries, wish, lean=0.3, spot=None, yaw=(0.0, 2 * np.pi), top=None, tip=None, proud=2.6, over=0.0, margin=0.012, steep=9.0):
     """Lays the stone in the best of `tries` places: (stone turned, its place) or None. `wish(a, b, h)`: what a place costs beside its height; `yaw`: the turns it may lie in;
     `top(a, b)`: the height it may not pass; `tip`: how far it leans to one end; `proud`: how many times its height it may stand over what is round it, so that no tower grows;
-    `over`: how far out of the heap's slope it may stand; `margin`: how far inside those points its middle must lie, less than nothing for a thing that is wedged."""
+    `over`: how far out of the heap's slope it may stand; `margin`: how far inside those points its middle must lie, less than nothing for a thing that is wedged; `steep`: the slope it would roll off."""
     best = None
     for _ in range(tries):
         x, y = spot(rng) if spot else (rng.uniform(-1.2, 1.4), rng.uniform(-1.45, 1.45))
@@ -188,6 +188,8 @@ def let_down(stone, H, rng, tries, wish, lean=0.3, spot=None, yaw=(0.0, 2 * np.p
         r = int(max(3, 0.3 * min(stone.size[:2]) / CELL))
         patch = H[max(i - r, 0):i + r + 1, max(j - r, 0):j + r + 1]
         ga, gb = np.gradient(patch, CELL)
+        if np.hypot(np.median(ga), np.median(gb)) > steep:
+            continue
         slope = np.clip([np.median(ga), np.median(gb)], -0.6, 0.6) if rng.random() < 0.6 else np.zeros(2)
         up = np.array([-slope[0], -slope[1], 1.0]) + np.append(rng.normal(0, lean * 0.4, 2), 0)
         up /= np.linalg.norm(up)
@@ -232,19 +234,19 @@ def let_down(stone, H, rng, tries, wish, lean=0.3, spot=None, yaw=(0.0, 2 * np.p
     return body, at
 
 
-def shape_of(kind, rng):
+def shape_of(kind, rng, r=None):
     """A stone of one of the kinds that fell: a tread, a block of the walls, a half of the lintel, rubble."""
     L = spec.STALL
     if kind == "lintel":
         size = (S["lintel"], L["depth"] * 0.62, L["lintel_top"] - L["lintel_bottom"])
-        s = Stone(size, 0.022, 0.016, rng).broken(rng, (1, 0, 0.25), (size[0] / 2 - 0.10, 0, 0), 0.13, 6).chipped(rng, 1)
+        s = Stone(size, 0.03, 0.032, rng).broken(rng, (1, 0, 0.25), (size[0] / 2 - 0.10, 0, 0), 0.22, 8).chipped(rng, 4, (0.04, 0.10))
     elif kind == "tread":
         size = (rng.uniform(0.5, 1.0), rng.uniform(0.36, 0.44), rng.uniform(0.15, 0.19))
-        s = Stone(size, 0.02, 0.014, rng).broken(rng, (1, rng.normal(0, 0.35), rng.normal(0, 0.2)), (size[0] / 2 - rng.uniform(0.04, 0.12), 0, 0)).chipped(rng, rng.integers(0, 3))
+        s = Stone(size, 0.02, 0.022, rng).broken(rng, (1, rng.normal(0, 0.35), rng.normal(0, 0.2)), (size[0] / 2 - rng.uniform(0.04, 0.12), 0, 0)).chipped(rng, rng.integers(0, 3))
     elif kind in ("block", "small"):
         size = np.array((rng.uniform(0.34, 0.66), rng.uniform(0.28, 0.42), rng.uniform(0.2, 0.32))) * (1.0 if kind == "block" else rng.uniform(0.5, 0.75))
         s = Stone(size, 0.016, 0.03, rng).broken(rng, (rng.normal(0.8, 0.3), rng.normal(0, 0.5), rng.normal(0, 0.3)), (size[0] / 2 - rng.uniform(0.08, 0.22) * size[0], 0, 0)).chipped(rng, rng.integers(1, 4), (0.02, 0.12 * size[0] + 0.02))
-    elif kind == "beam":                                                    # the prop, broken: its end in splinters
+    elif kind == "beam":                                                    # the prop, broken: its ends in splinters
         side = L["prop_side"]
         size = np.array((rng.uniform(0.75, 1.15), side, side))
         s = Stone(size, 0.012)
@@ -253,9 +255,10 @@ def shape_of(kind, rng):
                 q = Stone((size[0], side * 0.335, side * 0.5), 0.004)
                 end = size[0] / 2 - rng.uniform(0.0, 0.30)
                 q.cut((1, rng.normal(0, 1.2), rng.normal(0, 1.2)), end, "break").cut((1, rng.normal(0, 2.0), rng.normal(0, 2.0)), end + 0.02, "break")
+                q.cut((-1, rng.normal(0, 1.2), rng.normal(0, 1.2)), size[0] / 2 - rng.uniform(0.0, 0.12), "break")
                 s.parts.append(q.moved(np.eye(3), (0, y * side, z * side)))
     else:                                                                   # rubble: a corner of a block, broken all round
-        r = rng.uniform(*S[kind])
+        r = r or rng.uniform(*S[kind])
         size = r * rng.uniform((1.0, 0.7, 0.5), (1.5, 1.1, 0.8))
         s = Stone(size, 0.1 * r)
         for _ in range(3):
@@ -287,31 +290,36 @@ def heap():
         """A half of the lintel, its broken end toward the other: `side` it lies on, `tip` how steeply, `h` about how high."""
         across = np.pi / 2 if side < 0 else -np.pi / 2
         for _ in range(6):
-            if lay("lintel", 500, lambda a, b, z: 0.8 * abs(b - side * 0.55) + 0.6 * abs(a + 0.3) + 0.8 * abs(z - h), tip=tip, yaw=(across - 0.4, across + 0.4),
-                   spot=lambda r: (r.uniform(-0.45, 0.1), side * r.uniform(0.2, 1.0)), proud=9.0, over=0.3, margin=-0.06):
+            if lay("lintel", 900, lambda a, b, z: 1.5 * abs(b - side * 0.74) + 0.6 * abs(a + 0.2) + 0.8 * abs(z - h), tip=tip, yaw=(across - 0.4, across + 0.4),
+                   spot=lambda r: (r.uniform(-0.45, 0.1), side * r.uniform(0.2, 1.0)), proud=9.0, over=0.3, margin=0.03):
                 return
         raise SystemExit("slide.py: a half of the lintel finds no place")
 
-    missed, whole = 0, True
+    def prop():
+        """The prop in its two ends, thrown against the front of the heap."""
+        for side, b0 in ((-1, -0.5), (1, 0.45)):
+            for _ in range(12):
+                if lay("beam", 400, lambda a, b, h, at=b0: abs(b - at) + abs(h - 0.95) + abs(a + 0.55), tip=(0.45, 1.0), spot=lambda r, at=b0: (r.uniform(-0.75, -0.35), at + r.uniform(-0.3, 0.3)),
+                       proud=9.0, over=0.5, margin=-0.16, top=lambda a, b: 2.0, yaw=(0.2, np.pi - 0.2) if side > 0 else (np.pi + 0.2, 2 * np.pi - 0.2)):
+                    break
+
+    # what comes down between the stones, when the heap is so high: the halves of the lintel, which broke at its crack, and the prop; the last stones lie on them
+    between = [(S["first"], lambda: lintel(-1, (0.45, 0.85), S["first"])), (S["second"], lambda: (lintel(1, (0.2, 0.55), S["second"] + 0.25), prop()))]
+    missed = 0
     while missed < S["missed"]:                                             # large stones while one finds a place under the top of the heap, then smaller ones between them
         kind = rng.choice(("block", "tread"), p=(0.55, 0.45)) if missed < S["missed"] / 2 else "small"
         found = lay(kind, 220, lambda a, b, h: 0.3 * abs(a - 0.05), lean=0.7, top=crown)
         missed = missed + 1 if not found else missed if kind == "small" else 0
-        if whole and H[(np.abs(A) < 0.4) & (np.abs(B) < 1.2)].mean() > S["first"]:
-            whole = False
-            lintel(-1, (0.45, 0.85), S["first"])                            # the lintel broke in two at its crack: the first half came down with the stones under it
-    body = H.copy()
-    lintel(1, (0.12, 0.4), S["crown"] - 0.2)                                      # the second hangs on the jamb
+        if between and H[(np.abs(A) < 0.4) & (np.abs(B) < 1.2)].mean() > between[0][0]:
+            between.pop(0)[1]()
+    if between:
+        raise SystemExit("slide.py: the heap is too low for the lintel")
     for _ in range(S["upon"]):
         lay(rng.choice(("block", "small")), 80, lambda a, b, h: 0.2 * abs(a), lean=1.0, top=lambda a, b: crown(a, b) + 0.3)
-    for side, b0 in ((-1, -0.5), (1, 0.45)):                                # the prop
-        for _ in range(8):
-            if lay("beam", 200, lambda a, b, h, at=b0: abs(b - at) + abs(h - 0.95) + abs(a + 0.55), tip=(0.45, 1.0), spot=lambda r, at=b0: (r.uniform(-0.75, -0.35), at + r.uniform(-0.3, 0.3)), proud=9.0, over=0.3, margin=-0.08, top=lambda a, b: 1.9,
-                   yaw=(0.2, np.pi - 0.2) if side > 0 else (np.pi + 0.2, 2 * np.pi - 0.2)):
-                break
+    body = H.copy()
     for kind, count in (("rubble", S["counts"][0]), ("gravel", S["counts"][1])):
         for _ in range(count):
-            lay(kind, 40, lambda a, b, h: rng.uniform(0, 1.6), lean=1.2, spot=lambda r: (r.normal(-0.3, 0.6), r.uniform(-1.25, 1.25)), top=lambda a, b: crown(a, b) + 0.4, proud=0.8)
+            lay(kind, 40, lambda a, b, h: rng.uniform(0, 1.6), lean=1.2, spot=lambda r: (r.normal(-0.3, 0.6), r.uniform(-1.1, 1.1)), top=lambda a, b: crown(a, b) - 0.1, proud=0.8, over=0.3, steep=0.3)
     return out, H, body
 
 
@@ -347,17 +355,55 @@ def open_sky(F, p, n, rng, rays=64):
     return float((w * free).sum() / w.sum())
 
 
+STEP = 4                                       # cells of the map to one of the dirt
+
+
 def earth(body, rng):
-    """The dirt and dust between the stones: a mound a little under them, so that no light comes through the heap."""
-    step = 4
-    E = minimum_filter(np.where(body > 5, S["floor"], body), 9)[::step, ::step] - 0.16
-    E = np.where(np.abs(B[::step, ::step]) > S["wide"] / 2 - 0.06, -0.2, np.minimum(E, np.interp(A[::step, ::step], *S["mound"]))) + rng.uniform(-0.03, 0.03, E.shape)
-    V = np.stack([A[::step, ::step], B[::step, ::step], E], -1)
+    """The dirt and dust between the stones, heights on a coarse map: a mound a little under them, so that no light comes through the heap."""
+    E = minimum_filter(np.where(body > 5, S["floor"], body), 5)[::STEP, ::STEP] - 0.12
+    return np.where(np.abs(B[::STEP, ::STEP]) > S["wide"] / 2 - 0.06, -0.2, np.minimum(E, np.interp(A[::STEP, ::STEP], *S["mound"]))) + rng.uniform(-0.03, 0.03, E.shape)
+
+
+def slopes(E):
+    """The triangles of the dirt over the paving."""
+    V = np.stack([A[::STEP, ::STEP], B[::STEP, ::STEP], E], -1)
     for i in range(E.shape[0] - 1):
         for j in range(E.shape[1] - 1):
             for t in ((V[i, j], V[i + 1, j], V[i + 1, j + 1]), (V[i, j], V[i + 1, j + 1], V[i, j + 1])):
-                if max(q[2] for q in t) > S["floor"] and max(q[2] for q in t) < 5:
+                if max(q[2] for q in t) > S["floor"]:
                     yield np.array(t)
+
+
+def bedded(E, F, rng):
+    """[(stone, its middle, kind)] of the broken stones that stick in the dirt, by about half of each: the heap is steep, and its dirt alone is a bare wall between the large stones.
+    The large ones first, then smaller ones in the places left; none where a fallen stone lies."""
+    t = np.array(list(slopes(E)))
+    n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+    area = np.linalg.norm(n, axis=1) / 2
+    n /= 2 * area[:, None]
+    at, wide, out = np.zeros((0, 3)), np.zeros(0), []
+    for (r0, r1), tries in S["bedded"]:
+        for k in rng.choice(len(t), tries, p=area / area.sum()):
+            u = np.sort(rng.random(2))
+            r = rng.uniform(r0, r1)
+            p = np.array([u[0], u[1] - u[0], 1 - u[1]]) @ t[k] + n[k] * 0.1 * r
+            if len(at) and (np.linalg.norm(at - p, axis=1) < 0.42 * (wide + r)).any():
+                continue
+            q = p + n[k] * 0.25 * r + 0.3 * r * rng.normal(0, 1, (12, 3))
+            i = np.column_stack([(q[:, :2] - LOW) / CELL, (q[:, 2] + 0.3) / DEEP]).astype(int)
+            i = np.clip(i, 0, np.array(F.shape) - 1)
+            if F[tuple(i.T)].mean() > 0.2:
+                continue
+            try:
+                stone = shape_of("rubble", rng, r).moved(turn(rng.normal(0, 1, 3), rng.uniform(0, 2 * np.pi)))
+                c, X = stone.middle()
+            except ValueError:
+                continue
+            if np.abs(X[:, 1] - c[1] + p[1]).max() > (S["wide"] / 2 if abs(p[0]) < 0.5 * spec.STALL["jamb"] else S["wall"]) - 0.01 or (X[:, 2] - c[2] + p[2]).max() < S["floor"]:
+                continue
+            at, wide = np.vstack([at, p]), np.append(wide, r)
+            out.append((stone.moved(np.eye(3), -c), p, "rubble"))
+    return out
 
 
 @functools.lru_cache(maxsize=None)
@@ -365,7 +411,10 @@ def fallen():
     """The heap as two pieces, its stones toward the square and those toward the lane, each face in one of a few colours."""
     laid, _H, body = heap()
     rng = np.random.default_rng(S["seed"] + 1)
-    F, tris, colours, side = filled(laid), [], [], []
+    E = earth(body, rng)
+    laid = laid + bedded(E, filled(laid), rng)
+    F, tris, colours, side, wood = filled(laid), [], [], [], []
+    F |= ((np.arange(F.shape[2]) + 0.5) * DEEP - 0.3)[None, None] < (np.kron(E, np.ones((STEP, STEP)))[:A.shape[0], :A.shape[1]] - 0.05)[..., None]
     for s, at, kind in laid:
         base = np.array(S["colours"][kind][rng.integers(len(S["colours"][kind]))]) * rng.uniform(0.88, 1.06)
         for q in s.parts or [s]:
@@ -380,26 +429,34 @@ def fallen():
                     tris.append((on[0], on[i], on[i + 1]))
                     colours.append(c)
                     side.append(at[0] < 0)
-    for t in earth(body, rng):
+                    wood.append(kind == "beam")
+    for t in slopes(E):
         tris.append(t)
-        colours.append(np.array(S["earth"]) * rng.uniform(0.9, 1.1))
+        colours.append(np.array(S["earth"]) * rng.uniform(0.8, 1.2))
         side.append(t[:, 0].mean() < 0)
-    tris, colours, side = np.array(tris), np.array(colours), np.array(side)
+        wood.append(False)
+    tris, colours, side, wood = (np.array(q) for q in (tris, colours, side, wood))
     out = []
     for half, middle in ((side, -0.5), (~side, 0.5)):
-        few, which = kmeans2(colours[half], S["shades"], minit="++", seed=3)
-        shift = np.array([middle * S["half"][0], 0.0, S["middle"]])
-        p = Piece()
-        for k in np.unique(which):
-            t = tris[half][which == k] - shift
-            p.add((t.reshape(-1, 3), np.arange(3 * len(t)).reshape(-1, 3)), tuple(few[k]), crease=1.0)
+        shift, p = np.array([middle * S["half"][0], 0.0, S["middle"]]), Piece()
+        for what, shades in ((half & ~wood, S["shades"][0]), (half & wood, S["shades"][1])):           # the wood apart, or its brown is lost among the stones
+            if what.sum() < shades:
+                continue
+            few, which = kmeans2(colours[what], shades, minit="++", seed=3)
+            for k in np.unique(which):
+                t = tris[what][which == k] - shift
+                p.add((t.reshape(-1, 3), np.arange(3 * len(t)).reshape(-1, 3)), tuple(few[k]), crease=1.0)
         out.append(p)
+    rng = np.random.default_rng(3)
+    for a, b in S["rolled"]:                                                # apples that rolled out over the paving
+        out[0].put(apple(rng, 0.039), np.array([a, b, S["floor"] + 0.036]) - (-0.5 * S["half"][0], 0, S["middle"]), yaw=rng.uniform(0, 360), tilt=rng.uniform(-60, 60))
     return out
 
 
 # ---------------------------------------------------------------------------------------------------------------- the mason's cart
-def dressed(k):
-    """Stone `k` of the cart (spec.CART stones), or the one the mason lays last: squared, its edges worn, a corner or two knocked off. Its middle is the origin."""
+def dressed(k, thrown=False):
+    """Stone `k` of the cart (spec.CART stones), or the one the mason lays last: squared, its edges worn, a corner or two knocked off. Its middle is the origin.
+    `thrown`: as it lies in the storm night, broken by its fall and dark with rain; its foot stays, on which it stands."""
     C = spec.CART
     if k < len(C["stones"]):
         long, broad, high, _turn, light = C["stones"][k]
@@ -407,11 +464,31 @@ def dressed(k):
         (long, broad, _turn), light = C["last"], C["new"]
         high = C["last_high"]
     rng = np.random.default_rng(40 + k)
-    s = Stone((long, broad, high - C["joint"]), 0.020, 0.030, rng).chipped(rng, 3, (0.03, 0.07))
+    s = Stone((long, broad, high - C["joint"]), 0.024, 0.045, rng).chipped(rng, 5, (0.05, 0.13))
+    if thrown:
+        n, at, light = *S["thrown"][k], 0.8 * light
+        s.broken(rng, n, at, 0.2, 6)
     base, p = np.array(S["colours"]["block"][0]) * light, Piece()
     for on, _n, what in s.faces():
         c = np.minimum(base * {"skin": 1.0, "edge": 1.06, "break": 1.13}[what], 0.95)
         p.add((on, [(0, i, i + 1) for i in range(1, len(on) - 1)]), tuple(c))
+    return p
+
+
+def prop_stub():
+    """What still stands of the prop, wet: its foot, broken off in splinters, and crumbs of its wood. The floor is at 0."""
+    rng, p, wet = np.random.default_rng(12), Piece(), np.array((0.30, 0.22, 0.15))
+    side, high = 0.18, 0.56
+    for x in (-0.33, 0.0, 0.33):
+        for y in (-0.33, 0.0, 0.33):
+            q = Stone((side * 0.35, side * 0.35, high), 0.004)
+            end = high / 2 - rng.uniform(0.0, 0.26)
+            for _ in range(3):
+                q.cut((*rng.normal(0, 1.5, 2), 1), end * 0.4, "break")
+            solid(p, q.moved(np.eye(3), (x * side, y * side, high / 2)), tuple(wet * rng.choice((0.85, 1.0, 1.2))))
+    for a, b in ((0.2, 0.1), (-0.18, 0.15), (0.12, -0.2), (-0.22, -0.12), (0.26, -0.05)):
+        q = Stone(rng.uniform((0.05, 0.02, 0.015), (0.12, 0.035, 0.025)), 0.004).moved(turn((0, 0, 1), rng.uniform(0, 3.1)), (a, b, 0.012))
+        solid(p, q, tuple(wet * 1.2))
     return p
 
 
@@ -442,6 +519,17 @@ def solid(p, stone, colour):
         p.add((on, [(0, i, i + 1) for i in range(1, len(on) - 1)]), colour)
 
 
+REDS = ((0.52, 0.12, 0.10), (0.58, 0.20, 0.12), (0.47, 0.09, 0.10), (0.56, 0.39, 0.15))
+
+
+def apple(rng, r):
+    p = Piece()
+    outline = ((0.0, -0.80), (0.38, -0.92), (0.72, -0.72), (0.97, -0.2), (1.0, 0.18), (0.86, 0.62), (0.52, 0.86), (0.22, 0.80), (0.0, 0.62))
+    p.add(turned([(q * r, h * r) for q, h in outline], 12), REDS[rng.choice(4, p=(0.45, 0.25, 0.2, 0.1))])
+    p.add(rod([(0, 0, 0.6 * r), (0.004, 0, 1.05 * r)], 0.0022, 5), (0.27, 0.19, 0.12))
+    return p
+
+
 def apple_crate():
     """The fair's crate of apples: slats with gaps on four posts, a hand hole in each end, apples heaped in it. The origin is the middle of its foot."""
     side, high = S["crate"]
@@ -465,15 +553,9 @@ def apple_crate():
         for s in (-1, 1) if k == 3 else ():
             solid(p, Stone((0.014, side * 0.36, 0.024), 0.003).moved(np.eye(3), (s * (half - 0.007), 0, high - 0.018)), woods[1])
     solid(p, Stone((side - 0.03, side - 0.03, 0.012), 0.002).moved(np.eye(3), (0, 0, 0.02)), woods[0])
-    reds = ((0.62, 0.13, 0.10), (0.70, 0.22, 0.12), (0.56, 0.10, 0.10), (0.66, 0.45, 0.16))
-    outline = [(0.0, -0.80), (0.38, -0.92), (0.72, -0.72), (0.97, -0.2), (1.0, 0.18), (0.86, 0.62), (0.52, 0.86), (0.22, 0.80), (0.0, 0.62)]
     for layer, (n, z) in enumerate(((5, high - 0.055), (4, high + 0.005))):
         for i in range(n):
             for j in range(n):
-                r = rng.uniform(0.037, 0.043)
                 x, y = (((np.array((i, j)) + 0.5) / n - 0.5) * (side - 0.05 - 0.09 * layer)) + rng.normal(0, 0.004, 2)
-                apple = Piece()
-                apple.add(turned([(q * r, h * r) for q, h in outline], 12), reds[rng.choice(4, p=(0.45, 0.25, 0.2, 0.1))])
-                apple.add(rod([(0, 0, 0.6 * r), (0.004, 0, 1.05 * r)], 0.0022, 5), (0.27, 0.19, 0.12))
-                p.put(apple, (x, y, z), yaw=rng.uniform(0, 360), tilt=rng.uniform(-35, 35), roll=rng.uniform(-35, 35))
+                p.put(apple(rng, rng.uniform(0.037, 0.043)), (x, y, z), yaw=rng.uniform(0, 360), tilt=rng.uniform(-35, 35), roll=rng.uniform(-35, 35))
     return p

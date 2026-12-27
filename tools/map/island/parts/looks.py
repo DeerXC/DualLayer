@@ -100,15 +100,8 @@ def book_stand(h):
 
 
 def stub(h):
-    """The stub of the timber prop: a wet, dark post broken off, its top split, crumbs of wood round its foot."""
-    base = -h[2]
-    wet = (0.30, 0.22, 0.15)
-    out = [(CUBE, (0.0, 0.0, base + 0.22), (0.18, 0.18, 0.44), 0.1, 0.0, wet, 0.0),
-           (CUBE, (0.04, 0.03, base + 0.50), (0.08, 0.10, 0.14), 0.3, 0.0, tone(wet, 0.85), 0.0),
-           (CUBE, (-0.05, -0.03, base + 0.47), (0.07, 0.09, 0.08), -0.2, 0.0, tone(wet, 0.85), 0.0)]
-    for k, (du, dv) in enumerate(((0.2, 0.1), (-0.18, 0.15), (0.12, -0.2), (-0.22, -0.12), (0.26, -0.05))):
-        out.append((CUBE, (du, dv, base + 0.02), (0.06, 0.04, 0.04), 0.7 * k, 0.0, tone(wet, 1.1), 0.0))
-    return out
+    """The stub of the timber prop (art/close/slide.py prop_stub)."""
+    return pieces.close_look('prop stub', (0.0, 0.0, -h[2]))
 
 
 # ---------------------------------------------------------------------------------------------------- the market and the bell (solid boxes: inside)

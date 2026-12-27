@@ -200,7 +200,7 @@ def thrown_look(half, tread):
         out.append((CUBE, (back + 0.5 * C['lean'], foot + 0.5 * (bed + C['handle']), up(h)), (math.hypot(shaft, C['lean']), 0.05, 0.05), math.atan2(shaft, -C['lean']), 0.0, wood, 0.0))
         out.append((CUBE, (back + C['lean'], foot + 0.5 * (bed - thick), up(h)), (0.05, bed - thick, 0.05), 0.0, 0.0, tone(wood, 0.75), 0.0))
     for k, (a, b, h, turn, roll) in enumerate(thrown['lie']):
-        out += pieces.close_look('cart stone %d' % (k + 1), (a, b, up(h)), turn, tilt=roll)
+        out += pieces.close_look('thrown stone %d' % (k + 1), (a, b, up(h)), turn, tilt=roll)
     return out
 
 
@@ -219,7 +219,7 @@ def thrown_boxes(f, along, ang, z, treads):
     rim = tread_top(treads, *at(f, along + wa, b0 + wb, 0.0)[:2], 'the loose wheel') + half_height(disc, wroll)      # the height of the wheel's middle
     c, s = math.cos(turn), math.sin(turn)
     du, dv = wa - a, wb - b                                                       # from the stone to the wheel, turned into the stone's frame
-    look = pieces.close_look('cart stone 3') + pieces.close_look('cart wheel', (du * c + dv * s, dv * c - du * s, rim - middle), wturn - turn, tilt=wroll)
+    look = pieces.close_look('thrown stone 3') + pieces.close_look('cart wheel', (du * c + dv * s, dv * c - du * s, rim - middle), wturn - turn, tilt=wroll)
     return [(0, 'B', 'block', cart, half, ang, thrown_look(half, tread_top(treads, *cart[:2], 'the box') - (cart[2] - half[2]))),
             (0, 'B', 'block', (*stone[:2], middle), (0.5 * long, 0.5 * broad, 0.5 * high), ang + turn, look)]
 
