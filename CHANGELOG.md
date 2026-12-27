@@ -963,6 +963,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The slack rope and the crushed crate are shown once, also after the game was closed, and the crate stays crushed (2026-12-28; DESIGN 4; `TownSession::VainTry`).
 - A save is asked anew what the storm left as it is read (2026-12-28; DESIGN 4; `ScenePlay::OpenSave`).
 - The damped spring of the skirt stands in one function with what it is and why it is no stepping (2026-12-28; render/Skirt.cpp `Swing`).
+- 2026-12-28 The keeper's tomatoes in the court of the lighthouse (DESIGN 6.5).
 
 ## m1-models (done, 2026-11-17)
 
