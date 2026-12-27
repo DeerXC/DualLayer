@@ -824,6 +824,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The solve of a limb of two bones in its own file, one copy of the vector helpers of the poses (2026-12-27, `src/render/LimbSolve.h`, `VectorMath.h`).
 - The traveller's frame out of Gpu.cpp (2026-12-27, `src/app/GpuFigure.cpp`).
 - The budget measured again after the shafts and the mirrored rays: 4.2 ms in the mean in play (2026-12-27, DESIGN 11).
+- The debug information of each source goes into its own object file, not into one file all compilers write (2026-12-27, `DualLayer.vcxproj`).
 
 ## m1-models (done, 2026-11-17)
 
