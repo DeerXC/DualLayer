@@ -67,7 +67,8 @@ def court_of_the_light():
     (a, b), high = Q['turn'], spec.LIGHT['floor']
     ring = lambda r0, r1, d0, d1: Polygon([beacon.tower_at(r, d, 0.0)[:2] for r, turn in ((r0, np.linspace(d0, d1, 5)), (r1, np.linspace(d1, d0, 5))) for d in turn])
     edge = Polygon(beacon.court_plan()).buffer(-S['wall']['thick'], join_style='mitre')
-    room = edge.buffer(-Q['strip'], join_style='mitre').difference(ring(0.0, Q['mouth'][2], *Q['mouth'][:2]))      # the ground falls with the road before the door: flags there lay like loose tiles
+    room = edge.buffer(-Q['strip'], join_style='mitre')
+    mouth = ring(0.0, Q['mouth'][2], *Q['mouth'][:2])      # the ground falls with the road before the door: flags there lay like loose tiles. No flag is cut at its side: whole ones end the paving
     stones, r = [], Q['inner']
     while r < max(far for _deg, far in S['court']):
         d = a
@@ -78,7 +79,7 @@ def court_of_the_light():
             q = max(shapely.get_parts(q), key=lambda p: p.area, default=q)
             q = q.buffer(-F['worn'], join_style='mitre').buffer(F['worn'], quad_segs=1)
             colour = Q['colours'][rng.integers(len(Q['colours']))]
-            if q.geom_type == 'Polygon' and q.area >= F['least']:
+            if q.geom_type == 'Polygon' and q.area >= F['least'] and not mouth.contains(q.centroid):
                 stones.append((q.simplify(0.01), colour, high))
             d = end
         r += Q['rows']

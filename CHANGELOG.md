@@ -846,6 +846,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The lighthouse burns in the evening, dark again in the night after the title, 2026-12-27: DESIGN 5.1, `town::LanternBurns`.
 - E at the trap in the keeper's floor is heard from anywhere on it: walked up to, it had been just out of reach, 2026-12-27: DESIGN 3.7, `data/links.tsv`.
 - Whatever E does something at is in reach of one who walks up to it until something stops her; six people and things had been up to 0.2 m too far, 2026-12-27: `tests/test_route.cpp` TestWalkedUpTo.
+- The paving of the lighthouse's court ends in whole flags, 2026-12-27: `parts/floors.py`.
 - The beam of the ending long and narrow, its light on the foam and the walls it passes; the storm's clouds one tone at the horizon, 2026-12-27: DESIGN 5.4, `scene/Clockwork.h`, `shaders/water.hlsli`.
 - Every stair of the island is laid stone by stone, in seven kinds by place, with walls, copings and posts; four long flights have a landing (2026-12-27, DESIGN 7.13 Flights, `island/parts/flights.py`).
 - A frame of a switch draws one shadow map in place of two, by turns; the step into the photo at the church falls from 9.2 to 8.0 ms, 2026-12-27 (`docs/ARCHITECTURE.md`, The switch; `ShadowMapFor`).
