@@ -175,6 +175,9 @@ def of_the_stage(out, mats, put):
     put(m, HALF)
     put(m, UP)
     lanterns(stage.rail_places())
+    m = M.Mesh()
+    stage.drum(m)
+    put(m, UP)
     for look, states in (("half", HALF), ("up", UP), ("down", DOWN)):
         m = M.Mesh()
         stage.rigging(m, look)

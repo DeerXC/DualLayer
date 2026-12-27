@@ -500,6 +500,19 @@ class StageTest(unittest.TestCase):
                 top = m.arrays()[0].reshape(-1, 3)[:, 2].max()
                 self.assertLess(top, spec.WATER_Z + boats.hull_section(1.0, beam, depth, bow)[1] + 0.21)
 
+    def test_the_drum_stands_before_its_player(self):
+        """The drum stands on the floor within the reach of who strikes it, its near skin between the hip and the chest, and leaves the singer her place."""
+        m = Mesh()
+        stage.drum(m)
+        points = np.asarray(m.V, float).reshape(-1, 3)
+        floor, d = spec.STAGE["deck"], spec.STAGE["drum"]
+        self.assertAlmostEqual(points[:, 2].min(), floor, delta=0.03)
+        singer = np.array(stage.on_stage(*spec.STAGE["singer"], floor))
+        self.assertGreater(np.hypot(*(points[:, :2] - singer[:2]).T).min(), 0.45)
+        tilt = math.radians(d["tilt"])
+        self.assertLess(d["ahead"] - 0.5 * d["long"] * math.cos(tilt), 0.45)
+        self.assertTrue(0.6 < d["high"] + 0.5 * d["long"] * math.sin(tilt) < 1.1)
+
     def test_the_lanterns_of_the_public_hang_over_the_water(self):
         """Every boat of the public has its lanterns, all above the water, and one of them on the foredeck."""
         for k in range(len(spec.STAGE_PUBLIC["boats"])):

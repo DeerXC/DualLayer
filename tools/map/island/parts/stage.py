@@ -280,6 +280,63 @@ def on_the_boats(m):
         m.box(on_stage(s + 0.05, n, DECK + 0.28), (0.30, 0.035, 0.035), ALONG + 0.7, PLANK)
 
 
+def drum(m):
+    """The drum of the festival before its player's seat: a barrel of staves with a skin at each end held by a row of tacks, on a stand of two crossed frames, the near skin turned up to him."""
+    d = S["drum"]
+    s, n, turn, _plays = next(p for p in S["players"] if p[3] == "drum")
+    look = math.sin(math.radians(turn)) * D + math.cos(math.radians(turn)) * N       # the way he looks
+    tilt = math.radians(d["tilt"])
+    axis = np.array([*(-math.cos(tilt) * look), math.sin(tilt)])                     # out of the skin he strikes
+    side = np.array([-look[1], look[0], 0.0])
+    up = np.cross(side, axis)
+    up *= math.copysign(1.0, up[2])
+    mid = np.array(on_stage(s, n, DECK + d["high"])) + np.array([*(d["ahead"] * look), 0.0])
+    count, half = d["staves"], 0.5 * d["long"]
+
+    def ring(along, r):
+        return [mid + along * axis + r * (math.cos(a) * side + math.sin(a) * up) for a in (2 * math.pi * (k + 0.5) / count for k in range(count))]
+
+    def skin_of(points, way):                                                        # the hide, darker where the sticks fall
+        worn, dark = d["worn"]
+        centre = sum(points) / count
+        for a, b in zip(points, points[1:] + points[:1]):
+            if np.dot(np.cross(a - centre, b - centre), way) < 0.0:
+                a, b = b, a
+            a1, b1 = centre + worn * (a - centre), centre + worn * (b - centre)
+            m.tri(tuple(centre), tuple(a1), tuple(b1), tone(d["skin"], dark))
+            m.quad(tuple(a1), tuple(a), tuple(b), tuple(b1), d["skin"])
+
+    def shell(low, high, colours):
+        for k in range(count):
+            a, b, c, e = low[k], low[(k + 1) % count], high[(k + 1) % count], high[k]
+            if np.dot(np.cross(b - a, c - a), 0.25 * (a + b + c + e) - mid) < 0.0:
+                a, b, c, e = b, a, e, c
+            m.quad(tuple(a), tuple(b), tuple(c), tuple(e), colours[k % len(colours)])
+
+    rows = [(t * half, d["head"] + (d["belly"] - d["head"]) * (1.0 - t * t)) for t in (-0.86, -0.5, 0.0, 0.5, 0.86)]
+    loops = [ring(*row) for row in rows]
+    with m.part("wood", False):
+        for low, high in zip(loops, loops[1:]):
+            shell(low, high, d["wood"])
+        for b in (1, -1):                                                            # the stand: a frame on each side, its legs crossed under the belly
+            for e in (1, -1):
+                foot = np.array([*(mid[:2] + 0.25 * e * look + b * (d["belly"] + 0.025) * side[:2]), DECK])
+                head = np.array([*(mid[:2] - 0.20 * e * look + b * (d["belly"] + 0.025) * side[:2]), DECK + d["high"] - 0.02 - 0.10 * e])
+                m.tube(tuple(foot), tuple(head), 0.024, 0.022, d["stand"], n=6)
+        for e in (1, -1):
+            foot = mid[:2] + 0.14 * e * look
+            m.tube((*(foot + (d["belly"] + 0.04) * side[:2]), DECK + 0.11), (*(foot - (d["belly"] + 0.04) * side[:2]), DECK + 0.11), 0.018, 0.018, d["stand"], n=6)
+    with m.part("wood", False):                                                      # the skins, drawn over the edge of the barrel: hide keeps the warmth of wood at night, cloth does not
+        for b in (1, -1):
+            edge = ring(b * half, d["head"] + 0.004)
+            shell(ring(0.80 * b * half, d["head"] + 0.022), edge, (tone(d["skin"], 0.9),))
+            skin_of(edge, b * axis)
+    with m.part("iron", False):
+        for b in (1, -1):
+            for p in ring(0.88 * b * half, d["head"] + 0.020):
+                m.box(tuple(p), (0.022, 0.022, 0.022), ALONG, IRON)
+
+
 def rail_places():
     """The places of the lanterns along the inner boat, on the public's side."""
     s, n, long, beam, depth, bow = S["boats"][1][:6]
