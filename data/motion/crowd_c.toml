@@ -257,3 +257,25 @@ l_twist = [[0, 40]]
 l_elbow = [[0, 20], [0.25, 23], [0.5, 20], [0.75, 23]]
 l_wr_in = [[0, 4]]
 l_curl = [[0, 34]]
+
+[move.hear_1]                       # the eyes go down for a while, a long breath, and up again
+enter = ["hear", 0.0]
+leave = ["hear", 0.0]
+seconds = 5.2
+[move.hear_1.keys]
+sp_pitch = [[1, 9.7], [2.6, 10.7], [3.7, -0.3]]
+hd_roll = [[1.1, 8.5], [2.8, 8.5]]
+hd_pitch = [[1, 10.4], [2.8, 11.4], [3.8, -13.6], [4.5, -9.6]]
+l_sh_up = [[1.6, -2.0], [3.5, 5.0], [4.4, 0.0]]
+r_sh_up = [[1.6, -2.0], [3.5, 5.0], [4.4, 0.0]]
+
+[move.hear_2]                       # she looks round at the others, one after the other
+enter = ["hear", 0.0]
+leave = ["hear", 0.0]
+seconds = 5.6
+[move.hear_2.keys]
+hip_x = [[1.2, -0.0192], [3.3, -0.0452]]
+sp_yaw = [[1, 5.3], [2, 5.3], [3.2, -10.7], [4.1, -9.7]]
+hd_roll = [[1, 5.5], [3.2, -0.5]]
+hd_yaw = [[0.8, 24.0], [1.9, 25.0], [3, -22.0], [4, -21.0], [4.8, -3.0]]
+hd_pitch = [[0.9, -3.6], [2.4, -10.6], [3.1, -2.6], [4.3, -6.6]]

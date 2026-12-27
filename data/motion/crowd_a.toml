@@ -161,3 +161,27 @@ r_wr_down = [[0, -14]]
 r_curl = [[0, 48]]
 r_roll = [[0, 0]]
 r_sh_fwd = [[0, 10]]
+
+[move.hear_1]                       # she lets the breath go, the shoulders sink; a look at the one beside her
+enter = ["hear", 0.0]
+leave = ["hear", 0.0]
+seconds = 5.0
+[move.hear_1.keys]
+sp_yaw = [[2.4, 7.0], [3.6, 6.0]]
+sp_pitch = [[0.9, 16.7], [2, 24.7], [3.6, 23.7]]
+hd_roll = [[2.3, 7.0], [3.6, 6.0]]
+hd_yaw = [[1.2, 2.0], [2.3, 24.0], [3.5, 22.0]]
+hd_pitch = [[0.9, -4.8], [1.9, 4.2], [3.6, 3.2]]
+l_sh_up = [[0.9, 5.0], [2, -2.0], [3.8, -1.0]]
+r_sh_up = [[0.9, 5.0], [2, -2.0], [3.8, -1.0]]
+
+[move.hear_2]                       # the head goes to one side with the tune, then to the other
+enter = ["hear", 0.0]
+leave = ["hear", 0.0]
+seconds = 5.4
+[move.hear_2.keys]
+hip_x = [[1.2, 0.0379], [3.4, 0.0139]]
+sp_roll = [[1.1, -0.6], [2, -0.6], [3.3, -8.6], [4.2, -7.6]]
+sp_yaw = [[1.2, -5.0], [3.4, 5.0]]
+hd_roll = [[0.9, 12.0], [1.9, 11.0], [3.1, -6.0], [4.1, -5.0]]
+hd_pitch = [[0.9, -7.8], [2.4, -4.8], [3.2, -8.8], [4.3, -1.8]]
