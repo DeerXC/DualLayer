@@ -17,7 +17,7 @@ suzu_stage	build/cast/suzu_stage.dls	quiet
 kochi	build/cast/kochi.dls	quiet	relaxed	0.9
 gou	build/cast/gou.dls	quiet	relaxed	0.8
 captain	build/cast/captain.dls	quiet
-# the four people of the shelter; the same four flee up the stair and stand in its stead where only one is seen
+# four of the crowd: by day in the town, in the church once the sea watch is done, and as walkers in the ending
 crowd_a	build/cast/crowd_a.dls	quiet	relaxed	0.85
 crowd_b	build/cast/crowd_b.dls	quiet	happy	0.35
 crowd_c	build/cast/crowd_c.dls	quiet	relaxed	1

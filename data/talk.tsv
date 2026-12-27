@@ -114,9 +114,11 @@ light.teru	teru	evening			teru		灯は入れた。……ソラは、まだ外か
 sail.aji	aji	noon	!flag:aerial		aji		昼のうちに、沖へ出る。帰りの合図は、いつも無線さ
 light.aji	aji	noon	flag:aerial		aji	smile	お、柱がまっすぐだ。……よし、出るか
 home.aji	aji	night	flag:aerial		aji	smile	あの声がなかったら、岩のところだった。……よかったよ、陸は
-boats.shelter	shelter	night	!flag:aerial	learn:shelter_radio	shelter	sorrow	船が戻らないの。港の無線も、夕方にはもう、雑音ばかりで……
+# the student of the crossing, Haya: she says his name, as she knows him and the player may not yet
+boats.shelter	shelter	night	!flag:aerial	learn:shelter_radio	nagi		ハヤ。……ここにいたんだ
+boats.shelter					shelter	sorrow	船が、戻らないんだ。港の無線も、夕方にはもう、雑音ばっかりで……
 # draft (2026-12-25), for the author to correct:
-home.shelter	shelter	night	flag:aerial		shelter	smile	船、みんな戻ってたの。……よかった、ほんとに
+home.shelter	shelter	night	flag:aerial		shelter	smile	船、みんな戻ってた。……よかった、ほんとに
 # once he has said the noise (his first talk is the secret), a gap: the author ties the noise to the pole of the aerial, which no one names yet
 # draft (2026-12-25), for the author to correct:
 pole.kochi	kochi	evening	!flag:aerial knows:kochi_noise		kochi		そういや、去年の祭りの日も、こんなだったな

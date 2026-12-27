@@ -52,6 +52,7 @@ opening	4	time:3.6	shot	box_close
 # while she is in the house the sail goes up and the quay fills
 opening	4		props	sail=up			
 opening	4		props	early=gone			
+opening	4		props	captain=gone			
 opening	4		props	audience=here			
 opening	4		props	afloat=here			
 opening	4	time:0.4	line		nagi		『おねえちゃんへ』……ソラの字だ

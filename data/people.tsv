@@ -8,11 +8,11 @@ kochi	コチ
 gou	ゴウ
 katsu	カツ
 captain	船長
-# the person of the shelter (10.6): the shown name is a placeholder until the author's
-shelter	避難した人
+# the person of the shelter (10.6) is the student of the crossing, by day crowd_b
+shelter	ハヤ
 # the townspeople: the name is on the screen when one of them is told the secret
 crowd_a	島の人
-crowd_b	島の人
+crowd_b	ハヤ
 crowd_c	島の人
 crowd_d	島の人
 crowd_e	島の人

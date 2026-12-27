@@ -45,7 +45,7 @@ Her name, Nagi (凪, a calm), is that ending.
 
 ### 1.3 The people
 
-Six named people, and Katsu (カツ), the ferry captain, who stands at the foot of the pier on the festival night: he calls out a warning, and has two sentences for whoever talks to him.
+Six named people, and Katsu (カツ), the ferry captain, who stands at the foot of the pier on the festival night: he calls out a warning, and has two sentences for whoever talks to him. Before the wave he has sailed again (1.6).
 
 | Person | Who and what they are like | Role in the story |
 |---|---|---|
@@ -57,7 +57,7 @@ Six named people, and Katsu (カツ), the ferry captain, who stands at the foot 
 | Gou (ゴウ) | The mason, skilled, rushed off his feet before the festival | The stair thread |
 
 Yuu (ユウ), the mother, a photographer, has died; she appears only in photos and in the studio.
-The crowd is twelve people (6.7).
+The crowd is twelve people (6.7). One of them, the student Haya (ハヤ), is alive in the church in every night and stands on no list.
 
 ### 1.4 Names
 
@@ -1423,8 +1423,8 @@ Each person is a line through the three moments.
 | Teru | at the market: 「ナギ？　……帰ってたのか」, then 「……飯は、食ったか」 | below the lighthouse, having just lit it | searching the lower town for Sora |
 | Suzu | practising on the gallery of the market hall | on the stage on the quay, in her stage dress; before the church once the sea watch is done | on the list (in the church once the sea watch is done) |
 | Kochi | at the desk of the harbour office | outside the office's ground floor door, near the leaning aerial pole (the stair to the radio is locked by day) | at the radio upstairs (once the aerial is done) or in the church |
-| Gou | at the stair, pushing in the prop | at the stair | on the list, or in the church once the stair is done |
-| The crowd (twelve) | four of them: the market, the crossing of the ways and the quay, a line each | ten before the stage and two by the sea, a line each; eight before the church once Suzu sings there | four in the church once the sea watch is done; before it one person of the shelter |
+| Gou | at the stair, pushing in the prop | at the stair | not seen, or in the church once the stair is done |
+| The crowd (twelve) | four of them: the market, the crossing of the ways and the quay, a line each | ten before the stage and two by the sea, a line each; eight before the church once Suzu sings there | four in the church once the sea watch is done; before it Haya alone |
 
 The small stories are listed in 7.7.
 Left unsaid: why the camera can cross; what became of Sora on the original night, which is only hinted at.
@@ -1504,7 +1504,7 @@ The first return to the night:
 
 1. She is back on the lighthouse gallery. In the dark town only the church is lit: the camera cuts to it, and Nagi says to herself 「教会に、灯りが……」.
 2. At the board at the church door, under the porch beside the door with its face to the square, a lantern on it, on the first reading, Nagi copies the names into her notebook; the notebook turns to the list by itself, and Q is prompted.
-3. A person in the shelter says 「船が戻らないの。港の無線も、夕方にはもう、雑音ばかりで……」, and it becomes a known fact.
+3. Haya (ハヤ), the student of the crossing, sits in the shelter; Nagi calls him by name, and he says 「船が、戻らないんだ。港の無線も、夕方にはもう、雑音ばっかりで……」, which becomes a known fact. Rejected: a stranger without a name, because the first voice of the night then belonged to nobody the player had met at noon.
 4. The glow of the radio dial shows in the upper window of the harbour office, and the noise leaks into the street (10.8); light and sound lead the player to the log paper. The window faces the sea and is not seen on the way from the church, so the look down on the broken boats goes on to it: the one lit window of the quay, with the bent pole and the stair before it. The noise is heard before the end of the net loft lane. The way passes the bent aerial and the torn bunting (8.8).
 
 Rejected: Teru meeting her on the lighthouse road and sending her to the church, because he would need a place and a talk of his own on the first return (a quarter day more), while the church's light and the line in the shelter already lead.
