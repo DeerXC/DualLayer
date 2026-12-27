@@ -25,6 +25,6 @@
 1500 down TAB
 1570 up TAB
 1800 report night
-1810 walk tests/way_stair_up.txt
-2100 report up
-2110 close
+2410 walk tests/way_stair_up.txt
+2700 report up
+2710 close

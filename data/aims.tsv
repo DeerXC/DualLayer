@@ -11,10 +11,10 @@ church	!names_copied	ソラも、教会にいるかもしれない。……下�
 boats_known	!aerial bunting_tied	船が帰れなかったわけは、昼にある。……今なら、まだ	昼なら、まだ間に合う。……あの旗の綱、気になる
 boats	!aerial	スズまで……。まず、みんなを。船は、なぜ戻れなかった？	港の無線……雑音ばかりって、どうしてだろう
 letters	!sea_watch suzu_letters	岸壁で海を見ていた人たちが、まだ戻らない	出せなかった手紙……昼のスズに、ちゃんと言わなきゃ
-arch	!stair stone_arch	階段にいた三人が、まだ戻らない。……助けたい	木じゃ、だめだった。……石なら
+arch	!stair stone_arch	次は、階段の三人を。……助けたい	木じゃ、だめだった。……石なら
 both	!sea_watch !stair	まず、みんなを。……ソラは、必ず迎えに行く	
 quay	!sea_watch	岸壁で海を見ていた人たちが、まだ戻らない	
-stair	!stair	階段にいた三人が、まだ戻らない。……助けたい	
+stair	!stair	次は、階段の三人を。……助けたい	
 last_awning	!sora !awning	あとは、ソラと……魚屋のヒラさん	魚屋の日よけ……昼は、どうやって立っていたんだろう
 last_candles	!sora !candles	あとは、ソラと……教会のハゼさん	教会の入口、真っ暗だった。……雨で、消えたんだ
 last	!sora	みんな、帰ってきた。……あとは、ソラだけ	母さんの写真館。……夕方の、あの扉だ

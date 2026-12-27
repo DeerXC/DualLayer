@@ -1303,7 +1303,7 @@ The stage floats before the quay, west of the pier: two workboats side by side, 
 | Clues | night: the broken prop. Night: the arch of the market hall stands on stone pillars and has not fallen (the rule in plain view). N4: the lintel's crack and the prop. Gou at noon: 「ひびが入っててな。祭りが終わるまでは木でもたせる」. Gou's handcart on the stair's landing, with a block of stone on it |
 | The act | at noon or in the evening, push the handcart with the block under the lintel |
 | First try that fails | propping it with a crate of apples: in the night the crate is crushed, apples roll everywhere, and the stair fell anyway (load: timber breaks) |
-| Result in the night | the stair stands, and the three people who were on it are alive; as a way it saves nothing (5.1) |
+| Result in the night | the stair stands, and the three people who were on it are alive; the first return shows it, then Gou in the church, who says so (before, the picture was of an empty stair); as a way it saves nothing (5.1) |
 
 The portal and what is pushed are `island/parts/q2.py`, their sizes `spec.py` STALL, CART, FALL and CRUSHED.
 The cart waits on the landing with three stones, clearly lower than the lintel, so that only the timber is seen to hold it. Under the lintel the mason sets one more stone and a plate, which close the stack to it: a single block left two metres of air over it, and nothing showed why the stair would stand.
