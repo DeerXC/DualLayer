@@ -124,8 +124,7 @@ def lantern_place(mesh):
     wall, arm = spec.LIGHTHOUSE[0] + spec.LIGHT["r0"] - 0.40, up + D["arm"]        # wall: 0.1 in it, as beside the door it turns away
     line = [(wall, arm), (back, arm), (back, up + 0.03), (u - 0.04, up - 0.01), (u, up - 0.018), (u + 0.022, up - 0.008)]     # a short tip: a longer one came out of her fist
     with mesh.part("iron", False):
-        for (a, za), (b, zb) in zip(line, line[1:]):
-            mesh.tube((a, v, floor + za), (b, v, floor + zb), r, r, IRON, n=6)
+        mesh.line([(a, v, floor + z) for a, z in line], r, IRON, n=6, cap=True)
         mesh.tube((wall, v, floor + up), (0.5 * (wall + back) + 0.1, v, floor + arm), 0.8 * r, 0.8 * r, IRON, n=6)
 
 

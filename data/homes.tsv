@@ -2,25 +2,27 @@
 # Four columns split by tabs:
 #   door    who answers, a person of data/lost.tsv; the door in the town file goes by this name
 #   others  who else lives there, split by spaces (may be empty); all of one house have the same flag in data/lost.tsv
-#   noon    the line from inside at noon
+#   noon    the line from inside at noon; empty: all are out in the town then (data/stands.tsv)
 #   saved   the line from inside in the storm night, once the flag of the house is set; empty: they stand elsewhere on the island then (data/stands.tsv)
+# A line is the door's own person's; `sawa: ...` is said by another of the house, as the first one is out.
 # Who lives with whom and every line are drafts (2026-12-25), for the author to correct.
 # Suzu and Sora have their own story, and Haze belongs to the candles at the church: no house here.
 
-# shared by all the houses, captions in the third column: nobody in, in the evening; no answer, in the storm night
+# shared by all the houses, captions in the third column: nobody in, at noon and in the evening; no answer, in the storm night
+none.noon		……留守みたいだ。みんな、支度に出てるんだ	
 none.evening		……留守みたいだ。今夜は、島じゅうが外にいる	
 none.night		……誰も出ない。雨の音だけだ	
 
 # the fishing boats
-aji	sawa	祭りか？　うちは沖だ。サワ、弁当ふたつな	弁当は、うちで食った。……サワのやつ、上機嫌だ
+aji	sawa	sawa: アジなら港だ。……弁当、ふたつとも持ってった	弁当は、うちで食った。……サワのやつ、上機嫌だ
 buri		寝てるよ！　今夜は漁なんだ。昼は寝かせてくれ	夜に布団で寝るの、久しぶりなんだ。頼むよ……
 masu		集金かい？　船の月賦なら、祭りのあとにしてよ	船なら港にいるよ。……月賦も、しっかり残ってる
 # the quay
-hamo	kisu	開けちゃだめ！　帯が……イサ、そっち持って！	今度は帯がほどけないのよ。……イサ、笑わない！
-sayo	ayu	アユかい？　お小遣いなら、さっきあげたろう	アユが小遣いでりんごをね。……歯のないあたしに
+hamo	kisu		帯がほどけないのよ。……イサ、笑ってないで！
+sayo	ayu	ayu: おばあちゃんなら市場だよ。あたし、留守番	アユが小遣いでりんごをね。……歯のないあたしに
 tobi		合言葉は？　……ぶぶー！　はずれ。もう一回！	合言葉は？　……あ、しーっ。もう寝てるんだった
-shira	meba	メバ、下駄が反対！　ごめんなさい、今ちょっと	下駄のまま寝るって。……もう、今夜だけよ、メバ
-iwa		手が離せん。海を見る椅子が、まだ三本脚でな	椅子ならできた。……雨を見るには、惜しい出来だ
+shira	meba	meba: おかあさんは市場！　ゲタね、ひとりではけた！	下駄のまま寝るって。……もう、今夜だけよ、メバ
+iwa			椅子ならできた。……雨を見るには、惜しい出来だ
 nishi		す、すいません。太鼓、人前は初めてで……	あの……一回も、間違えなかったです。太鼓
 # the stair
 kare	tai	ゴウさんは階段で仕事、うちのタイは朝からお酒！	

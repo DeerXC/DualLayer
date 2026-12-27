@@ -158,6 +158,11 @@ class Mesh:
             if cap:
                 self.tri(tuple(a), tuple(q01), tuple(q00), col, e, k); self.tri(tuple(b), tuple(q10), tuple(q11), col, e, k)
 
+    def line(self, points, r, col, n=5, cap=False):
+        """A round line of one thickness through `points` (a rope, a wire, a bent rod, a ring whose last point is its first): a tube for each stretch."""
+        for p, q in zip(points, points[1:]):
+            self.tube(p, q, r, r, col, n=n, cap=cap)
+
     def cyl(self, c, r0, r1, z0, z1, col, n=14, k=0.4, cap=True, capcol=None, e=0.0, skip=()):
         for i in (i for i in range(n) if i not in skip):                          # skip: the sides left open, counted from the east
             a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n

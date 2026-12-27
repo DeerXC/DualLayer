@@ -17,15 +17,16 @@ opening	0	time:4.4	fade_out	0.4
 opening	0	time:0.5	props	light=festival			
 opening	0		fade_in	0.6			
 opening	0	time:0.4	caption	19:30			四時間前
-opening	0	time:2.2	fade_out	0.4			
+opening	0	time:1.8	fade_out	0.4			
 # 1: 19:30: the quay, off the ferry, the glowing sea framed
 opening	1	time:0.5	props	nagi=quay			
 opening	1		shot	quay_glow			
 opening	1		fade_in	0.6			
 opening	1	time:0.8	line		nagi		久しぶりだ……。帰るって、誰にも言ってない
-opening	1	time:5	free				
+# she may walk while her words are still there to be read
+opening	1	time:3.2	free				
 # he only calls out; what he has to say is said with E (data/talk.tsv opening.captain). The call is a draft (2026-12-25)
-opening	1		line		captain		足もと、気をつけてな
+opening	1	time:1.8	line		captain		足もと、気をつけてな
 # 2: Suzu on the stage calls out, set off by coming near; E, and she says who has waited
 opening	2	place:stage	lock				
 opening	2		shot	suzu_calls			
@@ -68,7 +69,7 @@ opening	5	time:0.4	shot	harbour
 opening	5		fade_in	0.6			
 opening	5	time:0.4	props	island_lights=off			
 opening	5		sound	lights_out			
-opening	5	time:3.6	sound	song_quay			
+opening	5	time:2.7	sound	song_quay			
 opening	5	time:1	fade_out	0.3			
 opening	5	time:0.4	props	nagi=market_high			
 opening	5		props	light=storm_comes			
@@ -76,7 +77,7 @@ opening	5		shot	suzu_sings
 opening	5		fade_in	0.4			
 opening	5		line		nagi		……スズの歌だ
 opening	5	time:1.6	shot	suzu_near			
-opening	5	time:3.2	shot	sea_behind			
+opening	5	time:2.4	shot	sea_behind			
 opening	5	time:1.2	props	stair_crowd=here			
 opening	5		sound	surge			
 opening	5		props	water=surge			
@@ -107,22 +108,22 @@ opening	6		fade_out	0.1
 opening	6	time:0.15	props	stair=collapsed			
 opening	6		props	stair_crowd=gone			
 opening	6		fade_in	0.5			
-opening	6	time:2.4	props	boat_lights=on			
+opening	6	time:1.6	props	boat_lights=on			
 opening	6		shot	lighthouse_dark			
 opening	6	time:0.9	line		nagi		石段が……。父さん、灯台に、いて
 opening	6	time:3.6	props	lighthouse=dark			
 opening	6		sound	lighthouse_out			
-opening	6	time:1.6	sound	boat_horn			
-opening	6	time:0.8	fade_out	0.3			
+opening	6	time:1.2	sound	boat_horn			
+opening	6	time:0.6	fade_out	0.3			
 opening	6	time:0.35	shot	boats_at_sea			
 opening	6		fade_in	0.3			
 opening	6	time:0.5	line		nagi		船だ。……灯台が、見えないのに
 opening	6	time:2.6	sound	boat_crash			
 opening	6		props	boat_lights=off			
 # their lights are given the time to go out and her words to be read
-opening	6	time:2.6	line		nagi	sorrow	……間に合って
+opening	6	time:2	line		nagi	sorrow	……間に合って
 # 7: back in the night, where she was as the memory began (app/TownSessionOpening.cpp EndOpening)
-opening	7	time:3.2	fade_out	0.6			
+opening	7	time:2.7	fade_out	0.6			
 opening	7	time:0.7	props	scene=night			
 
 # the chapter of the finale begins here (app/GameStart.h): the words on the back of E4, and the two keys that take her to its door
@@ -348,7 +349,7 @@ awning_saved	12	time:0.5	line		hira	smile	窓は、割れなかった。……�
 candles_saved	12	time:1	shot	candles_night			
 candles_saved	12	time:0.8	line		nagi	smile	灯りが、消えてない。……入口が、見える
 candles_saved	12	time:4.1	shot	haze_night			
-candles_saved	12	time:0.5	line		haze	smile	灯りが見えたんだ。……まっすぐ、走ってこられた
+candles_saved	12	time:0.5	line		haze	smile	灯りが見えたのさ。……この足でも、迷わなかったよ
 teru_light_saved	12	time:1	shot	teru_night			
 teru_light_saved	12	time:0.8	line		teru	sorrow	ソラ……！　この灯りが、見えるか
 

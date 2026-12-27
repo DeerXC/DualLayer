@@ -906,7 +906,9 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - What is only seen is noted after a look of 1.2 s from near, never by nearness alone (2026-12-28, DESIGN 4, `src/scene/Clues.h` Looks).
 - A photo of the evening that a mended thread has changed is noted once and dotted in the album (2026-12-28, DESIGN 3.3, `data/changed.tsv`).
 - The crate of apples under the lintel is seen crushed on the first return, and is played by `tests/play_crate.txt` (2026-12-28, DESIGN 8.10).
-- The fish shop's awning takes two photos: two rings to tie it to, and a wind cloth that shows in the evening which one holds; a rope on the lee side is seen slack in the night (2026-12-28, DESIGN 8.6, `tests/play_lee.txt`).
+- At noon a door is answered by one who is at home, or by nobody: who is out in the town is not heard there too (2026-12-28, DESIGN 3.11, `data/homes.tsv`).
+- The evening remembered is about 6 s shorter: pictures without words, no line cut (2026-12-28, DESIGN 5.1).
+- The fish shop's awning takes two photos: a ring and an old pile to tie it to, and a wind cloth that shows in the evening which one holds; a rope on the lee side is seen slack in the night (2026-12-28, DESIGN 8.6, `tests/play_lee.txt`).
 - The student of the crossing has a name, Haya, and is the one who shelters in the church; the captain has sailed before the wave (2026-12-28, DESIGN 1.3, 9).
 - A played script may wait until the game lets her walk (2026-12-28, `src/app/Script.h`).
 - The still people in the public's boats duck as the surge nears, a boat at a time (2026-12-27, DESIGN 8.9, `shaders/surge.hlsli`).
@@ -938,6 +940,11 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - A sheet or a plaque that is read lies in the part of the picture over the words (2026-12-27, DESIGN 6.14, `scene/SheetView.h`).
 - The backs of the pews are 0.86 m high in place of 1.1, and who sits in the church is seen from behind (2026-12-27, `spec.PEWS`).
 - The foam round the wrecks and along the quays of the storm night is torn into froth, no plates with hard edges (2026-12-28, ARCHITECTURE, Waves of the sea; `ShoreFroth`).
+- The two boats of the stage and those of its public built as the fishing boats are, with ribs, thwarts, foredecks and rudders (2026-12-27, DESIGN 8.9, `parts/stage.py`).
+- The modelling code of the map has one of each: a rope through points, a timber, the rays of a corner's shade, stones made art (2026-12-28, `island/mesh.py` `line`, `parts/stonework.py` `beam`, `island/shade.py` `sky_share`, `town` `on_the_ramp`).
+- A measured view says how busy other programs kept the GPU, and one over the budget beside them is called disturbed (2026-12-28, ARCHITECTURE, GPU time; `app/PerfLine.h` `GpuOthers`).
+- Sawa, Masu, Hira, Haze, Ayu and Tobi have a face, a build and clothes of their own; each is put together from VRoid files that exist by one command (2026-12-28, DESIGN 6.7, `tools/skin/person.py`, `data/character/`).
+- Ayu stands beside Sayo and Tobi by himself before the stage, on the evening's quay, and before the church after the sea watch (2026-12-28, DESIGN 8.9, `data/opening.tsv`, `data/stands.tsv`).
 
 ## m1-models (done, 2026-11-17)
 

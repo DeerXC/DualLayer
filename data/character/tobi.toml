@@ -1,0 +1,116 @@
+# A boy of 10, the one with the password: a plaster on the nose, a striped shirt, short trousers, sandals; the build is Sora's, 5.7 heads.
+# Put together by tools/skin/person.py from VRoid files that exist (docs/DESIGN.md 6.7), which says what the tables are; the values of [face] are in
+# features.py, of [build] in build.py, of the marks in painted.py and bands.py. Colours are sRGB.
+
+[files]
+body = "gou_v3.vrm"
+hair = "crowd_f.vrm"
+off = ["Shoes"]
+lashes = false
+
+[[cut]]
+cloth = "Bottoms"
+under = 0.66
+
+[[cut]]
+cloth = "Tops"
+under = 0.955
+
+[[take]]
+file = "crowd_f2.vrm"
+cloth = "Shoes"
+name = "Zori_Shoes"
+sole = true
+
+[kin]                               # a face of its own (tools/skin/kin.py)
+faces = [["crowd_f2.vrm", 0.7], ["teru_v2.vrm", -0.35]]
+
+[face]
+eye = [0.96, 1.14]
+gap = 0.006
+eye_up = -0.004
+iris = 0.97
+brow = [0.8, 1.0]
+brow_up = 0.022
+brow_tilt = 8
+nose = 0.86
+mouth = 1.22
+jaw = 0.03
+chin = -0.012
+cheek = 0.02
+
+[build]
+height = 1.38
+head = 0.895
+hips = 0.545
+shoulder = 0.07
+torso = [0.7, 0.72]
+arm = 0.72
+arm_thick = 0.7
+leg_thick = 0.72
+hand = 0.76
+foot = 0.8
+neck = 0.74
+
+[rest]
+relaxed = 0.25
+
+[colours]
+skin = [0.86, 0.74, 0.66]
+iris = ["2A180E", "B4702C"]
+
+[[dye]]
+cloth = "_HAIR"
+colour = "3A2A20"
+detail = 0.9
+
+[[dye]]
+cloth = "FaceBrow"
+colour = "5A4234"
+detail = 0.2
+
+[[dye]]
+cloth = "FaceEyeline"
+colour = "5E4234"
+detail = 0.2
+
+[[dye]]
+cloth = "Tops"
+colour = "EFE9DC"
+detail = 0.8
+
+[[dye]]
+cloth = "Bottoms"
+colour = "6B6F4E"
+detail = 0.8
+
+[[dye]]
+cloth = "Zori"
+colour = "8A6A44"
+detail = 0.5
+
+[[mark]]
+kind = "blush"
+colour = "E08A72"
+share = 0.1
+
+[[mark]]
+kind = "stripes"
+on = "Tops"
+size = 0.062
+colour = "3F6C94"
+sleeve = 0.105
+arms = 0.72
+
+[[mark]]
+kind = "plaster"
+colour = "FFFDF6"
+pad = "F2DFC0"
+edge = "B9B2A6"
+
+[motion]                            # whose motions they are, solved for this body
+clips = [
+    ["player", "walk,idle_l"],
+    ["crowd_f", "stand,stand_1,stand_2,talk"],
+    ["crowd_e", "saved,saved_1,saved_2"],
+]

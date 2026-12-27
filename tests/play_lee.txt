@@ -13,12 +13,12 @@
 1440 down TAB
 1510 up TAB
 2000 report awning
-# E2: in the evening the strip of cloth on the mooring post tells where the wind comes from
+# E2: in the evening the strip of cloth over the wooden fish tells where the wind comes from
 2400 put 5.2 1 -26.9 5.4803 0.3403
 2460 down MOUSERIGHT
 2560 tap MOUSELEFT
 2570 up MOUSERIGHT
 2750 report evening
-2760 put -21.2 1 -26.9 4.845 0.12
+2760 put -20.8 1 -27.0 4.712 0.32
 2960 report wind
 2970 close

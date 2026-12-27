@@ -25,7 +25,7 @@ bunting_line	loose	-5.93 1.0 -20.52 / -5.75 1.0 -20.8 / -5.35 1.0 -21.1 / -4.8 1
 awning_rope	end	-22.83 3.87 -25.0		
 awning_rope	pole	-22.83 2.3 -25.15		0.05
 awning_rope	ring	-24.43 2.22 -24.1	tied down, on the lee side	0.03
-awning_rope	post	-24.02 1.93 -26.5	tied down	0.12
+awning_rope	post	-24.02 1.93 -26.5	tied down	0.16
 awning_rope	torn	-24.35 1.0 -24.12 / -24.0 1.0 -24.45 / -23.55 1.0 -24.35 / -23.2 1.0 -24.75 / -22.75 1.0 -24.7 / -22.4 1.05 -24.85		
 door_candles	end	-		
 door_candles	candles	-35.55 24.85 3.6	open sky	1.8

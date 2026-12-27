@@ -67,6 +67,11 @@ class At:
         with self.mesh.part(role, False):
             self.mesh.tube(self.pt(*a), self.pt(*b), r, r if r1 is None else r1, col, n=n)
 
+    def line(self, role, points, r, col, n=5):
+        """mesh.Mesh.line in this frame, each stretch closed at its ends."""
+        with self.mesh.part(role, False):
+            self.mesh.line([self.pt(*p) for p in points], r, col, n=n, cap=True)
+
     def lathe(self, role, u, v, profile, col, n=10):
         """A turned thing about the upright at (u, v): `profile` its (radius, height) from the foot up."""
         ring = [(math.cos(2 * math.pi * k / n), math.sin(2 * math.pi * k / n)) for k in range(n + 1)]
@@ -125,8 +130,7 @@ def basket(at, r, high, handle=False):
     at.lathe('wood', 0.0, 0.0, ((r + 0.02, high - 0.02), (r + 0.02, high + 0.02), (r - 0.03, high + 0.02), (r - 0.03, 0.75 * high), (0.0, 0.75 * high)), tone(WICKER, 0.8), n=12)
     if handle:
         arc = [(r * math.cos(a), 0.0, high + 1.1 * r * math.sin(a)) for a in np.linspace(0.0, math.pi, 7)]
-        for p, q in zip(arc, arc[1:]):
-            at.bar('wood', p, q, 0.014, tone(WICKER, 0.8), n=4)
+        at.line('wood', arc, 0.014, tone(WICKER, 0.8), n=4)
 
 
 def sack(at, r, high, fill, role='flower'):
@@ -226,8 +230,7 @@ def jug(at, high, col):
     """A jug with its handle."""
     at.lathe('trim', 0.0, 0.0, ((0.2 * high, 0.0), (0.34 * high, 0.28 * high), (0.3 * high, 0.55 * high), (0.16 * high, 0.78 * high), (0.22 * high, high), (0.16 * high, high), (0.0, 0.8 * high)), col)
     arc = [(0.16 * high + 0.24 * high * math.sin(a), 0.0, 0.62 * high - 0.3 * high * math.cos(a) + 0.02) for a in np.linspace(0.3, 2.8, 5)]
-    for p, q in zip(arc, arc[1:]):
-        at.bar('trim', p, q, 0.035 * high, col, n=5)
+    at.line('trim', arc, 0.035 * high, col)
 
 
 def bowl(at, r, col, fill=None):
@@ -245,8 +248,37 @@ def coil(at, r, turns, thick, col=ROPE):
     for t in range(turns):
         q = r - 0.35 * thick * t
         ring = [(q * math.cos(a), q * math.sin(a), thick * (1.0 + 1.7 * t)) for a in np.linspace(0.3 * t, 0.3 * t + 2 * math.pi, 13)]
-        for a, b in zip(ring, ring[1:]):
-            at.bar('cloth', a, b, thick, tone(col, (1.0, 0.88)[t % 2]), n=5)
+        at.line('cloth', ring, thick, tone(col, (1.0, 0.88)[t % 2]))
+
+
+def heaped_net(mesh, at, way, size, rng, colour, cork, every=0.15):
+    """A net in a low heap at the point `at`: a mound in folds, half as long and half as wide as `size` says and so high, turned by `way`; the meshes over it as two families of cords,
+    one `every` part of its radius, and its head rope round the foot with the corks on it. All of it is of the role wood: tanned cord, brown at night as planks are."""
+    turns, rings = 28, 5
+    long, wide, high = size
+    ca, sa = math.cos(way), math.sin(way)
+
+    def point(f, a, up=0.0):
+        """The point of the mound at the share f of its radius and the angle a: folds run down it, deeper toward the foot."""
+        edge = 1.0 + 0.10 * math.sin(3 * a + 1.0) + 0.05 * math.sin(7 * a)
+        u, v = long * f * edge * math.cos(a), wide * f * edge * math.sin(a)
+        return (at[0] + u * ca - v * sa, at[1] + u * sa + v * ca, at[2] + 0.02 + up + high * (1.0 - f ** 2.2) * (1.0 + 0.22 * f * math.sin(9 * a + 4 * f)))
+    step = 2 * math.pi / turns
+    with mesh.part('wood', False):
+        for r in range(rings):
+            f0, f1 = r / rings, (r + 1) / rings
+            for k in range(turns):
+                a, b = k * step, (k + 1) * step
+                mesh.quad(point(f0, a), point(f1, a), point(f1, b), point(f0, b), tone(colour, 0.45))
+        for d in np.arange(-0.9, 0.95, every):                                   # the cords: straight lines over the mound both ways, so that the meshes cross its top too
+            reach = math.sqrt(max(1.0 - d * d, 0.0))
+            for turn in (0.6, 0.6 + math.pi / 2):
+                line = [(d * math.cos(turn) - e * math.sin(turn), d * math.sin(turn) + e * math.cos(turn)) for e in np.linspace(-reach, reach, 9)]
+                mesh.line([point(math.hypot(u, v), math.atan2(v, u), 0.012) for u, v in line], 0.007, tone(colour, 1.25), n=3)
+        for k in range(turns):
+            mesh.tube(point(1.03, k * step, 0.01), point(1.03, (k + 1) * step, 0.01), 0.014, 0.014, tone(colour, 1.4), n=4, cap=False)
+            if k % 3 == 0:
+                mesh.blob(np.array(point(1.03, k * step, 0.025)), 0.045, 0.8, cork, rng, colvar=0.05)
 
 
 def net(at, wide, long, sag=0.1, mesh_size=0.09, floats=0, colour=NET):
@@ -260,8 +292,7 @@ def net(at, wide, long, sag=0.1, mesh_size=0.09, floats=0, colour=NET):
         for j in range(m):
             a, b = ((i, j), (i + 1, j + 1)) if (i + j) % 2 == 0 else ((i + 1, j), (i, j + 1))
             at.bar('cloth', knot(*a), knot(*b), 0.005, colour, n=3)
-    for i in range(n):
-        at.bar('cloth', knot(i, 0), knot(i + 1, 0), 0.012, ROPE, n=4)
+    at.line('cloth', [knot(i, 0) for i in range(n + 1)], 0.012, ROPE, n=4)
     for k in range(floats):
         u, v, w = knot((k + 0.5) * n / floats, 0)
         at.ball('flower', u, v, w - 0.015, (0.055, 0.04, 0.045), CORK, n=7)
@@ -273,8 +304,7 @@ def glass_float(at, r, col):
     at.ball('cloth', -0.35 * r, -0.62 * r, 1.45 * r, (0.17 * r, 0.12 * r, 0.17 * r), (0.96, 0.98, 0.97), n=6)                                      # the light on it
     for turn in (0.0, math.pi / 2):
         ring = [(1.03 * r * math.sin(a) * math.cos(turn), 1.03 * r * math.sin(a) * math.sin(turn), r - 1.03 * r * math.cos(a)) for a in np.linspace(0.0, 2 * math.pi, 13)]
-        for p, q in zip(ring, ring[1:]):
-            at.bar('cloth', p, q, 0.05 * r, ROPE, n=3)
+        at.line('cloth', ring, 0.05 * r, ROPE, n=3)
 
 
 def bouquet(at, r, col, rng):

@@ -8,15 +8,18 @@ The boats, the floor and the gangway stand in every state before the storm; the 
 The stage's own frame: s along the two boats toward the quay, n toward the public, z over the water.
 """
 import math
+import types
 
 import numpy as np
+from shapely.geometry import MultiPoint
 
 from .. import fleet, spec
 from ..mesh import P, Mesh
 from ..terrain import quay_face
 from .blocks import tone
-from .boats import FLOOR, Hull, SECTION, STATIONS, hull_section, lofted_hull, net_heap, planks_inside, planks_outside, raked, rope, round_pole
+from .boats import FLOOR, Hull, deck_mat, hull_section, hung_tyre, lofted_hull, oar, planks_inside, planks_outside, rope, rope_posts, round_pole, rudder, stow, thwart, timber
 from .fair import fair_crate
+from .goods import heaped_net
 from .wreck import set_down, turned
 
 S, PUBLIC, STORM = spec.STAGE, spec.STAGE_PUBLIC, spec.STAGE_STORM
@@ -48,12 +51,12 @@ def quay_top(x, y):
 
 # ---------------------------------------------------------------------------------------------------- the lanterns
 
-def lantern_paper(m, top, r, bright=1.0, lit=True):
+def lantern_paper(m, top, r, lit=True):
     """The paper of a lantern of the radius `r` that hangs with its upper cap at `top`, a barrel: `lit`, or plain paper."""
     rings = ((0.0, 0.5), (0.2, 0.9), (0.5, 1.0), (0.8, 0.9), (1.0, 0.5))
     with m.part("lit" if lit else "cloth", False):
         for (h0, r0), (h1, r1) in zip(rings, rings[1:]):
-            m.cyl(top[:2], r * r0, r * r1, top[2] - 2.5 * r * (1 - h0), top[2] - 2.5 * r * (1 - h1), tone(LANTERN, bright) if lit else PAPER, n=10, cap=False, e=0.9 if lit else 0.0)
+            m.cyl(top[:2], r * r0, r * r1, top[2] - 2.5 * r * (1 - h0), top[2] - 2.5 * r * (1 - h1), LANTERN if lit else PAPER, n=10, cap=False, e=0.9 if lit else 0.0)
 
 
 def caps(m, top, r):
@@ -84,56 +87,36 @@ def strung(m, a, b, count, sag):
 
 # ---------------------------------------------------------------------------------------------------- the two boats, the floor, the sail
 
-def planking(m, put, size, look):
-    """The planks outside a hull, each lapped over the next one below, the rail along the gunwale and the rub under the strake: drawn on the closed hull of boats.lofted_hull, whose frame `put` gives."""
-    c, (long, beam, depth, bow) = spec.STAGE_WOOD, size
-    stations = []
-    for i in range(STATIONS + 1):
-        t = -1.0 + 2.0 * i / STATIONS
-        half, gunwale, keel = hull_section(t, beam, depth, bow)
-        stations.append([(raked(t, b) * long / 2, half * a, b * gunwale if b > 0 else b * keel) for a, b in SECTION])
-
-    def edge(i, band, f, off, side):                                                 # the point at the part f of a band of the section, `off` m outside it
-        (u0, v0, w0), (u1, v1, w1) = stations[i][band], stations[i][band + 1]
-        return put(u0 + (u1 - u0) * f, side * (v0 + (v1 - v0) * f + off), w0 + (w1 - w0) * f)
-    for band, count in enumerate(c["planks"]):
-        for k in range(count):
-            col = tone(look[band], (1.03, 0.92)[k % 2])
-            for i in range(STATIONS):
-                for side in (1, -1):
-                    top = [edge(j, band, k / count, 0.004, side) for j in (i, i + 1)]
-                    low = [edge(j, band, (k + 1) / count, c["lap"], side) for j in (i, i + 1)]
-                    lip = [edge(j, band, (k + 1) / count, 0.0, side) for j in (i, i + 1)]
-                    for (a, b), (d, e), dark in ((top, low, False), (low, lip, True)):
-                        m.quad(*((b, a, d, e) if side < 0 else (a, b, e, d))[::-1], tone(look[band], 0.55) if dark else col)
-    for side in (1, -1):
-        for i in range(STATIONS):
-            m.tube(edge(i, 0, 0.0, 0.0, side), edge(i + 1, 0, 0.0, 0.0, side), c["rail"], c["rail"], PLANK, n=6)
-            m.tube(edge(i, 1, 0.0, 0.01, side), edge(i + 1, 1, 0.0, 0.01, side), c["rub"], c["rub"], POST, n=5)
+def big_hull(x, y, way, size, thwarts, head=1.0):
+    """The hull of a boat larger than the fishing boats (boats.Hull): `size` its length, beam, depth and the bow's rise; the timbers thicker, the stem as she is long, the strakes under the sheer split
+    (fleet.LOST); `head`: how high the stem stands over the rail, a part of a fishing boat's."""
+    big = fleet.LOST
+    kind = dict(fleet.YARD, thwarts=thwarts, **{k: big["timber"] * fleet.YARD[k] for k in ("lap", "rail", "rail_thick", "rub")}, head=head * fleet.YARD["head"],
+                **{k: size[0] / spec.BOAT["length"] * fleet.YARD[k] for k in ("stem", "stem_out")})
+    seams, cut = fleet.YARD["seams"], big["split"]
+    kind["seams"] = (seams[0], *(tuple(a + (b - a) * e / cut for a, b in zip(p, q)) for p, q in zip(seams[1:], seams[2:]) for e in range(cut)), seams[-1])
+    kind.update({k: 1 + cut * (kind[k] - 1) for k in ("dry", "boot")})
+    return Hull(x, y, way, kind, dict(zip(("length", "beam", "depth", "bow"), size)))
 
 
-def tyre(m, middle, across):
-    """An old tyre that hangs flat at a boat's side; `across`: the way out from the hull, in plan."""
-    r, thick = spec.STAGE_WOOD["tyre"]
-    along = np.array([-across[1], across[0], 0.0])
-    ring = [np.asarray(middle) + r * (math.cos(q) * along + math.sin(q) * np.array([0.0, 0.0, 1.0])) for q in np.linspace(0, 2 * math.pi, 15)]
-    with m.part("iron", False):
-        for a, b in zip(ring, ring[1:]):
-            m.tube(tuple(a), tuple(b), thick, thick, IRON, n=7, cap=False)
-        m.tube(tuple(ring[3]), tuple(ring[3] + (0.0, 0.0, 0.42)), 0.012, 0.012, HEMP, n=4, cap=False)
-
-
-def moored_hull(m, middle, way, size, look):
-    """A workboat afloat, its bow along `way`: `size` (length, beam, depth, the bow's rise), `look` (strake, bottom, inside). Returns the place of a point of its own frame."""
-    long, beam, depth, bow = size
+def workboat(m, h, strake, bottom, seed):
+    """A boat of the stage or of its public afloat: its planks, posts and rudder. Returns its look."""
+    look = dict(fleet.BASE, sheer=strake, hull=bottom, boot=tone(bottom, 0.8), inside=INSIDE, bench=tone(fleet.BASE["bench"], 0.8), seed=seed)
     with m.part("wood", False):
-        put = lofted_hull(m, (*middle, spec.WATER_Z), long, beam, depth, way, *look, bow=bow)
-        _half, gunwale, keel = hull_section(1.0, beam, depth, bow)
-        planking(m, put, size, look)
-        foot, water, head = put(0.44 * long, 0, -keel), put(0.485 * long, 0, -0.05), put(0.5 * long + 0.05, 0, gunwale + 0.2)      # the stem, from under the water in two pieces
-        m.tube(foot, water, 0.085, 0.085, POST, n=8)
-        m.tube(water, head, 0.085, 0.07, POST, n=8)
-    return put
+        planks_outside(m, h, look)
+        planks_inside(m, h, look)
+        rope_posts(m, h, look)
+        rudder(m, h, look)
+    return look
+
+
+def riser(m, h, look, w, along=(-0.9, 0.5)):
+    """The timber along the ribs on each side, its top at the height w, that carries the ends of the thwarts."""
+    t = np.linspace(*along, 9 if along[1] - along[0] > 0.5 else 2)
+    for s in (1, -1):
+        line = [h.within(q, w - 0.09, s, 0.05) for q in t]
+        for a, b in zip(line, line[1:]):
+            timber(m, h, a, b, 0.06, 0.09, look["rail"])
 
 
 def stage_floor(m):
@@ -269,15 +252,22 @@ def rigging(m, look):
                 m.quad(*corners, tone(CANVAS, 0.12 * round(weave(u, w, look) / 0.12)))
 
 
-def workboats(m):
-    """The two boats with what stands on them, lashed together."""
-    for s, n, long, beam, depth, bow, strake, bottom in S["boats"]:
-        moored_hull(m, on_stage(s, n, 0)[:2], ALONG + math.pi, (long, beam, depth, bow), (strake, bottom, INSIDE))
+def stage_hulls(m):
+    """The two boats that carry the stage, bow to the pier: the mast of the outer one goes through her forward thwart."""
+    for k, (s, n, *size, strake, bottom) in enumerate(S["boats"]):
+        h = big_hull(*on_stage(s, n, 0)[:2], ALONG + math.pi, size, S["thwarts"][k])
+        workboat(m, h, strake, bottom, 40 + k)
+        with m.part("wood", False):
+            deck_mat(m, h)
+            for t in S["thwarts"][k]:                                                # a block under each end of a thwart
+                riser(m, h, fleet.BASE, h.edge(t)[1] - 0.10, (t - 0.05, t + 0.05))
+            for t in S["tyres"][k]:
+                hung_tyre(m, h, t, 1)
+
+
+def on_the_boats(m):
+    """What stands on the two boats: the floor, the mast with its stays, the box of tools."""
     stage_floor(m)
-    s, n, long, beam, depth, bow = S["boats"][1][:6]
-    for u in spec.STAGE_WOOD["tyres"]:
-        half, gunwale, _keel = hull_section(-u / (0.5 * long), beam, depth, bow)
-        tyre(m, on_stage(s + u, n + half + 0.09, 0.42 * gunwale), N)
     s, n, high, r = S["mast"]
     with m.part("wood", False):
         m.tube(on_stage(s, n, 0.2), on_stage(s, n, high), r, 0.6 * r, POST, n=10)
@@ -288,6 +278,63 @@ def workboats(m):
     with m.part("wood", False):                                                      # the box of tools, a hammer on its lid
         m.box(on_stage(s, n, DECK + 0.13), (0.52, 0.26, 0.26), ALONG + 0.3, (0.24, 0.36, 0.42))
         m.box(on_stage(s + 0.05, n, DECK + 0.28), (0.30, 0.035, 0.035), ALONG + 0.7, PLANK)
+
+
+def drum(m):
+    """The drum of the festival before its player's seat: a barrel of staves with a skin at each end held by a row of tacks, on a stand of two crossed frames, the near skin turned up to him."""
+    d = S["drum"]
+    s, n, turn, _plays = next(p for p in S["players"] if p[3] == "drum")
+    look = math.sin(math.radians(turn)) * D + math.cos(math.radians(turn)) * N       # the way he looks
+    tilt = math.radians(d["tilt"])
+    axis = np.array([*(-math.cos(tilt) * look), math.sin(tilt)])                     # out of the skin he strikes
+    side = np.array([-look[1], look[0], 0.0])
+    up = np.cross(side, axis)
+    up *= math.copysign(1.0, up[2])
+    mid = np.array(on_stage(s, n, DECK + d["high"])) + np.array([*(d["ahead"] * look), 0.0])
+    count, half = d["staves"], 0.5 * d["long"]
+
+    def ring(along, r):
+        return [mid + along * axis + r * (math.cos(a) * side + math.sin(a) * up) for a in (2 * math.pi * (k + 0.5) / count for k in range(count))]
+
+    def skin_of(points, way):                                                        # the hide, darker where the sticks fall
+        worn, dark = d["worn"]
+        centre = sum(points) / count
+        for a, b in zip(points, points[1:] + points[:1]):
+            if np.dot(np.cross(a - centre, b - centre), way) < 0.0:
+                a, b = b, a
+            a1, b1 = centre + worn * (a - centre), centre + worn * (b - centre)
+            m.tri(tuple(centre), tuple(a1), tuple(b1), tone(d["skin"], dark))
+            m.quad(tuple(a1), tuple(a), tuple(b), tuple(b1), d["skin"])
+
+    def shell(low, high, colours):
+        for k in range(count):
+            a, b, c, e = low[k], low[(k + 1) % count], high[(k + 1) % count], high[k]
+            if np.dot(np.cross(b - a, c - a), 0.25 * (a + b + c + e) - mid) < 0.0:
+                a, b, c, e = b, a, e, c
+            m.quad(tuple(a), tuple(b), tuple(c), tuple(e), colours[k % len(colours)])
+
+    rows = [(t * half, d["head"] + (d["belly"] - d["head"]) * (1.0 - t * t)) for t in (-0.86, -0.5, 0.0, 0.5, 0.86)]
+    loops = [ring(*row) for row in rows]
+    with m.part("wood", False):
+        for low, high in zip(loops, loops[1:]):
+            shell(low, high, d["wood"])
+        for b in (1, -1):                                                            # the stand: a frame on each side, its legs crossed under the belly
+            for e in (1, -1):
+                foot = np.array([*(mid[:2] + 0.25 * e * look + b * (d["belly"] + 0.025) * side[:2]), DECK])
+                head = np.array([*(mid[:2] - 0.20 * e * look + b * (d["belly"] + 0.025) * side[:2]), DECK + d["high"] - 0.02 - 0.10 * e])
+                m.tube(tuple(foot), tuple(head), 0.024, 0.022, d["stand"], n=6)
+        for e in (1, -1):
+            foot = mid[:2] + 0.14 * e * look
+            m.tube((*(foot + (d["belly"] + 0.04) * side[:2]), DECK + 0.11), (*(foot - (d["belly"] + 0.04) * side[:2]), DECK + 0.11), 0.018, 0.018, d["stand"], n=6)
+    with m.part("wood", False):                                                      # the skins, drawn over the edge of the barrel: hide keeps the warmth of wood at night, cloth does not
+        for b in (1, -1):
+            edge = ring(b * half, d["head"] + 0.004)
+            shell(ring(0.80 * b * half, d["head"] + 0.022), edge, (tone(d["skin"], 0.9),))
+            skin_of(edge, b * axis)
+    with m.part("iron", False):
+        for b in (1, -1):
+            for p in ring(0.88 * b * half, d["head"] + 0.020):
+                m.box(tuple(p), (0.022, 0.022, 0.022), ALONG, IRON)
 
 
 def rail_places():
@@ -316,26 +363,32 @@ def public_place(k):
     return (x + 0.5 * long * math.cos(way), y + 0.5 * long * math.sin(way)), way + math.pi, (long, beam, depth, bow)
 
 
-def public_boat(m, k):
-    """The public's boat k: the hull with its flat bottom boards, the thwarts, the lanterns on its rails and on its foredeck, which are the island's lights."""
-    middle, way, size = public_place(k)
-    strake, bottom, bright = PUBLIC["boats"][k][6:]
-    long, beam, depth, bow = size
-    put = moored_hull(m, middle, way, size, (strake, bottom, INSIDE))
-    t = 0.66                                                                         # the board on the foredeck
-    half, gunwale, _keel = hull_section(t, beam, depth, bow)
+def public_hull(m, k):
+    """The public's boat k: the hull, the thwarts the people sit on, and what lies in her stern."""
+    (x, y), way, size = public_place(k)
+    strake, bottom = PUBLIC["boats"][k][6:]
+    h = big_hull(x, y, way, size, ())
+    look = workboat(m, h, strake, bottom, 50 + k)
     with m.part("wood", False):
-        m.box(put(0.5 * t * long, 0, gunwale - 0.06), (0.62, 1.5 * half, 0.04), way, tone(PLANK, 1.1))
+        riser(m, h, look, FLOOR * size[2] + PUBLIC["high"] - 0.035)
         for u in PUBLIC["thwarts"]:
-            wide = 1.72 * hull_section(2 * u / long, beam, depth, bow)[0]
-            m.box(put(u, 0, FLOOR * depth + PUBLIC["high"] - 0.025), (PUBLIC["wide"], wide, 0.05), way, tone(PLANK, 1.05))
-    tops = [put(0.5 * t * long, 0, gunwale + 0.34)]
+            thwart(m, h, look, 2 * u / size[0], FLOOR * size[2] + PUBLIC["high"] - 0.035)
+        for thing, *where in PUBLIC["stern"][k]:
+            stow(m, h, look, thing, where)
+
+
+def public_lanterns(k):
+    """The places of the lanterns on the rails and on the foredeck of the public's boat k, which are the island's lights."""
+    (x, y), way, size = public_place(k)
+    long, beam, depth, bow = size
+    put = Hull(x, y, way, fleet.YARD).put
+    t = 0.66                                                                         # on the foredeck
+    gunwale = hull_section(t, beam, depth, bow)[1]
+    tops = [put((0.5 * t * long, 0, gunwale + 0.34))]
     for t in PUBLIC["lanterns"]:
         half, gunwale, _keel = hull_section(t, beam, depth, bow)
-        tops += [put(0.5 * t * long, side * (half + 0.18), gunwale - 0.02) for side in (1, -1)]
-    for top in tops:
-        caps(m, top, 0.15)
-        lantern_paper(m, top, 0.15, bright)
+        tops += [put((0.5 * t * long, side * (half + 0.18), gunwale - 0.02)) for side in (1, -1)]
+    return tops
 
 
 # ---------------------------------------------------------------------------------------------------- on the quay, and what a foot meets
@@ -435,8 +488,8 @@ def solids(m):
 
 
 def lights():
-    """The lamps of the stage, as harbour.town_lamps gives a lamp: (x, y, z, range, intensity, flicker, the states it is dark in). They burn on the festival night alone, which makes them lights of the sail (src/scene/Lamps.h TownLamps)."""
-    return [(*on_stage(s, n, z), reach, strength, 0.03, dark) for s, n, z, reach, strength, dark in S["lamps"]]
+    """The lamps of the stage and the one of the public's boats, as harbour.town_lamps gives a lamp: (x, y, z, range, intensity, flicker, the states it is dark in). They burn on the festival night alone, which makes them lights of the sail (src/scene/Lamps.h TownLamps)."""
+    return [(*on_stage(s, n, z), reach, strength, 0.03, dark) for s, n, z, reach, strength, dark in S["lamps"]] + [(*PUBLIC["lamp"], 0.03, S["lamps"][0][5])]
 
 
 # ---------------------------------------------------------------------------------------------------- the storm night
@@ -445,12 +498,7 @@ def lost_hull(m, w, solid=False):
     """A boat of spec.STAGE_STORM where it lies, built as the fishing boats are (boats.py); `solid`: its closed hull stops a body."""
     long, beam, depth, bow = w["size"]
     strake, bottom, inner = w["look"]
-    thick, local = fleet.LOST["timber"], Mesh()
-    kind = dict(fleet.YARD, thwarts=fleet.LOST["thwarts"], **{k: thick * fleet.YARD[k] for k in ("lap", "rail", "rail_thick", "rub", "stem", "stem_out", "head")})
-    seams, cut = fleet.YARD["seams"], fleet.LOST["split"]
-    kind["seams"] = (seams[0], *(tuple(a + (b - a) * e / cut for a, b in zip(p, q)) for p, q in zip(seams[1:], seams[2:]) for e in range(cut)), seams[-1])
-    kind.update({k: 1 + cut * (kind[k] - 1) for k in ("dry", "boot")})
-    h = Hull(0.0, 0.0, 0.0, kind, dict(length=long, beam=beam, depth=depth, bow=bow))
+    local, h = Mesh(), big_hull(0.0, 0.0, 0.0, w["size"], fleet.LOST["thwarts"], 0.5)
     look = dict(fleet.BASE, sheer=strake, hull=bottom, boot=tone(bottom, 0.8), inside=inner, seed=int(10 * long), gone=(0, 0, 0, 0))      # whole, and seen from below too
     with local.part("wood", False):
         planks_outside(local, h, look)
@@ -520,10 +568,33 @@ def washed_crates(m):
 def spilled_nets(m):
     """The nets of the thrown boat, wet, heaped along the line on which it lies."""
     for x, y, turn, size, seed in STORM["nets"]:
-        local, h = Mesh(), Hull(0.0, 0.0, 0.0, fleet.YARD, dict(length=5.0, beam=1.8, depth=0.9, bow=0.34))
-        with local.part("wood", False):
-            net_heap(local, h, fleet.BASE, (0.0, 0.0), size, seed)
-        set_down(m, local, dict(at=(x, y, quay_top(x, y) - FLOOR * h.b["depth"] - 0.04), heading=turn, heel=0.0, trim=0.0))
+        heaped_net(m, (x, y, quay_top(x, y) + 0.01), math.radians(turn), size, np.random.default_rng(seed), fleet.BASE["net"], fleet.BASE["cork"], every=0.10)
+
+
+def wrack(m):
+    """The bank of weed and silt the wave left round the hull on the quay, along the line where she touches the stones: highest against the planks, ragged at its foot. Without it the dark of the
+    contact is missing, and a hull that stands on the ground seems to hover."""
+    w, k = STORM["thrown"], STORM["wrack"]
+    local = Mesh()
+    lost_hull(local, w)
+    wood = local.arrays()[0]
+    grid = np.random.default_rng(3).dirichlet((1, 1, 1), 24)                         # points all over the planks, their corners lie far apart
+    wood = np.einsum("kj,njd->nkd", grid, wood).reshape(-1, 3)
+    low = wood[wood[:, 2] < spec.QUAY_Z + k["under"]]
+    foot = MultiPoint(low[:, :2]).convex_hull.segmentize(0.12)
+    ring = np.array(foot.exterior.coords)[:-1]
+    out = ring - np.array(foot.centroid.coords[0])
+    out /= np.linalg.norm(out, axis=1)[:, None]
+    rng = np.random.default_rng(8)
+    uneven = rng.uniform(0.0, 1.0, len(ring))
+    uneven = 0.25 * np.roll(uneven, 1) + 0.5 * uneven + 0.25 * np.roll(uneven, -1)          # rounded clumps, no teeth
+    reach = k["wide"] * (0.35 + 0.9 * uneven)
+    rows = [[(*q, quay_top(*q) + z) for q, z in zip(ring + out * (f * reach)[:, None], high * (0.7 + 0.6 * uneven))] for f, high in ((-0.9, k["high"]), (0.1, 0.75 * k["high"]), (0.6, 0.3 * k["high"]), (1.0, 0.0))]
+    with m.part("cloth", False):
+        for e, (inner, outer) in enumerate(zip(rows, rows[1:])):
+            for i in range(len(ring)):
+                j = (i + 1) % len(ring)
+                m.quad(outer[j], outer[i], inner[i], inner[j], tone(k["look"][(i // 3 + e) % len(k["look"])], (0.7, 0.9, 1.1)[e]))
 
 
 def driftwood(m):
@@ -581,11 +652,65 @@ def fallen_lantern(m, x, y, turn, press):
             m.tube(p, q, 0.005, 0.005, HEMP, n=5, cap=False)
 
 
+def washed_in(m):
+    """What the wave left in the thrown boat: she holds water up to the lowest place of her rim, level however she lies, on it floats a tub, and an oar that broke
+    leans out over the rail."""
+    w, k = STORM["thrown"], STORM["washed_in"]
+    h = big_hull(0.0, 0.0, 0.0, w["size"], (), 0.5)
+    floor = FLOOR * h.b["depth"]
+    at = lambda t, up, side: turned(h.within(t, up, side, 0.05), w)
+    ts = np.linspace(-0.97, 0.56, 30)
+    low = min((-1, 1), key=lambda side: turned((0.0, side, 0.0), w)[2])              # the side she lies on
+    level = min(at(t, h.edge(t)[1], low)[2] for t in ts) - k["under"]
+    rows = []
+    for t in ts:                                                                     # down the low side, over the floor and up the other: where that line dips under the water and comes out
+        rim = h.edge(t)[1]
+        line = np.array([at(t, up, low) for up in np.linspace(rim, floor, 9)] + [at(t, up, -low) for up in np.linspace(floor, rim, 9)])
+        wet = np.nonzero(line[:, 2] < level)[0]
+        if len(wet):
+            ends = ((wet[0] - 1, wet[0]), (wet[-1] + 1, wet[-1]))
+            rows.append([line[a] + (line[b] - line[a]) * (line[a][2] - level) / (line[a][2] - line[b][2]) for a, b in ends])
+    with m.part("cloth", False):
+        for (a, b), (c, d) in zip(rows, rows[1:]):
+            m.quad(*(tuple(p) for p in ((a, c, d, b) if low < 0 else (b, d, c, a))), k["look"])
+
+    def afloat(t, across):
+        """The point of the water at the part t of the boat's length, `across` from her low side."""
+        a, b = rows[int(np.argmin(np.abs(ts[:len(rows)] - t)))]
+        return a + (b - a) * across
+    own = types.SimpleNamespace(put=tuple)                                           # what floats lies as the water does, not as she
+    look = dict(fleet.BASE, sheer=w["look"][0])
+    with m.part("wood", False):
+        t, across, r, tall, turn = k["tub"]
+        c, q = afloat(t, across), math.radians(turn)
+        way, side = np.array([math.cos(q), math.sin(q), -0.12]), np.array([-math.sin(q), math.cos(q), 0.0])
+        ring = lambda e, g: [c + way * e * tall + side * g * r * math.cos(a) + (0.0, 0.0, g * r * math.sin(a) + 0.02) for a in np.linspace(0, 2 * math.pi, 15)]
+        shape = ((0.0, 0.0, 0.8), (0.0, 0.86, 0.8), (0.25, 0.90, 1.0), (0.25, 0.94, 0.45), (0.38, 0.95, 0.45), (0.38, 0.92, 1.0), (0.78, 0.97, 1.0), (0.78, 1.01, 0.45), (0.92, 1.02, 0.45), (0.92, 0.98, 1.0),
+                 (1.0, 1.0, 1.1), (1.0, 0.9, 0.9), (0.08, 0.76, 0.5), (0.08, 0.0, 0.4))                                                      # along it, its radius, the tone: the outside with two hoops, the rim, the inside
+        for (e0, g0, _c), (e1, g1, col) in zip(shape, shape[1:]):
+            A, B = ring(e0, g0), ring(e1, g1)
+            for a0, a1, b1, b0 in zip(A, A[1:], B[1:], B):
+                m.quad(*(tuple(p) for p in (a0, a1, b1, b0)), tone(look["crate"], col))
+        t0, out, (t1, c1) = k["oar"]
+        b = afloat(t1, c1)
+        rest = at(t0, h.edge(t0)[1], low) + (0.0, 0.0, h.kind["rail_thick"] + 0.05)                                 # on the low rail, the torn end out over the quay
+        a = rest + (rest - b) / np.linalg.norm(rest - b) * out
+        oar(m, own, a, b, look["spar"], look["sheer"])
+        d = (a - b) / np.linalg.norm(a - b)
+        round_pole(m, own, a, a + 0.10 * d + (0.0, 0.0, 0.015), 0.022, 0.003, tone(fleet.BARE, 1.15), n=5)          # the torn end, pale
+
+
+def washed_up(m):
+    """The soft heaps at the foot of the thrown boat and what lies in it, lit round as the hulls are: face by face each net was a pile of shards, some of them bright with the wet sky."""
+    spilled_nets(m)
+    wrack(m)
+    washed_in(m)
+
+
 def broken(m):
     """What the storm night has left of the stage (spec.STAGE_STORM) beside its hulls."""
     torn_sail(m)
     driftwood(m)
     washed_crates(m)
-    spilled_nets(m)
     for lantern in STORM["lanterns"]:
         fallen_lantern(m, *lantern)

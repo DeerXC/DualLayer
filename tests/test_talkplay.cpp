@@ -258,6 +258,14 @@ void TestTheGame()
     things.Init(town);
     things.ApplyTo(solids);
     int open = 0;
+    const auto named = [](const stand::Stand& row, bool held) // a CHECK prints its line alone, and one line stands for every row of the table
+    {
+        if (!held)
+        {
+            std::printf("    %s, %s, at %.2f %.2f %.2f\n", row.person.c_str(), day::MomentWord(row.moment), row.feet.x, row.feet.y, row.feet.z);
+        }
+        return held;
+    };
     for (const stand::Stand& row : s.All())
     {
         if (!row.placed)
@@ -267,9 +275,9 @@ void TestTheGame()
         }
         const int state = scene::SceneryOf(row.moment).state;
         float y = 0.0f;
-        CHECK(solids.FloorAt(row.feet.x, row.feet.z, row.feet.y + 0.5f, row.feet.y - 0.5f, state, y) && std::fabs(y - row.feet.y) < 0.1f);
+        CHECK(named(row, solids.FloorAt(row.feet.x, row.feet.z, row.feet.y + 0.5f, row.feet.y - 0.5f, state, y) && std::fabs(y - row.feet.y) < 0.1f));
         // one who sits has the seat at the back of the legs: only who stands is asked for
-        CHECK(row.idle == stand::Idle::Sit || Fits(solids, row.feet, kPerson, state));
+        CHECK(named(row, row.idle == stand::Idle::Sit || Fits(solids, row.feet, kPerson, state)));
         bool beside = false; // a place to talk from
         for (int k = 0; k < 8; ++k)
         {
@@ -277,7 +285,7 @@ void TestTheGame()
             Vec3 her{row.feet.x + 1.2f * std::sin(a), 0.0f, row.feet.z + 1.2f * std::cos(a)};
             beside = beside || (solids.FloorAt(her.x, her.z, row.feet.y + 0.5f, row.feet.y - 0.5f, state, her.y) && Fits(solids, her, kNagi, state));
         }
-        CHECK(beside);
+        CHECK(named(row, beside));
     }
     // the people of the finale and the ending stand on a floor too, none of them on a pew
     beats::BeatPlaces ending;

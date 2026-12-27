@@ -1,6 +1,6 @@
 // Homes.h - the houses of the people on the list of names (docs/DESIGN.md 3.11): who lives behind which door, and what a knock
 // brings, from data/homes.tsv. A name on the list gets a door and a voice; at night the door shows whether the name is saved.
-// Knock:  at noon somebody answers from inside; in the evening the house is empty, as all are at the festival; in the storm
+// Knock:  at noon somebody answers from inside, unless all of the house are out in the town; in the evening the house is empty, as all are at the festival; in the storm
 //         night it is silent until the flag that saves the household is set, and then somebody answers.
 // Lit:    the windows, in the night only and by the same flag: a lit window means that something was saved (DESIGN 10.7).
 // Flag:   taken from the parsed list (data/lost.tsv) as the table is read. Rejected: a column of its own here, because the
@@ -21,6 +21,7 @@
 namespace dl::home
 {
 
+inline constexpr char kOut[] = "none.noon";     ///< the row of the caption for a house whose people are out in the town at noon
 inline constexpr char kEmpty[] = "none.evening"; ///< the row of the caption for a house whose people are out
 inline constexpr char kSilent[] = "none.night";  ///< the row of the caption for a house of the lost
 
@@ -53,10 +54,13 @@ class Homes
         {
             return false;
         }
-        if (read.m_empty.empty() || read.m_silent.empty())
+        for (const auto& [caption, row] : {std::pair{&read.m_out, kOut}, std::pair{&read.m_empty, kEmpty}, std::pair{&read.m_silent, kSilent}})
         {
-            error = std::string("no row ") + (read.m_empty.empty() ? kEmpty : kSilent);
-            return false;
+            if (caption->empty())
+            {
+                error = std::string("no row ") + row;
+                return false;
+            }
         }
         *this = std::move(read);
         return true;
@@ -94,9 +98,9 @@ class Homes
         }
         if (moment == day::Moment::Noon)
         {
-            return {home.door, home.noon};
+            return home.noon.empty() ? Answer{"", m_out} : Said(home, home.noon);
         }
-        return day.Has(home.flag) && !home.saved.empty() ? Answer{home.door, home.saved} : Answer{"", m_silent};
+        return day.Has(home.flag) && !home.saved.empty() ? Said(home, home.saved) : Answer{"", m_silent};
     }
 
     /// Whether the windows are lit. By day they stay dark, so that light in a window keeps its one meaning.
@@ -107,19 +111,21 @@ class Homes
 
   private:
     std::vector<Home> m_homes;
+    std::string m_out;
     std::string m_empty;
     std::string m_silent;
 
     bool Add(const std::vector<std::string>& cells, int number, const std::vector<pages::Lost>& lost, std::string& error)
     {
-        if (cells.size() != 4 || cells[2].empty())
+        const bool shared = !cells.empty() && (cells[0] == kOut || cells[0] == kEmpty || cells[0] == kSilent);
+        if (cells.size() != 4 || (shared && cells[2].empty()))
         {
             return tsv::Fail(error, number,
-                             "a home has four columns split by tabs: door, others (may be empty), noon, saved night");
+                             "a home has four columns split by tabs: door, others, noon, saved night (all but the door may be empty)");
         }
-        if (cells[0] == kEmpty || cells[0] == kSilent)
+        if (shared)
         {
-            std::string& caption = cells[0] == kEmpty ? m_empty : m_silent;
+            std::string& caption = cells[0] == kOut ? m_out : cells[0] == kEmpty ? m_empty : m_silent;
             if (!caption.empty() || !cells[1].empty() || !cells[3].empty())
             {
                 return tsv::Fail(error, number, cells[0] + " is one row with its caption in the third column alone");
@@ -163,6 +169,19 @@ class Homes
         }
         m_homes.push_back(std::move(home));
         return true;
+    }
+
+    /// `line` of the house: after "sawa: " it is said by sawa, who lives there too, else by the one whose door it is.
+    static Answer Said(const Home& home, const std::string& line)
+    {
+        for (const std::string& other : home.others)
+        {
+            if (line.starts_with(other + ": "))
+            {
+                return {other, line.substr(other.size() + 2)};
+            }
+        }
+        return {home.door, line};
     }
 
     static std::string FlagOf(const std::string& person, const std::vector<pages::Lost>& lost)

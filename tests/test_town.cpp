@@ -1225,7 +1225,7 @@ void TestMirrored()
 void TestAfloat()
 {
     const town::TownData& t = Town();
-    CHECK(t.afloat.size() == 12 + 1 + 4); // the harbour's boats, the stage, the boats of its public
+    CHECK(t.afloat.size() == 12 + 1 + 2); // the harbour's boats, the stage, the boats of its public
     std::size_t sides = 0; // the corners of the triangles of the boats: a shell's from one side, any other's from both
     std::size_t shells = 0;
     float nearest = 1.0e9f;

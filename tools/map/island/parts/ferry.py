@@ -611,8 +611,7 @@ def mooring(mesh, f, bitt, post):
     top = (*post, spec.MOLE_TOP + 0.34)
     way = [end, over] + [tuple(a + (b - a) * k / 8 - (0.9 * (k / 8) * (1 - k / 8) if i == 2 else 0.0) for i, (a, b) in enumerate(zip(over, top))) for k in range(1, 9)]
     with mesh.part('cloth', False):
-        for a, b in zip(way, way[1:]):
-            mesh.tube(a, b, 0.03, 0.03, HEMP, n=5, cap=False)
+        mesh.line(way, 0.03, HEMP)
         mesh.cyl(post, 0.21, 0.21, spec.MOLE_TOP + 0.27, spec.MOLE_TOP + 0.38, HEMP, n=12)            # its turns
     with mesh.part('iron', False):
         bollard(mesh, *post, spec.MOLE_TOP, DARK)
@@ -629,8 +628,7 @@ def rope_across(mesh, c, ang, width, z):
             mesh.tube((*p, z), (*p, z + 1.0), 0.05, 0.045, BENCH, n=6)
     with mesh.part('trim', False):
         points = [(a[0] + (b[0] - a[0]) * k / 6, a[1] + (b[1] - a[1]) * k / 6, z + 0.9 - 0.16 * math.sin(math.pi * k / 6)) for k in range(7)]
-        for p, q in zip(points, points[1:]):
-            mesh.tube(p, q, 0.025, 0.025, ACCENT, n=5, cap=False)
+        mesh.line(points, 0.025, ACCENT)
     with mesh.collider():
         mesh.box((*c, z + 0.6), (width + 0.1, 0.12, 1.2), ang, WHITE)
 

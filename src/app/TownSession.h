@@ -105,6 +105,8 @@
 namespace dl
 {
 
+class GpuOthers;
+
 constexpr const char* kLightViewNames[Models::kDebugViewCount] = {"full",  "no shadow", "no lamps", "shadow",
                                                                   "lamps", "plain"}; // key L: what the picture shows
 
@@ -130,8 +132,9 @@ class TownSession
     /// composition of the desktop (DwmFlush). WHY: the window of --perf is never shown, and the Present of a hidden
     /// window does not wait for the panel, so the frames run as fast as the GPU can (420 to 690 a second on the tested
     /// laptop) and the GPU, never idle, times its passes some per cent slower than in the shown window of a normal
-    /// run. Paced to the panel (180 a second there) the GPU times match those of the shown window.
-    void SetMeasure(double seconds);
+    /// run. Paced to the panel (180 a second there) the GPU times match those of the shown window. `others` (BORROWS, may be null)
+    /// is read once a second.
+    void SetMeasure(double seconds, GpuOthers* others);
     /// The milliseconds of the last frames, a word and a number for each part: those of the GPU (GpuTimer::kNames), then of the
     /// CPU (CostMeter::kNames).
     std::string CostText() const;
@@ -629,6 +632,7 @@ class TownSession
     CostMeter m_costs;             ///< what the parts of a frame cost on the CPU (CostText)
     double m_measureSeconds = 0.0; ///< --perf: the session ends after this much time; 0 in a normal run
     double m_measured = 0.0;       ///< UNITS: seconds run so far (only --perf counts them)
+    GpuOthers* m_others = nullptr; ///< --perf: BORROWS, what other programs take of the GPU (app/PerfLine.h)
     script::PlayedRun m_run;          ///< --play: the steps of the script and the frame it is at; not active in a normal run
     script::GuidedWalk m_guided;      ///< --play, step `walk`
     script::FilmEye m_film;           ///< --play, step `eye`

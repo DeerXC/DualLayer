@@ -25,7 +25,8 @@
 //                        open, both drawn as in every change (TownSession::HoldSwitch); each view runs on GPU objects of its own for SECONDS of the clock (time runs as in a normal run, each
 //                        frame waits for the panel as a shown window does: TownSession::SetMeasure), then one line is
 //                        added to OUT: NAME, MOMENT, the GPU memory and the private memory of the process (MB), the
-//                        milliseconds of each pass on the GPU and of each part of the frame on the CPU, and the title bar,
+//                        milliseconds of each pass on the GPU and of each part of the frame on the CPU, what other programs took of
+//                        the GPU meanwhile (app/PerfLine.h GpuOthers), and the title bar,
 //                        which holds the draws and the triangles. The window is never
 //                        shown, as with --shots
 //          --title       the game from its title (docs/DESIGN.md 4). A run with no option that places the start is one; a

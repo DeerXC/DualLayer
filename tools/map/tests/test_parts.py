@@ -489,6 +489,45 @@ class StageTest(unittest.TestCase):
         self.assertEqual(len({round(t) for t in turns}), len(turns))
         self.assertTrue(all(hulls[k].contains(Point(x, y)) for k, x, y, _z, _way in public_seats()))
 
+    def test_no_bow_hides_who_sings(self):
+        """Nothing of a hull stands higher than the head of its stem, 0.2 m over the gunwale at the bow: the shots of the song look over the bows."""
+        hulls = [(boat[2:6], lambda m, k=k: stage.public_hull(m, k)) for k, boat in enumerate(spec.STAGE_PUBLIC["boats"])]
+        hulls.append((max((boat[2:6] for boat in spec.STAGE["boats"]), key=lambda size: size[2] * 0.58 + size[3]), stage.stage_hulls))
+        for k, ((_long, beam, depth, bow), build) in enumerate(hulls):
+            m = Mesh()
+            build(m)
+            with self.subTest(hull=k):
+                top = m.arrays()[0].reshape(-1, 3)[:, 2].max()
+                self.assertLess(top, spec.WATER_Z + boats.hull_section(1.0, beam, depth, bow)[1] + 0.21)
+
+    def test_the_drum_stands_before_its_player(self):
+        """The drum stands on the floor within the reach of who strikes it, its near skin between the hip and the chest, and leaves the singer her place."""
+        m = Mesh()
+        stage.drum(m)
+        points = np.asarray(m.V, float).reshape(-1, 3)
+        floor, d = spec.STAGE["deck"], spec.STAGE["drum"]
+        self.assertAlmostEqual(points[:, 2].min(), floor, delta=0.03)
+        singer = np.array(stage.on_stage(*spec.STAGE["singer"], floor))
+        self.assertGreater(np.hypot(*(points[:, :2] - singer[:2]).T).min(), 0.45)
+        tilt = math.radians(d["tilt"])
+        self.assertLess(d["ahead"] - 0.5 * d["long"] * math.cos(tilt), 0.45)
+        self.assertTrue(0.6 < d["high"] + 0.5 * d["long"] * math.sin(tilt) < 1.1)
+
+    def test_the_lanterns_of_the_public_hang_over_the_water(self):
+        """Every boat of the public has its lanterns, all above the water, and one of them on the foredeck."""
+        for k in range(len(spec.STAGE_PUBLIC["boats"])):
+            tops = stage.public_lanterns(k)
+            self.assertEqual(len(tops), 1 + 2 * len(spec.STAGE_PUBLIC["lanterns"]))
+            self.assertGreater(min(top[2] for top in tops) - 2.5 * 0.15, 0.1)
+
+    def test_the_storm_leaves_boats_that_were_there(self):
+        """The two hulls of the public that lie about in the storm night have the size and the colours of boats that lay before the stage."""
+        there = [(*boat[2:6], *boat[6:8]) for boat in spec.STAGE_PUBLIC["boats"]]
+        for name in ("capsized", "thrown"):
+            lost = spec.STAGE_STORM[name]
+            with self.subTest(boat=name):
+                self.assertIn((*lost["size"], *lost["look"][:2]), there)
+
     def test_the_models_afloat_have_seats(self):
         """Those of data/opening.tsv who sit in the public's boats are on seats, one each."""
         hips = [(x - spec.STAGE_PUBLIC["feet"] * math.cos(w), y - spec.STAGE_PUBLIC["feet"] * math.sin(w)) for _boat, x, y, _z, w in public_seats()]
@@ -541,6 +580,7 @@ class StageTest(unittest.TestCase):
         self.assertTrue(all(y < terrain.quay_face(x) + land.QUAY_DEPTH - 2.5 for x, y, _z in V))
         m = Mesh()
         stage.broken(m)
+        stage.washed_up(m)
         V = m.arrays()[0].reshape(-1, 3)
         plan = [Point(*p[:2]) for p in V[V[:, 2] > 0.3]]
         view = LineString([(4.0, -28.3), (-9.0, -33.5)]).buffer(1.2)

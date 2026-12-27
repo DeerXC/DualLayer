@@ -6,6 +6,7 @@ from shapely import contains_xy
 from shapely.geometry import Polygon
 
 from .. import land as L, terrain as T
+from ..shade import at_corners
 
 
 class Heap:
@@ -102,6 +103,15 @@ class Heap:
                 g = np.array(s) * 2 - 1
                 self.face([at(*(g * (h - c * (np.arange(3) != k)))) for k in range(3)], ax.T @ g, family, tone)
 
+    def beam(self, a, b, size, family, tone, chamfer):
+        """A squared timber from a to b, `size` = (across, up)."""
+        a, b = np.asarray(a, float), np.asarray(b, float)
+        long = float(np.linalg.norm(b - a))
+        x = (b - a) / long
+        y = np.cross((0.0, 0.0, 1.0), x) if abs(x[2]) < 0.99 else np.array([1.0, 0.0, 0.0])
+        y /= np.linalg.norm(y)
+        self.box(((a + b) / 2, (x, y, np.cross(x, y))), (long, *size), family, tone, chamfer)
+
     def arrays(self):
         if not self.tris:
             return np.zeros((0, 3, 3)), np.zeros((0, 3, 3)), np.zeros((0, 3)), np.zeros(0, int), np.zeros(0)
@@ -125,7 +135,7 @@ def along_row(length, long, rng, before=None, least=0.0):
 
 # ---------------------------------------------------------------------------------------------------- the shade of the corners
 class Relief:
-    """Heights over a box of the plan on a fine lattice: the ground and what stands on it. The rays of `seen` go over it."""
+    """Heights over a box of the plan on a fine lattice: the ground and what stands on it. The rays of shade.sky_share go over it."""
 
     def __init__(self, t, bounds, step):
         x0, y0, x1, y1 = bounds
@@ -154,39 +164,14 @@ class Relief:
         j = np.clip(np.rint((y - self.y0) / self.step).astype(np.int32), 0, self.x.shape[0] - 1)
         return self.z[j, i]
 
-
-def seen(relief, p, n):
-    """How much of the light of the sky the points p (m, 3) with normals n get, 0 .. 1: rays spread over the half space of the normal, more of them near it, each marched over the
-    relief (land.STONE_SHADE). A ray that is stopped loses the more the nearer that is; one that goes down loses `down` of it, for lit stone stands there."""
-    S = L.STONE_SHADE
-    k = np.arange(S['rays']) + 0.5
-    r, a = np.sqrt(k / S['rays']), k * np.pi * (3.0 - np.sqrt(5.0))                    # a sunflower: even over the disc, so weighed by the cosine over the half space
-    local = np.stack([r * np.cos(a), r * np.sin(a), np.sqrt(1.0 - r * r)], 1)
-    key = np.round(n, 2)
-    up = np.where(np.abs(key[:, 2:3]) < 0.9, [[0.0, 0.0, 1.0]], [[1.0, 0.0, 0.0]])
-    u = np.cross(up, n)
-    u /= np.maximum(np.linalg.norm(u, axis=1, keepdims=True), 1e-9)
-    v = np.cross(n, u)
-    lost = np.zeros(len(p))
-    o = p + n * S['off']
-    far = S['steps'][-1] * 1.25
-    for ray in local:
-        d = u * ray[0] + v * ray[1] + n * ray[2]
-        open_ = np.ones(len(p), bool)
-        weight = np.where(d[:, 2] < 0.0, S['down'], 1.0)
-        for s in S['steps']:
-            q = o + d * s
-            hit = open_ & (relief.at(q[:, 0], q[:, 1]) > q[:, 2])
-            lost += np.where(hit, weight * (1.0 - s / far), 0.0)
-            open_ &= ~hit
-    return 1.0 - lost / S['rays'] * S['strength']
+    def over(self, q):
+        """Whether the places q (m, 3) are under the heights."""
+        return self.at(q[:, 0], q[:, 1]) > q[:, 2]
 
 
 def corner_shade(relief, tris, normals, dims):
-    """The shade of each corner of a heap; a corner that several triangles share is asked once."""
-    key = np.concatenate([tris.reshape(-1, 3), normals.reshape(-1, 3)], 1)
-    uniq, back = np.unique(np.round(key, 3), axis=0, return_inverse=True)
-    return np.clip(seen(relief, uniq[:, :3], uniq[:, 3:])[back.reshape(-1)].reshape(-1, 3) * dims, 0.0, 1.0)
+    """The shade of each corner of a heap: the sky it sees past the heights of `relief`."""
+    return np.clip(at_corners(tris, normals, L.STONE_SHADE, [relief.over]) * dims, 0.0, 1.0)
 
 
 def footprint(*corners):

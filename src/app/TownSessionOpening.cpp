@@ -24,7 +24,7 @@ namespace
 {
 
 constexpr char kRemembered[] = "remembered"; // a flag of the Day: the memory was seen
-constexpr float kLightsSeconds = 4.5f; // UNITS: seconds from the first light of the island out to the last. TUNE: 4 .. 10
+constexpr float kLightsSeconds = 3.4f; // UNITS: seconds from the first light of the island out to the last. TUNE: 3 .. 10
 constexpr float kStormSeconds = 9.0f;  // UNITS: seconds from the first wind to the full storm. TUNE: 6 .. 15
 constexpr float kBoatsSeconds = 4.5f;  // UNITS: seconds from the crash until the last boat's light is gone. TUNE: 4 .. 5
 constexpr float kWalkTold = 4.0f;      // UNITS: metres walked after which the keys are told no more

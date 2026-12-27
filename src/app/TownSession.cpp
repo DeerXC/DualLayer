@@ -4,6 +4,7 @@
 
 #include "app/AppConfig.h"
 #include "app/Input.h"
+#include "app/PerfLine.h"
 #include "app/TownRules.h"
 #include "core/Log.h"
 #include "core/Text.h"
@@ -268,9 +269,18 @@ int TownSession::Run()
         {
             return 0; // the shot is written (Render): the session ends
         }
-        if (m_measureSeconds > 0.0 && (m_measured += frame.seconds) >= m_measureSeconds)
+        if (m_measureSeconds > 0.0)
         {
-            return 0; // --perf: the view has settled (main.cpp reads the timer)
+            const double before = m_measured;
+            m_measured += frame.seconds;
+            if (m_others != nullptr && std::floor(m_measured) > std::floor(before))
+            {
+                m_others->Sample();
+            }
+            if (m_measured >= m_measureSeconds)
+            {
+                return 0; // --perf: the view has settled (main.cpp reads the timer)
+            }
         }
     }
     return 0;
@@ -292,9 +302,10 @@ TownSession::~TownSession()
     }
 }
 
-void TownSession::SetMeasure(double seconds)
+void TownSession::SetMeasure(double seconds, GpuOthers* others)
 {
     m_measureSeconds = std::max(0.5, seconds);
+    m_others = others;
 }
 
 void TownSession::HoldSwitch(const scene::Scenery& target)

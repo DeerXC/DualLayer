@@ -31,7 +31,6 @@ crowd_i	build/cast/crowd_i.dls	quiet
 crowd_j	build/cast/crowd_j.dls	quiet
 crowd_k	build/cast/crowd_k.dls	quiet
 crowd_l	build/cast/crowd_l.dls	quiet
-crowd_m	build/cast/crowd_a.dls	quiet
 walker_a	build/cast/crowd_a.dls	quiet
 walker_b	build/cast/crowd_b.dls	quiet
 walker_c	build/cast/crowd_c.dls	quiet
@@ -39,12 +38,15 @@ walker_d	build/cast/crowd_d.dls	quiet
 shelter	build/cast/crowd_b.dls	quiet
 # the four of the boats (data/lost.tsv), who are seen once they live
 aji	build/cast/crowd_h.dls	quiet
-sawa	build/cast/crowd_e.dls	quiet
+sawa	build/cast/sawa.dls	quiet
 buri	build/cast/crowd_l.dls	quiet
-masu	build/cast/crowd_k.dls	quiet
-# the three of the stair, the one of the fish shop and the one of the candles; the last has the face of one of the boats, who stands on the quay, never in one view with this one
+masu	build/cast/masu.dls	quiet
+# the three of the stair, the one of the fish shop and the one of the candles
 kare	build/cast/crowd_j.dls	quiet
 tai	build/cast/crowd_i.dls	quiet
 ana	build/cast/crowd_g.dls	quiet
-hira	build/cast/crowd_f.dls	quiet
-haze	build/cast/crowd_h.dls	quiet
+hira	build/cast/hira.dls	quiet
+haze	build/cast/haze.dls	quiet
+# two of the quay (data/lost.tsv); Meba, the third child on the list, has no figure (docs/DESIGN.md 6.7)
+ayu	build/cast/ayu.dls	quiet
+tobi	build/cast/tobi.dls	quiet

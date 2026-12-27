@@ -89,8 +89,8 @@ class FishShopTest(unittest.TestCase):
         self.assertGreater(over_step[:, 2].min() - step.z1, HEAD)
         u, out, high, r = spec.HUT["shop"]["post"]
         post = np.array([hut.x(hut.HALF) + out, hut.y(0.0) + u])
-        by_post = np.abs(d[:, :2] - post).max(axis=1) < r + 0.16                      # the mooring post stands on the quay: it has a solid of its own
-        self.assertGreater(high, fish_shop.POST_RING + 0.1)
+        by_post = np.abs(d[:, :2] - post).max(axis=1) < r + 0.16                      # the mooring pile stands on the quay: it has a solid of its own
+        self.assertGreater(high, 1.93 - spec.QUAY_Z + 0.1)                             # over the knot of awning_rope at the post (data/ties.tsv)
         over_quay = d[(d[:, 1] < hut.y(0.0) - 0.25) & ~by_post]
         self.assertGreater(over_quay[:, 2].min() - spec.QUAY_Z, HEAD)
 

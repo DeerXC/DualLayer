@@ -110,8 +110,7 @@ def rope(mesh, points, sag):
         before, t = a + back / np.linalg.norm(back) * R['bend'], np.linspace(0.0, 1.0, 5)[:, None]
         hung = np.concatenate([points[:1], (1 - t) ** 2 * before + 2 * t * (1 - t) * a + t * t * hung[1], hung[2:]])
     with mesh.part('cloth', False):
-        for p, q in zip(hung, hung[1:]):
-            mesh.tube(p, q, R['r'], R['r'], HEMP, n=5, cap=False)
+        mesh.line(hung, R['r'], HEMP)
 
 
 def turns(mesh, c, radius):
@@ -120,8 +119,7 @@ def turns(mesh, c, radius):
     ring = [(c[0] + radius * math.cos(k * math.pi / 5), c[1] + radius * math.sin(k * math.pi / 5)) for k in range(11)]
     with mesh.part('cloth', False):
         for z in (c[2], c[2] - 2 * r):
-            for p, q in zip(ring, ring[1:]):
-                mesh.tube((*p, z), (*q, z), r, r, HEMP, n=5, cap=False)
+            mesh.line([(*p, z) for p in ring], r, HEMP)
 
 
 def cleats(x, y, a):
@@ -236,19 +234,20 @@ def planks_outside(m, h, look):
             for i in range(len(t) - 1):
                 if j < broken and any(gap[0] == s and gap[1] <= i < gap[2] for gap in (look['gone'],)):
                     continue
+                ends = [0.0 if lies and e == len(t) - 1 else low for e in (i, i + 1)]      # seen from below, the laps run out flush into the stem
                 own = tone(look['bare'], 0.95) if patch and patch[0] == s and patch[1] == j and patch[2] <= i < patch[3] else col
                 shade = 0.16 if 0 < j < k['dry'] + 1 else 0.0               # the shadow of the strake above lies on its upper edge
-                a, b = [[h.side(t[e], j + f, s, 0.002 + (low - 0.002) * f) for f in ((0.0, shade, 1.0) if shade else (0.0, 1.0))] for e in (i, i + 1)]
+                a, b = [[h.side(t[e], j + f, s, 0.002 + (end - 0.002) * f) for f in ((0.0, shade, 1.0) if shade else (0.0, 1.0))] for e, end in zip((i, i + 1), ends)]
                 row_faces(m, h, (a, b), lambda _i, e: tone(own, 0.70) if shade and e == 0 else own, turned=s < 0)
                 if low and lies:
-                    row_faces(m, h, [[h.side(t[e], j + 1, s, low), h.side(t[e], j + 1, s, 0.0)] for e in (i, i + 1)], tone(colours[j], 0.5), turned=s < 0)
+                    row_faces(m, h, [[h.side(t[e], j + 1, s, end), h.side(t[e], j + 1, s, 0.0)] for e, end in zip((i, i + 1), ends)], tone(colours[j], 0.5), turned=s < 0)
     cap, thick, rub = k['rail'], k['rail_thick'], k['rub']
     for s in (1, -1):
         rows = []
         for q in t:
             u, v, w = h.side(q, 0, s)
             inner = s * max(abs(v) - cap * (1.0 - 0.4 * max(q, 0.0)), 0.004)
-            out = v + s * 0.022
+            out = v + s * 0.022 * (0.1 if lies and q == t[-1] else 1.0)     # flush at the stem where its end is seen
             rows.append([(u, out, w - 0.01), (u, out, w + thick - 0.012), (u, out - s * 0.012, w + thick), (u, inner + s * 0.012, w + thick), (u, inner, w + thick - 0.012), (u, inner, w - 0.01)] + [(u, out, w - 0.01)] * lies)
         for run in whole(h, look, s):
             row_faces(m, h, rows[run], lambda i, j: tone(look['rail'], (0.86, 1.12, 1.0, 1.12, 0.7, 0.6)[j] * (1.0, 1.09, 0.95)[(i + 1) // 5 % 3]), turned=s > 0)
@@ -258,8 +257,10 @@ def planks_outside(m, h, look):
             rows.append([(u, v - s * 0.01, w + rub), (u, v + s * rub, w + 0.4 * rub), (u, v + s * rub, w - 0.4 * rub), (u, v - s * 0.01, w - rub)])
         for run in whole(h, look, s):
             row_faces(m, h, rows[run], lambda i, j: tone(look['rail'], (1.12, 0.95, 0.62)[j]), turned=s < 0)
+        for ring, back in ((rows[0], s < 0), (rows[-1], s > 0)) if lies else ():
+            m.quad(*(h.put(p) for p in (ring[::-1] if back else ring)), tone(look['rail'], 0.8))
     # the stem: a timber from under the water to its head over the rail
-    wide, out = k['stem'] + 2 * k['lap'] * lies, k['stem_out']          # (as wide as the laps stand out, where it is seen from below)
+    wide, out = k['stem'] + 0.006 * lies, k['stem_out']                # (over the ends of the planks, where it is seen from below)
     line = [h.side(1.0, q, 1)[::2] for q in (range(n, -1, -1) if lies else (6.0, 5.0, 3.0, 2.0, 1.0, 0.0))]
     line.append((line[-1][0] + k['head'] * 0.12, line[-1][1] + k['head']))
     ring = lambda u, w, g: [(u - 0.05, wide / 2, w), (u + out * g * 0.7, wide / 2, w), (u + out * g, 0.3 * wide, w), (u + out * g, -0.3 * wide, w), (u + out * g * 0.7, -wide / 2, w), (u - 0.05, -wide / 2, w)]
@@ -270,9 +271,10 @@ def planks_outside(m, h, look):
     back = [(r[0], r[-1]) for r in rings[-2:]]
     m.quad(*(h.put(p) for p in (back[0][1], back[1][1], back[1][0], back[0][0])), tone(look['stem'], 0.8))
     if lies:                                                              # the keel, between the lowest strakes from the stem to the stern
-        deep, low = 1.2 * wide, [h.side(q, n, 1) for q in t]
+        low = [h.side(q, n, 1) for q in t]
+        deep = [1.2 * wide * min(1.0, 0.15 + (1.0 - q) / 0.35) for q in t]     # it rises into the foot of the stem
         low[0], low[-1] = (low[0][0] - 0.06, *low[0][1:]), (low[-1][0] + out, *low[-1][1:])
-        rows = [[(u, wide / 2 + 0.004, w + 0.03), (u, wide / 2, w - deep), (u, -wide / 2, w - deep), (u, -wide / 2 - 0.004, w + 0.03)] for u, _v, w in low]
+        rows = [[(u, wide / 2 + 0.004, w + 0.03), (u, wide / 2, w - d), (u, -wide / 2, w - d), (u, -wide / 2 - 0.004, w + 0.03)] for (u, _v, w), d in zip(low, deep)]
         row_faces(m, h, rows, lambda i, j: tone(look['stem'], (0.9, 0.75, 0.9)[j]))
         for ring, back in ((rows[0], False), (rows[-1], True)):
             m.quad(*(h.put(p) for p in (ring[::-1] if back else ring)), tone(look['stem'], 0.85))
@@ -343,12 +345,16 @@ def planks_inside(m, h, look):
     timber(m, h, (u, -v, w - 0.05), (u, v, w - 0.05), 0.05, 0.10, look['rail'])
     m.quad(*(h.put(p) for p in ((u - 0.01, -v, w), (u - 0.01, v, w), (u - 0.01, 0.8 * v, floor), (u - 0.01, -0.8 * v, floor))), tone(wood, 0.3))       # the dark under it
     for q in k['thwarts']:
-        w = h.edge(q)[1] - 0.10
-        u, v, _w = h.within(q, w, 1, 0.03)
-        for e in (-1, 1):
-            timber(m, h, (u + e * 0.064, -v, w), (u + e * 0.064, v, w), 0.12, 0.035, look['bench'])
-        for s in (1, -1):                                                 # a knee from the thwart to the rail
-            timber(m, h, (u, s * (v - 0.16), w + 0.035), (u, s * (v - 0.005), w + 0.06), 0.035, 0.05, look['rail'])
+        thwart(m, h, look, q, h.edge(q)[1] - 0.10)
+
+
+def thwart(m, h, look, t, w):
+    """A seat across the boat at t, its lower face at the height w."""
+    u, v, _w = h.within(t, w, 1, 0.03)
+    for e in (-1, 1):
+        timber(m, h, (u + e * 0.064, -v, w), (u + e * 0.064, v, w), 0.12, 0.035, look['bench'])
+    for s in (1, -1):                                                     # a knee from the thwart to the rail
+        timber(m, h, (u, s * (v - 0.16), w + 0.035), (u, s * (v - 0.005), w + 0.06), 0.035, 0.05, look['rail'])
 
 
 def rig(m, h, look):
@@ -667,7 +673,8 @@ def hung_tyre(m, h, t, s):
 def rudder(m, h, look):
     """The rudder hung on the transom by its irons, its blade wide under the water and narrow at the head, and the tiller over the rail."""
     aft = -h.b['length'] / 2 - stern(0.0, h.b['length']) - 0.022
-    outline = ((0.0, -0.44), (-0.22, -0.42), (-0.25, -0.28), (-0.17, 0.02), (-0.13, 0.52), (0.0, 0.56))
+    rise = max(h.edge(-1.0)[1] - 0.47, 0.0)                               # of a stern higher than a fishing boat's
+    outline = ((0.0, -0.44), (-0.22, -0.42), (-0.25, -0.28), (-0.17, 0.02), (-0.13, 0.52 + rise), (0.0, 0.56 + rise))
     t = 0.022
     for s in (1, -1):
         p = [(aft + u, s * t, w) for u, w in outline]
@@ -680,8 +687,8 @@ def rudder(m, h, look):
     with m.part('iron', False):
         for w in (-0.12, 0.30):
             timber(m, h, (aft - 0.13, 0.0, w), (aft + 0.05, 0.0, w), 0.062, 0.045, (0.25, 0.24, 0.24))
-    round_pole(m, h, (aft - 0.10, 0.0, 0.53), (aft + 0.55, 0.05, 0.62), 0.028, 0.022, look['spar'], n=8)
-    round_pole(m, h, (aft + 0.55, 0.05, 0.62), (aft + 0.95, 0.09, 0.64), 0.022, 0.026, look['spar'], n=8)
+    round_pole(m, h, (aft - 0.10, 0.0, 0.53 + rise), (aft + 0.55, 0.05, 0.62 + rise), 0.028, 0.022, look['spar'], n=8)
+    round_pole(m, h, (aft + 0.55, 0.05, 0.62 + rise), (aft + 0.95, 0.09, 0.64 + rise), 0.022, 0.026, look['spar'], n=8)
 
 
 def stow(m, h, look, thing, where):
@@ -720,12 +727,28 @@ def anchor_line(m, h):
         hose(m, h, line, spec.ROPE['r'], tone(HEMP, 1.0), n=5)
 
 
+def rope_posts(m, h, look):
+    """The posts for the ropes, one at each end (cleats)."""
+    for t in POSTS:
+        u, top = t * h.b['length'] / 2, h.edge(t)[1]
+        round_pole(m, h, (u, 0, FLOOR * h.b['depth']), (u, 0, top + 0.22), POST, POST, look['rail'], n=8)
+        round_pole(m, h, (u, 0, top + 0.22), (u, 0, top + 0.235), POST * 1.3, POST, tone(look['rail'], 1.15), n=8)
+
+
+def deck_mat(m, h):
+    """The mat of rope on the foredeck."""
+    def deck(u, v):                                                       # the foredeck under a point of it, as planks_inside lays it
+        t = min(2 * u / h.b['length'] + 0.02, 1.0)
+        w = h.edge(t)[1] - 0.035
+        return w + 0.03 * (1 - min(abs(v) / max(h.within(t, w, 1, 0.02)[1], 0.05), 1.0) ** 2)
+    rope_mat(m, h, (0.672 * h.b['length'] / 2, 0.0, 0.0), 0.15 * h.b['beam'] / spec.BOAT['beam'], 4, HEMP, deck)
+
+
 def moored(mesh, x, y, a, k):
     """A fishing boat of the basin (fleet.LOOKS): the hull and what is in it. Each face carries its own share of the light: a boat has no room for the shade of its corners (src/scene/TownBake.h)."""
     look = fleet.LOOKS[k]
     kind, size = fleet.KINDS[look['kind']]
     h = Hull(x, y, a, kind, size)
-    floor = FLOOR * h.b['depth']
     with mesh.part('wood', False):
         planks_outside(mesh, h, look)
         planks_inside(mesh, h, look)
@@ -735,10 +758,7 @@ def moored(mesh, x, y, a, k):
             cabin(mesh, h, look)
         if kind.get('lamps'):
             fishing_lamps(mesh, h, look)
-        for t in POSTS:                                                   # the posts for the ropes (cleats)
-            u, top = t * h.b['length'] / 2, h.edge(t)[1]
-            round_pole(mesh, h, (u, 0, floor), (u, 0, top + 0.22), POST, POST, look['rail'], n=8)
-            round_pole(mesh, h, (u, 0, top + 0.22), (u, 0, top + 0.235), POST * 1.3, POST, tone(look['rail'], 1.15), n=8)
+        rope_posts(mesh, h, look)
         rudder(mesh, h, look)
         for thing, *where in fleet.CARGO[look['cargo']]:
             stow(mesh, h, look, thing, where)
@@ -750,11 +770,7 @@ def moored(mesh, x, y, a, k):
                 paper = lambda u, w: h.within(2 * u / h.b['length'], w, s, -N['proud'])
                 painted_name(mesh, h, look['name'], (N['u'] + s * wide / 2, h.edge(0.6)[1] * N['up']), N['size'], ink, paper, -s)
 
-    def deck(u, v):                                                       # the foredeck under a point of it, as `inside` lays it
-        t = min(2 * u / h.b['length'] + 0.02, 1.0)
-        w = h.edge(t)[1] - 0.035
-        return w + 0.03 * (1 - min(abs(v) / max(h.within(t, w, 1, 0.02)[1], 0.05), 1.0) ** 2)
-    rope_mat(mesh, h, (0.672 * h.b['length'] / 2, 0.0, 0.0), 0.15 * h.b['beam'] / spec.BOAT['beam'], 4, HEMP, deck)
+    deck_mat(mesh, h)
     for t, s in look['tyres']:
         hung_tyre(mesh, h, t, s)
     if look['anchor']:

@@ -225,8 +225,7 @@ def grammar_house(mesh, b, t, rng, lit_p, zbot):
 
     with mesh.part('plaster', False):                                                  # the ring round the arch, a little proud
         pts = arc(0.0, pad + gh - A['head'] - r, r + A['ring'])
-        for (ua, za), (ub, zb) in zip(pts, pts[1:]):
-            mesh.tube((*(f.pt(ua, 0.0) + out * 0.03), za), (*(f.pt(ub, 0.0) + out * 0.03), zb), A['ring'], A['ring'], G['white'], n=5)
+        mesh.line([(*(f.pt(u, 0.0) + out * 0.03), z) for u, z in pts], A['ring'], G['white'], cap=True)
     W = G['window']
     for hole, x, sill, shutters, v in drawn:
         u = x - half

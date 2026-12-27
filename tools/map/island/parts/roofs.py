@@ -123,9 +123,7 @@ def rope_with_floats(mesh, a, b, z):
     shows from the quay and from the market where the nets are."""
     n = spec.NETS
     a = np.asarray(a, float); b = np.asarray(b, float)
-    pts = [(a + (b - a) * t, z - n['sag'] * 4 * t * (1 - t)) for t in np.linspace(0, 1, 5)]
-    for (p, h), (q, g) in zip(pts, pts[1:]):
-        mesh.tube((p[0], p[1], h), (q[0], q[1], g), 0.02, 0.02, (0.32, 0.27, 0.22), n=4, cap=False)
+    mesh.line([(*(a + (b - a) * t), z - n['sag'] * 4 * t * (1 - t)) for t in np.linspace(0, 1, 5)], 0.02, (0.32, 0.27, 0.22), n=4)
     count = int(np.linalg.norm(b - a) / n['float_every'])
     d = (b - a) / max(np.linalg.norm(b - a), 1e-9)
     for k in range(1, count):
