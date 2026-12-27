@@ -21,7 +21,6 @@ THINGS = (
     'a lamp under glass', # 3.14 rain; 8.6; 12.1
     'paper',              # 3.14 rain; 12.1
     'a person',           # 3.14 tide; 8.9; 12.1
-    'the barrel',         # 8.6: the barrel outside the net loft
 )
 
 FACTS = (                 # at most 8 (src/scene/Ledger.h kMaxFacts)
@@ -37,7 +36,6 @@ RESULTS = (
     'blown away',         # 3.14 wind; 12.1
     'smashes something',  # 3.14 wind; 8.6: the awning smashes the window
     'flooded',            # 3.14 tide; 12.1
-    'washed away',        # 3.14 tide; 8.6: the barrel is gone
     'broken',             # 3.14 load; 12.1
     'standing',           # 3.14 load; 12.1
     'out',                # 3.14 rain; 12.1
@@ -66,9 +64,8 @@ RULES = (
     ('a lamp under glass', (), (), 'lit'),
     ('paper', ('open sky',), (), 'soaked'),
     ('paper', ('under the eaves',), (), 'whole'),
-    # Tide (3.14; 8.6 the barrel; 8.9 the people on the quay): below the surge line
+    # Tide (3.14; 8.9 the people on the quay): below the surge line
     ('a person', ('below the tide line',), (), 'flooded'),
-    ('the barrel', ('below the tide line',), (), 'washed away'),
 )
 # Not in the table (DESIGN states them elsewhere or leaves them open):
 # - People (3.14 last row): what people learned or were given changes what they do; that is talk and flags (3.11, 3.5).

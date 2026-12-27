@@ -204,6 +204,7 @@ struct SceneObject
     unsigned states = kAllStates; // the prop states that have this object (not written = all four)
     float glow = 0.0f; // light of its own: 0 = none, 1 = its colour at full strength (a lamp, a hint, an orb)
     float yaw = 0.0f;  // radians, a fixed turn round Y after the tilt (a house turned to its street); 0 = axis-aligned
+    int piece = -1;    // a mesh of data/close.dlc by its place in it, drawn in place of `shape` (docs/DESIGN.md 6.14); -1: none
 };
 
 } // namespace dl::scene

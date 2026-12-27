@@ -8,18 +8,17 @@ The boats, the floor and the gangway stand in every state before the storm; the 
 The stage's own frame: s along the two boats toward the quay, n toward the public, z over the water.
 """
 import math
-from pathlib import Path
 
 import numpy as np
 
-from .. import spec
+from .. import fleet, spec
 from ..mesh import P, Mesh
 from ..terrain import quay_face
 from .blocks import tone
-from .boats import FLOOR, SECTION, STATIONS, hull_section, lofted_hull, raked, rope
+from .boats import FLOOR, Hull, SECTION, STATIONS, hull_section, lofted_hull, net_heap, planks_inside, planks_outside, raked, rope, round_pole
+from .fair import fair_crate
 from .wreck import set_down, turned
 
-OPENING = Path(__file__).resolve().parents[4] / "data" / "opening.tsv"
 S, PUBLIC, STORM = spec.STAGE, spec.STAGE_PUBLIC, spec.STAGE_STORM
 TURN = math.radians(S["turn"])
 N = np.array([math.cos(TURN), math.sin(TURN)])          # toward the public
@@ -317,96 +316,8 @@ def public_place(k):
     return (x + 0.5 * long * math.cos(way), y + 0.5 * long * math.sin(way)), way + math.pi, (long, beam, depth, bow)
 
 
-def public_seats():
-    """The places in the public's boats: (boat, feet x, y, z, the way they look in radians from east): two on a thwart, facing the bow."""
-    out = []
-    for k in range(len(PUBLIC["boats"])):
-        (x, y), way, (_long, _beam, depth, _bow) = public_place(k)
-        ca, sa = math.cos(way), math.sin(way)
-        for u in PUBLIC["thwarts"]:
-            for v in (0.5 * PUBLIC["apart"], -0.5 * PUBLIC["apart"]):
-                a = u + PUBLIC["feet"]
-                out.append((k, x + a * ca - v * sa, y + a * sa + v * ca, FLOOR * depth, way))
-    return out
-
-
-def person(m, place, way, k, sits=False):
-    """Somebody of the public as a still figure, seen from afar alone: feet, or with `sits` the hips, at `place`, looking along `way`; `k` draws the size, the cloth, the hair and what
-    they do: the hands in the lap, a clap, the arms on the knees, a word to the one beside. The outline is what is read: a body broader than deep, a neck, a head before its hair."""
-    q = 0.92 + 0.02 * ((k * 7) % 8)
-    cloth = tone(((0.30, 0.38, 0.52), (0.62, 0.34, 0.30), (0.82, 0.78, 0.70), (0.36, 0.46, 0.40), (0.55, 0.45, 0.62), (0.80, 0.60, 0.34), (0.26, 0.28, 0.34))[k * 5 % 7], 0.72)
-    skin, hair = (0.86, 0.68, 0.55), ((0.13, 0.11, 0.11), (0.20, 0.14, 0.11), (0.44, 0.42, 0.40))[k * 3 % 7 % 3]
-    woman = k * 5 % 7 in (1, 4, 6)
-    legs = ((0.26, 0.28, 0.34), (0.40, 0.36, 0.30), (0.20, 0.24, 0.33))[k % 3]
-    does = (k * 3 + k // 4) % 4                                                       # 0 the hands in the lap, 1 a clap, 2 the arms on the knees, 3 a word to the side
-    lean, tip = (0.10, 0.06, 0.42 if sits else 0.05, 0.10)[does], (0.03, -0.03, 0.0, 0.16)[does]     # metres ahead and aside for each metre up the back
-    look = (0.0, 0.0, 0.0, 0.75)[does]                                                # the turn of the head, to the side it leans to
-    x, y, z = place
-    ahead, side = np.array([math.cos(way), math.sin(way), 0.0]), np.array([-math.sin(way), math.cos(way), 0.0])
-    up = np.array([0.0, 0.0, 1.0])
-    hips = np.array([x, y, z + (0.075 if sits else 0.86 * q)])
-
-    def at(a, s, h):                                                                 # over the hips, bent as the back is
-        return hips + (a + lean * max(h, 0.0)) * ahead + (s + tip * max(h, 0.0)) * side + h * up
-
-    def rings(rows, col, n, fore=ahead, wide=side):                                  # rows of (the middle, half as wide, half as deep), closed by a point where both are 0
-        loops = [[c + hw * math.cos(2 * math.pi * i / n) * wide + hd * math.sin(2 * math.pi * i / n) * fore for i in range(n)] for c, hw, hd in rows]
-        for low, high, (_c, hw, _d), (_e, hw1, _f) in zip(loops, loops[1:], rows, rows[1:]):
-            for i in range(n):
-                j = (i + 1) % n
-                a, b, c, d = (tuple(p) for p in (low[j], low[i], high[i], high[j]))
-                if hw > 0.0:
-                    m.tri(b, a, d if hw1 > 0.0 else c, col)
-                if hw1 > 0.0:
-                    m.tri(b, d, c, col)
-
-    def limb(points, radii, col, n=7):
-        for a, b, r0, r1 in zip(points, points[1:], radii, radii[1:]):
-            m.tube(tuple(a), tuple(b), r0, r1, col, n=n, cap=False)
-
-    broad = (0.175 if woman else 0.20) * q
-    with m.part("cloth", False):
-        for b in (1, -1):
-            hip = hips + 0.085 * b * side
-            apart = 0.02 if woman else 0.07
-            knee = hip + (0.42 * q * ahead + apart * b * side + 0.015 * up if sits else 0.03 * ahead - 0.42 * q * up)
-            heel = knee + ((0.05 + 0.05 * ((k + b) % 3)) * ahead - 0.42 * up if sits else -0.03 * ahead - 0.41 * q * up)
-            limb((hip, 0.5 * (hip + knee), knee, 0.6 * knee + 0.4 * heel, heel), (0.095, 0.088, 0.066, 0.062, 0.042), legs)
-            limb((heel - 0.02 * ahead, heel + 0.17 * ahead - 0.015 * up), (0.045, 0.012), (0.17, 0.14, 0.13), n=6)
-        rows = ((-0.10, 0.155, 0.125), (0.0, 0.178, 0.135), (0.10, 0.158, 0.118), (0.20, 0.142 if woman else 0.158, 0.105), (0.33, broad - 0.018, 0.118), (0.43, broad, 0.112), (0.485, broad - 0.035, 0.092),
-                (0.525, 0.085, 0.07), (0.55, 0.052, 0.052))
-        rings([(at(0.012 * math.sin(6.0 * h), 0.0, h * q), hw * (q if h < 0.3 else 1.0), hd * q) for h, hw, hd in rows], cloth, 10)
-        hands = []
-        for b in (1, -1):                                                            # the arms
-            shoulder = at(0.0, (broad - 0.035) * b, 0.455 * q)
-            if not sits and (does == 0 or does == 3 and b < 0):                      # hanging
-                elbow = shoulder + 0.045 * b * side - 0.255 * q * up - 0.01 * ahead
-                hand = elbow - 0.225 * q * up + 0.05 * ahead
-            else:
-                elbow = shoulder + 0.055 * b * side + (-0.24 * up + 0.06 * ahead if does != 2 or not sits else -0.20 * up + 0.16 * ahead)
-                to = {0: at(0.23, 0.035 * b, 0.09), 1: at(0.27, 0.03 * b, 0.33), 2: hips + 0.40 * ahead + 0.045 * b * side + 0.13 * up, 3: at(0.24, 0.12 * b, 0.12 if b < 0 else 0.30)}[does]
-                hand = elbow + (to - elbow) * min(1.0, 0.25 * q / np.linalg.norm(to - elbow))
-            limb((shoulder + 0.055 * up - 0.03 * b * side, shoulder + 0.02 * up, 0.5 * (shoulder + elbow), elbow, hand), (0.01, 0.058, 0.052, 0.046, 0.036), cloth, n=6)
-            hands.append((hand, (hand - elbow) / np.linalg.norm(hand - elbow)))
-    turn = look * (1.0 if tip >= 0.0 else -1.0)
-    face, ear = math.cos(turn) * ahead + math.sin(turn) * side, -math.sin(turn) * ahead + math.cos(turn) * side
-    neck = at(0.0, 0.0, 0.53 * q)
-    skull = neck + 0.075 * up + (0.02 + 0.05 * lean) * ahead
-    with m.part("plaster", False):
-        for hand, on in hands:
-            limb((hand - 0.01 * on, hand + 0.05 * on, hand + 0.115 * on), (0.03, 0.036, 0.014), skin, n=5)
-        limb((neck - 0.02 * up, skull + 0.03 * up), (0.05, 0.045), skin, n=8)
-        rings([(skull + a * face + h * up, hw, hd) for a, h, hw, hd in ((0.035, -0.035, 0.022, 0.022), (0.025, -0.01, 0.052, 0.055), (0.015, 0.04, 0.071, 0.078), (0.01, 0.10, 0.076, 0.086), (0.0, 0.16, 0.070, 0.080), (0.0, 0.20, 0.0, 0.0))], skin, 10, face, ear)
-        # the hair: behind the face and over the forehead; short to the nape, to the shoulders, or tied in a knot
-        nape = ((-0.055, -0.13, 0.055, 0.03), (-0.045, -0.04, 0.085, 0.055)) if woman and k % 2 else ((-0.04, -0.02, 0.05, 0.04),)
-        rings([(skull + a * face + h * up, hw, hd) for a, h, hw, hd in (*nape, (-0.03, 0.05, 0.088, 0.075), (-0.02, 0.11, 0.092, 0.088), (-0.008, 0.155, 0.088, 0.098), (-0.008, 0.20, 0.066, 0.076), (-0.01, 0.228, 0.0, 0.0))], hair, 10, face, ear)
-        if woman and not k % 2:
-            knot = skull - 0.115 * face + 0.10 * up
-            rings([(knot + h * up, r, r) for h, r in ((-0.045, 0.0), (-0.025, 0.036), (0.01, 0.046), (0.04, 0.03), (0.052, 0.0))], hair, 7)
-
-
 def public_boat(m, k):
-    """The public's boat k: the hull with its flat bottom boards, the thwarts and who sits on them, the lanterns on its rails and on its foredeck, which are the island's lights."""
+    """The public's boat k: the hull with its flat bottom boards, the thwarts, the lanterns on its rails and on its foredeck, which are the island's lights."""
     middle, way, size = public_place(k)
     strake, bottom, bright = PUBLIC["boats"][k][6:]
     long, beam, depth, bow = size
@@ -425,35 +336,6 @@ def public_boat(m, k):
     for top in tops:
         caps(m, top, 0.15)
         lantern_paper(m, top, 0.15, bright)
-    models = in_the_opening("afloat")
-    for j, (boat, x, y, z, w) in enumerate(public_seats()):
-        hips = (x - PUBLIC["feet"] * math.cos(w), y - PUBLIC["feet"] * math.sin(w))
-        if boat == k and j % 11 != 7 and all(math.dist(hips, other) > 0.3 for other in models):       # a place or two is empty, and some are for models that move
-            person(m, (*hips, z + PUBLIC["high"]), w + 0.12 * math.sin(3.1 * j), j, sits=True)
-
-
-def in_the_opening(group):
-    """Where the people of a group of data/opening.tsv are (x, y), models that move: the `audience` that stands on the quay, those `afloat` in the public's boats."""
-    rows = (line.split("\t") for line in OPENING.read_text(encoding="utf-8").splitlines() if line.startswith("figure\t"))
-    feet = [row[2].split() for row in rows if row[4:5] == [group]]
-    return [(float(x), float(y)) for x, _high, y in feet]
-
-
-def crowd(m):
-    """Who stands on the quay while she sings, as still figures: rows along the edge, open at the gangway, and none within `clear` m of one of the `audience`."""
-    rows, x0, x1, apart, (gap0, gap1), clear = S["crowd"]
-    singer, people = on_stage(*S["singer"], 0), in_the_opening("audience")
-    k = 0
-    for j, row in enumerate(rows):
-        for i in range(int((x1 - x0) / apart)):
-            k += 1
-            x = x0 + (i + 0.5 * j + 0.3 * math.sin(5.3 * k)) * apart
-            if gap0 < x < gap1 or k % 6 == 4:
-                continue
-            y = quay_face(x) - 1.0 + row + 0.22 * math.sin(2.9 * k)
-            if any(math.dist((x, y), feet) < clear for feet in people):
-                continue
-            person(m, (x, y, quay_top(x, y)), math.atan2(singer[1] - y, singer[0] - x) + 0.3 * math.sin(1.7 * k), k)
 
 
 # ---------------------------------------------------------------------------------------------------- on the quay, and what a foot meets
@@ -560,22 +442,38 @@ def lights():
 # ---------------------------------------------------------------------------------------------------- the storm night
 
 def lost_hull(m, w, solid=False):
-    """A boat of spec.STAGE_STORM where it lies; `solid`: its closed hull stops a body."""
+    """A boat of spec.STAGE_STORM where it lies, built as the fishing boats are (boats.py); `solid`: its closed hull stops a body."""
     long, beam, depth, bow = w["size"]
-    local = Mesh()
+    strake, bottom, inner = w["look"]
+    thick, local = fleet.LOST["timber"], Mesh()
+    kind = dict(fleet.YARD, thwarts=fleet.LOST["thwarts"], **{k: thick * fleet.YARD[k] for k in ("lap", "rail", "rail_thick", "rub", "stem", "stem_out", "head")})
+    seams, cut = fleet.YARD["seams"], fleet.LOST["split"]
+    kind["seams"] = (seams[0], *(tuple(a + (b - a) * e / cut for a, b in zip(p, q)) for p, q in zip(seams[1:], seams[2:]) for e in range(cut)), seams[-1])
+    kind.update({k: 1 + cut * (kind[k] - 1) for k in ("dry", "boot")})
+    h = Hull(0.0, 0.0, 0.0, kind, dict(length=long, beam=beam, depth=depth, bow=bow))
+    look = dict(fleet.BASE, sheer=strake, hull=bottom, boot=tone(bottom, 0.8), inside=inner, seed=int(10 * long), gone=(0, 0, 0, 0))      # whole, and seen from below too
     with local.part("wood", False):
-        put = lofted_hull(local, (0, 0, 0), long, beam, depth, 0.0, *w["look"], bow=bow)
+        planks_outside(local, h, look)
+        planks_inside(local, h, look)
         if "mast" in w:
             u, high, r = w["mast"]
-            local.tube((u, 0, -0.2), (u, 0, high), r, 0.6 * r, POST, n=10)
+            floor = FLOOR * depth
+            local.box((u, 0.0, floor + 0.09), (0.9, 0.5, 0.18), 0.0, tone(POST, 0.85))                   # the step it stands in
+            round_pole(local, h, (u, 0, floor), (u, 0, high), r, 0.6 * r, POST, n=10)
     if solid:
         with local.collider(), local.part("wood", True):
-            lofted_hull(local, (0, 0, 0), long, beam, depth, 0.0, *w["look"], bow=bow)
+            put = lofted_hull(local, (0, 0, 0), long, beam, depth, 0.0, *w["look"], bow=bow)
             t = np.linspace(-1.0, 1.0, 7)
             rims = [(0.5 * q * long, *hull_section(q, beam, depth, bow)[:2]) for q in t]
             for (u0, h0, g0), (u1, h1, g1) in zip(rims, rims[1:]):                   # the lid, gunwale to gunwale
                 local.quad(put(u0, -h0, g0), put(u1, -h1, g1), put(u1, h1, g1), put(u0, h0, g0), POST)
     set_down(m, local, w)
+
+
+def lost_hulls(m):
+    """The four boats of the storm night, drawn as the fishing boats are."""
+    for name in ("sail", "sunk", "capsized", "thrown"):
+        lost_hull(m, STORM[name], solid=name == "thrown")
 
 
 def torn_sail(m):
@@ -607,42 +505,87 @@ def torn_sail(m):
                     m.quad(*q, tone((0.62, 0.50, 0.32), (1.0, 0.92, 1.05)[i % 3]))
 
 
+def washed_crates(m):
+    """The crates of the fair that the wave left under the bow of the thrown boat; solid."""
+    rng = np.random.default_rng(5)
+    for x, y, turn, size, kind in STORM["crates"]:
+        t = math.radians(turn)
+        place = lambda u, v, x=x, y=y, t=t: (x + u * math.cos(t) - v * math.sin(t), y + u * math.sin(t) + v * math.cos(t))
+        foot = quay_top(x, y)
+        fair_crate(m, (place, t, foot), size, kind, tone(PLANK, 0.8), None, (True,) * 4, True, rng)
+        with m.collider():
+            m.box((x, y, foot + 0.5 * size[2]), size, t, PLANK)
+
+
+def spilled_nets(m):
+    """The nets of the thrown boat, wet, heaped along the line on which it lies."""
+    for x, y, turn, size, seed in STORM["nets"]:
+        local, h = Mesh(), Hull(0.0, 0.0, 0.0, fleet.YARD, dict(length=5.0, beam=1.8, depth=0.9, bow=0.34))
+        with local.part("wood", False):
+            net_heap(local, h, fleet.BASE, (0.0, 0.0), size, seed)
+        set_down(m, local, dict(at=(x, y, quay_top(x, y) - FLOOR * h.b["depth"] - 0.04), heading=turn, heel=0.0, trim=0.0))
+
+
 def driftwood(m):
     """A piece of the floor adrift on its bearers and the loose boards, on the water and on the quay."""
-    x, y, turn, longs = STORM["raft"]
+    x, y, sea, turn, longs = STORM["raft"]
     t = math.radians(turn)
     wide = 0.24
     with m.part("wood", False):
         for a in (-0.6, 0.6):
-            m.box((x + a * math.cos(t), y + a * math.sin(t), 0.03), (0.14, wide * len(longs), 0.14), t, tone(POST, 0.85))
+            m.box((x + a * math.cos(t), y + a * math.sin(t), sea + 0.03), (0.14, wide * len(longs), 0.14), t, tone(POST, 0.85))
         for k, long in enumerate(longs):
             b = wide * (k - 0.5 * (len(longs) - 1))
-            m.box((x - b * math.sin(t), y + b * math.cos(t), 0.125), (long, wide - 0.015, S["plank"]), t, tone(PLANK, (0.95, 0.85, 1.0, 0.9)[k % 4]))
+            m.box((x - b * math.sin(t), y + b * math.cos(t), sea + 0.125), (long, wide - 0.015, S["plank"]), t, tone(PLANK, (0.95, 0.85, 1.0, 0.9)[k % 4]))
         for k, (bx, by, z, long, turn) in enumerate(STORM["boards"]):
             m.box((bx, by, z), (long, 0.2, S["plank"]), math.radians(turn), tone(PLANK, 0.8 + 0.05 * (3 * k % 5)))
 
 
 def fallen_lantern(m, x, y, turn, press):
-    """A paper lantern on its side, wet and pressed flat to the share `press` of its height."""
-    rings = ((-0.18, 0.08), (-0.10, 0.145), (0.0, 0.16), (0.10, 0.145), (0.18, 0.08))
+    """A paper lantern on its side, wet and pressed flat to the share `press` of its height: the paper drawn in between its hoops, a dent
+    where it struck, a cap at each end and the cord that tore."""
+    hoops, around, long, r = 9, 24, 0.20, 0.16
     z, t = quay_top(x, y), math.radians(turn)
+    wet, hoop = (0.72, 0.60, 0.40), (0.40, 0.31, 0.20)
 
-    def point(a, r, k):
-        q = 2.0 * math.pi * k / 10
-        return x + a * math.cos(t) - r * math.cos(q) * math.sin(t), y + a * math.sin(t) + r * math.cos(q) * math.cos(t), z + press * (0.16 + r * math.sin(q))
+    def place(a, across, up):
+        return x + a * math.cos(t) - across * math.sin(t), y + a * math.sin(t) + across * math.cos(t), z + up
+
+    def point(a, share, k):
+        q = 2.0 * math.pi * k / around
+        dent = 1.0 - 0.32 * math.exp(-((a - 0.06) / 0.07) ** 2 - ((math.remainder(q - 1.9, 2.0 * math.pi)) / 0.6) ** 2)
+        s = share * r * dent
+        return place(a, s * math.cos(q) * (1.0 + 0.35 * (1.0 - press)), press * (r + s * math.sin(q)))
+    rings = []                                                          # (along, share of the radius, its colour up to the next)
+    for k in range(hoops):
+        a = long * (2.0 * k / (hoops - 1) - 1.0)
+        full = math.sqrt(1.0 - 0.78 * (a / long) ** 2)
+        rings.append((a - 0.003, full, hoop))
+        rings.append((a + 0.003, full, wet))
+        if k + 1 < hoops:
+            b = a + long / (hoops - 1)
+            rings.append((b, 0.955 * math.sqrt(1.0 - 0.78 * (b / long) ** 2), wet))
     with m.part("cloth", False):
-        for (a0, r0), (a1, r1) in zip(rings, rings[1:]):
-            for k in range(10):
-                m.quad(point(a0, r0, k), point(a1, r1, k), point(a1, r1, k + 1), point(a0, r0, k + 1), (0.90, 0.85, 0.73))
+        for (a0, r0, col), (a1, r1, _next) in zip(rings, rings[1:]):
+            for k in range(around):
+                m.quad(point(a0, r0, k), point(a1, r1, k), point(a1, r1, k + 1), point(a0, r0, k + 1), col)
+    with m.part("iron", False):
+        for a, out in ((-long - 0.003, -0.022), (long + 0.003, 0.022)):
+            for k in range(around):
+                p, q = point(a, 0.50, k), point(a, 0.50, k + 1)
+                p1, q1 = point(a + out, 0.50, k), point(a + out, 0.50, k + 1)
+                m.quad(*((p, p1, q1, q) if out > 0 else (q, q1, p1, p)), IRON)
+                m.tri(*((place(a + out, 0.0, press * r), p1, q1)[::1 if out > 0 else -1]), IRON)
+        cord = [place(long + 0.022, 0.0, press * r), place(long + 0.07, 0.03, 0.05), place(long + 0.13, 0.02, 0.008), place(long + 0.20, -0.05, 0.008), place(long + 0.27, -0.03, 0.008)]
+        for p, q in zip(cord, cord[1:]):
+            m.tube(p, q, 0.005, 0.005, HEMP, n=5, cap=False)
 
 
 def broken(m):
-    """What the storm night has left of the stage (spec.STAGE_STORM)."""
-    lost_hull(m, STORM["sail"])
+    """What the storm night has left of the stage (spec.STAGE_STORM) beside its hulls."""
     torn_sail(m)
-    lost_hull(m, STORM["sunk"])
-    lost_hull(m, STORM["capsized"])
-    lost_hull(m, STORM["thrown"], solid=True)
     driftwood(m)
+    washed_crates(m)
+    spilled_nets(m)
     for lantern in STORM["lanterns"]:
         fallen_lantern(m, *lantern)

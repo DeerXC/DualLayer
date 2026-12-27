@@ -1,8 +1,6 @@
 // test_pages.cpp - the pages of Nagi's notebook without a window: what each page holds for a Day
 // (src/scene/NotebookPages.h, data/lost.tsv, data/facts.tsv) and their layout on the screen
 // (src/render/NotebookPage.h).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_pages.cpp src/core/Config.cpp -o test_pages
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only pages
 // The source stays ASCII: the Japanese names are read from data/, and a Japanese back is written in UTF-8 bytes.
 // What is checked:
 //   1. the lost: rows checked (faults refused with the line); the real list: 20 people, the counts and flags of
@@ -38,6 +36,7 @@
 #include "faces.h"
 #include "core/Config.h"
 #include "render/NotebookPage.h"
+#include "render/PhotoFan.h"
 #include "scene/Aims.h"
 #include "scene/Help.h"
 #include "scene/NotebookPages.h"
@@ -583,6 +582,7 @@ void TestListFits(const Pages& loaded)
     bool fits = true;
     bool whole = true;
     bool pixel = true;
+    bool clear = true;
     for (const NotebookSettings& settings : asked)
     {
         for (const float h : {360.0f, 480.0f, 540.0f, 700.0f, 720.0f, 900.0f, 1080.0f, 1260.0f, 2160.0f})
@@ -614,9 +614,22 @@ void TestListFits(const Pages& loaded)
                     whole = whole && (shown.list[l.rows[i + 1].line].heading ? l.rows[i + 1].box.y > l.rows[i].box.y : l.rows[i + 1].box.y >= l.rows[i].box.y);
                 }
                 CheckRows(l);
+                if (&settings == &asked[0]) // the last photo of the ending lies on the page and on no name, its ring included (DESIGN 5.4)
+                {
+                    const dl::photofan::Card photo = dl::photofan::LastCard(w, h, 1.0f, 1.0f, dl::notepage::BareCorner(l));
+                    const float lean = 0.5f * photo.h * std::fabs(std::sin(photo.angle));
+                    const float letter = OverlayBatch::TextHeight(l.listScale);
+                    for (const auto& row : l.rows)
+                    {
+                        const float right = row.box.x + OverlayBatch::TextWidth(row.text.c_str(), l.listScale) + 0.45f * letter;
+                        clear = clear && (right < photo.x - 0.5f * photo.w - lean || row.box.y + 1.1f * letter < photo.y - 0.5f * photo.h - lean);
+                    }
+                    clear = clear && photo.x + 0.5f * photo.w + lean < w && photo.y + 0.5f * photo.h + lean < h && photo.h > 0.35f * h;
+                }
             }
         }
     }
+    CHECK(clear);
     CHECK(fits);
     CHECK(whole);
     CHECK(pixel);

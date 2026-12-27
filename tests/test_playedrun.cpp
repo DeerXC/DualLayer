@@ -1,6 +1,4 @@
 // test_playedrun.cpp - tests of a played run as it goes on (no window, no GPU): src/app/PlayedRun.h.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_playedrun.cpp -o test_playedrun
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only playedrun
 // What is checked: an input step comes once, in its frame or the first after it, and in the script's order; a report comes apart from
 // the input; a picture belongs to its own frame alone; a run taken up later leaves out what stands before, except whether the
 // words are drawn; a walk passes its points, comes back to its way, ends at the last one, and gives up after 3 s without one; a film's eye starts at the view of

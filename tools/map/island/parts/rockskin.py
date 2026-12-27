@@ -2,7 +2,9 @@
 gap can never show a hole.
 
     rock_blocks  the blocks of every bed: convex bodies, each a set of planes
+    held_up  the blocks once each has rock or ground under it (hanging)
     field    how far each point of a lattice lies from the nearest block (under 0 inside), and which block that is
+    leaves   a block near a way as the thinner leaves of its bed, each set back by its own depth
     skin     the surface of all blocks together as triangles, with sharp edges
     sky_seen     how much of the sky each corner sees
     Clearance   how far a point lies from what the rock keeps off, by its height
@@ -126,6 +128,64 @@ def front_of(line, a, b, k, z0, z1, H, fall, steep, room, stand):
     return None if best is None else best[1]
 
 
+def leaf_rows(foot, top, rng):
+    """The leaves of a bed: (from, to, back), the levels between which each lies and the metres it stands back. One answer for the whole bed, so a ledge runs on round every corner."""
+    c = L.ROCKSKIN['leaf']
+    at = [foot]
+    while top - at[-1] > c['high'][1]:
+        at.append(at[-1] + rng.uniform(*c['high']))
+    if len(at) > 1 and top - at[-1] < c['high'][0]:
+        at.pop()
+    at.append(top)
+    rows, last = [], None
+    for a, b in zip(at[:-1], at[1:]):
+        last = rng.choice([v for v in c['back'] if v != last])
+        rows.append((a, b, last))
+    return rows
+
+
+def leaves(P, turned, bare, ahead, rows, cap, side, mid, grown, low, high, rng):
+    """The planes P of one block (its front first, its cap, its foot) as those of its leaves. `turned`: the numbers of the planes that move back with the front: its worn and broken
+    edges, and the fronts round a corner; `bare`: those of an end that no neighbour covers, which go back by leaves too; `ahead`: the metres that the front
+    comes out first. `low`, `high`: the levels of its foot and its cap. The front keeps its direction in all of them: leaves turned each its own way read as rubble."""
+    c = L.ROCKSKIN['leaf']
+    up = cap[2]
+    out = []
+    for a, b, back in rows:
+        a, b = max(a, low), min(b, high)
+        if b - a < L.ROCKSKIN['cell']:
+            continue
+        hidden = min(0.5 * c['high'][0], b - a)                # a leaf that stands back goes on into its neighbours: two planes that nearly meet come out as teeth
+        cuts = [-grown]
+        while grown - cuts[-1] > c['long'][1]:
+            cuts.append(cuts[-1] + rng.uniform(*c['long']))
+        if len(cuts) > 1 and grown - cuts[-1] < c['long'][0]:
+            cuts.pop()                                         # (a short rest at the end stood on the wall as a shard)
+        cuts.append(grown)
+        for k, (u0, u1) in enumerate(zip(cuts[:-1], cuts[1:])):
+            Q = P.copy()
+            gone = rng.random() < c['gone'][0]
+            behind = back + (c['gone'][1] if gone else 0.0)
+            Q[turned, 3] += ahead - behind
+            Q[bare, 3] -= behind
+            on = hidden if gone or back > min(c['back']) else 0.0
+            if b < high:
+                Q[1, 3] = min(b + on, high) * up
+            if a > low:
+                Q[2, 3] = -max(a - on, low) * up
+            s = np.array([*side, 0.0])
+            ends = ([np.r_[-s, on - (side @ mid + u0)]] if k > 0 else []) + ([np.r_[s, on + side @ mid + u1]] if k < len(cuts) - 2 else [])
+            if on == 0.0:                                      # its broken edges, each a plane between the two that meet there
+                n, d = Q[0, :3], Q[0, 3]
+                meet = [(cap, Q[1, 3], c['worn'][0]), (-cap, Q[2, 3], c['worn'][1]), *((e[:3], e[3], c['worn'][2]) for e in ends)]
+                for other, level, worn in meet:
+                    m = n + other
+                    size = np.linalg.norm(m)
+                    ends.append(np.r_[m / size, (d + level) / size - rng.uniform(*worn)])
+            out.append(np.vstack([Q, *ends]) if ends else Q)
+    return out
+
+
 def rock_blocks(t, wanted, room):
     """The blocks: a dict of `planes` (list of (k, 4): n x - d, under 0 inside), `box` (n, 2, 3), `bed`, `var` (their shares of chance). `wanted`: a mask of the points of
     the grid where rock may stand. `room`: as in field()."""
@@ -147,8 +207,10 @@ def rock_blocks(t, wanted, room):
     cap = np.array([-dip[0], -dip[1], 1.0]); cap /= np.linalg.norm(cap)
     feet, soft = bed_feet(rng)
     planes, boxes, bed, var = [], [], [], []
+    chip = np.random.default_rng(c['seed'] + 2)               # (its own chances: the blocks stay where they are when the leaves change)
     for k, (foot, top) in enumerate(zip(feet[:-1], feet[1:])):
         thick = top - foot
+        rows = leaf_rows(foot, top, chip)
         for rc in find_contours(Hb + lift, foot + 0.15 * thick):
             if len(rc) < 4:
                 continue
@@ -194,7 +256,7 @@ def rock_blocks(t, wanted, room):
                     if not lowest:                                                             # its underside goes back into the rock: a lip thinner than the lattice comes out as a row of teeth
                         m = (o3 - up) / np.sqrt(2.0)
                         P.append(np.r_[m, m @ (front - up * 0.05)])
-                    ends = [grown, grown]
+                    ends, bare = [grown, grown], []
                     for e, (sign, j) in enumerate(((1.0, i + 1), (-1.0, i - 1))):
                         beside = [fronts[m][0] for m in (i + 1, i - 1) if 0 <= m < len(fronts) and fronts[m][0] is not None]
                         beside = [g for g in beside if (g['mid'] - mid) @ side * sign > 0.0]
@@ -205,6 +267,8 @@ def rock_blocks(t, wanted, room):
                             ends[e] = grown + 1.5
                         else:                                                                  # a joint: square to the front, a little past it so that neighbours run into each other
                             ends[e] = grown + (0.8 if turned is not None else 0.12)
+                            if not any((mid + out * reach - g['mid'] - g['out'] * (g['reach'] - back_off)) @ out < 0.5 for g in beside):
+                                bare.append(len(P))
                             P.append(np.r_[s3 * sign, s3 @ front * sign + ends[e]])
                         if turned is None:
                             broken = c['broken'] * (0.5 + chance[2 + e]) if chance[e] < c['broken_share'] else c['corner']      # few corners have lost a large piece, the others an edge
@@ -218,10 +282,19 @@ def rock_blocks(t, wanted, room):
                     r = max(ends) + 0.5
                     lo = np.minimum(mid - out * 3.2 - np.abs(side) * r, mid + out * (reach + 0.5) - np.abs(side) * r)
                     hi = np.maximum(mid - out * 3.2 + np.abs(side) * r, mid + out * (reach + 0.5) + np.abs(side) * r)
-                    planes.append(np.vstack([np.array(P), np.r_[-out, 0.0, -out @ (mid - out * 2.8)]]))     # its back, deep in the ground
-                    boxes.append([[*lo, z0 - lap - 0.3], [*hi, z1 + 0.8]])
-                    bed.append(k)
-                    var.append(chance[5])
+                    P = np.vstack([np.array(P), np.r_[-out, 0.0, -out @ (mid - out * 2.8)]])                # its back, deep in the ground
+                    parts, shares = [P], [chance[5]]
+                    free = room(face[:, :2], face[:, 2]).min()
+                    if not soft[k] and free < c['leaf']['near']:
+                        ahead = float(np.clip(free - 0.1, 0.0, c['leaf']['out']))
+                        faces = [m for m in range(len(P)) if m != 1 and P[m, :3] @ n > 0.3]              # what looks out with the front goes back with it
+                        parts = leaves(P, faces, bare, ahead, rows, cap, side, mid, max(ends), z0 - lap + level(mid), z1 + level(mid), chip) or parts
+                        shares = [chance[5] if m % 3 else chip.random() for m in range(len(parts))]
+                    for part, share in zip(parts, shares):
+                        planes.append(part)
+                        boxes.append([[*lo, z0 - lap - 0.3], [*hi, z1 + 0.8]])
+                        bed.append(k)
+                        var.append(share)
     return dict(planes=planes, box=np.array(boxes), bed=np.array(bed), var=np.array(var))
 
 
@@ -249,6 +322,40 @@ def field(bl, room):
     for k in range(F.shape[2]):
         np.maximum(F[:, :, k], -room(p, (k + lo[2]) * h).reshape(x.shape), out=F[:, :, k])
     return F, own, lo
+
+
+def hanging(F, lo, H):
+    """A mask of the points of the lattice that lie in the underside of the rock farther than ROCKSKIN hang `over` m from rock or ground one point lower: a piece that nothing holds up."""
+    h = L.ROCKSKIN['cell']
+    x, y = np.meshgrid((np.arange(F.shape[0]) + lo[0]) * h, (np.arange(F.shape[1]) + lo[1]) * h, indexing='ij')
+    ground = at_grid(H, x.ravel(), y.ravel()).reshape(x.shape)
+    out = np.zeros(F.shape, bool)
+    for k in range(1, F.shape[2]):
+        rock = (F[:, :, k] < 0) & (ground < (k + lo[2]) * h)
+        if rock.any():
+            holds = (F[:, :, k - 1] < 0) | (ground >= (k - 1 + lo[2]) * h)
+            out[:, :, k] = rock & ~holds & (distance_transform_edt(~holds) * h > L.ROCKSKIN['hang']['over'])
+    return out
+
+
+def held_up(bl, room, H):
+    """(bl, F, own, lo): the blocks with their field once each stands on something: the foot of one that hangs goes down, and one that finds nothing under it is left out."""
+    c = L.ROCKSKIN['hang']
+    for turn in range(c['rounds'] + 6):
+        F, own, lo = field(bl, room)
+        bad = np.flatnonzero(np.bincount(own[hanging(F, lo, H)], minlength=len(bl['planes'])) >= c['few'])
+        if not len(bad):
+            break
+        if turn < c['rounds']:
+            for i in bad:
+                P = bl['planes'][i]
+                P[P[:, 2] < -0.3, 3] += c['down']              # (its foot and the slopes of its underside)
+                bl['box'][i, 0, 2] -= 1.5 * c['down']
+        else:
+            keep = np.setdiff1d(np.arange(len(bl['planes'])), bad)
+            bl = dict(planes=[bl['planes'][i] for i in keep], box=bl['box'][keep], bed=bl['bed'][keep], var=bl['var'][keep])
+        print("rock held up: round %d, %d blocks hung" % (turn, len(bad)))
+    return bl, F, own, lo
 
 
 def at_blocks(table, count, who, p):
@@ -401,6 +508,7 @@ class Rock(NamedTuple):
     sky: np.ndarray         # (n, 3) the sky each corner sees
     top: np.ndarray         # [i, j] the height of the rock over the points of its lattice in plan, -inf where there is none
     at: tuple               # (x, y) of top[0, 0]
+    hung: np.ndarray        # (n, 3) the points of its underside that nothing holds (hanging)
 
     def height(self, x, y):
         """The top of the rock at the nearest point of the lattice, -inf where there is none."""
@@ -474,7 +582,7 @@ def rock_of(t, room):
     c = L.ROCKSKIN
     H = t['Hc']
     bl = rock_blocks(t, ~t['terraced'] & ~t['hole'] & t['land'], room)
-    F, own, lo = field(bl, room)
+    bl, F, own, lo = held_up(bl, room, H)
     tris, of = skin(bl, F, own, lo, room)
     over = tris[..., 2] - at_grid(H, tris[..., 0].ravel(), tris[..., 1].ravel()).reshape(-1, 3)
     seen = (over > -0.05).any(1)
@@ -495,4 +603,4 @@ def rock_of(t, room):
     x, y = np.meshgrid((np.arange(top.shape[0]) + lo[0]) * c['cell'], (np.arange(top.shape[1]) + lo[1]) * c['cell'], indexing='ij')
     top = np.where(top > at_grid(H, x.ravel(), y.ravel()).reshape(top.shape), top, -np.inf)          # (under the ground it is no rock to stand on)
     print("rock skin: %d blocks, %d triangles" % (len(bl['planes']), len(tris)))
-    return Rock(tris, n, tone, green, sky, top, (lo[0] * c['cell'], lo[1] * c['cell']))
+    return Rock(tris, n, tone, green, sky, top, (lo[0] * c['cell'], lo[1] * c['cell']), (np.argwhere(hanging(F, lo, H)) + lo) * c['cell'])

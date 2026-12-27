@@ -10,6 +10,7 @@ yaw turns the part round w, tilt round its own u. in_game() turns them into the 
 """
 import math
 
+from . import pieces
 from .blocks import tone
 
 CUBE, SPHERE, CYLINDER = 0, 1, 2      # src/scene/SceneData.h ShapeKind (a cylinder stands along w: its size is (across, across, height))
@@ -95,11 +96,8 @@ def cap_stone(h):
 
 
 def plaque(h):
-    """A stone tablet on the pier of the arch, its lines cut in it."""
-    out = [(CUBE, (0.0, 0.0, 0.0), (0.54, 0.05, 0.36), 0.0, 0.0, (0.40, 0.39, 0.37), 0.0),              # its frame, 2.5 cm out of the wall
-           (CUBE, (0.0, 0.0, 0.0), (0.46, 0.064, 0.28), 0.0, 0.0, (0.58, 0.56, 0.51), 0.0)]
-    rows = ["##########", "..........", "####.#####", "..........", "#######..."]
-    return out + cells(rows, 0.04, (0.24, 0.22, 0.20), 0.0, 'wall', 0.004, 0.034)
+    """A stone tablet on the pier of the arch, its lines cut in it; it looks to +v (art/close/things.py plaque)."""
+    return pieces.close_look('plaque', (0.0, 0.022, 0.0), math.pi)
 
 
 # ---------------------------------------------------------------------------------------------------- things that lie or stand on a floor (the box sits on the floor)
@@ -198,8 +196,8 @@ MOUNTS = {'cap stone': ('floor', (0.4, 0.18, 0.06)), 'plaque': ('wall', (0.26, 0
 LABELS = {
     'prop stub': 'broken prop', 'hall arch': 'arch', 'mason wall': 'wall',
     'lintel block': 'stone block',
-    'apple crate': 'apple crate', 'aerial evening': 'aerial', 'aerial night': 'aerial', 'awning night': 'awning', 'loft keg': 'keg', 'door candles': 'candles', 'door lantern': 'lantern', 'office gate': 'gate', 'office door': 'door', 'studio door': 'door', 'studio storm': 'door', 'radio': 'radio', 'log paper noise': 'log paper',
-    'log paper clear': 'log paper', 'harbour notice': 'notice', 'church board': 'church board', 'storm marks': 'wall', 'suzu bag': "Suzu's bag", 'key hook': 'key hooks', 'chalk drawings': 'chalk drawing', 'tin box': 'tin box', "keeper's log": "keeper's log",
+    'apple crate': 'apple crate', 'aerial evening': 'aerial', 'aerial night': 'aerial', 'aerial flags': 'aerial', 'awning night': 'awning', 'door candles': 'candles', 'door lantern': 'lantern', 'office gate': 'gate', 'office door': 'door', 'studio door': 'door', 'studio storm': 'door', 'radio': 'radio', 'log paper noise': 'log paper',
+    'log paper clear': 'log paper', 'home note': 'note', 'home supper': 'supper', 'harbour notice': 'notice', 'church board': 'church board', 'storm marks': 'wall', 'suzu bag': "Suzu's bag", 'key hook': 'key hooks', 'chalk drawings': 'chalk drawing', 'tin box': 'tin box', "keeper's log": "keeper's log",
 }
 
 
@@ -226,6 +224,9 @@ def to_mesh(m, c, half, yaw, name):
     ca, sa = math.cos(yaw), math.sin(yaw)
     for shape, (u, v, w), (su, sv, sw), pyaw, tilt, col, _glow in (LOOKS[name](half) if isinstance(name, str) else name):
         at = (c[0] + u * ca - v * sa, c[1] + u * sa + v * ca, c[2] + w)
+        if shape >= pieces.FIRST:                                       # a mesh is a few centimetres: in this picture its box says enough
+            m.box(c, tuple(2 * h for h in half), yaw, col)
+            break
         if shape == CYLINDER and not tilt:
             m.cyl(at[:2], su / 2, su / 2, at[2] - sw / 2, at[2] + sw / 2, col, n=12)
         elif shape == CYLINDER:                                         # its axis, w, turned round u toward +v as the game turns it (RotationX), then round w by the yaw

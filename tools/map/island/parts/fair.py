@@ -42,9 +42,73 @@ def bunting(mesh, p0, p1, sag):
             mesh.tri((p[0] - u[0] * 0.25, p[1] - u[1] * 0.25, z), (p[0] + u[0] * 0.25, p[1] + u[1] * 0.25, z), (p[0], p[1], z - 0.55), FAIR_STRIPES[i % 4], 0, 0.7)
 
 
+def fair_crate(mesh, at, size, kind, wood, fill, seen, lid, rng):
+    """One crate of `size` in a frame `at` (u, v -> x, y from its middle; its turn; its foot): 'slat' boards nailed to battens, light between them; 'plank' close boards in a frame with a brace across;
+    'fish' two high boards with a hand hole. `fill`: the colour of what lies in it, or None for the dark; `seen`: its sides that are (-u, +u, -v, +v); `lid`: whether its top is."""
+    s = spec.CRATE_STACK
+    pt, ang, foot = at
+    (hu, hv, high), b, w = (0.5 * size[0], 0.5 * size[1], size[2]), s['board'], s['batten']
+
+    def side(k):
+        """(u along the side, out from it) -> a box on the side k, its boards standing in by a batten's thickness."""
+        half, depth = (hv, hu) if k < 2 else (hu, hv)
+        sign = -1.0 if k % 2 == 0 else 1.0
+
+        def put(a0, a1, o0, o1, z0, z1, col):
+            a, o = 0.5 * (a0 + a1), sign * (depth - 0.5 * (o0 + o1))
+            c, d = (pt(o, a), (o1 - o0, a1 - a0)) if k < 2 else (pt(a, o), (a1 - a0, o1 - o0))
+            mesh.box((*c, foot + 0.5 * (z0 + z1)), (*d, z1 - z0), ang, col, bottom=False)
+        return half, put
+
+    dark = tone(wood, 0.26)
+    with mesh.part('trim' if fill else 'wood', False):                                       # what is seen between the boards
+        mesh.box((*pt(0.0, 0.0), foot + 0.5 * (high - 0.03)), (2 * hu - 5 * b, 2 * hv - 5 * b, high - 0.03), ang, tone(fill, 0.62) if fill else dark, bottom=False)
+    rows, gap = {'slat': (s['slats'], s['gap']), 'plank': (4, 0.007), 'fish': (2, 0.035)}[kind]
+    step = high / rows
+    for k in (k for k in range(4) if seen[k]):
+        half, put = side(k)
+        with mesh.part('wood', False):
+            for n in range(rows):
+                z0, z1 = n * step + 0.5 * gap, (n + 1) * step - 0.5 * gap
+                col = tone(wood, rng.uniform(0.92, 1.07))
+                if kind == 'fish' and n == rows - 1:                                         # the hand hole is a gap in the upper board, a strip over it
+                    for a0, a1, h0, h1 in ((-half, -0.13, z0, z1), (0.13, half, z0, z1), (-0.13, 0.13, z0, z0 + 0.3 * step), (-0.13, 0.13, z1 - 0.28 * step, z1)):
+                        put(a0, a1, b, 2 * b, h0, h1, col)
+                else:
+                    put(-half, half, b, 2 * b, z0, z1, col)
+            posts = (-half + 0.5 * w, half - 0.5 * w) + ((0.0,) if kind == 'slat' and half > 0.4 else ())
+            for a in posts:                                                                  # the battens stand out over the boards
+                put(a - 0.5 * w, a + 0.5 * w, 0.0, b, 0.0, high, tone(wood, 0.84))
+            if kind == 'plank':
+                for z0, z1 in ((0.0, w), (high - w, high)):
+                    put(-half + w, half - w, 0.0, b, z0, z1, tone(wood, 0.86))
+                a0, a1, z0, z1 = -half + w, half - w, w, high - w
+                out = (-1.0 if k % 2 == 0 else 1.0) * ((hu if k < 2 else hv) - 0.004)            # the brace, from corner to corner of the frame
+                up = 0.5 * w / math.cos(math.atan2(z1 - z0, a1 - a0))
+                lo, hi = (np.array([*(pt(out, a) if k < 2 else pt(a, out)), foot + z]) for a, z in ((a0, z0), (a1, z1)))
+                q = [lo - (0, 0, up), hi - (0, 0, up), hi + (0, 0, up), lo + (0, 0, up)]
+                q[0][2], q[2][2] = max(q[0][2], foot + z0), min(q[2][2], foot + z1)
+                q = q if k in (1, 2) else q[::-1]
+                mesh.quad(*(tuple(c) for c in q), tone(wood, 0.9))
+        with mesh.part('iron', False):                                                       # a nail head where a board crosses a batten
+            for a in posts:
+                for n in range(rows):
+                    z = (n + 0.5) * step
+                    put(a - 0.009, a + 0.009, -0.003, 0.003, z - 0.009, z + 0.009, (0.20, 0.17, 0.15))
+    if lid:
+        with mesh.part('wood', False):
+            wide = 2 * hv / s['lid']
+            for q in range(s['lid']):
+                mesh.box((*pt(rng.uniform(-0.006, 0.006), -hv + (q + 0.5) * wide), foot + high - 0.5 * b + rng.uniform(-0.004, 0.0)), (2 * hu, wide - 0.012, b), ang, tone(wood, rng.uniform(0.96, 1.12)), bottom=False)
+        with mesh.part('iron', False):
+            for q in range(s['lid']):
+                for e in (-1, 1):
+                    mesh.box((*pt(e * (hu - 0.06), -hv + (q + 0.5) * wide), foot + high), (0.018, 0.018, 0.005), ang, (0.20, 0.17, 0.15), bottom=False)
+
+
 def crate_stack(mesh, centre, ang, size, z0, z1, rng, cloth=False):
     """A block of the fair's crates stacked from z0 to z1 (spec.CRATE_STACK), `size` along and across its own axes, turned by `ang` about `centre`.
-    The block itself is the collider, so the way over it is that of one box; what is drawn is whole crates inside it, each of slats round what it holds:
+    The block itself is the collider, so the way over it is that of one box; what is drawn is whole crates inside it of three kinds (fair_crate), no two set down quite alike:
     its own tone of wood, a few of the faded blue of the fish crates, in some the colour of fruit between the boards. `cloth`: a striped cloth of the fair is
     thrown over the front edge (the side of -v)."""
     s = spec.CRATE_STACK
@@ -53,34 +117,25 @@ def crate_stack(mesh, centre, ang, size, z0, z1, rng, cloth=False):
     def pt(u, v):
         return centre[0] + u * ca - v * sa, centre[1] + u * sa + v * ca
 
-    def put(u0, u1, v0, v1, a, b, col):
-        mesh.box((*pt(0.5 * (u0 + u1), 0.5 * (v0 + v1)), 0.5 * (a + b)), (u1 - u0, v1 - v0, b - a), ang, col, bottom=False)
-
     half = 0.5 * np.array(size)
     with mesh.part('wood'), mesh.collider():
-        put(-half[0], half[0], -half[1], half[1], z0 - 0.3, z1, P['wood'])
+        mesh.box((*centre, 0.5 * (z0 - 0.3 + z1)), (*size, z1 - z0 + 0.3), ang, P['wood'], bottom=False)
     along, across, layers = (math.ceil(whole / one - 0.25) for whole, one in zip((*size, z1 - z0), s['size']))
     du, dv, dz = size[0] / along, size[1] / across, (z1 - z0) / layers
-    b, step = s['board'], dz / s['slats']
     for k in range(layers):
         for i in range(along):
             for j in range(across):
-                m = rng.uniform(0.004, s['apart'], 4)
+                m = rng.uniform(0.012, s['apart'], 4)
                 u0, u1 = -half[0] + i * du + m[0], -half[0] + (i + 1) * du - m[1]
                 v0, v1 = -half[1] + j * dv + m[2], -half[1] + (j + 1) * dv - m[3]
-                a, top = z0 + k * dz, z0 + (k + 1) * dz - 0.006
-                wood = tone(CRATE_WOODS[rng.choice(len(CRATE_WOODS), p=s['woods'])], rng.uniform(0.88, 1.12))
-                fruit = FAIR_FRUIT[rng.integers(len(FAIR_FRUIT))] if rng.random() < s['fruit'] else None
-                with mesh.part('trim' if fruit else 'wood', False):                                      # what is seen between the boards: the fruit, or the dark inside
-                    put(u0 + b, u1 - b, v0 + b, v1 - b, a, top - b, tone(fruit, 0.7) if fruit else tone(wood, 0.32))
-                with mesh.part('wood', False):
-                    for x0, x1, y0, y1, seen in ((u0, u0 + b, v0, v1, i == 0), (u1 - b, u1, v0, v1, i == along - 1), (u0, u1, v0, v0 + b, j == 0), (u0, u1, v1 - b, v1, j == across - 1)):
-                        for n in range(s['slats'] if seen else 0):                                       # the boards of the sides that are seen
-                            put(x0, x1, y0, y1, a + n * step, a + (n + 1) * step - (s['gap'] if n < s['slats'] - 1 else 0.006), tone(wood, rng.uniform(0.97, 1.03)))
-                    if k == layers - 1:                                                                  # the lid of the top ones, which is walked on
-                        w = (v1 - v0) / s['lid']
-                        for q in range(s['lid']):
-                            put(u0, u1, v0 + q * w + 0.008, v0 + (q + 1) * w - 0.008, top - b, top, tone(wood, rng.uniform(1.02, 1.1)))
+                turn = math.radians(rng.uniform(-s['turn'], s['turn']))
+                c, ct, st = (0.5 * (u0 + u1), 0.5 * (v0 + v1)), math.cos(turn), math.sin(turn)
+                blue = rng.random() < s['woods'][2]
+                kind = 'fish' if blue else ('slat', 'plank', 'fish')[rng.choice(3, p=s['kinds'])]
+                wood = tone(CRATE_WOODS[2] if blue else CRATE_WOODS[rng.integers(2)], rng.uniform(0.88, 1.12))
+                fruit = FAIR_FRUIT[rng.integers(len(FAIR_FRUIT))] if kind == 'slat' and rng.random() < s['fruit'] else None
+                place = lambda u, v, c=c, ct=ct, st=st: pt(c[0] + u * ct - v * st, c[1] + u * st + v * ct)
+                fair_crate(mesh, (place, ang + turn, z0 + k * dz), (u1 - u0, v1 - v0, dz - 0.006), kind, wood, fruit, (i == 0, i == along - 1, j == 0, j == across - 1), k == layers - 1, rng)
     if cloth:                                                                                            # a strip on the top, one that hangs in folds down the front
         wide, drop = s['cloth']
         u = np.linspace(-0.5 * wide, 0.5 * wide, 9) + rng.uniform(-0.1, 0.1)

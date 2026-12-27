@@ -1,6 +1,4 @@
 // test_face.cpp - tests of a character's face on the CPU (render/CharacterFace.h; no window, no GPU).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_face.cpp -o test_face
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only face
 // What is checked:
 //   1. the curve of a blink: open before, shut in the middle, open after, only rising while closing
 //   2. the blink by itself: none (and no change to send) in the first wait, one within the longest wait, the
@@ -71,8 +69,8 @@ void TestCurve()
     bool rising = true;
     for (int i = 1; i <= 60; ++i)
     {
-        rising =
-            rising && BlinkWeight(t.closeSeconds * i / 60.0f, t) >= BlinkWeight(t.closeSeconds * (i - 1) / 60.0f, t);
+        const float at = static_cast<float>(i);
+        rising = rising && BlinkWeight(t.closeSeconds * at / 60.0f, t) >= BlinkWeight(t.closeSeconds * (at - 1.0f) / 60.0f, t);
     }
     CHECK(rising);
 }

@@ -1,6 +1,4 @@
 // test_sky.cpp - tests of the sky of the look (docs/DESIGN.md 6.3, 6.11; no window, no GPU): shaders/sky.hlsli run as C++ and src/render/SkyMap.h.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_sky.cpp src/core/Config.cpp -o test_sky
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only sky
 // What is checked:
 //   1. the heaps of the day whole inside their cells, smooth from pixel to
 //      pixel, low in the sky, each lit on top and in shade below, the outline and the rim cut one pixel wide and the rim a few pixels
@@ -137,7 +135,7 @@ void TestSky()
             high += deep(0.6f, 1.0f) > 0.0f ? 1 : 0;
             bare = bare && deep(0.13f, 0.0f) < 0.0f;
         }
-        std::printf("sky: heaps over %.2f of the rays at 7 degrees, %.2f at 37\n", Show(low / 720.0f), Show(high / 720.0f));
+        std::printf("sky: heaps over %.2f of the rays at 7 degrees, %.2f at 37\n", Show(static_cast<float>(low) / 720.0f), Show(static_cast<float>(high) / 720.0f));
         CHECK(bare && low > 180 && low < 560 && high == 0);
         // the map keeps the shape of a small thing at any height (Mercator's): a step up the sky and one of the same angle across it are as long
         const float up = SkyHeapPlace(ray(std::sin(0.601f), 1.0f), 0.0f).y - SkyHeapPlace(ray(std::sin(0.6f), 1.0f), 0.0f).y;
@@ -383,7 +381,7 @@ void TestSky()
                 const float3 heaps = fields.heaps;
                 const float3 closed = fields.closed;
                 const float3 next = SkyStormHeaps(SkyStormPlace(ray(altitude, bearing + 0.0005f), 40.0f)).heaps;
-                ++inLayer[heaps.z > 0.0f ? 0 : heaps.y > 0.0f ? 1 : heaps.x > 0.0f ? 2 : 3];
+                ++inLayer[closed.z > 0.0f ? 0 : closed.y > 0.0f ? 1 : closed.x > 0.0f ? 2 : 3];
                 ++all;
                 // smooth where an outline or the rim along it is cut: no step from one pixel (0.0005 radians) to the next
                 // (a layer hidden behind a nearer one is not worked out)
@@ -421,20 +419,19 @@ void TestSky()
         outward = place;
     }
     CHECK(runsOut && Near(planeLength(SkyStormPlace(ray(0.0f, 1.0f), 0.0f)), 1.0f / SKY_STORM_BEND, 1.0e-3f));
-    // the layers in their order, the open sky the lightest, the sharp corner between two billows dark, and the gaps lighter near the moon
+    // the layers in their order, the open sky the lightest and lighter near the moon; the outline is that of the rounded field, and an opening is lighter in its middle than at its edge
     {
         const float3 r = ray(0.5f, 1.0f);
         const float3 outside(-1.0f, -1.0f, -1.0f);
-        const auto tone = [&](const float3& heaps, const float3& closed, const float3& moon) {
-            return SkyStormClouds(bare, r, moon, heaps, closed, none, none).x;
-        };
-        const float open = tone(outside, outside, noMoon);
-        const float far = tone(float3(0.5f, -1.0f, -1.0f), outside, noMoon);
-        const float middle = tone(float3(0.5f, 0.5f, -1.0f), outside, noMoon);
-        const float near = tone(float3(0.5f, 0.5f, 0.5f), outside, noMoon);
+        const auto tone = [&](const float3& closed, const float3& moon) { return SkyStormClouds(bare, r, moon, closed, none, none).x; };
+        const float open = tone(outside, noMoon);
+        const float far = tone(float3(0.5f, -1.0f, -1.0f), noMoon);
+        const float middle = tone(float3(0.5f, 0.5f, -1.0f), noMoon);
+        const float near = tone(float3(0.5f, 0.5f, 0.5f), noMoon);
         CHECK(near < middle && middle < far && far < open);
-        CHECK(Near(tone(outside, float3(0.2f, -1.0f, -1.0f), noMoon), far, 1.0e-6f));
-        CHECK(tone(outside, outside, r) > open && tone(outside, outside, r * -1.0f) == open);
+        const float edge = tone(float3(-0.5f * SKY_STORM_WIDE, -1.0f, -1.0f), noMoon);
+        CHECK(edge > far && edge < open && Near(tone(float3(0.01f, -1.0f, -1.0f), noMoon), far, 1.0e-6f));
+        CHECK(tone(outside, r) > open && tone(outside, r * -1.0f) == open);
     }
     // the keys of the sets of light (the stars, the clouds, the sea of each set), a value too large pulled in
     dl::Config c;

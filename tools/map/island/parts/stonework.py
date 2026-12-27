@@ -78,8 +78,8 @@ class Heap:
                 n = np.repeat(out, 2, 0)
             self.add(t[keep], np.repeat(n[keep], 3, 0).reshape(-1, 3, 3), family, np.repeat(np.broadcast_to(tones, len(q)), 2)[keep])
 
-    def box(self, frame, size, family, tone, chamfer=0.0):
-        """A box of `size` (x, y, z) in the frame (origin, three unit axes), its edges cut by `chamfer`."""
+    def box(self, frame, size, family, tone, chamfer=0.0, covered=()):
+        """A box of `size` (x, y, z) in the frame (origin, three unit axes), its edges cut by `chamfer`. `covered`: the ends along z (-1 the foot, 1 the top) that another stone lies on, not drawn."""
         o, ax, h = np.asarray(frame[0], float), np.asarray(frame[1], float), np.asarray(size, float) / 2
         c = min(chamfer, 0.45 * float(h.min()))
         at = lambda *v: o + ax.T @ np.asarray(v, float)
@@ -92,7 +92,8 @@ class Heap:
                     if full:                                                                   # the end of the edge toward i on its other face
                         v[k], v[i] = s * (h[k] - c), a * h[i]
                     return at(*v)
-                self.face([put(a, b, False) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], ax[k] * s, family, tone)
+                if k < 2 or s not in covered:
+                    self.face([put(a, b, False) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], ax[k] * s, family, tone)
                 if c > 0.0:
                     for a in (-1, 1):
                         self.face([put(a, -1, False), put(a, 1, False), put(a, 1, True), put(a, -1, True)], ax[k] * s + ax[i] * a, family, tone)

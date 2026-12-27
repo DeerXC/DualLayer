@@ -121,7 +121,22 @@ def kinds(t):
     if 'cliffs' in t:                                # the faces of the cliffs are drawn by this map (town): rock all over, whatever lies at their top
         cells = np.pad(t['cliffs']['cells'], ((0, 1), (0, 1)))
         k[cells[np.clip(((YF - T.Y0) / T.RES).astype(int), 0, cells.shape[0] - 1), np.clip(((XF - T.X0) / T.RES).astype(int), 0, cells.shape[1] - 1)]] = KIND['rock']
+    if 'rock' in t:
+        grass_at_foot(t, k, XF, YF)
     return k
+
+
+def grass_at_foot(t, k, XF, YF):
+    """Paints the strip of grass at the foot of the rock (land.GROUND `foot`) on the earth, the sand and the lanes of the map `k`. The grass (parts/grass.py) and the fallen stones
+    (parts/boulders.py) grow and lie on it by their own rules."""
+    f, s = L.GROUND['foot'], L.GROUND['texel']
+    ground, skin = T.surface(t['Hc'], XF, YF), t['rock'].height(XF, YF)
+    dist, (iy, ix) = distance_transform_edt(~((k == KIND['rock']) | (skin > ground + 0.1)), return_indices=True)
+    foot = np.maximum(ground, skin)[iy, ix] - ground > f['above']                    # and not the brim over a drop
+    lumps = gaussian_filter(np.random.default_rng(f['seed']).standard_normal(k.shape), f['size'] / s)
+    wide = np.minimum(f['wide'] + f['wander'] * lumps / lumps.std(), f['most'])
+    bare = np.isin(k, [KIND[name] for name in ('earth', 'sand', 'lane')])
+    k[bare & foot & (wide > f['least']) & (dist * s <= wide)] = KIND['grass']
 
 
 def drawn_as_rock(k, tris):
@@ -353,10 +368,13 @@ def under_flights(V, treads, deep):
     a, b = np.array([p for p, _q, _foot in edges]), np.array([q for _p, q, _foot in edges])
     foot = np.array([f for _p, _q, f in edges])
     long = np.linalg.norm((b - a)[:, :2], axis=1)
-    band = shapely.intersection(shapely.linestrings(np.stack([a[:, :2], b[:, :2]], 1)), outline.boundary.buffer(0.012))        # the stretches of each edge on the rim: the back of a step wider than
+    lines, rim = shapely.linestrings(np.stack([a[:, :2], b[:, :2]], 1)), outline.boundary.buffer(0.012)
+    shapely.prepare(rim)
+    near = np.flatnonzero(shapely.intersects(rim, lines))                                    # (asked first: it is quick, and to cut the others would give nothing)
+    band = shapely.intersection(lines[near], rim)                                           # the stretches of each edge on the rim: the back of a step wider than
     pieces, of = shapely.get_parts(band, return_index=True)                                 # the next lies half inside, and left out whole it was a hole in the bank
     line = shapely.length(pieces) > 1e-9
-    pieces, of = pieces[line], of[line]
+    pieces, of = pieces[line], near[of[line]]
     ends = shapely.get_coordinates(pieces).reshape(-1, 2, 2)
     share = np.linalg.norm(ends - a[of, None, :2], axis=2) / long[of, None]
     whole = shapely.length(pieces) > long[of] - 1e-6

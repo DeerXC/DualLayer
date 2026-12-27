@@ -1,7 +1,4 @@
 // test_armfollow.cpp - tests of the arms that follow the body a little late (src/render/ArmFollow.h; no window, no GPU).
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_armfollow.cpp src/render/ArmFollow.cpp src/render/SkinClip.cpp
-//       src/render/SkinModel.cpp src/render/Material.cpp src/core/Config.cpp -o test_armfollow
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only armfollow
 // What is checked, on two arms built in memory: a pose that stays is left as it is; behind a forearm that turns evenly the shown
 // one is the set time late; a turn that stops is passed a little and then met; the hand trails the swing of the upper arm though
 // its own turn never changes; a time of 0 shows the pose; 30 and 120 frames a second end alike; a long frame does not blow up; a bent

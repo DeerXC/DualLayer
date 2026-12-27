@@ -1,8 +1,6 @@
 // test_mtoon.cpp - tests of a character's light (no window, no GPU): the MToon formulas of shaders/character.hlsli (as
 // C++ through tests/hlsl_shim.h) and what the game adds to them, render/CharacterLook.h ([character] and [tights] of
 // the config, the constants of a material, the outline's width, the tights).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_mtoon.cpp src/core/Config.cpp -o test_mtoon
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only mtoon
 // What is checked:
 //   1. the ramp between shade and light (MToonShading): its ends, its middle, a cut at toony 1, the shift moves
 //      the line
@@ -522,7 +520,7 @@ void TestTights()
     {
         for (int j = 0; j < 32; ++j)
         {
-            sum += TightsWeave(float2((i + 0.5f) / 32.0f / 600.0f, (j + 0.5f) / 32.0f / 600.0f), 600.0f, 0.15f, 0.0f);
+            sum += TightsWeave(float2((static_cast<float>(i) + 0.5f) / 32.0f / 600.0f, (static_cast<float>(j) + 0.5f) / 32.0f / 600.0f), 600.0f, 0.15f, 0.0f);
         }
     }
     CHECK(Near(sum / 1024.0f, 1.0f, 1.0e-3f)); // as much cover on average as without the weave
@@ -534,7 +532,7 @@ void TestTights()
     {
         for (int j = 0; j < 32; ++j)
         {
-            const float w = TightsWeave(float2((i + 0.5f) / 32.0f / 600.0f, (j + 0.5f) / 32.0f / 600.0f), 600.0f,
+            const float w = TightsWeave(float2((static_cast<float>(i) + 0.5f) / 32.0f / 600.0f, (static_cast<float>(j) + 0.5f) / 32.0f / 600.0f), 600.0f,
                                         0.15f, 0.0f);
             cover += TightsCover(0.95f, w, 0.15f);
             most = std::max(most, TightsCover(0.95f, w, 0.15f));

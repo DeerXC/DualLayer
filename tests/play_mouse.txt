@@ -1,30 +1,30 @@
 # The mouse in a game of the story, played by tools/check.py: the click that gives it to the view, a turn, the wheel, the
 # notebook by its tabs (the pixels are those of a window of 1600 x 900), the photos of a talk by the wheel, and Esc, which
 # closes what is open and only then lets the mouse go.
-250 report free
-252 click 800 450
-254 report held
-256 look 400 0
-264 wheel -4
-300 wheel 4
-342 look -400 0
+380 report free
+382 click 800 450
+384 report held
+386 look 400 0
+394 wheel -4
+430 wheel 4
+472 look -400 0
 # the list, opened by the board, then a click on the tab of the photos and one on the map's
-350 tap E
-400 click 1342 294
-430 report photos
-440 click 1342 540
-470 report map
-500 tap ESCAPE
-520 report closed
+480 tap E
+530 click 1342 294
+560 report photos
+570 click 1342 540
+600 report map
+630 tap ESCAPE
+650 report closed
 # the tin box, without which she has no photos to hold up; then the talk
-530 put -2.14 58.4 11.34 2.705 -0.689
-600 tap E
-880 put -42.7 24.42 7.4 1.8 0
-975 tap E
-1010 tap Q
-1050 wheel -1
-1090 tap ESCAPE
-1130 report still held
-1150 tap ESCAPE
-1170 report let go
-1180 close
+660 put -2.14 58.4 11.34 2.705 -0.689
+730 tap E
+1010 put -42.7 24.42 7.4 1.8 0
+1105 tap E
+1140 tap Q
+1180 wheel -1
+1220 tap ESCAPE
+1260 report still held
+1280 tap ESCAPE
+1300 report let go
+1310 close

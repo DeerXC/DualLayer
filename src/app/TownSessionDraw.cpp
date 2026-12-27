@@ -100,7 +100,7 @@ void TownSession::MoveFigure(const Frame& frame, const Vec3& feet)
         const int seen = m_things.Reachable(m_player.Feet(), state); // the thing E would use: she looks at it
         motion.lookSet = seen >= 0;
         motion.lookAt = seen >= 0 ? m_things.HandleOf(static_cast<std::size_t>(seen)) : Vec3{};
-        if (m_talk.Running()) // she looks at the one she talks with
+        if (m_talk.Running() && !m_talk.Alone()) // she looks at the one she talks with
         {
             motion.lookSet = true;
             motion.lookAt = {m_talk.At().x, m_talk.At().y + 1.5f, m_talk.At().z};
@@ -124,7 +124,7 @@ void TownSession::MoveFigure(const Frame& frame, const Vec3& feet)
         }
         // from the moment the line is in her hand; the clip of the knot has the hands before
         const tie::Line* held = m_scene.Ties().Held();
-        motion.holds = m_lanternWork.ArmCarries() ? Holds::Lamp : held == nullptr || m_knotWork.WorksOn(m_knotWork.Knot()) ? Holds::None : held->bare ? Holds::Keg : Holds::Rope;
+        motion.holds = m_lanternWork.ArmCarries() ? Holds::Lamp : held == nullptr || m_knotWork.WorksOn(m_knotWork.Knot()) ? Holds::None : Holds::Rope;
         const bool passing = m_lineRight != (m_lineToRight ? 1.0f : 0.0f);
         motion.line.up[m_lineToRight ? 1 : 0] = passing || !m_lineTrails;
         motion.line.up[m_lineToRight ? 0 : 1] = passing;
@@ -205,13 +205,13 @@ void TownSession::BuildDrawTable(const Frame& frame)
         m_gpu.playerSprings.Reset();
         m_gpu.playerLean.Restart(); // and the lean: else the way back leans by the whole stretch's turn and speed
     }
-    CarryInArms(feet, skinShown, frame.still ? 0.0f : frame.dt);
+    CarryLantern(feet, skinShown, frame.still ? 0.0f : frame.dt);
     const Vec3 cameraAt = m_camera.Position();
     const unsigned shown = scene::StateBit(m_gpu.models.OnScreen().state) | scene::StateBit(m_gpu.models.Target().state); // two during a ripple
     drawn = m_things.AddDraw(table, drawn, kDrawCapacity, &cameraAt, shown); // looks near, boxes far
     std::vector<cast::Placed> people = PeopleNow();
-    const LightingSet& light = m_gpu.models.LightingOf(m_gpu.models.Target());
-    const Vec3 wind = OnClothes(Breeze(light.windStrength, light.wind, m_airSeconds));
+    const LightingSet& set = m_gpu.models.LightingOf(m_gpu.models.Target());
+    const Vec3 wind = OnClothes(Breeze(set.windStrength, set.wind, m_airSeconds));
     for (cast::Placed& p : people)
     {
         p.air = m_gpu.cast.Feels(p) && !RoofOver(p.feet) ? wind : Vec3{};
@@ -247,8 +247,9 @@ void TownSession::BuildDrawTable(const Frame& frame)
     m_gpu.smoke.Place(m_gpu.models, frame.still ? 0.0f : frame.dt, shown);
     m_gpu.washing.Place(m_gpu.models, frame.still ? 0.0f : frame.dt, seenAt, shown);
     SoakFigures(feet, frame.still ? 0.0f : frame.dt);
+    m_handsSeen = m_handsSeen && m_shot.Active();
     m_gpu.cast.ClearView(m_gpu.models, m_camera.Position(), m_shot.Turns() ? m_shot.At() : herEyes,
-                          frame.orbit && !m_talk.Running() && (!m_shot.Active() || m_shot.Turns()), frame.dt);
+                          frame.orbit && !m_talk.Running() && (!m_shot.Active() || m_shot.Turns() || m_handsSeen), frame.dt);
     m_costs.End(CostMeter::kPeople);
     drawn = AddPlaceholders(people, table, drawn);
     std::vector<Models::Feet> feetOfAll;
@@ -294,6 +295,10 @@ void TownSession::BuildDrawTable(const Frame& frame)
     if (fathers)
     {
         town::GroundLampLight(fathersLamp, m_movingLamps);
+    }
+    if (Vec3 adrift; m_opening && town::Adrift(m_surgeFor, adrift))
+    {
+        drawn = town::AddAdrift(adrift, m_surgeFor, ~0u, table, drawn, kDrawCapacity, m_movingLamps);
     }
     m_gpu.models.SetMovingLamps(m_movingLamps);
     const LightingSettings& light = m_gpu.models.Lighting();
@@ -365,7 +370,7 @@ prompt::Shown TownSession::KeyPrompt(const Frame& frame, bool lineShown) const
     {
         now.lesson = LessonPrompt(m_scene.Teaching());
     }
-    now.walk = m_opening && !m_walkTold && active && told;
+    now.walk = m_story && m_ending.empty() && !m_walkTold && active && told;
     now.notebook = m_offerBookLeft > 0.0f && active && told;
     const bool looks = m_shoveShown > 0.0f && !m_shove.Holding(); // at what she has just set in its place: nothing else is offered yet
     return prompt::OnScreen(ChoosePrompt(m_town, m_things, m_player, m_gpu.models.Target().state, active && !looks, offerMap, m_shove.Holding(), m_moveTold), now);
@@ -435,9 +440,9 @@ void TownSession::Render(const Frame& frame)
                 // the photos have the place of the line, which comes back as they go
                 m_fan.Draw(*m_hud, m_book.Photos(m_scene.Progress()), static_cast<float>(m_gpu.device->Width()),
                            static_cast<float>(m_gpu.device->Height()));
-                if (m_fan.Raised() && !m_photoShown)
+                if (m_fan.Raised() && (!m_photoShown || m_where == where::Step::InHand))
                 {
-                    AddPrompt(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), {prompt::Kind::ShowPhoto, 1.0f}, true);
+                    AddPrompt(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), {m_where == where::Step::InHand ? prompt::Kind::PickPhoto : prompt::Kind::ShowPhoto, 1.0f}, true);
                 }
             }
             if (m_talk.Shown() == nullptr && !m_book.IsOpen())
@@ -563,7 +568,7 @@ std::wstring TownSession::StateText(const Frame& frame, const wchar_t* speed, co
     char scene[32] = "";
     if (m_opening)
     {
-        std::snprintf(scene, sizeof(scene), " | opening %d", m_beat.Beat());
+        std::snprintf(scene, sizeof(scene), " | opening %d%s", m_beat.Beat(), m_gpu.models.Target().state == scene::kStateFestival ? " festival" : "");
     }
     else if (!m_ending.empty())
     {

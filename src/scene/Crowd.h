@@ -116,9 +116,9 @@ class Bodies
             {
                 continue;
             }
-            const auto open = [&](float side)
+            const auto open = [&](float toward)
             {
-                const Vec3 at{p.x + side * rightX * (kApart + 0.05f), now.y, p.z + side * rightZ * (kApart + 0.05f)};
+                const Vec3 at{p.x + toward * rightX * (kApart + 0.05f), now.y, p.z + toward * rightZ * (kApart + 0.05f)};
                 return stands(at) && std::none_of(people.begin(), people.end(), [&](const Vec3& other) { return Beside(other, at) && Off(other, at) < kApart; });
             };
             if (!open(1.0f) && !open(-1.0f))

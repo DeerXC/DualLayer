@@ -1,7 +1,4 @@
 // test_footik.cpp - tests of the foot IK (src/render/FootIk.h; no window, no GPU).
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_footik.cpp src/render/FootIk.cpp src/render/StepPlan.cpp src/render/SkinClip.cpp
-//       src/render/SkinModel.cpp src/render/Material.cpp src/core/Config.cpp -o test_footik
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only footik
 // What is checked: Inverse undoes a matrix; a matrix turned into a quaternion and back is the same (also past half a
 // turn, where the trace is negative); TurnFromTo takes one direction onto another; the two-bone solve keeps both
 // bones' lengths, puts the ankle on a reachable target, takes an unreachable one at full reach on the same line, keeps

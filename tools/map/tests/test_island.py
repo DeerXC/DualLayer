@@ -6,7 +6,6 @@ by the rules of the game's parser. They do not play the game: that is tests/test
 import math
 import os
 import sys
-import tempfile
 import unittest
 
 import numpy as np
@@ -17,6 +16,7 @@ from shapely.ops import unary_union
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import dlt  # noqa: E402
+import kept  # noqa: E402
 import town  # noqa: E402
 from island import checks, finds, ground, land, lots, net, sight, spec, terrain, ways, world  # noqa: E402
 from island.mesh import Mesh  # noqa: E402
@@ -48,7 +48,7 @@ def behind(p, triangle, out, reach=0.15):
 class IslandTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.t, cls.blds = world.build_world()
+        cls.t, cls.blds = kept.world()
 
     def test_paper_gate(self):
         results, _ = checks.run(self.t, self.blds, art=town.art_triangles())
@@ -56,7 +56,7 @@ class IslandTest(unittest.TestCase):
         self.assertEqual(bad, 0, [r for r in results if not r[1] and not checks.known_open(checks.KNOWN_OPEN, r[0], r[2])])
 
     def test_the_same_plan_gives_the_same_island(self):
-        t2, b2 = world.build_world()
+        t2, b2 = world.build_world()                         # built now; the first is the kept one (kept.py)
         self.assertTrue(np.array_equal(self.t["Hc"], t2["Hc"]))
         self.assertTrue(all(np.array_equal(a["p"], b["p"]) and np.array_equal(a["z"], b["z"]) for a, b in zip(self.t["ways"], t2["ways"])))
         a = world.objects(self.t, self.blds, world.shared(self.t, self.blds))
@@ -213,7 +213,7 @@ class IslandTest(unittest.TestCase):
         paths = [(*item[1], item[2]) for item in edges.plan_stairs_walls(self.t, self.blds) if item[0] == "stone"]
         soil = [p for p in self.t["plants"] if not p.key.startswith("tub")]
         feet = [(p.x, p.y, p.z, planting.under(H, p.kind, p.x, p.y, p.size)) for p in soil]
-        feet += [(x, y, z, terrain.footing(ground, x, y, r)) for x, y, z, r, _seed in self.t["boulders"]]
+        feet += [(x, y, z, terrain.footing(ground, x, y, r)) for x, y, z, r, _seed in self.t["boulders"] + self.t["scree"]]
         kerb = [(x, y, z, terrain.footing(ground, x, y, r)) for x, y, z, r in paths]           # a kerb stone may lie lower, on the level of its way
         for x, y, z, (low, steep) in feet + kerb:
             self.assertLessEqual(z, low + 0.001, (x, y))
@@ -224,6 +224,16 @@ class IslandTest(unittest.TestCase):
             if any(o["x0"] < p.x < o["x1"] and o["y0"] < p.y < o["y1"] for o in spec.ORCHARD):
                 self.assertIn(p.z, [o["top"] for o in spec.ORCHARD], p.key)
         self.assertEqual(sum(p.key.startswith("placed") for p in soil), len(land.PLANTS["placed"]))
+
+    def test_the_ground_of_a_flight_lies_on_its_line(self):
+        """The body walks the ground and the treads are laid on the line of the way (DESIGN 7.13): a ground 3 cm off it lifts the feet from the stones of a whole stair. At the ends and
+        where it turns the ground is eased over some centimetres, so the middle of all its points is held, and each point to 7 cm."""
+        for w in self.t["ways"]:
+            if w["kind"] != "stair" or w.get("aloft"):
+                continue
+            off = [float(terrain.surface(self.t["Hc"], *p)) - z for p, z in zip(w["p"][1:-1], w["z"][1:-1])]
+            self.assertLess(abs(np.median(off)), 0.002, w["id"])
+            self.assertLess(np.abs(off).max(), 0.07, w["id"])
 
     def test_the_walls_beside_a_flight_meet_at_every_turn(self):
         """Two cheeks that go on from each other share the two corners between them and the height of their tops (edges.mitred), and none is turned inside out."""
@@ -364,6 +374,18 @@ class IslandTest(unittest.TestCase):
         buried = [p.key for p in self.t["plants"] if rock.height(p.x, p.y) > p.z + 1.0 and p.kind != "shrub"]
         self.assertEqual(buried, [])
 
+    def test_no_rock_hangs(self):
+        """Every piece of rock stands on rock or ground (parts/rockskin.py hanging): one leaf with none under it hung on the cliff beside the road like a block stuck on. And the check
+        sees one: a box in the air beside a pillar that stands."""
+        few = land.ROCKSKIN["hang"]["few"]
+        hung = np.round(self.t["rock"].hung / 3.0).astype(int)
+        self.assertLess(np.unique(hung, axis=0, return_counts=True)[1].max(initial=0), 2 * few, hung[:3] * 3)
+        F = np.full((30, 30, 20), 1.0)
+        F[2:8, 2:8, :15] = -1.0
+        self.assertFalse(rockskin.hanging(F, np.zeros(3, int), np.zeros_like(self.t["Hc"]) - 0.1).any())
+        F[15:25, 15:25, 8:12] = -1.0
+        self.assertTrue(rockskin.hanging(F, np.zeros(3, int), np.zeros_like(self.t["Hc"]) - 0.1)[15:25, 15:25, 8].any())
+
     def test_the_walls_of_the_cuts_are_straight_and_stand_off_the_ways(self):
         """A wall that holds a bank (parts/cutwalls.py) is high enough to be one, bends only at corners, and its foot leaves the ways free; no rock comes through its face."""
         c, face = land.CUT_WALL, land.TERRACE_WALL
@@ -490,22 +512,18 @@ class IslandTest(unittest.TestCase):
 
     def test_the_nave_is_level(self):
         """No ground comes up through the floor of the nave: under every cell inside its walls it lies at the church's floor or under it."""
-        t, blds = world.build_world()
+        t, blds = kept.world()
         inside = contains_xy(next(b for b in blds if b["kind"] == "church")["poly"], terrain.GX, terrain.GY)
         self.assertGreater(inside.sum(), 300)
         self.assertLessEqual(float(t["Hc"][inside].max()), spec.CHURCH_FLOOR + 1e-6)
 
     def test_the_town_file_is_read_back(self):
-        made = town.make_town()
-        with tempfile.TemporaryDirectory() as d:
-            path = os.path.join(d, "town.dlt")
-            made.write(path)
-            summary = dlt.read(path)
-        self.assertEqual(len(summary["things"]), 26)      # the marks and lines of the table of finds, the stair's two, the log of the lamp room, the aerial of the evening and of the night, the radio room, the notice at its door, the church board, the tin box, the door of the studio and what the storm left at it, the two of the sea watch, the two at home, the three of the favours
+        self.assertFalse(kept.stale(), "data/town.dlt is missing or was not built from the island as it is: python tools/dlmap.py build")
+        summary = dlt.read(kept.TOWN_FILE, geometry=True)
+        self.assertEqual(len(summary["things"]), 28)      # the marks and lines of the table of finds, the stair's two, the log of the lamp room, the aerial of the evening and of the night, the torn flags on it, the radio room, the notice at its door, the church board, the tin box, the door of the studio and what the storm left at it, the two of the sea watch, the two at home, the three of the favours
         self.assertEqual(summary["start"], 0)                # the game opens in A
         self.assertGreater(summary["polygons"], 100000)
-        self.assertEqual(summary["lamps"], len(made.lamps))  # the count of the lamps, kept apart from the rules read after them
-        states = [lamp[-2] for lamp in made.lamps]          # the nights a lamp is dark (spec.LAMP_NIGHTS): in the storm only the church's burn
+        states = [lamp[-1] for lamp in summary["lamp_list"]]  # the nights a lamp is dark (spec.LAMP_NIGHTS): in the storm only the church's burn
         candles = [s for s in states if s == dlt.STORM]      # the candles of the church (spec.CHURCH_CANDLES) and the red lamp of the darkroom burn in the storm's state alone
         self.assertEqual(len(candles), len(church.candle_lights()) + 1)
         self.assertEqual(sum(bool(s & dlt.STORM) for s in states), len(spec.LAMP_NIGHTS["storm_lit"]) + len(candles))

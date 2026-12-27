@@ -279,8 +279,10 @@ float NeckAt(float2 uv)
 // (LampBackFade); each as far-reaching as the town's lamp (LampAttenuation), without the painted rings and the warmth
 // of a pool, which would lay hard bands across the clothes. MToon also halves an added light; that is left out, as the
 // lamps' strength is set for the town and a figure under one should be as bright as the ground beside it.
-static const float RED_KEPT = 0.80;     // TUNE: 0.7 .. 1: of the red lamp's hue; all of it laid one flat red over the face
-static const float RED_STRENGTH = 0.62; // TUNE: 0.6 .. 1: of its light, which is set for the dark paints of the room
+static const float RED_KEPT = 0.90;     // TUNE: 0.7 .. 1: of the red lamp's hue; at 0.8 a white blouse was a greenish grey
+static const float RED_STRENGTH = 0.32; // TUNE: 0.2 .. 1: of its light, which is set for the dark paints of the room
+static const float RED_SHADE = 0.30;    // TUNE: 0.1 .. 1: of that on the side away from it; 1 lit both sides alike, and a figure was one glowing orange
+static const float RED_SHADE_FACE = 0.55; // ... and on a face, where the small shade of the nose read as a wound
 static const float LAMPS_LEAST = 0.378; // of 180 degrees: a lamp ahead is drawn as if it stood this far round (FACE_LEAST)
 // `red`: how far the figure stands in the room of a red lamp (lighting.hlsli InRedRoom); 0 everywhere else. `fixedLamps`: the
 // luminance of what reaches it from the lamps that stand, without the torch.
@@ -401,7 +403,8 @@ CharacterLighting CharacterLightingAt(float3 p, float3 n, float ndl, float asFac
     light.lampsKept = lampsKept;
     light.lampsHue = hueKept;
     light.lamps = LightHue(lampsLit, hueKept) * lampsKept;
-    light.lampsOnShade = LightHue(lampsOnShade, hueKept) * lampsKept;
+    light.lampsOnShade = LightHue(lampsOnShade, lerp(hueKept, 1.0, red)) * // the whole of its red there: a shade that keeps its own colour was grey-green
+                         (lampsKept * lerp(1.0, lerp(RED_SHADE, RED_SHADE_FACE, asFace), red));
     // MToon: the ramp between shade and light; a shadow turns a point to its shade colour, as MToon's attenuation does
     light.shading = MToonShading(ndl, toonShade.w, toony) * light.sun;
     // among lamps the eye takes their light for the ruling one: the hue of the night goes, or a figure in the candle-lit

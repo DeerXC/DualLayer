@@ -475,6 +475,28 @@ inline OverlayColor Pencil(float alpha)
     return {0.30f, 0.28f, 0.27f, alpha};
 }
 
+/// The largest place of a photo at the lower right of the list that covers no name and no ring round one, a little over the page's edge as a
+/// thing laid down by hand: under one of the rows and right of all the rows after it.
+inline Box BareCorner(const Layout& layout)
+{
+    const float letter = OverlayBatch::TextHeight(layout.listScale);
+    const float right = layout.page.Right() + 0.08f * layout.page.w;
+    const float bottom = layout.page.Bottom() + 0.02f * layout.page.h;
+    Box best{right, bottom, 0.0f, 0.0f};
+    float left = layout.content.x;
+    for (auto row = layout.rows.rbegin(); row != layout.rows.rend(); ++row) // from the last row up: each one narrows the place and lets it reach higher
+    {
+        const float top = row->box.y + 1.2f * letter; // under this row
+        const Box place{left, top, right - left, bottom - top};
+        if (std::min(place.h, place.w / subtitle::kCardAspect) > std::min(best.h, best.w / subtitle::kCardAspect))
+        {
+            best = place;
+        }
+        left = std::max(left, row->box.x + OverlayBatch::TextWidth(row->text.c_str(), layout.listScale) + 0.6f * letter);
+    }
+    return best;
+}
+
 /// A red ring drawn by hand round a word `w` wide and `h` high about (x, y), `part` (0 .. 1) of its way round: it starts at the upper
 /// right and ends a little outside its beginning, as a pencil does.
 inline void DrawRing(OverlayBatch& batch, float x, float y, float w, float h, float part, float thick, float alpha)

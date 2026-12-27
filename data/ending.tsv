@@ -1,6 +1,7 @@
 # Where the finale and the ending happen (docs/DESIGN.md 5.2, 5.4, 5.5): the places, the stands, the shots and the people of the rows
 # `finale` and `ending` of data/beats.tsv. scene/BeatPlaces.h names the columns. Here the last cell of a figure is the group it
-# belongs to: the figures of a group are seen from `people=GROUP` on, until the next group.
+# belongs to: the figures of a group are seen from `people=GROUP` on, until the next group;
+# after a colon stands what they do, as in data/stands.tsv.
 # x y z in metres, the game's axes (y up); yaw 0 north, 90 east. The seconds and the framings are first guesses (TUNE).
 
 # the finale: the studio's door, in the house quay_west on the west quay
@@ -44,6 +45,8 @@ shot	beam_sea	8 74 48	-8 50 -14	0 14 0
 
 # the gallery before the first photo: her place in it, and her eyes 20 degrees over its view (data/beats.tsv gallery)
 stand	first_photo	-2.14 58.4 11.34	155 -20	
+# the same lantern at noon, out on its stone, with the empty hook beside the door in one picture: what to do is seen as she says why (data/beats.tsv pass_lamp)
+shot	lantern_out	3.3 41.9 16.5	0.8 40.9 15.45	0.6 3.2 0.6
 # the lantern under the hood of the lighthouse door, from the road (data/beats.tsv lantern_saved)
 shot	lantern_night	4.9 41.5 12.9	0.4 41.5 14.4	0.01 4 0.01
 
@@ -51,9 +54,12 @@ shot	lantern_night	4.9 41.5 12.9	0.4 41.5 14.4	0.01 4 0.01
 shot	church_night	-42.3 26.7 4.3	-51 25.0 4.42	0 8.5 0
 # what a return shows of the stair and the two favours (data/beats.tsv *_saved)
 shot	stair_night	26 10.4 -8	28.4 11.9 -3.6	1 4 1
-shot	gou_night	-46.0 26.05 4.1	-43.2 25.7 3.45	0 4.6 0
+shot	gou_night	-46.0 26.05 4.1	-43.2 25.7 3.45	0 5.6 0
 shot	awning_night	-21 2.65 -27	-23.6 3 -24.6	1 5 1
 shot	candles_night	-33.6 25.9 1	-35.55 25.1 3.6	1 5 1
+# who is safe by it, near: the old man under his awning, the one between the lamps
+shot	hira_night	-21.2 2.5 -26.2	-22.3 2.35 -23.7	0 5.4 1
+shot	haze_night	-34.6 26.1 2.4	-37.5 25.8 4.5	0 5.4 1
 shot	boats_night	6 4.5 -27.5	-9 1.6 -33.5	1 4 1
 # the lamps on the masts of the boats called back (spec.py BERTHS, the mast 0.9 m before the middle of a boat): they burn from the night after the aerial was saved
 stand	boat_lamp_1	-15.40 2.75 -32.86	0 0	
@@ -71,19 +77,18 @@ shot	radio_window	-3.4 2.5 -29	1.2 5.2 -20	0.6 3.4 0.8
 # the open upper floor of the market hall with its flags over the stalls, the church's tower beside it: where Suzu made ready (data/aims.tsv both, quay)
 shot	hall_upper	21 12 -15	14.5 15 -3	0.8 3.6 0.8
 shot	teru_night	14.6 9.7 -10.3	13.8 9.15 -7.0	1 5 1
-shot	keg_night	26.0 7.1 -17.7	22 4.2 -25	1 5 1
 
 # 3: the church by candlelight: Suzu sings, everyone listens: the group song has the calm face and the eyes on her (scene/CastList.h)
 shot	church_song	-43.2 26.3 4.3	-51 25.3 4.5	0 14 0
 # ... first all who listen, then her face
 shot	church_suzu	-49.5 25.95 4.0	-51.1 25.78 4.42	0 14 0
-figure	suzu	-51.1 24.42 4.4	90	song
-figure	gou	-46.6 24.42 5.5	270	song
-figure	kochi	-45.2 24.42 6.2	270	song
-figure	crowd_a	-48 24.42 6.6	270	song
-figure	crowd_b	-46.6 24.42 2.8	270	song
-figure	crowd_c	-45.2 24.42 2.9	270	song
-figure	crowd_d	-48 24.42 2.7	270	song
+figure	suzu	-51.1 24.42 4.4	90	song:listen
+figure	gou	-46.6 24.42 5.5	270	song:listen:hear
+figure	kochi	-45.2 24.42 6.2	270	song:listen
+figure	crowd_a	-48 24.42 6.6	270	song:listen:hear
+figure	crowd_b	-46.56 24.42 2.8	270	song:sit:hear
+figure	crowd_c	-45.2 24.42 2.9	270	song:listen:hear
+figure	crowd_d	-47.96 24.42 2.7	270	song:sit:hear
 
 # 4: the calm: she walks from the foot of the lighthouse; the people stand on the square and look at the sea.
 # They are rows of data/stands.tsv with the flag sora; who has a line talks as in the rest of the game (data/talk.tsv)

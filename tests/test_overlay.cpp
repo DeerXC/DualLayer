@@ -1,8 +1,6 @@
 // test_overlay.cpp - tests of the parts of the screen overlay that need no window and no GPU: the font
 // (src/render/Font5x7.h), the batch of rectangles and text (src/render/OverlayBatch.h) and the choice of prompts
 // (src/scene/Prompts.h).
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_overlay.cpp -o test_overlay
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only overlay
 // Header-only: there is no .cpp to add to the project. What is checked:
 //   1. the font: every letter, digit and sign that the game writes has its own glyph; a small letter is drawn as its
 //      capital; an unknown character is a box; some glyphs pixel by pixel ('E', 'T', '1')
@@ -371,8 +369,8 @@ void TestOnScreen()
     CHECK(kind({Kind::LetGo, 1.0f}, now) == Kind::LetGo); // her hands are on a thing to push
     now.lineHasKey = true;
     CHECK(kind(thing, now) == Kind::Raise); // her hands are full: E does nothing here, and the lesson has room
-    now.line = Kind::PutDown;
-    CHECK(kind(thing, now) == Kind::PutDown);
+    now.line = Kind::Tie;
+    CHECK(kind(thing, now) == Kind::Tie);
     now.person = true;
     CHECK(kind(thing, now) == Kind::Talk);
     now.beat = true;

@@ -27,3 +27,11 @@ noon evening	-0.95 22.95 6.30	-3.60 24.75 7.35	0.22	flag e9dfc4 flag 9a4a42 flag
 night	-0.95 22.95 6.30	-3.60 24.75 7.35	0.35	flag 9a4a42 flag 3f6288 flag e9dfc4
 noon evening	-3.60 24.75 7.35	-5.12 25.30 7.88	0.1	flag e9dfc4 flag 9a4a42 flag 3f6288
 noon evening	-5.12 25.30 7.88	-7.33 26.20 9.62	0.16	flag e9dfc4 flag 9a4a42 flag 3f6288 flag e9dfc4
+# the pennants of the fair to the gate over the stair of the upper hall: across the lane for who comes along it, and along the hall from both sides
+noon evening	13.85 20.22 5.47	12.30 20.20 7.92	0.18	flag e9dfc4 flag 9a4a42 flag 3f6288 flag e9dfc4 flag 9a4a42 flag 3f6288
+noon evening	16.15 20.30 5.47	16.30 20.15 8.92	0.12	flag 9a4a42 flag 3f6288 flag e9dfc4 flag 9a4a42 flag 3f6288 flag e9dfc4 flag 9a4a42 flag 3f6288
+noon evening	9.60 19.00 2.83	13.85 20.22 5.47	0.25	flag 3f6288 flag e9dfc4 flag 9a4a42 flag 3f6288 flag e9dfc4 flag 9a4a42 flag 3f6288 flag e9dfc4 flag 9a4a42 flag 3f6288
+noon evening	16.15 20.22 5.47	20.60 19.00 2.83	0.25	flag e9dfc4 flag 9a4a42 flag 3f6288 flag e9dfc4 flag 9a4a42 flag 3f6288 flag e9dfc4 flag 9a4a42 flag 3f6288 flag e9dfc4
+noon evening	13.95 20.12 5.47	16.05 20.12 5.47	0.05	flag 9a4a42 flag 3f6288 flag e9dfc4 flag 9a4a42 flag 3f6288
+night	13.85 20.22 5.47	12.30 20.20 7.92	0.3	flag 9a4a42 flag 3f6288 flag e9dfc4
+night	16.15 20.30 5.47	16.30 20.15 8.92	0.14	flag e9dfc4 flag 9a4a42 flag 3f6288 flag e9dfc4

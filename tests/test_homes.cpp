@@ -1,6 +1,4 @@
 // test_homes.cpp - the houses of the people on the list of names (src/scene/Homes.h, data/homes.tsv), without a window.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_homes.cpp -o test_homes
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only homes
 // What is checked: wrong tables are refused with the row named, and the rows before stay; a knock and the windows in each moment,
 // before and after the flag; in the shipped rows everyone is on the list and among the people, a house has one flag, everyone on
 // the list but Suzu, Haze and Sora has one home, and each line is there once and shorter than 24 characters.
@@ -56,7 +54,7 @@ void TestRows()
         const char* names;
     };
     for (const Fault& f : {Fault{"aji\t\tbusy\n", "four columns"}, Fault{"aji\t\t\tback\n", "four columns"},
-                           Fault{"aji\t\tbusy\t\n", "aji"}, Fault{"\t\tbusy\tback\n", "no person"},
+                           Fault{"\t\tbusy\tback\n", "no person"},
                            Fault{"koi\t\tbusy\tback\n", "koi"}, Fault{"aji\tkoi\tbusy\tback\n", "koi"},
                            Fault{"aji\ttai\tbusy\tback\n", "tai is saved by stair"},
                            Fault{"aji\taji\tbusy\tback\n", "aji has a home"},
@@ -87,6 +85,9 @@ void TestRows()
         const Answer noon = h.Knock(*aji, Moment::Noon, day);
         const Answer evening = h.Knock(*aji, Moment::Evening, day);
         const Answer night = h.Knock(*aji, Moment::Night, day);
+        Home out = *aji;
+        out.saved.clear(); // saved, and somewhere else on the island
+        CHECK(h.Knock(out, Moment::Night, day).line == "no answer");
         CHECK(noon.who == "aji" && noon.line == "busy");
         CHECK(evening.who.empty() && evening.line == "nobody in");
         CHECK(night.who == (saved ? "aji" : "") && night.line == (saved ? "back" : "no answer"));
@@ -132,7 +133,7 @@ void TestData()
         for (const std::string& line : {home.noon, home.saved})
         {
             CHECK(Characters(line) <= kLongest);
-            CHECK(lines.insert(line).second);
+            CHECK(line.empty() || lines.insert(line).second); // empty: they stand elsewhere then
         }
     }
     for (const auto& [person, flag] : flags)

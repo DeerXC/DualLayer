@@ -115,7 +115,7 @@ $logText = if (Test-Path $log) { [IO.File]::ReadAllText($log) } else { "[ERROR] 
 $said = if (Test-Path $report) { [IO.File]::ReadAllText($report) } else { "" }
 $errors = [regex]::Matches($logText, "(?m)^.*\[ERROR\].*$")
 $errors | Select-Object -First 5 | ForEach-Object { Write-Host $_.Value }
-$ok = ($errors.Count -eq 0) -and ($proc.ExitCode -eq 0) -and ($said -match "(?m)^\d+ title \|.*\| title") -and ($said -match "(?m)^\d+ quay \|.*opening 1") -and ($said -match "(?m)^\d+ evening \|.*moment evening")
+$ok = ($errors.Count -eq 0) -and ($proc.ExitCode -eq 0) -and ($said -match "(?m)^\d+ title \|.*\| title") -and ($said -match "(?m)^\d+ gallery \|.*moment night") -and ($said -match "(?m)^\d+ evening \|.*moment evening")
 Remove-Item (Join-Path $out "logs") -Recurse -Force -ErrorAction SilentlyContinue
 $files = Get-ChildItem $out -Recurse -File
 Write-Host ("{0}  {1}: {2} files, {3:N0} MB" -f $(if ($ok) { "[OK]" } else { "[FAIL]" }), $out, $files.Count, (($files | Measure-Object Length -Sum).Sum / 1MB))

@@ -147,6 +147,9 @@ float3 GroundAlbedo(float3 position, float2 footprint, out float joint, out floa
         const float paving = first == GROUND_PAVING ? t : (second == GROUND_PAVING ? 1.0 - t : 0.0);
         const float2 rings = SquarePaving(position.x, position.y, position.z, footprint.x, footprint.y);
         tone = lerp(1.0, rings.x, paving);
+        const float stone = paving * SquareStone(position.x, position.y, position.z, max(footprint.x, footprint.y));
+        const float grey = dot(colour, float3(0.2126, 0.7152, 0.0722));
+        colour = lerp(colour, SQUARE_LIFT * lerp(colour, grey, SQUARE_PALE), stone);
         joint = paving * rings.y;
     }
     return colour * tone;

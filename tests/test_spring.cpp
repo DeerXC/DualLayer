@@ -1,8 +1,5 @@
 // test_spring.cpp - tests of the spring bones (render/SpringBones.h; no window, no GPU), on a model built in code: a
 // root and a chain of two joints hanging from it, like a strand of hair.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_spring.cpp src/render/SpringBones.cpp src/render/SkinModel.cpp
-//       src/render/Material.cpp src/core/Config.cpp -o test_spring
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only spring
 // What is checked:
 //   1. a chain at rest with no gravity stays at rest, its turns the identity, however many frames
 //   2. gravity pulls a bone that sticks out sideways down, and its length never changes

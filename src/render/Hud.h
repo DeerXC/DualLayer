@@ -40,7 +40,7 @@ struct PromptRow
     float labelTop = 0.0f; ///< of the row over it, for the name of its thing
 };
 
-inline constexpr float kPromptBottom = 0.90f; ///< the row's bottom, of the window's height: under her feet, clear of the edge. TUNE
+inline constexpr float kPromptBottom = 0.98f; ///< the row's bottom, of the window's height: under her feet; at 0.90 it covered her legs. TUNE
 
 /// The black behind the prompt and its label. The picture is blended in linear light, so 82 % of black over a white border of a photo
 /// leaves 0.18 of its light: a contrast of 4.6 : 1 for the white words and of 3.4 : 1 for the yellow key. TUNE

@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 
 from island import ground as G, land as L, mesh as M, palette as P, spec, terrain as T, world
-from island.parts import lighthouse, looks, q2, scenes
+from island.parts import lighthouse, lintel, looks, scenes
 from town.materials import THING_COLOURS, Materials
 from . import render
 
@@ -26,7 +26,7 @@ def thing_triangles(t, blds, moment, state):
     when it has one, else as a cube."""
     m = M.Mesh()
     plan = world.shared(t, blds).plan
-    for th in scenes.read_things(world.wall_faces(blds, plan), t['finds']) + q2.stall_things(t, plan) + lighthouse.keeper_things(blds)[0]:
+    for th in scenes.read_things(world.wall_faces(blds, plan), t['finds']) + lintel.stall_things(t, plan) + lighthouse.keeper_things(blds)[0]:
         for st, mm, mat, c, half, *rest in th['boxes']:
             if st != state or not drawn_in(mm, moment):
                 continue
@@ -137,7 +137,7 @@ def look_at_thing(t, blds, spec_):
     parts = spec_.split('@')
     name, mo = parts[1], (parts[2] if len(parts) > 2 else 'A')
     plan = world.shared(t, blds).plan
-    things = scenes.read_things(world.wall_faces(blds, plan), t['finds']) + q2.stall_things(t, plan) + lighthouse.keeper_things(blds)[0]
+    things = scenes.read_things(world.wall_faces(blds, plan), t['finds']) + lintel.stall_things(t, plan) + lighthouse.keeper_things(blds)[0]
     th = next(x for x in things if x['name'] == name)
     c = next(b[3] for b in th['boxes'] if drawn_in(b[1], mo))
     h = th['handle']

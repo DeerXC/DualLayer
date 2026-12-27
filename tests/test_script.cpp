@@ -1,6 +1,4 @@
 // test_script.cpp - tests of the script of a played run (no window, no GPU): src/app/Script.h.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_script.cpp -o test_script
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only script
 // What is checked: the key names give the virtual-key codes of winuser.h; a tap is a down and an up 6 frames later;
 // the steps come out sorted by frame and keep their order within a frame; a report keeps its whole label; comments and
 // empty lines are skipped; a line that cannot be read, and a script that does not end with a close, are refused with

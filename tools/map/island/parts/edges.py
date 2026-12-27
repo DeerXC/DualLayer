@@ -163,7 +163,7 @@ def plan_stairs_walls(t, blds):
                 reach = [half, half]
             clip.append(tuple(reach))
         beside_ = LineString(p).buffer(half + 1.0)
-        out.append(('flight', w['id'], p.copy(), z.copy(), w['w'], clip, [b['poly'].exterior for b in blds if b['poly'].intersects(beside_)]))
+        out.append(('flight', w['id'], p.copy(), z.copy(), w['w'], clip, [b['poly'].exterior for b in blds if b['poly'].intersects(beside_) and b['eave'] > z.min() + 0.3]))       # (not a house whose roof it comes down to)
         cheeks = {-1: [], 1: []}      # by side: (its item, the points of the way it runs between)
         def beside(i, j, sg, narrowed=True):
             """The wall beside the flight from its point i to its point j on the side sg, or None where one may not stand. `narrowed`: at the width the houses leave."""
@@ -377,8 +377,10 @@ def road_walls(t, w, foot, ways, lane_boxes, lane_tree):
 
 
 def road_flags(t, w):
-    """The worn flags left in beds down the middle of a road (land.ROAD_FLAGS), drawn only: stones and not a colour of the ground, which read as a brush stroke. A list of ('flag', its
-    corners on the ground against the clock, its tone, its colour, its triangles). A court has its own floor (parts/floors.py)."""
+    """What is left of the old paving down the middle of a road (land.ROAD_FLAGS), drawn only: stones and not a colour of the ground, which read as a brush stroke. Each bed is one floor
+    broken into cells (a Voronoi diagram of scattered middles), large in the middle and small at the rim, so that every joint has the same width and no stone lies alone by a gap of its
+    own shape: stones laid one by one read as tiles strewn on the earth. A list of ('flag', its corners on the ground against the clock, its tone, its colour, its triangles, the
+    foot of the earth banked up to it). A court has its own floor (parts/floors.py)."""
     e = land.ROAD_FLAGS
     courts = unary_union([Polygon(land.COURTS[name]['at']) for name in land.COURT_FLOORS])
     H = t['Hc']
@@ -392,40 +394,68 @@ def road_flags(t, w):
         r = np.array([np.interp(s + 0.4, along, p[:, 0]), np.interp(s + 0.4, along, p[:, 1])]) - np.array([np.interp(s - 0.4, along, p[:, 0]), np.interp(s - 0.4, along, p[:, 1])])
         return q + np.array([-r[1], r[0]]) / max(np.hypot(*r), 1e-9) * v
 
-    beds, s = [], 0.0                                                         # the lengths of road that still have their stones, (from, to)
-    while s < along[-1]:
-        end = s + rng.uniform(*e['bed'])
-        beds.append((s, end))
-        s = end + rng.uniform(*e['bare'])
-    out = []
-    for side in range(-(e['rows'] // 2), e['rows'] // 2 + 1):
-        s = rng.uniform(0.0, e['long'][0])
-        ends = [(a + rng.uniform(0.0, e['ragged']), b - rng.uniform(0.0, e['ragged'])) for a, b in beds]      # each row breaks off at its own place
-        while s < along[-1]:
-            long, wide, turn = rng.uniform(*e['long']), rng.uniform(*e['wide']), rng.uniform(-1, 1) * e['turn']
-            v, over, shade, gone = side * (e['joint'] + sum(e['wide']) / 2) + rng.uniform(-1, 1) * e['off'], rng.uniform(*e['over']), rng.uniform(*e['tone']), rng.random() < e['miss']
-            worn = rng.uniform(*e['worn'], (4, 2))
-            pts = []
-            for (a, b), (ca, cb) in zip(((-1, -1), (1, -1), (1, 1), (-1, 1)), worn):             # each corner cut by two points, counted against the clock
-                two = [(a * (1 - ca), b), (a, b * (1 - cb))]
-                for x, y in (two if a * b < 0 else two[::-1]):
-                    x, y = x * long / 2, y * wide / 2
-                    q = at(s + long / 2 + x * math.cos(turn) - y * math.sin(turn), v + x * math.sin(turn) + y * math.cos(turn))
-                    pts.append(q)
-            pts = np.array(pts)
-            pts = pts.mean(axis=0) + (pts - pts.mean(axis=0)) * rng.uniform(1.0 - e['uneven'], 1.0 + e['uneven'], (len(pts), 1))      # no two sides alike
-            pts = np.array(orient(MultiPoint(pts).convex_hull).exterior.coords)[:-1]
-            under = np.vstack([pts, pts * 0.5 + pts.mean(axis=0) * 0.5, pts.mean(axis=0)])        # a flat stone, seated on the highest earth under it: laid point by point
-            ground = T.surface(H, under[:, 0], under[:, 1])                                       # on the ground, the earth came through its middle and left a ring
-            fit = np.linalg.lstsq(np.c_[under, np.ones(len(under))], ground, rcond=None)[0]
-            top = np.c_[pts, np.ones(len(pts))] @ fit + (ground - np.c_[under, np.ones(len(under))] @ fit).max() + over
-            level = float(np.interp(s + long / 2, along, w['z']))
-            laid = any(a <= s and s + long <= b for a, b in ends)
-            if laid and not gone and not courts.intersects(MultiPoint(pts)) and np.abs(top - level).max() < e['level'] and (top - T.surface(H, pts[:, 0], pts[:, 1])).max() < e['proud']:
-                pts = [(*q, float(h)) for q, h in zip(pts, top)]
-                out.append(('flag', pts, shade, P['stone'], [(pts[0], q, r) for q, r in zip(pts[1:], pts[2:])]))
-            s += long + e['joint']
+    def seat(stone, start):
+        """A stone of a bed that begins `start` m along the road, laid flat on the highest earth under it; None where the road bends too much for it. Laid point by point on the
+        ground, the earth came through its middle and left a ring."""
+        s = start + stone.centroid.x
+        if s > along[-1]:
+            return None
+        pts = np.array([at(start + a, b) for a, b in orient(stone.simplify(0.012)).exterior.coords[:-1]])
+        mid = pts.mean(axis=0)
+        under = np.vstack([pts, (pts + np.roll(pts, 1, axis=0)) / 2, (pts + mid) / 2, mid])
+        ground = T.surface(H, under[:, 0], under[:, 1])
+        fit = np.linalg.lstsq(np.c_[under, np.ones(len(under))], ground, rcond=None)[0]
+        top = np.c_[pts, np.ones(len(pts))] @ fit + (ground - np.c_[under, np.ones(len(under))] @ fit).max() + rng.uniform(*e['over'])
+        colour = e['colours'][rng.integers(len(e['colours']))]
+        if courts.intersects(MultiPoint(pts)) or np.abs(top - np.interp(s, along, w['z'])).max() > e['level'] or (top - T.surface(H, pts[:, 0], pts[:, 1])).max() > e['proud']:
+            return None
+        foot = pts + (pts - mid) / np.hypot(*(pts - mid).T)[:, None] * e['bank']
+        foot = [(*q, float(h) - 0.02) for q, h in zip(foot, T.surface(H, foot[:, 0], foot[:, 1]))]
+        pts = [(*q, float(h)) for q, h in zip(pts, top)]
+        return 'flag', pts, 1.0, colour, [(pts[0], q, r) for q, r in zip(pts[1:], pts[2:])], foot
+
+    out, start = [], rng.uniform(*e['bare']) / 2
+    while start < along[-1]:
+        long = rng.uniform(*e['bed'])
+        out += [item for cell in broken_floor(long, rng, e) if (item := seat(cell, start))]
+        start += long + rng.uniform(*e['bare'])
     return out
+
+
+def broken_floor(long, rng, e):
+    """The stones of one bed `long` m long, polygons in (along it, across it)."""
+    wave = rng.uniform(0, 2 * math.pi, 2)
+
+    def rim(s, v):
+        """How far a point lies toward the rim: 0 on the middle line, 1 on the ragged edge, more outside."""
+        end = abs(2 * s / long - 1)
+        slow = 0.5 + 0.5 * math.sin(s * 2.1 + wave[0 if v > 0 else 1])
+        return abs(v) / (e['half'] * (1 - e['ragged'] * slow)) + end ** 4
+
+    middles = []
+    for _ in range(int(400 * long)):                                               # darts: one that falls too near to another is thrown away
+        q = np.array([rng.uniform(-0.6, long + 0.6), rng.uniform(-1.8, 1.8) * e['half']])
+        near = float(np.interp(rim(*q), (0.2, 1.0), e['apart'])) * rng.uniform(*e['mixed'])
+        if all(np.hypot(*(q - m)) > (near + other) / 2 for m, other in middles):
+            middles.append((q, near))
+    def cracked(cell):
+        """The stone whole or, by chance, in two along a line near its middle."""
+        if rng.random() > e['cracked'] or cell.area < e['apart'][0] ** 2 * 0.7:
+            return [cell]
+        turn, (x, y) = rng.uniform(0, math.pi), np.array(cell.centroid.coords[0]) + rng.uniform(-0.08, 0.08, 2)
+        dx, dy = 3 * math.cos(turn), 3 * math.sin(turn)
+        return list(shapely.ops.split(cell, LineString([(x - dx, y - dy), (x + dx, y + dy)])).geoms)
+
+    field = sbox(-1.2, -2.4 * e['half'], long + 1.2, 2.4 * e['half'])
+    points = MultiPoint([m for m, _ in middles])
+    cells = [c.intersection(field) for c in shapely.voronoi_polygons(points, extend_to=field).geoms]
+    for cell in [half for c in cells for half in cracked(c)]:
+        at = rim(*cell.centroid.coords[0])
+        gone, worn = rng.random() < np.interp(at, (0.3, 1.0), e['miss']), rng.uniform(*e['worn'])
+        if at < 1.0 and not gone:
+            stone = cell.buffer(-e['joint'] / 2 - worn).buffer(worn, quad_segs=1)
+            if stone.geom_type == 'Polygon' and not stone.is_empty and stone.area > e['apart'][1] ** 2 / 3:
+                yield stone
 
 
 def path_edges(t, w, foot, ways, lane_boxes, lane_tree):
@@ -525,13 +555,14 @@ def emit_stairs_walls(mesh, plan, H):
                 broken_stone(mesh, at, r, rng, e['rough'], e['flat'], e['sink'], tuple(np.array(P['rock']) * rng.uniform(*e['tone'])))
             continue
         if item[0] == 'flag':
-            pts, shade, colour, tris = item[1:]
+            pts, shade, colour, tris = item[1:5]
             col = tuple(np.array(colour) * shade)
             with mesh.part('stone', False):
                 for a, b, c in tris:
                     mesh.tri(a, b, c, col)
-                for q, r in zip(pts, pts[1:] + pts[:1]):                          # its sides, down into the earth
-                    mesh.quad((q[0], q[1], q[2] - 0.08), (r[0], r[1], r[2] - 0.08), r, q, land.ROAD_FLAGS['side'])
+                low = item[5] if len(item) > 5 else [(q[0], q[1], q[2] - 0.08) for q in pts]
+                for a, b, r, q in zip(low, low[1:] + low[:1], pts[1:] + pts[:1], pts):          # its sides, down into the earth, or the earth banked up to it
+                    mesh.quad(a, b, r, q, land.ROAD_FLAGS['side'])
             continue
         kind, c, size, ang, tone = item[:5]
         if kind == 'cheek' and len(item) > 7 and item[7] in land.FLIGHTS:                # its body alone

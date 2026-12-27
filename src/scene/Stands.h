@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -43,6 +44,21 @@ struct Stand
     std::string flag; ///< "": always
     bool negated = false;
 };
+
+/// What a person does, as the tables write it: an idle, and after a colon a loop of their own (sit:hear).
+inline bool ReadIdle(const std::string& text, Idle& idle, std::string& does)
+{
+    const char* idles[] = {"stand", "talk", "sit", "crouch", "watch", "listen"};
+    const std::size_t colon = text.find(':');
+    const auto* found = std::find(std::begin(idles), std::end(idles), text.substr(0, colon));
+    if (found == std::end(idles) || colon + 1 == text.size())
+    {
+        return false;
+    }
+    idle = static_cast<Idle>(found - std::begin(idles));
+    does = colon == std::string::npos ? "" : text.substr(colon + 1);
+    return true;
+}
 
 /// Where the body is over the feet: of one who sits, kSeat behind them, on the seat.
 inline Vec3 BodyOf(const Stand& s)
@@ -152,18 +168,9 @@ class Stands
             s.yaw *= 0.017453293f;
             s.placed = true;
         }
-        const char* idles[] = {"stand", "talk", "sit", "crouch", "watch", "listen"};
-        const std::size_t colon = cells[4].find(':');
-        const auto* idle = std::find(std::begin(idles), std::end(idles), cells[4].substr(0, colon));
-        if (idle == std::end(idles))
+        if (!ReadIdle(cells[4], s.idle, s.does))
         {
-            return tsv::Fail(error, number, "an idle is stand, talk, sit, crouch, watch or listen");
-        }
-        s.idle = static_cast<Idle>(idle - std::begin(idles));
-        s.does = colon == std::string::npos ? "" : cells[4].substr(colon + 1);
-        if (colon != std::string::npos && s.does.empty())
-        {
-            return tsv::Fail(error, number, "after the colon of an idle: a loop of their own");
+            return tsv::Fail(error, number, "an idle is stand, talk, sit, crouch, watch or listen, and after a colon a loop of their own");
         }
         s.negated = !cells[5].empty() && cells[5][0] == '!';
         s.flag = cells[5].substr(s.negated ? 1 : 0);

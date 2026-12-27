@@ -11,9 +11,8 @@ enum class GameStart
 {
     None,        ///< no game of the story: a developer view, or nothing comes after this session
     Title,       ///< the title menu over a view of the island
-    Opening,     ///< a new game, from the opening's first beat (DESIGN 5.1)
-    Gallery,     ///< a new game from beat 8, the lighthouse gallery at 23:30: past the opening
-    Continue,    ///< the save goes on; without one as Gallery (--story)
+    Opening,     ///< a new game: 23:30 on the lighthouse gallery, beat 8 (DESIGN 5.1)
+    Continue,    ///< the save goes on; without one as Opening (--story)
     FirstThread, ///< a chapter: a save written by hand, read as a save is
     FreePart,
     Finale,      ///< a chapter that begins on the west quay, where the photo of the studio's door was taken

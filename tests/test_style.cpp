@@ -2,8 +2,6 @@
 // "the style of the light" (through a stand-in for the vector types of HLSL: tests/hlsl_shim.h) and the numbers that
 // feed them and the last passes (src/render/LightingSettings.h: MakeStyle, the keys of [lighting]; Grade.h, BloomSettings.h, SmaaSettings.h).
 // The look they make with the light of each moment is in test_look.cpp, the rain, the sky and the sea in test_rain.cpp, test_sky.cpp and test_sea.cpp.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_style.cpp src/core/Config.cpp -o test_style
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only style
 // What is checked:
 //   1. the sun: the hard steps (three tones, the ends, only rising, flat inside a tone, the width of an edge), the occlusion in three tones, the
 //      clouds (the range, the amount, the drift, the share of the sky they cover, the same value along a ray of light), the rim (none on a floor,
@@ -239,7 +237,7 @@ void TestSun()
     bool contactFalling = true;
     for (int i = 0; i <= 20; ++i)
     {
-        const float c = ContactShade(float3(0.0f, 0.0f, 0.02f * i), 1.0f, none3, 0.35f, 0.6f, 0.7f, 0.0f, 0.6f);
+        const float c = ContactShade(float3(0.0f, 0.0f, 0.02f * static_cast<float>(i)), 1.0f, none3, 0.35f, 0.6f, 0.7f, 0.0f, 0.6f);
         contactFalling = contactFalling && c <= contactBefore;
         contactBefore = c;
     }
@@ -910,7 +908,7 @@ void TestRockface()
             {
                 const float a = 0.117f * static_cast<float>(i % n);
                 const float b = 0.083f * static_cast<float>(i / n);
-                const float tone = (ny < 0.8f ? RockfaceAt(a, b, 7.0f, ny, 1.0f, 0.0f, pixel) : RockfaceAt(a, 0.05f * a + 0.03f * b, b, ny, 1.0f, 0.0f, pixel)).tone;
+                const float tone = (ny < 0.8f ? RockfaceAt(a, b, 7.0f, ny, 1.0f, 0.0f, pixel, 1.0f) : RockfaceAt(a, 0.05f * a + 0.03f * b, b, ny, 1.0f, 0.0f, pixel, 1.0f)).tone;
                 sum += tone;
                 least = std::min(least, tone);
                 most = std::max(most, tone);
@@ -923,6 +921,15 @@ void TestRockface()
             CHECK(Near(mean, 1.0f, 0.02f) && least > 0.35f && most < 1.35f);
         }
     }
+    // on the side turned from the light the steps from tone to tone are wider and the whole lighter; a face in the light or grazed by it is as painted
+    Paint dark = RockfaceAt(0.0f, 0.0f, 7.0f, 0.0f, 1.0f, 0.0f, 0.004f, 1.0f);
+    Paint pale = dark;
+    dark.tone = 0.8f;
+    pale.tone = 1.2f;
+    CHECK(RockShade(dark, 0.0f).tone == 0.8f && RockShade(pale, 1.0f).tone == 1.2f && RockShade(pale, 0.0f).warm == pale.warm);
+    Paint plain = dark;
+    plain.tone = 1.0f;
+    CHECK(RockShade(plain, -1.0f).tone > 1.2f && RockShade(pale, -1.0f).tone / RockShade(dark, -1.0f).tone > 2.0f && RockShade(dark, -1.0f).warm > dark.warm);
     // a crack is as dark as it is wide where a pixel is wider than it
     CHECK(RockCrack(0.0f, 0.02f, 0.004f) == 1.0f && Near(RockCrack(0.0f, 0.02f, 0.04f), 0.5f, 1e-5f) && RockCrack(0.05f, 0.02f, 0.004f) == 0.0f);
 }

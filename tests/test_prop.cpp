@@ -1,8 +1,5 @@
 // test_prop.cpp - tests of a prop held by a joint (render/CharacterProps.h; no window, no GPU), on an arm built in
 // code: a root, an upper arm 1 m up, a hand 0.5 m along +X from it.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_prop.cpp src/render/SkinModel.cpp src/render/Material.cpp
-//       src/core/Config.cpp -o test_prop
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only prop
 // What is checked:
 //   1. the box: 24 vertices and 36 indices, every face's normal outward and its triangles clockwise seen from outside
 //      (front faces, docs/CONVENTIONS.md), its tangents along the faces, its size

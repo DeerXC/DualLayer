@@ -1,6 +1,4 @@
 // test_beatplaces.cpp - where the opening and the ending happen (src/scene/BeatPlaces.h; data/opening.tsv, data/ending.tsv; no window, no GPU).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_beatplaces.cpp src/core/Config.cpp -o test_beatplaces
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only beatplaces
 // Why: data/beats.tsv names places, shots and stands, data/opening.tsv gives them their metres. A name written differently in the
 // two would hold the opening for ever at a place nobody can reach, and show only in play.
 // What is checked: each kind of row read; each fault refused with its line, nothing kept; a place of several rows, its radius and
@@ -44,6 +42,8 @@ void TestRows()
     CHECK(p.FindStand("quay") != nullptr && std::fabs(p.FindStand("quay")->yaw - 1.5708f) < 1e-3f && p.FindStand("sea") == nullptr);
     CHECK(p.FindShot("sea") != nullptr && p.FindShot("sea")->at.x == 4.0f && p.FindShot("sea")->hold == 2.0f);
     CHECK(p.Figures().size() == 1 && p.Figures()[0].with == "stage");
+    CHECK(p.Parse("figure\tsuzu\t1 2 3\t180\tsong:sit:hear\n", error) && p.Figures()[0].with == "song" && p.Figures()[0].idle == dl::stand::Idle::Sit && p.Figures()[0].does == "hear");
+    CHECK(!p.Parse("figure\tsuzu\t1 2 3\t180\tsong:sleep\n", error));
     const std::string good = "place\tstage\t1 2 3\t2\t\n";
     for (const char* fault : {"place\tstage\t1 2 3\t2\n", "place\tthe stage\t1 2 3\t2\t\n", "place\tstage\t1 2\t2\t\n", "place\tstage\t1 2 3 4\t2\t\n",
                               "place\tstage\t1 2 3\t0\t\n", "stand\tquay\t1 2 3\t90\t\n", "shot\tsea\t1 2 3\t4 5 6\t0 0 1\n",
@@ -99,6 +99,16 @@ void TestData()
     CheckNames(beats, "opening", places, "data/opening.tsv");
     CheckNames(beats, "finale", end, "data/ending.tsv");
     CheckNames(beats, "ending", end, "data/ending.tsv");
+    // a scene between them takes its shots from either table; two are worked out from the thing they show
+    for (const dl::beats::Sequence& s : beats.Sequences())
+    {
+        for (const Step& step : s.steps)
+        {
+            const bool known = step.act != Act::Shot || step.arg == "tin_close" || step.arg == "church_light" ||
+                               places.FindShot(step.arg) != nullptr || end.FindShot(step.arg) != nullptr;
+            CHECK(known);
+        }
+    }
     CHECK(end.FindPlace("studio_door") != nullptr);
     // the place that an aim names is a shot of the table of the ending
     dl::aim::Aims aims;

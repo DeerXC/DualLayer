@@ -88,6 +88,7 @@ bool Models::Init(ID3D11Device* device, int segments)
         Shutdown();
         return false;
     }
+    LoadClosePieces("data/close.dlc");
     // the rain of the storm night: a pass that cannot be made is not an error either: the log says so and the picture has no rain
     CreateRainResources();
     // the shadow map: a map that cannot be made is not an error, the shadows are off and the log says so
@@ -107,6 +108,7 @@ void Models::Shutdown()
     {
         mesh = GpuMesh{};
     }
+    m_pieces.clear();
     m_batch = GpuMesh{};
     for (GpuMesh& props : m_stateBatches)
     {
@@ -387,7 +389,8 @@ int Models::TriangleTotal() const
     {
         if ((object.states & stateBit) != 0)
         {
-            total += static_cast<int>(m_meshes[static_cast<std::size_t>(object.shape)].indexCount / 3);
+            const GpuMesh* mesh = MeshOf(object);
+            total += mesh != nullptr ? static_cast<int>(mesh->indexCount / 3) : 0;
         }
     }
     return total;

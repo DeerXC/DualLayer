@@ -3,6 +3,8 @@
 #   line    the line's name in the save (letters, digits, _)
 #   place   end: the end that never comes loose, its knot - for a thing that is no rope (below); any other name: a place its other end can be tied to, by that name in the save.
 #           The first place of a line is where the festival people tied it, and tie it again when it is left loose (8.8)
+#           loose: not a place to tie it to but where it lies once it was let go of in the evening (8.8): the way of the rope over the ground from under
+#           the end to its loose end, as knots split by /; she picks it up at the last. A line without this row is tied to its first place again
 #   knot    x y z in metres, the game's axes (y up); ? while the map has no place for it: the line is then not in the game
 #           x y z / x y z on the aerial: the second is the knot once the wind has bent the pole
 #   facts   the place facts of tools/map/island/rules.py FACTS that hold for a line tied there, split by a comma
@@ -11,18 +13,16 @@
 # The two poles stand on the quay by the harbour office. Their numbers are those of the models (tools/map/island/).
 # The line awning_rope holds the fish shop's awning (8.6; src/scene/Ties.h kKept): a bare rope, without flags. Its first place is the wooden pole,
 # which holds nothing, so it has no fact.
-# loft_keg and door_candles (8.6) are no ropes: the keg is carried from the quay to the shed's roof (spec.KEG); the candles before the church and the
+# door_candles (8.6) is no rope: the candles before the church and the
 # lamps under glass are one spot (spec.DOOR_CANDLES), so E there changes the one for the other. door_lantern (10.6) is one spot too:
 # E is at its stone in the open, and the lantern ends under the hood of the lighthouse door (spec.DOOR_LANTERN) and stays there.
 bunting_line	end	-6.0 6.8 -20.4		
 bunting_line	aerial	1.6 2.4 -21.55 / 1.350 2.375 -21.512	the aerial's line, tied down, open sky	0.10
 bunting_line	lamp_pole	4.0 2.4 -23.17	tied down, open sky	0.052
+bunting_line	loose	-5.93 1.0 -20.52 / -5.75 1.0 -20.8 / -5.35 1.0 -21.1 / -4.8 1.0 -21.3 / -4.2 1.0 -21.36 / -3.65 1.0 -21.5 / -3.2 1.0 -21.75		
 awning_rope	end	-22.83 3.87 -25.0		
 awning_rope	pole	-22.83 2.3 -25.15		0.05
 awning_rope	ring	-24.43 2.22 -24.1	tied down	0.03
-loft_keg	end	-		
-loft_keg	quay	23.51 1.28 -20.29	below the tide line, open sky	0.25
-loft_keg	roof	23.79 5.58 -19.50	open sky	0.25
 door_candles	end	-		
 door_candles	candles	-35.55 24.85 3.6	open sky	1.8
 door_candles	lamps	-35.55 24.85 3.6	open sky	1.8

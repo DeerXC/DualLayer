@@ -71,7 +71,7 @@ def harbour():
     a(F('quay stall w', 'story', *q(-14.3, 5.3), 'A', "a stall of the fair being packed, a child asleep on the crates", prop='stall', goods='fish', awning='red', foot=-1))
     a(F('quay stall m', 'story', *q(31.0, 5.3), 'A', 'a stall: fried fish, a lantern, a cat', prop='stall', goods='fried', awning='blue', foot=1))
     a(F('quay stall e', 'story', *q(20.5, 5.3), 'A', 'a stall of nets and floats', prop='stall', goods='nets', awning='gold', foot=1))
-    a(F('quay barrels', 'story', *q(36.2, 5.8), 'AB', 'barrels of the fair (A); the same barrels, burst and white with salt (B)', prop='barrels'))
+    a(F('quay barrels', 'story', *q(38.5, 5.7), 'AB', 'barrels of the fair (A); the same barrels, burst and white with salt (B)', prop='barrels'))
     # ---- the west quay: the lock keeper, the gate, the hut
     a(F('waiting boats', 'story', *q(-16.0, 1.6), 'AB', 'three rings for the lines of boats in the stone of the west quay', prop='rings'))
     a(F('hut supper', 'story', -27.0, -23.0, 'A', "the lock keeper's supper on the table, a second chair pulled out", prop='table_supper', plates=2))
@@ -163,7 +163,7 @@ def summit():
     a(F('gallery view', 'view', lxx + 3.0, lyy, 'AB', 'the gallery of the lighthouse: the whole island and the sea round it (the finale is seen from here)', on='lamp_room', district=d))
     sx, sy = beacon.tower_at(spec.BEACON['walk'][0], spec.BEACON['stair']['end'] + 12.0, 0.0)[:2]
     a(F('beacon landing', 'view', sx, sy, 'AB', 'the landing before the oil store: the sea in the west, the road, the lanes and the harbour far below', on='beacon_landing', district=d))
-    a(F('cottage table', 'story', 6.3, 9.0, 'A', 'a table in the cottage: two bowls, one barely touched', prop='table_supper', plates=2, district=d))   # 1 m clear of the north wall and the door's line
+    a(F('cottage table', 'story', 6.3, 9.0, 'A', 'a table in the cottage: two bowls, one barely touched', prop='table_supper', plates=2, laid=False, district=d))   # 1 m clear of the north wall and the door's line
     # --- the north lanes: houses on the sea side, gardens and walls on the hill side, a well court, the lamps of those who stayed
     d = 'lanes'
     a(F('lane washing', 'story', -13.2, 37.35, 'A', 'washing hung in the north court in the cool shade, a basket on the step', prop='washing_line', length=2.6, district=d))

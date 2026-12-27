@@ -1,8 +1,5 @@
 // test_reach.cpp - tests of the hand that takes the camera from her back (src/render/CameraReach.h; no window, no GPU), on a
 // figure built in code: hips, chest, neck, two straight arms along x, and the camera on the back of the chest.
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_reach.cpp src/render/CameraReach.cpp src/render/FootIk.cpp
-//       src/render/SkinModel.cpp src/render/Material.cpp src/core/Config.cpp -o test_reach
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only reach
 // What is checked: a figure without a camera is left alone, and so is one at share 0; the camera does not move before the hand
 // has it; from then on the palm keeps its place on it, and it goes from her back to her right side and up; no joint jumps between
 // two frames, and the elbow stays out of the body; the forearm keeps its length. The pose is a function of the share alone, so

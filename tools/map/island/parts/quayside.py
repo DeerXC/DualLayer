@@ -6,7 +6,7 @@ import math
 import numpy as np
 import shapely
 from shapely.geometry import LineString, Polygon
-from shapely.ops import unary_union
+from shapely.ops import split, unary_union
 
 from .. import land as L, spec, terrain as T
 from ..geo import seeded, spline
@@ -51,21 +51,37 @@ def pave(heap, t, taken, q, rng):
                 parts = [p for p in shapely.get_parts(shape.difference(taken)) if p.geom_type == 'Polygon']
                 shape = max(parts, key=lambda p: p.area, default=Polygon())
                 shape = shape.buffer(-0.04).buffer(0.04, join_style='mitre') if shape.area else shape
-            if shape.area < q['least'] or shape.geom_type != 'Polygon':
-                continue
-            pts = np.asarray(shape.exterior.coords)[:-1]
-            ground = np.asarray(T.surface(t['Hc'], pts[:, 0], pts[:, 1]), float)
-            c = pts.mean(axis=0)
-            if v < q['bridged'] and spec.QUAY_STONE['gaps'][0][0] - 2.0 < c[0] < spec.QUAY_STONE['gaps'][0][1] + 2.0:                       # at the pier the ground's cells fall off too early
-                plane = (0.0, 0.0, spec.QUAY_Z)
-            elif np.ptp(ground) > q['fall'] or abs(ground.mean() - spec.QUAY_Z) > q['level']:
-                continue
-            else:
-                plane = np.linalg.lstsq(np.c_[pts - c, np.ones(len(pts))], ground, rcond=None)[0]
-            patch = any(abs(c[0] - x) < long_ / 2 and abs(v + deep / 2 - w) < wide_ / 2 for x, w, long_, wide_ in q['mended'])
-            zone = float(np.interp(v + deep / 2, *q['zones']))                              # pale at the water, washed and walked, darker at the feet of the houses
-            paver(heap, shape, c, plane, q, 'quay_b' if patch or rng.random() < q['other'] else 'quay', float(rng.choice(q['tones'])) * zone * (0.94 if patch else 1.0), rng)
+            for shape in laid_flags(shape, across(0.5 * (a + b))[0]):
+                if shape.area < q['least'] or shape.geom_type != 'Polygon':
+                    continue
+                pts = np.asarray(shape.exterior.coords)[:-1]
+                ground = np.asarray(T.surface(t['Hc'], pts[:, 0], pts[:, 1]), float)
+                c = pts.mean(axis=0)
+                if v < q['bridged'] and spec.QUAY_STONE['gaps'][0][0] - 2.0 < c[0] < spec.QUAY_STONE['gaps'][0][1] + 2.0:                       # at the pier the ground's cells fall off too early
+                    plane = (0.0, 0.0, spec.QUAY_Z)
+                elif np.ptp(ground) > q['fall'] or abs(ground.mean() - spec.QUAY_Z) > q['level']:
+                    continue
+                else:
+                    plane = np.linalg.lstsq(np.c_[pts - c, np.ones(len(pts))], ground, rcond=None)[0]
+                patch = any(abs(c[0] - x) < long_ / 2 and abs(v + deep / 2 - w) < wide_ / 2 for x, w, long_, wide_ in q['mended'])
+                zone = float(np.interp(v + deep / 2, *q['zones']))                              # pale at the water, washed and walked, darker at the feet of the houses
+                paver(heap, shape, c, plane, q, 'quay_b' if patch or rng.random() < q['other'] else 'quay', float(rng.choice(q['tones'])) * zone * (0.94 if patch else 1.0), rng)
         v += deep
+
+
+def laid_flags(shape, u):
+    """The stones that a mason lays in the outline `shape`: itself, or where something takes a corner out of it, two or more, cut along `u` or square to it at the corner that points in."""
+    if shape.geom_type != 'Polygon' or shape.is_empty or shape.area > 0.86 * shape.convex_hull.area:
+        return [shape] if shape.geom_type == 'Polygon' else []
+    p = np.asarray(shapely.geometry.polygon.orient(shape.simplify(0.02)).exterior.coords)[:-1]
+    e, f = p - np.roll(p, 1, axis=0), np.roll(p, -1, axis=0) - p
+    turn = (e[:, 0] * f[:, 1] - e[:, 1] * f[:, 0]) / (np.linalg.norm(e, axis=1) * np.linalg.norm(f, axis=1))
+    i = int(np.argmin(turn))
+    if turn[i] > -0.3:
+        return [shape]
+    d = max((np.array(u), np.array([-u[1], u[0]])), key=lambda d: min(q.area for q in shapely.get_parts(split(shape, LineString([p[i] - d * 9, p[i] + d * 9])))))
+    parts = shapely.get_parts(split(shape, LineString([p[i] - d * 9, p[i] + d * 9])))
+    return [w for part in parts for w in (laid_flags(part.buffer(-0.012, join_style='mitre'), u) if len(parts) > 1 else [shape])]
 
 
 def paver(heap, shape, c, plane, q, family, tone, rng):
@@ -309,6 +325,27 @@ def lay_steps(heap, q, rng):
                 heap.blocks(quads[own], np.tile((*-u, 0.0), (own.sum(), 1)), rng.uniform(0.008, 0.02, own.sum()), 0.02, family, rng.choice(q['tones'], own.sum()), 0.004, rng)
 
 
+def roof_stair_sides(heap, t, q):
+    """The stones beside the stair to the shed roofs: the ramp of the ground under it is wider than the stair, so blocks lie on it that step down with the treads; and the buttress that closes
+    the pit between the roof and the wall of the lane (its body: parts/harbour.py)."""
+    k, rng = q['roof_stair'], seeded('stones beside the roof stair')
+    stone = L.STAIR_WALL['all']['stone']
+
+    def lay(x0, x1, y0, y1, low, top):
+        n = max(1, int(round((top - low) / k['course'])))
+        for i, (z0, z1) in enumerate(zip(np.linspace(low, top, n + 1), np.linspace(low, top, n + 1)[1:])):
+            m = x0 + (x1 - x0) * rng.uniform(0.4, 0.6)
+            for a, b in ((x0, m), (m, x1)):
+                heap.box((((a + b) / 2, (y0 + y1) / 2, (z0 + z1) / 2), np.eye(3)), (b - a - 0.012, y1 - y0 - 0.012, z1 - z0 - 0.006), stone, float(rng.choice(q['tones'])), 0.015, (-1, 1) if i < n - 1 else (-1,))
+        heap.box((((x0 + x1) / 2, (y0 + y1) / 2, (low + top) / 2 - 0.015), np.eye(3)), (x1 - x0 - 0.05, y1 - y0 - 0.05, top - low - 0.03), 'joint', 1.05, covered=(-1,))
+    ys = np.linspace(*k['y'], k['blocks'] + 1)
+    for side in (-1, 1):
+        x0, x1 = sorted(k['x'] + side * v for v in k['off'])
+        for ya, yb in zip(ys, ys[1:]):                                                       # from the head down
+            lay(x0, x1, yb, ya, k['low'], float(T.surface(t['Hc'], np.array([k['x']]), np.array([ya]))[0]) + k['over'])
+    lay(*k['pit'])
+
+
 def shed_roofs(heap, blds, taken, q, rng):
     """The walked roofs of the boat sheds in slabs, one pavement over the three and the joints between them: a bare sheet showed neither its size nor where one shed ends."""
     k = q['roofs']
@@ -320,7 +357,7 @@ def shed_roofs(heap, blds, taken, q, rng):
     free = whole.difference(unary_union([loft, *taken]))
     f = Frame(next(b for b in sheds if b['tag'] == 'shed2'))
     for part in shapely.get_parts(shapely.constrained_delaunay_triangles(free)):             # one bed, so that the joints have one colour over the three roofs and what closes them
-        heap.face(np.c_[np.asarray(part.exterior.coords)[:3], np.full(3, spec.SHEDROOF_Z + 0.014)], (0, 0, 1.0), 'quay_face_b', 0.8)
+        heap.face(np.c_[np.asarray(part.exterior.coords)[:3], np.full(3, spec.SHEDROOF_Z + 0.014)], (0, 0, 1.0), 'quay', q['bed'])
     v, before = -1.0, None
     while v < 10.0:
         deep = rng.uniform(*k['deep'])
@@ -329,8 +366,9 @@ def shed_roofs(heap, blds, taken, q, rng):
         for a, b in zip(cuts, cuts[1:]):
             shape = Polygon([f.pt(a, v), f.pt(b, v), f.pt(b, v + deep), f.pt(a, v + deep)]).buffer(-q['joint'] / 2, join_style='mitre').intersection(free)
             for part in shapely.get_parts(shape):
-                part = part.buffer(-0.04).buffer(0.04, join_style='mitre') if part.geom_type == 'Polygon' else part
-                if part.geom_type == 'Polygon' and part.area >= q['least'] and not part.interiors:
+                for part in laid_flags(part.buffer(-0.04).buffer(0.04, join_style='mitre') if part.geom_type == 'Polygon' else part, f.t):
+                    if part.area < q['least'] or part.interiors:
+                        continue
                     paver(heap, part, np.array(part.centroid.coords[0]), (0.0, 0.0, spec.SHEDROOF_Z + 0.01), q, 'quay_face' if rng.random() < q['other'] else 'quay_b', float(rng.choice(q['tones'])), rng)
         v += deep
 
@@ -363,9 +401,9 @@ def mole(heap, q, rng):
         for a, b in zip(cuts, cuts[1:]):
             corners = [at(a, v0), at(b, v0), at(b, v1), at(a, v1)]
             shape = Polygon(corners).buffer(-q['joint'] / 2, join_style='mitre')
-            paver(heap, shape, np.mean(corners, axis=0), (0.0, 0.0, top + (0.02 if rim else 0.0)), q, 'quay_face_b' if rng.random() < q['other'] else 'quay_face' if rim else 'quay_b', float(rng.choice(q['tones'])), rng)
+            paver(heap, shape, np.mean(corners, axis=0), (0.0, 0.0, top + (0.006 if rim else 0.0)), q, 'quay_face_b' if rng.random() < q['other'] else 'quay_face' if rim else 'quay_b', float(rng.choice(q['tones'])), rng)
     ss = np.linspace(0.0, total, 80)                                                        # the bed under the joints
-    heap.sheet([[(*at(s, v), top - 0.02) for s in ss] for v in (half, -half)], [[(0, 0, 1.0)] * len(ss)] * 2, 'quay_face_b', 0.6, 0.6)
+    heap.sheet([[(*at(s, v), top - 0.004) for s in ss] for v in (half, -half)], [[(0, 0, 1.0)] * len(ss)] * 2, 'quay', q['bed'])
     levels = courses(spec.QUAY_STONE['foot'], top - 0.02, m['course'], rng)
     for side in (-1, 1):
         block_face(heap, lambda s: (at(s, side * half), line(s)[1] * side), 0.0, total, levels, spec.QUAY_STONE['weed'], q['tones'], rng, m['block'], q['face']['relief'])
@@ -413,17 +451,19 @@ def timber_pier(heap, q, rng):
     (g0, g1), proud = spec.QUAY_STONE['gaps'][0], spec.QUAY_STONE['front'] + spec.QUAY_STONE['proud']
     sill = [on_face(g0 - 0.6, 0.4), on_face(g0 - 0.6, -proud + 0.3), on_face(g1 + 0.6, -proud + 0.3), on_face(g1 + 0.6, 0.4)]                 # stone under its first planks, across the gap of the coping
     heap.face([(*p, spec.QUAY_Z - 0.075) for p in sill], up, 'quay_face_b', 0.8, [0.6] * 4)
+    for a, b in ((g0 - 0.6, x0 - 1.24), (x0 + 1.24, g1 + 0.6)):                              # and up to the paving beside them
+        heap.box(((*on_face((a + b) / 2, -0.12), spec.QUAY_Z - 0.03), np.eye(3)), (b - a, 0.5, 0.07), 'quay', q['bed'])
     y, far = y0, y0 - spec.PIER_LEN - 0.2
     while y - k['plank'][0] > far:
         deep = min(rng.uniform(*k['plank']), y - far)
         left, right = (1.2 + rng.uniform(*k['ends']) for _ in range(2))
-        c = np.array([x0 + (right - left) / 2, y - deep / 2, spec.QUAY_Z - k['thick'] / 2 + rng.uniform(-0.003, 0.005)])
+        c = np.array([x0 + (right - left) / 2, y - deep / 2, spec.QUAY_Z - k['thick'] / 2 + rng.uniform(0.008, 0.015)])
         turn = rng.uniform(-0.006, 0.006)
         ax = np.array([(math.cos(turn), math.sin(turn), 0), (-math.sin(turn), math.cos(turn), 0), up])
         heap.box((c, ax), (left + right, deep - k['gap'], k['thick']), 'deck', float(rng.choice(k['tones'])), 0.008)
         for s in (-1.1, 1.1):
             for d in (-0.25, 0.25):
-                b = np.array([x0 + s, y - deep / 2 + d * deep, spec.QUAY_Z + 0.006])
+                b = np.array([x0 + s, y - deep / 2 + d * deep, spec.QUAY_Z + 0.014])
                 heap.face([b + (0.016 * math.cos(v), 0.016 * math.sin(v), 0.002) for v in np.arange(6) * np.pi / 3], up, 'iron', 1.0)
         y -= deep
     for s in (-1, 1):
@@ -482,17 +522,24 @@ def crane(heap, q, rng):
     torus(heap, tip, (0, 1.0, 0), up, 0.13, 0.03, 'iron', 1.1, 18, 6)                          # the sheave
     bar(heap, tip - (0, 0.18, 0), tip + (0, 0.18, 0), 0.025, 'iron')
     w = c + np.array([-0.32, 0, 1.0])                                                        # the winch on the landward side
+    for z in (0.7, 1.4):                                                                     # its frame: two straps round the post with ears, a stay from each ear to the bearing of the drum
+        heap.box((c + up * z, ax), (0.36, 0.62, 0.1), 'iron', 1.1, 0.012)
+        for s in (-1, 1):
+            beam(heap, c + (-0.12, s * 0.27, z), w + (0, s * 0.27, 0), (0.045, 0.08), 'iron', 1.05)
+            bar(heap, c + (-0.12, s * 0.27, z), c + (-0.12, s * 0.325, z), 0.028, 'iron', 1.3, 6)
     for s in (-1, 1):
-        beam(heap, c + (-0.14, s * 0.24, 0.62), w + (-0.18, s * 0.24, 0.18), (0.06, 0.09), 'iron', 1.05)
-        beam(heap, c + (-0.14, s * 0.24, 1.45), w + (-0.18, s * 0.24, 0.05), (0.06, 0.06), 'iron', 1.05)
+        heap.box((w + (0, s * 0.27, 0), ax), (0.16, 0.07, 0.16), 'iron', 1.15, 0.02)
+        beam(heap, w + (0, s * 0.27, 0), w + (-0.3, s * 0.27, 0.27), (0.04, 0.06), 'iron', 1.05)
+        heap.box((w + (-0.3, s * 0.27, 0.27), ax), (0.1, 0.06, 0.1), 'iron', 1.15, 0.015)
+    bar(heap, w - (0, 0.3, 0), w + (0, 0.39, 0), 0.03, 'iron', 1.1, 8)
     bar(heap, w - (0, 0.24, 0), w + (0, 0.24, 0), 0.11, 'rope', 0.95, 12)
     for y in np.linspace(-0.2, 0.2, 8):
         torus(heap, w + (0, y, 0), (0.02, 1.0, 0), up, 0.115, 0.024, 'rope', 0.9 + 0.1 * (y > 0), 12, 5)
-    wheel(heap, w + (0, 0.33, 0), (0, 1.0, 0), 0.3, 26, rng)
-    pin = w + np.array([-0.3, 0.33, 0.27])
+    wheel(heap, w + (0, 0.37, 0), (0, 1.0, 0), 0.3, 26, rng)
+    pin = w + np.array([-0.3, 0.37, 0.27])
     wheel(heap, pin, (0, 1.0, 0), 0.09, 9, rng)
-    bar(heap, pin - (0, 0.55, 0), pin + (0, 0.14, 0), 0.022, 'iron')
-    for y, s in ((0.14, 1), (-0.55, -1)):                                                    # a crank to each side
+    bar(heap, pin - (0, 0.75, 0), pin + (0, 0.14, 0), 0.022, 'iron')
+    for y, s in ((0.14, 1), (-0.75, -1)):                                                    # a crank to each side
         arm = pin + (0, y, 0) + np.array([-0.12, 0, -0.26]) * s
         bar(heap, pin + (0, y, 0), arm, 0.018, 'iron')
         bar(heap, arm, arm + (0, 0.24 * s, 0), 0.022, 'deck')
@@ -540,5 +587,6 @@ def quayside_of(t, blds, taken):
     mole(heap, q, rng)
     crane(heap, q, rng)
     shed_roofs(heap, blds, [s for s, high in taken if abs(high - spec.SHEDROOF_Z) < 0.5 and s.area < 6.0], q, rng)
+    roof_stair_sides(heap, t, q)
     tris, normals, dims, family, tone = heap.arrays()
     return tris, normals, corner_shade(relief, tris, normals, dims), family, tone

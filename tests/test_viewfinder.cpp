@@ -1,7 +1,5 @@
 // test_viewfinder.cpp - from the night into a photo and back (src/scene/PhotoSpots.h, Viewfinder.h, ScenePlay.h;
 // data/photos.tsv; no window, no GPU).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_viewfinder.cpp src/core/Config.cpp -o test_viewfinder
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only viewfinder
 // What is checked:
 //   1. the table: a placed and an unplaced spot read (degrees to radians); each fault refused with its line, and the
 //      spots of before kept; the real file loads, N1 is placed and enters noon, every back has its glyphs

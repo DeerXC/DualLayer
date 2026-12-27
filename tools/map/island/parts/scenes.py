@@ -34,11 +34,11 @@ def glow(mesh, x, y, z, s=0.14, col=WARM):
     box(mesh, 'lit', x, y, z, s, s, s, col, solid=False, e=1.0)
 
 
-def table_supper(mesh, x, y, z, rng, plates=2, candle=True, papers=False, **_):
-    """A table laid for supper, with chairs and a candle (`candle` False: none, for a table in the wind); `papers`: the accounts of the fair lie open at its other end."""
+def table_supper(mesh, x, y, z, rng, plates=2, candle=True, papers=False, laid=True, **_):
+    """A table laid for supper, with chairs and a candle (`candle` False: none, for a table in the wind); `papers`: the accounts of the fair lie open at its other end; `laid` False: what stands on it is a thing that is seen from close by (parts/home.py supper_thing)."""
     with mesh.part('wood'), mesh.collider():
         mesh.box((x, y, z + 0.37), (1.4, 0.8, 0.74), 0.0, P['wood'])
-    at, wood, linen = G.At(mesh, (x, y, z)), tone(G.PLANK, 0.8), (0.92, 0.88, 0.80)
+    at, wood, linen = G.At(mesh, (x, y, z)), tone(G.PLANK, 0.8), (0.62, 0.60, 0.46)
     for su in (-1, 1):
         for sv in (-1, 1):
             at.box('wood', su * 0.62 - 0.035, su * 0.62 + 0.035, sv * 0.33 - 0.035, sv * 0.33 + 0.035, 0.0, 0.7, wood)
@@ -60,13 +60,16 @@ def table_supper(mesh, x, y, z, rng, plates=2, candle=True, papers=False, **_):
     for k in range(plates):
         u, v, cu, cv = places[k]
         back = math.pi / 2 if not cv else 0.0 if cv > 0 else math.pi           # the way the back of the chair looks
+        chair(at.sub(cu, cv, 0.0, back + rng.uniform(-0.35, 0.35)), wood)
+        if not laid:
+            continue
         G.plate(at.sub(u, v, top), 0.13)
         G.bowl(at.sub(u, v, top + 0.012), 0.085, G.GLAZE[k % 2], (0.80, 0.50, 0.26))
         at.bar('iron', (u + 0.17, v - 0.07, top + 0.006), (u + 0.17, v + 0.08, top + 0.006), 0.007, (0.66, 0.66, 0.66), n=4)
         at.lathe('trim', u - 0.17, v + 0.06, ((0.028, top), (0.036, top + 0.09), (0.03, top + 0.09), (0.0, top + 0.05)), G.GLAZE[1], n=8)
-        chair(at.sub(cu, cv, 0.0, back + rng.uniform(-0.35, 0.35)), wood)
-    G.loaf(at.sub(-0.28, 0.24, top, 0.3), 0.3, 0.11, rng)
-    G.jug(at.sub(-0.55, 0.26, top), 0.24, G.GLAZE[0])
+    if laid:
+        G.loaf(at.sub(-0.28, 0.24, top, 0.3), 0.3, 0.11, rng)
+        G.jug(at.sub(-0.55, 0.26, top), 0.24, G.GLAZE[0])
     if papers:
         for k, (u, v, turn) in enumerate(((0.36, -0.02, 0.12), (0.55, 0.16, -0.2), (0.52, -0.22, 0.4))):
             sheet = at.sub(u, v, 0.742 + 0.004 * k, turn)
@@ -77,8 +80,9 @@ def table_supper(mesh, x, y, z, rng, plates=2, candle=True, papers=False, **_):
             at.sub(0.52, 0.3, 0.742 + 0.045 * k, 0.1 - 0.25 * k).box('trim', -0.14, 0.14, -0.09, 0.09, 0.0, 0.043, col)
     if candle:
         u, v = (0.16, 0.05) if papers else (0.2, 0.0)
-        at.lathe('iron', u, v, ((0.06, top), (0.06, top + 0.012), (0.018, top + 0.02), (0.018, top + 0.05), (0.03, top + 0.055), (0.0, top + 0.055)), (0.62, 0.50, 0.26), n=10)
-        at.lathe('cloth', u, v, ((0.014, top + 0.05), (0.014, top + 0.17), (0.0, top + 0.175)), (0.95, 0.92, 0.84), n=8)
+        if laid:
+            at.lathe('iron', u, v, ((0.06, top), (0.06, top + 0.012), (0.018, top + 0.02), (0.018, top + 0.05), (0.03, top + 0.055), (0.0, top + 0.055)), (0.62, 0.50, 0.26), n=10)
+            at.lathe('cloth', u, v, ((0.014, top + 0.05), (0.014, top + 0.17), (0.0, top + 0.175)), (0.95, 0.92, 0.84), n=8)
         glow(mesh, x + u, y + v, z + top + 0.18, 0.025, (1.0, 0.7, 0.35))
 
 

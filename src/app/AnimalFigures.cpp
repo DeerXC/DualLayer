@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace dl
 {
@@ -21,23 +22,29 @@ constexpr float kSeenGull = 90.0f; // UNITS: metres: a gull with its wings out i
 void AnimalFigures::Init(Models& models)
 {
     m_figures.clear();
-    std::string rows;
+    m_bodies.clear();
     std::string error;
-    if (!m_animals.Load("data/animals.tsv", error) || !tsv::ReadFile("data/animal_parts.tsv", rows, error) || !animals::MakeBodies(rows, m_bodies, error))
+    if (!m_animals.Load("data/animals.tsv", error))
     {
         DL_LOG_ERROR("Animals", "%s; the town has no animals", error.c_str());
         return;
     }
-    std::vector<int> first(m_bodies.size(), -1);
+    std::vector<int> first;
     for (const animals::Animal& a : m_animals.All())
     {
         Figure figure;
-        const auto body = std::find_if(m_bodies.begin(), m_bodies.end(), [&a](const animals::BodyModel& b) { return b.name == a.spot.body; });
+        auto body = std::find_if(m_bodies.begin(), m_bodies.end(), [&a](const animals::BodyModel& b) { return b.name == a.spot.body; });
         if (body == m_bodies.end())
         {
-            DL_LOG_ERROR("Animals", "no body %s in data/animal_parts.tsv", a.spot.body.c_str());
-            m_figures.push_back(figure);
-            continue;
+            animals::BodyModel read;
+            if (!animals::ReadBody(a.spot.body, read, error))
+            {
+                DL_LOG_ERROR("Animals", "%s", error.c_str());
+                m_figures.push_back(figure);
+                continue;
+            }
+            body = m_bodies.insert(m_bodies.end(), std::move(read));
+            first.push_back(-1);
         }
         figure.body = static_cast<std::size_t>(body - m_bodies.begin());
         figure.state = 1u << scene::SceneryOf(a.spot.moment).state;
@@ -74,7 +81,7 @@ void AnimalFigures::Place(Models& models, float dt, const Vec3& her, const Vec3&
         }
         const animals::Pose pose = a.Now();
         const float off = std::hypot(pose.feet.x - eye.x, pose.feet.y - eye.y, pose.feet.z - eye.z);
-        const bool seen = off < (a.spot.does == animals::Does::Sit ? kSeenCat : kSeenGull);
+        const bool seen = off < (animals::IsCat(a.spot.does) ? kSeenCat : kSeenGull);
         models.SetSkinnedPose(f.index, {pose.feet.x, pose.feet.y, pose.feet.z}, pose.yaw, seen ? f.state : 0u, animals::MatricesOf(m_bodies[f.body].model, pose));
     }
 }

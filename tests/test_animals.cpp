@@ -30,7 +30,7 @@ void Fastest(Animal a, const Vec3& her, float seconds, float& moves, float& turn
         const Pose now = a.Now();
         moves = std::max(moves, Off(now.feet, before.feet) / kDt);
         turns = std::max(turns, std::fabs(std::remainder(now.yaw - before.yaw, 6.2831853f)) / kDt);
-        for (std::size_t j = 0; now.spread == before.spread && j < now.turns.size(); ++j) // wings that are folded have no turn
+        for (std::size_t j = 0; now.spread == before.spread && j < LeftEar; ++j) // wings that are folded have no turn; ears and eyes are quick
         {
             turns = std::max({turns, std::fabs(now.turns[j].pitch - before.turns[j].pitch) / kDt, std::fabs(now.turns[j].yaw - before.turns[j].yaw) / kDt, std::fabs(now.turns[j].roll - before.turns[j].roll) / kDt});
         }
@@ -128,20 +128,94 @@ void TestCat()
     {
         cat.Update(1.0f / 60.0f, {0, 0, -2});
     }
-    CHECK(cat.heed < 0.01f); // behind its back she is not seen
+    CHECK(cat.heed < 0.01f && cat.beside < 0.01f); // behind its back she is not seen
+    float moves = 0.0f;
+    float turns = 0.0f;
+    Fastest(cat, {0.6f, 0, 0.8f}, 30.0f, moves, turns);
+    CHECK(moves < 0.01f && turns < 12.0f); // it never jumps up
+    for (int i = 0; i < 180; ++i)
+    {
+        cat.Update(1.0f / 60.0f, {0, 0, -1.2f});
+    }
+    CHECK(cat.heed > 0.9f && cat.beside > 0.9f && cat.Now().turns[Tail4].pitch < -0.2f); // but heard, when she is beside it
+    for (int i = 0; i < 60 * 8; ++i)
+    {
+        cat.Update(1.0f / 60.0f, {0, 0, -1.2f});
+    }
+    CHECK(cat.heed < 0.1f); // she only stands there
+}
+
+/// Each of the three rests in its own way: alone and with her beside it, how far the lids are down in the mean and how high the paw comes.
+void TestWays()
+{
+    struct Seen
+    {
+        float shut = 0.0f;
+        float paw = 0.0f;
+        float moves = 0.0f;
+        float turns = 0.0f;
+    };
+    const auto watch = [](Does does, const Vec3& her)
+    {
+        Animal cat;
+        cat.spot = {"cat", day::Moment::Noon, does, {0, 0, 0}, 0.0f, {}};
+        cat.seed = 3;
+        Seen seen;
+        for (int i = 0; i < 60 * 6; ++i)
+        {
+            cat.Update(1.0f / 60.0f, her);
+            const Pose now = cat.Now();
+            seen.shut += (kLidsOpen - now.turns[Lids].pitch) / (kLidsOpen - kLidsShut) / 360.0f;
+            seen.paw = std::min(seen.paw, now.turns[Leg].pitch);
+        }
+        Fastest(cat, her, 60.0f, seen.moves, seen.turns);
+        return seen;
+    };
+    const Vec3 gone{1000, 0, 0};
+    const Vec3 beside{0.4f, 0, 1.0f};
+    const Seen sits = watch(Does::Sit, beside);
+    const Seen dozes = watch(Does::Loaf, gone);
+    const Seen wakes = watch(Does::Loaf, beside);
+    const Seen lies = watch(Does::Lie, gone);
+    CHECK(sits.paw < -1.0f && dozes.paw > -0.01f);
+    CHECK(dozes.shut > 0.8f && wakes.shut < 0.6f && lies.shut < 0.3f && lies.shut > 0.0f);
+    for (const Seen& s : {sits, dozes, wakes, lies})
+    {
+        std::printf("  a cat turns at %.1f, moves %.3f, shut %.2f\n", static_cast<double>(s.turns), static_cast<double>(s.moves), static_cast<double>(s.shut));
+        CHECK(s.moves < 0.01f && s.turns < 12.0f);
+    }
+}
+
+void TestWary()
+{
+    Animal gull;
+    gull.spot = {"gull", day::Moment::Noon, Does::Stand, {0, 1.5f, 0}, 0.5f, {9, 1.2f, -8}};
+    gull.seed = 5;
+    float moves = 0.0f;
+    float turns = 0.0f;
+    Fastest(gull, {0, 1.5f, 4.0f}, 6.0f, moves, turns);
+    CHECK(moves < 0.01f && turns < 35.0f);
+    for (int i = 0; i < 120; ++i)
+    {
+        gull.Update(1.0f / 60.0f, {0, 1.5f, 4.0f});
+    }
+    CHECK(gull.wary > 0.95f && gull.flown < 0.0f);                                                  // it has seen her and stays
+    CHECK(std::fabs(std::fabs(std::remainder(gull.Now().yaw, 6.2831853f)) - 1.9f) < 0.1f);          // she is at its side
+    for (int i = 0; i < 60 * 6; ++i)
+    {
+        gull.Update(1.0f / 60.0f, {0, 1.5f, 20.0f});
+    }
+    CHECK(gull.wary < 0.01f);
 }
 
 void TestBodies()
 {
-    std::string rows;
     std::string error;
-    std::vector<BodyModel> bodies;
-    CHECK(tsv::ReadFile("data/animal_parts.tsv", rows, error) && MakeBodies(rows, bodies, error));
-    CHECK(bodies.size() == 4);
-    CHECK(!MakeBodies("gull\tfoot\tright\tball\tffffff\t0 0 0 1 1 1\n", bodies, error));
-    MakeBodies(rows, bodies, error);
-    for (const BodyModel& b : bodies)
+    BodyModel b;
+    CHECK(!ReadBody("no_such_cat", b, error) && !error.empty());
+    for (const char* name : {"cat_red", "cat_black", "cat_grey", "gull"})
     {
+        CHECK(ReadBody(name, b, error));
         const SkinModel& m = b.model;
         std::uint32_t at = 0;
         for (const SkinPart& p : m.parts)
@@ -149,7 +223,7 @@ void TestBodies()
             CHECK(p.firstIndex == at);
             at += p.indexCount;
         }
-        CHECK(at == m.indices.size() && m.parts.size() <= 8 && m.indices.size() / 3 < 9000);
+        CHECK(at == m.indices.size() && m.parts.size() <= 10 && m.indices.size() / 3 < 10000);
         std::printf("  %s: %zu triangles, %zu draws\n", b.name.c_str(), m.indices.size() / 3, m.parts.size());
         // every triangle's front is the side its normals face (clockwise, left-handed: the cross of two edges points out)
         int wrong = 0;
@@ -169,12 +243,55 @@ void TestBodies()
             const float c[3] = {e[0][1] * e[1][2] - e[0][2] * e[1][1], e[0][2] * e[1][0] - e[0][0] * e[1][2], e[0][0] * e[1][1] - e[0][1] * e[1][0]};
             wrong += c[0] * n[0] + c[1] * n[1] + c[2] * n[2] < -1e-7f ? 1 : 0;
         }
-        CHECK(wrong < static_cast<int>(m.indices.size() / 3 / 10)); // the flat end of a loft, and a feather as thin as a sheet
+        CHECK(wrong < static_cast<int>(m.indices.size() / 3 / 100));
         std::printf("  %s: %d faces against their normals, lowest %.3f\n", b.name.c_str(), wrong, static_cast<double>(low));
         CHECK(low > -0.02f && low < 0.02f);
         Pose rest;
         const std::vector<Affine> skin = MatricesOf(m, rest);
-        CHECK(std::fabs(skin[Head].m[3][1]) < 1e-5f && std::fabs(skin[Tail4].m[3][0]) < 1e-5f && skin[LeftOuter].m[0][0] == 0.0f);
+        CHECK(RestOf(m, Head).y > 0.15f && std::fabs(skin[Head].m[3][1]) < 1e-5f && std::fabs(skin[Tail4].m[3][0]) < 1e-5f && skin[LeftOuter].m[0][0] == 0.0f);
+    }
+}
+
+/// What of a cat lies on the ground stays there: the points of its body near the floor, frame by frame, alone and with Nagi beside it.
+/// The lifted foreleg and the tail are left out; they are meant to move.
+void TestPaws()
+{
+    std::string error;
+    BodyModel b;
+    constexpr std::pair<const char*, Does> kCats[] = {{"cat_red", Does::Sit}, {"cat_black", Does::Loaf}, {"cat_grey", Does::Lie}};
+    for (const auto& [name, does] : kCats)
+    {
+        CHECK(ReadBody(name, b, error));
+        std::vector<const SkinnedVertex*> down;
+        for (const SkinnedVertex& v : b.model.vertices)
+        {
+            if (v.position[1] < 0.012f && v.joints[0] == Body && v.weights[0] == 255)
+            {
+                down.push_back(&v);
+            }
+        }
+        CHECK(down.size() > 20);
+        for (const Vec3& her : {Vec3{1000, 0, 0}, Vec3{0.4f, 0, 1.0f}})
+        {
+            Animal cat;
+            cat.spot = {name, day::Moment::Noon, does, {0, 0, 0}, 0.0f, {}};
+            cat.seed = 3;
+            float slides = 0.0f; // UNITS: metres from where it lies at rest
+            float sinks = 0.0f;
+            for (int i = 0; i < 60 * 40; ++i)
+            {
+                cat.Update(1.0f / 60.0f, her);
+                const Affine m = MatricesOf(b.model, cat.Now())[Body];
+                for (const SkinnedVertex* v : down)
+                {
+                    const auto axis = [&m, v](int k) { return v->position[0] * m.m[0][k] + v->position[1] * m.m[1][k] + v->position[2] * m.m[2][k] + m.m[3][k]; };
+                    slides = std::max(slides, std::hypot(axis(0) - v->position[0], axis(2) - v->position[2]));
+                    sinks = std::max(sinks, std::fabs(axis(1) - v->position[1]));
+                }
+            }
+            std::printf("  %s: on the ground it slides %.1f mm, rises or sinks %.1f mm\n", name, 1000.0 * static_cast<double>(slides), 1000.0 * static_cast<double>(sinks));
+            CHECK(slides < 0.0016f && sinks < 0.0005f);
+        }
     }
 }
 } // namespace
@@ -185,6 +302,9 @@ int main()
     TestShipped();
     TestFlight();
     TestCat();
+    TestWays();
+    TestPaws();
+    TestWary();
     TestBodies();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

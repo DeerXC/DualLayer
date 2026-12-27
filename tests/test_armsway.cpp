@@ -1,7 +1,4 @@
 // test_armsway.cpp - tests of the arms' weight (src/render/ArmSway.h; no window, no GPU).
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_armsway.cpp src/render/ArmSway.cpp src/render/SkinClip.cpp
-//       src/render/SkinModel.cpp src/render/Material.cpp src/core/Config.cpp -o test_armsway
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only armsway
 // What is checked, on two arms built in memory, held 30 degrees out from the sides: a body that stands or goes evenly leaves the
 // pose as it is; in a fall both hands come up, alike on both sides, and no further than allowed; a landing throws them down and
 // they come back to the pose; a brake swings them ahead and closes the elbows, whatever way the figure faces; 30, 60 and 120

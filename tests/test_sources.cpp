@@ -1,6 +1,4 @@
 // test_sources.cpp - the places of the point sounds (src/sound/Sources.h, data/sources.tsv; no window, no sound device).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_sources.cpp src/core/Config.cpp -o test_sources
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only sources
 // What is checked:
 //   1. the rows; each fault refused with its line, nothing changed; a flag and its opposite; the festival night of the opening
 //   2. the real table on the real town: every thing is there, on the map or among the things left, once in a moment;

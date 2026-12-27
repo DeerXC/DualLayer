@@ -9,7 +9,8 @@ one clock, so the run shows that the game can be finished; each part has its mar
 A part that fails takes the parts behind it along, as the save they need is not there. So each of those is played again alone, from the save that
 it expects (save_before), and only what fails there too is a fault of its own.
 Rejected: a run for each part, side by side, because no run would then go from one part into the next.
-The run is hidden, takes about 4 minutes, and is written to build/check/playthrough/.
+The parts that go on from a save of their own (SIDE) are played meanwhile, one after another.
+The run is hidden, takes 3 to 4 minutes, and is written to build/check/playthrough/.
 """
 import argparse
 import re
@@ -54,16 +55,16 @@ class Part:
 
 WALKED = "walked there in"
 PARTS = [
-    Part("opening", "play_opening", "the title and the opening, played", 60, alone=("--title",),
-         log=[("the opening is over", 1, None), ("the tin box is open", 1, None), ("story: a new game, from the opening", 1, None)],
-         reports=[("title", r"\| title"), ("quay", "opening 1"), ("stage", "opening 2"), ("lintel", "opening 3"), ("house", "opening 4"),
-                  ("carried", "opening 4"), ("surge", "opening 5"), ("fallen", "opening 6"), ("box", "moment night")]),
-    # before 900 the script opens the tin box, as it starts without the opening
-    Part("aerial", "play_aerial", "the aerial's thread, start to end", 900, alone=("--story", "--start", "-2.14", "58.4", "11.34", "2.705", "-0.689"),
-         save=dict(flags="aerial names_copied", facts="shelter_radio radio_noise aerial_bent bunting_tied aerial_askew kochi_noise", photos="N1 E2 N2",
-                   moved="door_lantern:noon:eaves"),   # hung by her own hands, in the first noon
+    Part("opening", "play_opening", "the title, the first photo and the evening remembered, played", 60, alone=("--title",),
+         save=dict(photos="N1", moved="door_lantern:noon:eaves"),   # hung by her own hands, in the first noon
+         log=[("story: a new game", 1, None), ("the tin box is open", 1, None), ("the lantern hung under the eaves", 1, 1), ("seen in the night: lantern_saved", 1, 1),
+              ("the opening: the evening she remembers", 1, 1), ("the opening is over", 1, 1)],
+         reports=[("title", r"\| title"), ("box", "moment night"), ("noon1", "moment noon"), ("quay", "opening 1 festival"), ("stage", "opening 2 festival"), ("lintel", "opening 3 festival"),
+                  ("home", "opening 4 festival"), ("carried", "opening 5 festival"), ("dark", "opening 5 festival"), ("surge", "opening 5 festival"), ("fallen", "opening 6"), ("night", "moment night")]),
+    Part("aerial", "play_aerial", "the aerial's thread, start to end", 3020, chapter="first_thread",
+         save=dict(flags="aerial names_copied remembered", facts="shelter_radio radio_noise aerial_bent bunting_tied aerial_askew kochi_noise", photos="N1 E2 N2"),
          # the photos (docs/DESIGN.md 12.1): drawn as she reads the board, and again in the night after the line was tied elsewhere at noon
-         log=[(WALKED, 7, 7), ("the lantern hung under the eaves", 1, 1), ("in vain: bunting_line_late", 1, 1), ("seen in the night: aerial_saved", 1, 1), ("log paper clear: read", 1, None), ("the photos show the world as it is", 2, None)]),
+         log=[(WALKED, 7, 7), ("in vain: bunting_line_late", 1, 1), ("seen in the night: aerial_saved", 1, 1), ("log paper clear: read", 1, None), ("the photos show the world as it is", 2, None)]),
     # E1 is entered after the change: Suzu is off the stage by then, so her dress cannot be seen there (data/clues.tsv)
     Part("sea_watch", "play_sea_watch", "the sea watch, start to end", 300, start=RADIO_ROOM,
          save=dict(flags="sea_watch", facts="suzu_letters suzu_practice sea_from_square", talked="suzu:noon", photos="N3 N6 E1"),
@@ -71,7 +72,7 @@ PARTS = [
     Part("stair", "play_stair", "the stair, start to end", 290,
          save=dict(flags="aerial sea_watch stair", facts="broken_prop stone_arch lintel_crack gou_timber handcart_stone", talked="gou:noon", photos="N4"), log=[(WALKED, 2, 2)]),
     Part("family", "play_family", "the family's clues, played", 290,
-         save=dict(facts="teru_studio spare_key chalk_drawings", talked="teru:evening", photos="E3")),
+         save=dict(facts="teru_studio spare_key chalk_drawings sora_place", talked="teru:evening", photos="E3")),
     Part("ending", "play_ending", "the finale and the ending, start to end", 290, save=dict(flags="sora"),
          # both figures play the scene that is keyed for two: cooked files that the repository does not hold (tools/skin/keyed.py)
          log=[(WALKED, 3, 3), ("link gallery_down", 1, 1), ("link gallery_up", 1, 1), ("nagi plays the scene embrace", 1, None), ("sora plays the scene embrace", 1, None)],
@@ -83,11 +84,13 @@ MENUS = Part("menus", "play_menus", "the pause and the chapters, played", alone=
 
 # what the one run has no room for, each from a chapter's save
 FAVOURS = Part("favours", "play_favours", "the small favours and Teru's lamp, played", chapter="free_part",
-               save=dict(flags="awning candles barrel teru_light", photos="N5 N6 E3"),
-               log=[("seen in the night: %s_saved" % flag, 1, 1) for flag in ("awning", "candles", "barrel", "teru_light")])
+               save=dict(flags="awning candles teru_light", photos="N5 N6 E3"),
+               log=[("seen in the night: %s_saved" % flag, 1, 1) for flag in ("awning", "candles", "teru_light")])
 LOOSE = Part("loose", "play_loose", "the line left loose at noon, played", chapter="first_thread", save=dict(photos="N2"), never=dict(flags="aerial"),
              log=[("in vain: bunting_line_loose", 1, 1)])
-SIDE = [LOOSE, FAVOURS, MENUS]
+SKIP = Part("skip", "play_skip", "the evening remembered, passed over from the pause", log=[("the opening: the evening she remembers", 1, 1), ("the opening is over", 1, 1)],
+            reports=[("remembered", "opening 0"), ("quay", "opening 1 festival"), ("night", "moment night"), ("after", "moment night")])
+SIDE = [LOOSE, FAVOURS, MENUS, SKIP]
 
 
 def rows(path):
@@ -124,6 +127,8 @@ def fields(save):
 
 def save_before(part):
     """The save that a game has when it comes to `part`: that of a chapter (data/chapters), with the marks of the parts since."""
+    if part is SKIP:
+        return "[day]\nversion = 1\nflags =\nfacts =\ntalked =\nphotos = N1\nmoved =\nend = 1\n"
     if part.chapter:
         return (ROOT / "data" / "chapters" / (part.chapter + ".txt")).read_text(encoding="utf-8")
     names = [p.name for p in PARTS]
@@ -148,7 +153,7 @@ def play(folder, options, steps, save=""):
         kept.write_text(save, encoding="utf-8", newline="\n")
     began, saved = time.monotonic(), []
 
-    def look():
+    def look(_held):
         if not saved and kept.is_file():
             saved.append(time.monotonic() - began)
 
@@ -255,7 +260,7 @@ def alone(part):
     folder = OUT / part.name
     run, log, said, save, _ = play(folder, part.alone, script_of(part), save_before(part))
     wrong = end_of(run, log) + missing(part, log, said, save, folder)
-    if part in (PARTS[0], MENUS) and save:
+    if part is MENUS and save:
         wrong.append("no save before the first return")
     return wrong, time.monotonic() - began
 
@@ -296,9 +301,12 @@ def main():
     lost = ways()
     told = [verdict("the ways of the played runs", ["a way for " + name for name in lost], "found on the map as it is")]
 
+    beside = {}
     if not asked:
         began = time.monotonic()
-        wrong, frames = whole(args.pictures)
+        with ThreadPoolExecutor(1) as pool:
+            beside = {part.name: pool.submit(alone, part) for part in SIDE}
+            wrong, frames = whole(args.pictures)
         broken = [part for part in PARTS if wrong[part.name]]
         print("   the whole game in one run: %d frames, %.0f s%s" % (frames, time.monotonic() - began, "" if not broken else ", broken in: " + broken[0].name), flush=True)
         for part in PARTS:
@@ -308,7 +316,7 @@ def main():
             told.append(verdict(broken[0].title, wrong[broken[0].name], ""))
         asked = [part.name for part in broken[1:]] + [part.name for part in SIDE]
     for name in asked:
-        wrong_alone, seconds = alone(known[name])
+        wrong_alone, seconds = beside[name].result() if name in beside else alone(known[name])
         told.append(verdict(known[name].title, wrong_alone, "alone, %.0f s" % seconds))
     if set(told) != {"OK"}:
         print("   one part again: python tools/playthrough.py --only NAME (%s)" % ", ".join(known))

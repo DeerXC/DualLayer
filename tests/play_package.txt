@@ -1,8 +1,8 @@
-# Played by tools/package.ps1 in the packed game: the title, a new game up to the pier, the pause, the title, the finale's chapter
+# Played by tools/package.ps1 in the packed game: the title, a new game up to the lighthouse gallery, the pause, the title, the finale's chapter
 # and the step through its photo.
 60 report title
 120 tap E
-1590 report quay
+1590 report gallery
 1600 tap ESCAPE
 1620 tap S
 1635 tap S

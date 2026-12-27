@@ -13,6 +13,7 @@ import numpy as np
 from .. import spec
 from ..solids import office as OS
 from .aerial import rod
+from . import pieces
 from .blocks import tone
 from .looks import CUBE, CYLINDER, INK, PAPER, SPHERE
 
@@ -110,32 +111,6 @@ def radio_box():
     return (0, "AB", "radio", tuple(c), (0.5 * (x1 - x0) - 0.01, 0.5 * (v1 - v0) - 0.01, 0.5 * h - 0.01), 0.0, look)
 
 
-def paper(clear):
-    """The log paper on the table, its top to the north, as the one who sits before the radio reads it. Noise: rows that a needle drew, thin lines up and down that say nothing. Clear: even
-    lines and a red bar under the heading."""
-    out = [(CUBE, (0.0, 0.0, 0.0), (0.30, 0.42, 0.006), 0.0, 0.0, tone(PAPER, 0.75), 0.0), (CUBE, (0.0, 0.165, 0.004), (0.20, 0.016, 0.003), 0.0, 0.0, INK, 0.0)]
-    if clear:
-        out.append((CUBE, (0.0, 0.125, 0.004), (0.24, 0.022, 0.003), 0.0, 0.0, (0.66, 0.20, 0.14), 0.0))
-        return out + [(CUBE, (-0.5 * (0.24 - w), 0.07 - 0.045 * k, 0.004), (w, 0.012, 0.003), 0.0, 0.0, INK, 0.0) for k, w in enumerate((0.24, 0.22, 0.24, 0.17, 0.23, 0.12))]
-    high = (0.55, 1.0, 0.35, 0.8, 0.5, 1.0, 0.7, 0.3, 0.9, 0.45)      # the trace of a needle: each row one thin line up and down, its peaks high and low in no rhythm
-    for row, count in enumerate((6, 6, 6, 5)):                        # the last row breaks off
-        points = [(-0.115 + 0.038 * k, 0.095 - 0.075 * row + (0.03 if k % 2 else -0.03) * high[(3 * row + k) % 10], 0.004) for k in range(count + 1)]
-        out += [rod(a, b, 0.0022, INK) for a, b in zip(points, points[1:])]
-    return out
-
-
-def notice():
-    """The paper that closes the harbour, on the wall beside the office's door, written in haste with a broad brush: a red bar, two large lines, three small ones and the seal."""
-    w, h = O["notice"]["w"], O["notice"]["h"]
-    red = (0.66, 0.20, 0.14)
-
-    def mark(u, v, long, high, colour):
-        return (CUBE, (u * w, -0.006, v * h), (long * w, 0.004, high * h), 0.0, 0.0, colour, 0.0)
-    return [(CUBE, (0.0, 0.0, 0.0), (w, 0.008, h), 0.0, 0.0, tone(PAPER, 0.85), 0.0), mark(0.0, 0.42, 0.86, 0.05, red),
-            mark(0.0, 0.27, 0.78, 0.11, INK), mark(-0.04, 0.10, 0.70, 0.11, INK), mark(-0.03, -0.09, 0.72, 0.03, INK), mark(-0.08, -0.18, 0.62, 0.03, INK),
-            mark(-0.14, -0.27, 0.50, 0.03, INK), mark(0.30, -0.33, 0.20, 0.15, red)]
-
-
 # the lines of the log paper and of the notice (their Japanese in data/text_ja.tsv)
 NOISE = "THE LOG: 17:30 NOISE. 18:00 NOISE. 19:00 NOISE. NOTHING ELSE."
 CLEAR = "THE LOG: 17:30 STORM WARNING FROM THE MAINLAND, LANDFALL AROUND MIDNIGHT. ALL BOATS CALLED BACK. THE FESTIVAL ENDS BY NINE."
@@ -153,8 +128,8 @@ def room_things():
         return dict(name=name, verb="open", handle=tuple(map(float, boxes[0][3])), boxes=boxes, item="", after="", text="")
 
     def log(name, after, text, clear):
-        return dict(name=name, verb="read", handle=(lx, front - 0.1, OS.SILL_Z + 1.0), boxes=[(0, "B", "mark", at, (0.15, 0.21, 0.004), 0.08, paper(clear))], item="", after=after, text=text)
+        return dict(name=name, verb="read", handle=(lx, front - 0.1, OS.SILL_Z + 1.0), boxes=[(0, "B", "mark", at, (0.15, 0.21, 0.004), 0.08, pieces.close_look("log clear" if clear else "log noise", (0.0, 0.0, -0.003)))], item="", after=after, text=text)
     return [fixed("office gate", gate_boxes()), fixed("office door", door_boxes()), fixed("radio", [radio_box()]),
             log("log paper noise", "!aerial night", NOISE, False), log("log paper clear", "aerial night", CLEAR, True),
             dict(name="harbour notice", verb="read", handle=(N["x"], O["y0"] - 0.5, spec.QUAY_Z + 1.0), item="", after="aerial night", text=CLOSED,
-                 boxes=[(0, "B", "mark", (N["x"], O["y0"] - 0.012, spec.QUAY_Z + N["z"]), (0.5 * N["w"], 0.01, 0.5 * N["h"]), 0.0, notice())])]
+                 boxes=[(0, "B", "mark", (N["x"], O["y0"] - 0.012, spec.QUAY_Z + N["z"]), (0.5 * N["w"], 0.01, 0.5 * N["h"]), 0.0, pieces.close_look("notice", (0.0, 0.010, 0.0)))])]

@@ -29,7 +29,7 @@ struct Home
     std::string door;                ///< who answers: a person of data/lost.tsv; the house goes by this name
     std::vector<std::string> others; ///< who else lives there
     std::string noon;
-    std::string saved; ///< the line in the night once the flag is set
+    std::string saved; ///< the line in the night once the flag is set; empty: nobody is in
     std::string flag;  ///< of everyone in the house, from data/lost.tsv
 };
 
@@ -96,7 +96,7 @@ class Homes
         {
             return {home.door, home.noon};
         }
-        return day.Has(home.flag) ? Answer{home.door, home.saved} : Answer{"", m_silent};
+        return day.Has(home.flag) && !home.saved.empty() ? Answer{home.door, home.saved} : Answer{"", m_silent};
     }
 
     /// Whether the windows are lit. By day they stay dark, so that light in a window keeps its one meaning.
@@ -126,10 +126,6 @@ class Homes
             }
             caption = cells[2];
             return true;
-        }
-        if (cells[3].empty())
-        {
-            return tsv::Fail(error, number, "the home of " + cells[0] + " has no line for the saved night");
         }
         Home home{cells[0], tsv::Words(cells[1]), cells[2], cells[3], ""};
         std::vector<std::string> people = home.others;

@@ -191,18 +191,39 @@ def tread_slab(heap, tr, s0, s1, z, worn, k, tone, rng, foot=None, ends=(False, 
             side = [p[0, i], p[2, i], p[4, i], p[5, i], (*tr.at(s / W, back), low), (*tr.at(s / W, deep), low)]
             c = np.array(side)
             heap.face(c, np.r_[tr.right * sign, 0.0], k['riser'], tone * 0.95)
+            laid_up(heap, tr.at(s / W, back), tr.at(s / W, deep), low, z - high, tr.right * sign, k, rng)
+
+
+def laid_up(heap, a, b, foot, top, out, k, rng):
+    """The upright side of a step from `a` to `b` (x, y) and from `foot` to `top` as the stones that carry it, in courses, before the plain face that is drawn there already and shows in
+    their joints (land.STEP_SIDE). The courses lie at the same heights on every step, so they run through from one to the next; a side lower than `least` stays one stone."""
+    w = L.STEP_SIDE
+    a, b, long = np.asarray(a, float), np.asarray(b, float), float(np.linalg.norm(np.subtract(b, a)))
+    if top - foot < w['least'] or long < 0.12:
+        return
+    g, quads, z0 = w['joint'] / 2, [], foot
+    z1 = (math.floor(foot / w['course']) + 1) * w['course']
+    while z0 < top - 0.02:
+        z1 = top if top - z1 < w['sliver'] else z1
+        cut = rng.uniform(0.3, 0.7) if long > w['long'] or rng.random() < w['split'] * (long > 0.3) else 1.0
+        for f0, f1 in ((0.0, cut), (cut, 1.0)) if cut < 1.0 else ((0.0, 1.0),):
+            p, q = lerp(a, b, f0 + g / long), lerp(a, b, f1 - g / long)
+            quads.append([(*p, z0 + g), (*q, z0 + g), (*q, z1 - g), (*p, z1 - g)])
+        z0, z1 = z1, z1 + w['course']
+    q, n = np.array(quads), len(quads)
+    heap.blocks(q, np.tile(np.r_[out, 0.0], (n, 1)), rng.uniform(*w['relief'], n), w['chamfer'], k['riser'], rng.choice(w['tones'], n), w['rough'], rng)
 
 
 def flag(heap, corners, z, k, tone, rng, sunk=0.0, side=0.0):
-    """A flag of a landing: `corners` (4, 2) and its height (one, or one a corner), a chamfer all round and under it its sides, `side` m high."""
+    """A flag of a landing: `corners` (n, 2), going round, and its height (one, or one a corner), a chamfer all round and under it its sides, `side` m high."""
     c = np.asarray(corners, float)
-    mid = c.mean(axis=0)
+    n, mid = len(c), c.mean(axis=0)
     inner = c + (mid - c) / np.maximum(np.linalg.norm(mid - c, axis=1, keepdims=True), 1e-9) * k['chamfer'] * 1.6
-    tilt = rng.uniform(-0.004, 0.004, 4)
-    low, high = np.c_[c, np.full(4, z - sunk - k['chamfer'] * 0.7) + tilt], np.c_[inner, np.full(4, z - sunk) + tilt]
+    tilt = rng.uniform(-0.004, 0.004, n)
+    low, high = np.c_[c, np.full(n, z - sunk - k['chamfer'] * 0.7) + tilt], np.c_[inner, np.full(n, z - sunk) + tilt]
     heap.face(high, (0, 0, 1), k['tread'], tone)
-    for i in range(4):
-        j = (i + 1) % 4
+    for i in range(n):
+        j = (i + 1) % n
         o = np.r_[(c[i] + c[j]) / 2 - mid, 0.0]
         heap.face([low[i], low[j], high[j], high[i]], unit(o) + (0, 0, 1.0), k['tread'], tone * 0.97)
         if side:
@@ -257,12 +278,14 @@ def stone_flight(heap, t, treads, held, k, rng):
         for f, sign, free in ((0.0, -1, not held[i][0]), (1.0, 1, not held[i][1])) if behind else ():      # the open side of a tread behind its slabs, whose ends close the front of it alone
             if free:
                 heap.face([(*tr.at(f, behind), foot), (*tr.at(f, tr.deep), foot), (*tr.at(f, tr.deep), tr.top - 0.012), (*tr.at(f, behind), tr.top - 0.012)], np.r_[tr.right * sign, 0.0], k['riser'], 0.95)
+                laid_up(heap, tr.at(f, behind), tr.at(f, tr.deep), foot, tr.top - k['nose'][1], tr.right * sign, k, rng)
         if i + 1 < len(treads) and not any(held[i]):                                       # a step that goes on beyond the one over it: the bank behind its ends is held by a stone
             over = treads[i + 1]
             for p, q in ((tr.a1, over.a0), (over.b0, tr.b1)):
                 if np.linalg.norm(q - p) > 0.01:
                     bank = [min(max(float(T.height_at(H, *v)), tr.top - 0.01), over.top - 0.01) for v in (q, p)]
                     heap.face([(*p, foot), (*q, foot), (*q, bank[0]), (*p, bank[1])], -np.r_[tr.up, 0.0], k['riser'], 0.9)
+                    laid_up(heap, p, q, foot, min(bank), -tr.up, k, rng)
         if landing and not k['setts']:
             landing_flags(heap, tr, left, k['border'], tuck, k, rng)
         corner_dirt(heap, tr, held[i], left, k, rng)
@@ -394,9 +417,20 @@ class Run:
                 self.c.append(a); self.n.append(na); self.top.append(it[5][0])
             self.c.append(b); self.n.append(nb); self.top.append(it[5][1])
             self.base.append(it[1][2] - it[2][2] / 2)
+        self.low = min(self.base)
+        self.measure()
+
+    @classmethod
+    def along_line(cls, c, n, top):
+        """A run that is no cheek of the plan: its points, what lies across it at each, the heights of its top."""
+        out = cls.__new__(cls)
+        out.c, out.n, out.top = c, n, top
+        out.measure()
+        return out
+
+    def measure(self):
         self.c, self.n, self.top = np.array(self.c), np.array(self.n), np.array(self.top)
         self.s = np.r_[0.0, np.cumsum(np.hypot(*np.diff(self.c, axis=0).T))]
-        self.low = min(self.base)
         d = np.diff(self.c, axis=0)
         h = np.unwrap(np.arctan2(d[:, 1], d[:, 0]))
         self.bends = [self.s[i + 1] for i in range(len(h) - 1) if abs(h[i + 1] - h[i]) > math.radians(5)]
@@ -650,10 +684,15 @@ def pier(heap, c, along, low, top, w, rng, cap=True, base=None, edge=0.02):
     n = max(1, int(round((top - low) / w['pier_course'])))
     hs = np.linspace(low, top, n + 1)
     for z0, z1 in zip(hs, hs[1:]):
-        heap.box(((*c, (z0 + z1) / 2), ax), (s + rng.uniform(-0.008, 0.012), s + rng.uniform(-0.008, 0.012), z1 - z0 - 0.008), w['stone'], float(tones(rng, w)), edge)
-    if base:
-        heap.box(((*c, (low + base[1]) / 2), ax), (base[0], base[0], base[1] - low), w['stone'], float(tones(rng, w)) * 0.96, 0.025)
-    heap.box(((*c, (low + top) / 2), ax), (s - 0.03, s - 0.03, top - low), 'joint', 1.05)
+        heap.box(((*c, (z0 + z1) / 2), ax), (s + rng.uniform(-0.008, 0.012), s + rng.uniform(-0.008, 0.012), z1 - z0 - 0.008), w['stone'], float(tones(rng, w)), edge, (-1, 1) if cap or z1 < top else (-1,))
+    if base:                                                                               # in courses of its own, the highest whole, over a core for their joints
+        tone, m = float(tones(rng, w)) * 0.96, max(1, int(round((base[1] - low) / (1.15 * w['pier_course']))))
+        zs = np.linspace(base[1], low, m + 1)
+        for i, (z1, z0) in enumerate(zip(zs, zs[1:])):
+            wide = base[0] - 0.006 * (i % 2)
+            heap.box(((*c, (z0 + z1) / 2), ax), (wide, wide, z1 - z0 - 0.008), w['stone'], tone * (1.0, 0.93, 1.05)[i % 3], 0.025, (-1, 1) if i else (-1,))
+        heap.box(((*c, (low + base[1]) / 2), ax), (base[0] - 0.05, base[0] - 0.05, base[1] - low - 0.03), 'joint', 1.05, covered=(-1, 1))
+    heap.box(((*c, (low + top) / 2), ax), (s - 0.03, s - 0.03, top - low), 'joint', 1.05, covered=(-1, 1))
     if not cap:
         return
     cap, lip = w['pier_cap'], s + 2 * w['lip']

@@ -10,7 +10,6 @@
 //   7. data/outfits.tsv: a fault names its line; every place where such a person is has one row, and no row is for nowhere;
 //      Suzu wears her stage dress everywhere but at noon
 // Build and run (from the repository root):
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_cast.cpp -o test_cast
 #include "app/ClipChange.h"
 #include "scene/CastList.h"
 
@@ -297,7 +296,7 @@ void TestData()
             const bool figure = file != "stands" && cells[0] == "figure" && dressed.count(cells[1]) == 1;
             if (stand || figure)
             {
-                places.insert(stand ? std::vector<std::string>{cells[0], cells[1], cells[5]} : std::vector<std::string>{cells[1], file, cells.back()});
+                places.insert(stand ? std::vector<std::string>{cells[0], cells[1], cells[5]} : std::vector<std::string>{cells[1], file, cells.back().substr(0, cells.back().find(':'))}); // GROUP:what they do
             }
             return true;
         });

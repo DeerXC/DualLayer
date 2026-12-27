@@ -90,6 +90,7 @@ void TownSession::TalkToPeople(Frame& frame)
         const std::string id = m_book.Photos(m_scene.Progress())[static_cast<std::size_t>(photo)].id;
         const bool said = m_talk.Show(m_talks, m_scene.Progress(), id);
         DL_LOG_INFO("Stage", "%s shown to %s%s", id.c_str(), m_talk.With().c_str(), said ? "" : ": nothing is said to it");
+        m_where = m_where == where::Step::InHand ? where::Step::Answered : m_where;
     }
     if (!frame.usePressed)
     {
@@ -101,6 +102,12 @@ void TownSession::TalkToPeople(Frame& frame)
         {
             ShowPhoto();
         }
+        frame.usePressed = false;
+        return;
+    }
+    if (m_where == where::Step::Asked) // E on the question is for its answers, sooner
+    {
+        RaiseWhere();
         frame.usePressed = false;
         return;
     }
@@ -180,6 +187,42 @@ void TownSession::StepAside(const Frame& frame)
         return open;
     };
     m_talkView.Begin(her, at, m_camera.Yaw(), sees);
+}
+
+void TownSession::RaiseWhere()
+{
+    m_sound.Play("photo_hand");
+    m_fan.Raise(static_cast<int>(m_book.Photos(m_scene.Progress()).size()));
+    m_where = where::Step::InHand;
+}
+
+void TownSession::AskWhere(const Frame& frame)
+{
+    using where::Step;
+    const day::Day& day = m_scene.Progress();
+    const bool night = m_scene.Moment() == day::Moment::Night;
+    if (m_where == Step::Left && (!night || day.Facts().size() != m_whereKnown))
+    {
+        m_where = Step::Open;
+    }
+    if ((m_where == Step::Asked || m_where == Step::InHand || m_where == Step::Answered) && !m_talk.Running())
+    {
+        m_whereKnown = day.Facts().size();
+        m_where = m_where == Step::Answered ? Step::Open : Step::Left; // a wrong photo: the question comes again
+    }
+    if (m_where == Step::Asked && m_talk.LineRead())
+    {
+        RaiseWhere();
+    }
+    const talk::Entry* ask = m_talks.Named(where::kAsk);
+    if (m_where != Step::Open || ask == nullptr || !m_story || m_opening || !m_ending.empty() || m_book.TellsNames() || !Quiet(frame) ||
+        !where::MayAsk(day, m_scene.Moment(), m_whereClues))
+    {
+        return;
+    }
+    DL_LOG_INFO("Stage", "where is Sora: the photos are asked");
+    m_talk.Say(*ask, m_player.Feet(), m_scene.Moment()); // with herself, where she stands: walking off ends it as it does any talk
+    m_where = Step::Asked;
 }
 
 void TownSession::PhotoKeys(Frame& frame, bool q, int step)
@@ -325,7 +368,8 @@ void TownSession::DrawLine(const std::string& who, talk::Face face, const std::s
         picture = std::filesystem::exists(own) ? own : picture;
     }
     subtitle::Draw(*m_hud, layout, who, face, alpha, picture,
-                   photofan::Ease(std::min((now - m_cardSince) / kCardIn, 1.0f)));
+                   photofan::Ease(std::min((now - m_cardSince) / kCardIn, 1.0f)),
+                   subtitle::PortraitLight(m_gpu.models.Target().light, m_endPeople == "darkroom"));
 }
 
 } // namespace dl

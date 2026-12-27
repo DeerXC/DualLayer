@@ -88,6 +88,7 @@
 #include "scene/Crowd.h"
 #include "scene/StairAhead.h"
 #include "scene/WayBack.h"
+#include "scene/Where.h"
 
 #include <array>
 #include <cstdint>
@@ -201,6 +202,8 @@ class TownSession
     void PhotoKeys(Frame& frame, bool q, int step);
     /// The chosen photo goes to the other person: the camera cuts to the two of them.
     void ShowPhoto();
+    void AskWhere(const Frame& frame); ///< where Sora is, picked from the photos (scene/Where.h)
+    void RaiseWhere();
     void ApplyMapOption(const Frame& frame, int option);
     /// The book open (at the map or at the page last read) or shut: the mouse is free while it is open.
     void OpenBook(bool map);
@@ -241,24 +244,23 @@ class TownSession
     Vec3 LineHand(const Vec3& feet, float dt);
     void ChangeLine(const Vec3& feet); ///< unties or ties the line in reach of `feet`
     bool m_knotShot = false;  ///< the shot that is on is that of the work at a knot: let go of as the hands are done
+    bool m_handsSeen = false; ///< the shot that is on is one of ShowHands, on its way back too: who stands before the eye is drawn in part
     float m_knotYaw = 0.0f;  ///< UNITS: radians: its heading, kept by the view behind her once the line is tied
     void ShowKnot(const Vec3& knot, const Vec3& feet);
     /// The view of what she does with her hands `at` a place, from beside her: `out` metres off and `up` over it, for `hold` seconds at the most.
     /// false: no place for the eye there. The keys go on by the view beneath it.
-    bool ShowHands(const Vec3& at, const Vec3& feet, float out, float up, float hold);
+    bool ShowHands(const Vec3& at, const Vec3& feet, float out, float up, float hold, const Vec3* toward = nullptr);
     void ShowShove(float dt); ///< the block or the crate from beside her while she holds it
     bool m_shoveSettles = false; ///< it slides onto its place: the view is on its way back
     float m_shoveShown = 0.0f; ///< UNITS: seconds left in which nothing else is offered; over 0 all the while she holds it
     /// E at the lantern of the lighthouse door: she takes it off its stone and hangs it on its hook (scene/LanternWork.h).
     void BeginLantern(const Vec3& feet);
-    /// The lantern from her fist, on its way there, or swinging out on its hook; false: it is still at one of its places.
-    bool CarryLantern(const Vec3& feet, bool seen, float dt);
+    /// The lantern from her fist, on its way there, or swinging out on its hook (Things::Carry); `seen`: she is in the picture.
+    void CarryLantern(const Vec3& feet, bool seen, float dt);
     /// Its light, where it is now: in the evenings at both places, in the storm night under the hood only.
     void LightDoorLantern();
     /// Her feet and her hands are at a knot or at the lantern, not the player's.
     bool AtWork() const { return m_knotWork.Busy() || m_lanternWork.Busy(); }
-    /// What she carries goes with her (Things::Carry); `seen`: she is in the picture.
-    void CarryInArms(const Vec3& feet, bool seen, float dt);
     /// The lines as they hang at noon and in the evening, the
     /// line in her hands from `hand`; nullptr: every line where it is tied (a photo). The new count of `table`.
     int AddLines(scene::SceneObject* table, int count, const Vec3* hand) const;
@@ -309,8 +311,11 @@ class TownSession
     void ShowTitle();
     void MoveFilmCamera(float dt); ///< the view of the step `eye` (app/Script.h), over the one of the game
     void GoOnFromSave(); ///< what the scenes of the start leave behind, for a game that has had them
-    // the opening's beats 0 to 7 (TownSessionOpening.cpp)
+    // the opening's beats 0 to 7, the evening she remembers after the first photo (TownSessionOpening.cpp)
+    bool OpeningDue() const;
     void StartOpening();
+    void EndOpening();                    ///< back in the night where she stood; from the last beat, or skipped from the pause
+    void TellToWalk();                    ///< whether the keys to walk are still told
     void StartFestival(); ///< the opening's 19:30: no storm, everyone there, every light on
     /// What a step of the opening asks of the things, the body and the view; false: the game does not do it yet.
     bool DoOpening(const beats::Step& step);
@@ -339,6 +344,7 @@ class TownSession
     void DrawBeats();
     /// What she is about, over the notebook's list, and said once as it changes (scene/Aims.h).
     void KeepAim(const Frame& frame);
+    const beats::Shot* ShotOf(const std::string& name) const; ///< by name from the tables of the ending and of the opening
     const aim::Aim* NoteAim(); ///< the aim of now, written over the list; nullptr for none
     bool PictureElsewhere() const;         ///< a framed shot shows something without her: she stands meanwhile
     void SayInPassing(const Frame& frame); ///< a line of data/passing.tsv where she comes past, while it is quiet
@@ -430,6 +436,7 @@ class TownSession
 
     // ---- the scene side (docs/DESIGN.md 3.1, 4)
     std::string m_vain;                  ///< the scene of a try that did not help (data/beats.tsv *_loose, *_late), shown once the night is back; "": none
+    bool m_openingDue = false;           ///< and before it the evening that she remembers
     bool m_churchDue = false;            ///< the first return has still to show the light in the church (first_return)
     std::set<std::string> m_nightFlags; ///< the flags whose scene the night has shown (ShowSaved), and those of the save
     ScenePlay m_scene;         ///< the progress, the moment, the camera at the eye
@@ -449,6 +456,9 @@ class TownSession
     aim::Aims m_aims;              ///< what she is about (scene/Aims.h)
     std::vector<mapnames::Name> m_mapNames; ///< data/mapnames.tsv, printed on the map page
     passing::Passings m_passings;  ///< what is said as she comes past a place (scene/Passing.h)
+    /// near_sora of data/beats.tsv, said once in a game that runs, as they are. Due: she has been within reach of Sora's sight, and it waits for quiet
+    enum class SoraWord { Open, Due, Told };
+    SoraWord m_soraWord = SoraWord::Open;
     std::string m_recalled;        ///< the photo she thinks of as she speaks, shown beside the line; "" for none
     float m_recallUp = 0.0f;       ///< 0 .. 1: how far it is up
     std::string m_leadLine;        ///< her word of it as it changes,
@@ -464,6 +474,7 @@ class TownSession
     bool m_atSheet = false;       ///< the view is on a sheet she reads (LookAtSheet)
     Vec3 m_sheetFeet{};           ///< where she stood as it began
     bool m_opening = false;       ///< beats 0 to 7 play: no moment of the Day is on the screen, no book, no camera
+    ScenePlay::Place m_rememberedAt;      ///< where she stands in the night meanwhile
     beats::BeatPlaces m_endPlaces; ///< data/ending.tsv
     std::string m_ending;         ///< the sequence that plays, "finale" or "ending"; empty: neither
     static constexpr const char* kCalmPeople = "calm"; ///< the group with which the people of data/stands.tsv stand and talk again (5.5)
@@ -515,8 +526,6 @@ class TownSession
     tie::LanternWork m_lanternWork; ///< from E at the lantern to the lantern on its hook (scene/LanternWork.h)
     Swing m_lanternSwing;
     Vec3 m_lanternAt{}; ///< its middle, while CarryLantern draws it
-    std::string m_carried;         ///< the line (scene/Ties.h) of the thing in her arms, or on its way there or from there; empty: none
-    float m_carriedUp = 0.0f;      ///< 0 .. 1: from its place to her arms, below 0 while they reach for it
     float m_lineRight = 1.0f;      ///< 0 .. 1: the line she carries is in her right hand, 0 in the left
     bool m_lineToRight = true;     ///< the hand it is to be in
     bool m_lineTrails = false;     ///< its end is behind her: the hand hangs at her side and draws it along
@@ -527,6 +536,9 @@ class TownSession
     float m_playedDrive = 0.0f;    ///< loops done
     Deed m_handsBegin = Deed::None; ///< for the one frame in which a clip of her hands begins
     bool m_justTied = false;       ///< a knot she has just made or undone: to work on it again is not told before she has stepped away
+    where::Step m_where = where::Step::Open;
+    std::size_t m_whereKnown = 0;  ///< the known facts as the question was put away
+    int m_whereClues = 2;          ///< [finale] clues
     bool m_photosRaised = false;   ///< she has raised them once: the prompt of Q goes
     bool m_photoShown = false;   ///< one was shown once: its key is told no more
     bool m_escDown = false;

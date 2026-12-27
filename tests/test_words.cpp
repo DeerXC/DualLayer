@@ -1,6 +1,4 @@
 // test_words.cpp - the words on the screen (src/render/Hud.h WrapText, AddWords): no window, no GPU, no town file.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_words.cpp -o test_words
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only words
 // What is checked:
 //   1. every character is in the font; a long line is wrapped to the width, nothing is lost of it, and no rectangle
 //      leaves the screen, on a laptop screen and on a small window
@@ -102,7 +100,7 @@ void TestPromptRow()
         {
             const float h = static_cast<float>(height);
             const dl::PromptRow free = dl::PlacePrompt(height, false);
-            CHECK(free.top > 0.8f * h && free.top + free.height <= 0.91f * h);
+            CHECK(free.top > 0.9f * h && free.top + free.height <= 0.985f * h);
             const dl::PromptRow under = dl::PlacePrompt(height, true);
             CHECK(under.top >= h * (1.0f - dl::subtitle::kMarginBelow) && under.top + under.height <= h);
         }

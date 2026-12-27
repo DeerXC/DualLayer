@@ -50,7 +50,8 @@ bool Models::UploadTown(BatchMesh& mesh, float cellSize, GpuMesh& target, const 
     {
         return true; // a state without props
     }
-    const BatchShape shape = ShapeOf(mesh);
+    BatchShape shape = ShapeOf(mesh);
+    std::vector<BatchCell> casts = BacksLast(mesh, shape);
     const std::size_t batchBytes = mesh.vertices.size() * sizeof(BatchVertex);
     const std::size_t shapeBytes = shape.vertices.size() * sizeof(ShapeVertex);
     HRESULT hr = CreateFixedBuffers(mesh.vertices.data(), batchBytes, mesh.indices, "Models.Batch", target.vertexBuffer, target.indexBuffer);
@@ -66,13 +67,19 @@ bool Models::UploadTown(BatchMesh& mesh, float cellSize, GpuMesh& target, const 
     }
     target.indexCount = static_cast<UINT>(mesh.indices.size());
     target.cells = mesh.cells;
+    std::uint32_t cast = 0; // the triangles a shadow map draws
+    for (const BatchCell& cell : casts)
+    {
+        cast += cell.indexCount / 3;
+    }
+    target.casts = std::move(casts);
     target.slim = FindSlim(mesh);
     // the bytes on the GPU, so that a change of the town or of the vertex is judged by its memory (tools/perf.ps1)
     constexpr double kMegabyte = 1024.0 * 1024.0;
     const std::size_t indexBytes = mesh.indices.size() * sizeof(std::uint32_t);
-    DL_LOG_INFO("Models", "%s: %d polygons, %zu triangles, %zu vertices, %.1f MB, its shape %zu vertices, %.1f MB, in %zu cells, %zu slim things",
+    DL_LOG_INFO("Models", "%s: %d polygons, %zu triangles, %zu vertices, %.1f MB, its shape %zu vertices, %.1f MB, %u triangles cast, in %zu cells, %zu slim things",
                 what, mesh.objects, mesh.indices.size() / 3, mesh.vertices.size(), static_cast<double>(batchBytes + indexBytes) / kMegabyte,
-                shape.vertices.size(), static_cast<double>(shapeBytes + indexBytes) / kMegabyte, mesh.cells.size(), target.slim.size());
+                shape.vertices.size(), static_cast<double>(shapeBytes + indexBytes) / kMegabyte, cast, mesh.cells.size(), target.slim.size());
     return true;
 }
 
@@ -174,7 +181,8 @@ std::array<const GpuMesh*, 2> Models::TownParts(const Picture& picture) const
     return {&m_batch, &m_stateBatches[static_cast<std::size_t>(picture.scenery.state)]};
 }
 
-int Models::DrawTownShape(ID3D11DeviceContext* context, const GpuMesh& town, const std::vector<std::uint32_t>& order)
+int Models::DrawTownShape(ID3D11DeviceContext* context, const GpuMesh& town, const std::vector<BatchCell>& cells,
+                          const std::vector<std::uint32_t>& order)
 {
     context->IASetInputLayout(m_shaders.shapeLayout.Get());
     context->VSSetShader(m_shaders.shapeVS.Get(), nullptr, 0);
@@ -184,7 +192,7 @@ int Models::DrawTownShape(ID3D11DeviceContext* context, const GpuMesh& town, con
     context->IASetVertexBuffers(0, 1, &vertices, &stride, &offset);
     context->IASetIndexBuffer(town.shapeIndices.Get(), DXGI_FORMAT_R32_UINT, 0);
     int draws = 0;
-    DrawRuns(town.cells, order, [&](std::uint32_t first, std::uint32_t count)
+    DrawRuns(cells, order, [&](std::uint32_t first, std::uint32_t count)
     {
         context->DrawIndexed(count, first, 0);
         ++draws;
@@ -199,10 +207,10 @@ int Models::CastTown(ID3D11DeviceContext* context, const Picture& picture, const
     int draws = 0;
     for (const GpuMesh* town : TownParts(picture))
     {
-        VisibleCells(town->cells, [&](const BatchCell& cell)
+        VisibleCells(town->casts, [&](const BatchCell& cell)
                      { return scene::IsShown(cell.states, picture.townBits) && (frustum == nullptr || !BoxOutside(*frustum, cell.lo, cell.hi)); },
                      nullptr, m_cellOrder);
-        draws += DrawTownShape(context, *town, m_cellOrder);
+        draws += DrawTownShape(context, *town, town->casts, m_cellOrder);
     }
     return draws;
 }
@@ -248,7 +256,7 @@ void Models::DrawTown(ID3D11DeviceContext* context, const Picture& picture)
             context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
         }
         context->PSSetShader(nullptr, nullptr, 0);
-        m_drawCalls += DrawTownShape(context, *town, m_cellOrder);
+        m_drawCalls += DrawTownShape(context, *town, town->cells, m_cellOrder);
     }
     ID3D11ShaderResourceView* artMap = m_artMap.Get(); // the occlusion map of the hand-made town (t5, s2)
     ID3D11SamplerState* artSampler = m_artSampler.Get();

@@ -1,6 +1,5 @@
 // test_artmap.cpp - the reader of the town's occlusion map (src/render/ArtMap.h, docs/ARCHITECTURE.md, Hand-made art).
 // Build and run (from the repository root):
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_artmap.cpp -o test_artmap
 // Checks:
 //   1. the levels of a map lie one after another from the header to the end of the file, each of its own rows of blocks
 //   2. a file that is cut short, too long, of another format, of a side that is no whole block or without every mip is refused

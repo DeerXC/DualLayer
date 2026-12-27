@@ -57,6 +57,7 @@ class ArtMesh(NamedTuple):
     both: bool               # drawn from both sides (a sheet: cloth, an awning)
     mapped: bool             # takes the occlusion map (a mesh without texture coordinates does not: leaves, louvres, iron)
     pane: bool = False       # the pane of a window: glass, or paint named for it (`paint_pane`, a window that never mirrors)
+    states: int = 15         # the prop states that show it (dlt.ALL_STATES); the ferry's are one each
 
 
 def ramp_at(value):

@@ -432,3 +432,26 @@ curl = [[0.14, 40], [0.69, 28]]
 swing = [[0.98, -5.5], [0.09, -5.5], [0.5, 6.05], [0.6, 6.05]]
 elbow = [[0.13, 24], [0.63, 35]]
 out = [[0.05, 17.5], [0.55, 14.5]]
+
+[move.sip_1]                        # a gull goes over: the look follows it from one side to the other
+enter = ["sip", 0.0]
+leave = ["sip", 0.0]
+seconds = 5.4
+[move.sip_1.keys]
+sp_yaw = [[1, -8.7], [3.4, 7.3]]
+sp_pitch = [[1, 4.0], [3.4, 4.0]]
+hd_yaw = [[0.8, -30.0], [1.6, -28.0], [3.2, 18.0], [3.9, 20.0]]
+hd_pitch = [[0.8, -16.0], [2.2, -22.0], [3.4, -15.0], [4.4, -3.0]]
+
+[move.sip_2]                        # the cold gets up from the stone: the shoulders rise, she shakes it off and laughs
+enter = ["sip", 0.0]
+leave = ["sip", 0.0]
+seconds = 4.6
+[move.sip_2.keys]
+sp_yaw = [[2.4, 6.3], [3.2, 6.3]]
+sp_pitch = [[0.8, 15.0], [1.6, 15.0], [2.4, 11.0], [2.7, 14.0], [3, 11.0]]
+hd_roll = [[2.4, 6.0], [3.2, 5.0]]
+hd_yaw = [[1.6, 0.0], [2.3, 22.0], [3.1, 21.0]]
+hd_pitch = [[0.8, 7.0], [1.6, 6.0], [2.4, -8.0], [2.7, -1.0], [3, -8.0], [3.5, -3.0]]
+l_sh_up = [[0.7, 11.0], [1.5, 11.0], [2.1, 1.0]]
+r_sh_up = [[0.7, 8.5], [1.5, 8.5], [2.1, -1.5]]

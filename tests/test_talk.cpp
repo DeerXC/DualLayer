@@ -1,6 +1,4 @@
 // test_talk.cpp - what the people say (src/scene/Talk.h; data/people.tsv, data/talk.tsv; no window, no GPU).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_talk.cpp src/core/Config.cpp -o test_talk
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only talk
 // Why: a talk is data the author edits; a name that is no one, a flag that nothing sets or a character with no glyph
 // would show only in play, as a talk never said or a box on the screen. They are found here.
 // What is checked:
@@ -28,6 +26,7 @@
 #include "check.h"
 #include "render/Font12.h"
 #include "scene/Talk.h"
+#include "scene/Where.h"
 
 #include <cstddef>
 #include <cstdio>
@@ -302,9 +301,10 @@ void TestData()
     for (const dl::talk::Person& p : t.People())
     {
         const bool keeps = p.name != dl::talk::kPlayer && p.name != "sora";
-        const std::string noon = p.name == "teru" ? "back.teru" : "secret.noon"; // her father has an entry of his own
+        const std::string noon = p.name == "teru" ? "back.teru" : p.name == "kochi" ? "storm.noon" : "secret.noon"; // two have an entry of their own
+        const std::string dusk = p.name == "teru" ? "dusk.teru" : p.name == "kochi" ? "storm.dusk" : "secret.evening";
         CHECK((IdOf(t.Pick(p.name, Day(), Moment::Noon, "")) == noon) == keeps);
-        CHECK((IdOf(t.Pick(p.name, Day(), Moment::Evening, "")) == "secret.evening") == keeps);
+        CHECK((IdOf(t.Pick(p.name, Day(), Moment::Evening, "")) == dusk) == keeps);
         CHECK(IdOf(t.Pick(p.name, Day(), Moment::Night, "")).rfind("secret", 0) != 0);
     }
     // in full once: the second person hears Nagi's line alone, and goes on with their own talk
@@ -312,10 +312,18 @@ void TestData()
     dl::talk::Apply(*t.Pick("suzu", second, Moment::Noon, ""), second, Moment::Noon);
     const dl::talk::Entry* shorter = t.Pick("gou", second, Moment::Noon, "");
     CHECK(second.Has("secret_told") && IdOf(shorter) == "short.noon" && shorter->lines.size() == 1);
-    CHECK(IdOf(t.Pick("teru", second, Moment::Evening, "")) == "short.evening");
+    CHECK(IdOf(t.Pick("gou", second, Moment::Evening, "")) == "short.evening");
+    second.Set("aerial"); // Kochi is told of the storm only while nothing has been done about it
+    CHECK(IdOf(t.Pick("kochi", second, Moment::Evening, "")) == "short.evening");
     // a person first met at night has met Nagi: the first noon after is no first meeting, and says no secret
     Day night;
+    night.Talk("gou", Moment::Night);
+    CHECK(IdOf(t.Pick("gou", night, Moment::Noon, "")) == "crack.gou");
+    // but for her father, who greets her in the night and once more by day, where he sees her for the first time
+    CHECK(IdOf(t.Pick("teru", night, Moment::Night, "")) == "night.teru");
     night.Talk("teru", Moment::Night);
+    CHECK(IdOf(t.Pick("teru", night, Moment::Noon, "")) == "back.teru" && IdOf(t.Pick("teru", night, Moment::Evening, "")) == "dusk.teru");
+    night.Talk("teru", Moment::Noon);
     CHECK(IdOf(t.Pick("teru", night, Moment::Noon, "")) == "sora.teru");
     // in the evening after a talk at noon, a photo shown is answered before the remembered words are said
     Day day;
@@ -359,6 +367,34 @@ void TestData()
     CHECK(boxes == 0); // python tools/font/bake.py
 }
 
+/// Where Sora is: when it is asked, and that each of the ten photos is answered, one of them with the place (scene/Where.h).
+void TestWhere()
+{
+    dl::day::Day day;
+    for (const char* flag : {"aerial", "sea_watch", "stair"})
+    {
+        CHECK(!dl::where::MayAsk(day, Moment::Night, 0) && day.Set(flag));
+    }
+    CHECK(dl::where::MayAsk(day, Moment::Night, 0) && !dl::where::MayAsk(day, Moment::Evening, 0) && !dl::where::MayAsk(day, Moment::Night, 1));
+    CHECK(day.Learn("spare_key") && !dl::where::MayAsk(day, Moment::Night, 2));
+    CHECK(day.Learn("teru_studio") && dl::where::MayAsk(day, Moment::Night, 2));
+
+    dl::talk::Talks t;
+    std::string error;
+    CHECK(t.Load("data/people.tsv", "data/talk.tsv", error) && t.Named(dl::where::kAsk) != nullptr);
+    for (const std::string& photo : dl::day::Photos())
+    {
+        const dl::talk::Entry* e = t.Answer(dl::talk::kPlayer, day, Moment::Night, photo);
+        CHECK(IdOf(e) == "where." + photo);
+        dl::day::Day after = day;
+        if (e != nullptr)
+        {
+            dl::talk::Apply(*e, after, Moment::Night);
+        }
+        CHECK(dl::where::MayAsk(after, Moment::Night, 2) == (photo != "E4")); // the right one ends the question
+    }
+}
+
 } // namespace
 
 int main()
@@ -371,6 +407,7 @@ int main()
     TestEveryone();
     TestLoad();
     TestData();
+    TestWhere();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

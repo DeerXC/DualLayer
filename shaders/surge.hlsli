@@ -25,6 +25,9 @@
 #define SURGE_CRESTS 3
 // How much more light a metre of it takes than one of the still sea: sand and torn weed, which hide the stones.
 #define SURGE_MURK 30.0f
+#define SURGE_CALM 15.0f   // so far behind the front the water begins to calm, and three times as far it mirrors the town again
+#define SURGE_BENT 5.2f    // the farthest the noise of SurgeBehind moves the front
+#define SURGE_COVERS 0.8f  // the depth from which on it hides what lies in it
 #define SURGE_HULL 1.6f    // from the middle of a boat to where the water that carries it is read
 #define SURGE_LEAN 0.4f    // the steepest a boat leans: 22 degrees
 #define SURGE_ROLLS 2.1f   // how much more a boat leans than the swell under it, as it rolls on. TUNE: 1 .. 2.5
@@ -39,13 +42,6 @@
 #define SURGE_TIED 0.2f
 // KEEP IN SYNC: kRidesFrom in src/render/StaticBatch.h: the vertex of a boat has x of its middle and this in uv.x
 #define SURGE_RIDES_FROM -1000.0f
-// KEEP IN SYNC: kSitsFrom there: the same for the still people in a boat
-#define SURGE_SITS_FROM -2000.0f
-#define SURGE_STAGE_OWN 3.0f    // ... and within this of its middle is the stage itself
-#define SURGE_SEAT 0.72f        // the hips of those who sit in the boats of the public, over the sea's level
-#define SURGE_DUCK 0.75f        // how far they bend, radians. TUNE: 0.5 .. 0.9
-#define SURGE_DUCK_FROM 10.0f   // ... from the front this far before their boat ...
-#define SURGE_DUCK_TO 4.0f      // ... to this far: two thirds of a second
 #define SURGE_MIDDLE 6.0f  // x of the middle of the quay ...
 #define SURGE_WIDE 46.0f   // ... to where the bank is whole on both sides, and it is gone SURGE_FADE farther
 #define SURGE_FADE 34.0f
@@ -63,7 +59,7 @@ float SurgeBehind(float x, float z, float t)
 // How far crest i stands from the place `behind` metres behind the front (0 on the crest, less before it).
 float SurgeFromCrest(float behind, int i)
 {
-    return behind - SURGE_FACE - SURGE_APART * i;
+    return behind - SURGE_FACE - SURGE_APART * (float)i;
 }
 
 // The metres the surge adds to the sea at the place at rest (x, z), `t` seconds after it began (0 or less: none).
@@ -108,6 +104,30 @@ float SurgeMurk(float depth, float high)
     return depth * (1.0f + SURGE_MURK * saturate(high));
 }
 
+// How much of the town's image the surge leaves at (x, z), 1 all of it: its face is broken water, and so is the water it has just run over, which
+// lies level but has not calmed yet. Without the second the boats stood in it as clear shapes, a mirror half a second behind a wave.
+// `slope` is SurgeSlope there.
+float SurgeMirror(float x, float z, float t, float2 slope)
+{
+    const float face = 0.7f * saturate(2.0f * length(slope));
+    // where the front is long past, and before there is one, the noise that bends it is not asked: it moves it by SURGE_BENT at most
+    if (t <= 0.0f || SURGE_FROM + SURGE_SPEED * t - SURGE_BENT - z > 3.0f * SURGE_CALM)
+    {
+        return 1.0f - face;
+    }
+    const float churned = saturate(SurgeHeight(x, z, t)) * (1.0f - smoothstep(SURGE_CALM, 3.0f * SURGE_CALM, SurgeBehind(x, z, t)));
+    return 1.0f - max(face, 0.9f * churned);
+}
+
+// Whether the surge hides what stands at p from every eye over the water, `level` the height of the still sea: it lies deeper under the surge
+// than the swell can lower it (SURGE_COVERS), and through so much of that water (SurgeMurk) nothing of it is left in eight bits. The sea is
+// drawn over it later, so its light need not be worked out: in the picture of the flooded quay that is most of the ground.
+bool SurgeHides(float3 p, float level, float t)
+{
+    const float high = SurgeHeight(p.x, p.z, t);
+    return high > SURGE_COVERS && p.y < level + high - SURGE_COVERS;
+}
+
 // How the surge carries a boat whose middle floats at (x, z): x the metres it is lifted, y and z the slopes it leans by
 // over x and z (the tangent of the lean, SURGE_LEAN at most). The mean and the differences of the water a hull's half
 // away on four sides: at its middle alone the steep face threw a boat up in one frame. One answer a boat, so none is
@@ -142,20 +162,6 @@ float3 SwellRide(float x, float z, float t, float3 sea)
     return free * float3(0.25f * (east + west + north + south), lean * (east - west), lean * (north - south));
 }
 
-// How far the still people of a boat whose middle floats at (x, z) are bent over their hips as the front comes, in radians: those in the
-// boats of the public (tools/map/island/parts/stage.py person) duck, a boat at a time; nobody sits in the others.
-// WHY: they sat upright, the hands in the lap, while the wave threw them up.
-float SurgeDuck(float x, float z, float t)
-{
-    const float2 stage = float2(x - SURGE_STAGE_X, z - SURGE_STAGE_Z);
-    const float apart = length(stage);
-    if (t <= 0.0f || apart < SURGE_STAGE_OWN || apart > SURGE_STAGE_REACH)
-    {
-        return 0.0f;
-    }
-    return SURGE_DUCK * smoothstep(-SURGE_DUCK_FROM, -SURGE_DUCK_TO, SurgeBehind(x, z, t));
-}
-
 // The foam of the surge, how much of it covers the water (0 .. 1, never whole: the shape of the wave stays seen through it): on the lip
 // of each crest, spilling down the upper part of its face, and behind it strips that lie along the way the water runs and tear apart.
 // The face below the lip stays dark water. WHY: foam over the whole face is a white sheet, and its height is lost.
@@ -180,9 +186,13 @@ float SurgeFoam(float x, float z, float t)
     }
     const float thread = 1.0f - smoothstep(0.0f, 0.5f, abs(behind - 0.35f)); // a broken line where the foot meets the dry stone
     const float cover = smoothstep(0.0f, 0.22f, max(lip, 0.75f * thread) - lerp(1.05f, 0.3f, torn));
-    // thin threads drawn down the first face by the water that climbs it
-    const float climb = smoothstep(0.0f, 0.3f * SURGE_FACE, behind) * (1.0f - smoothstep(0.8f * SURGE_FACE, 1.2f * SURGE_FACE, behind));
-    const float threads = 0.13f * climb * smoothstep(0.55f, 0.75f, CloudNoise(5.2f * bent, 0.35f * run));
+    // threads that hang from the lip down the first face: the lower, the less of the noise is over the cut, so each one narrows to a point and
+    // has a length of its own. WHY: of one width from the foot to the lip they stood on the face as a row of bars
+    const float up = saturate(behind / SURGE_FACE); // 0 at the foot of the face, 1 at its top
+    const float cut = lerp(0.95f, 0.52f, up);
+    const float strands = 0.6f * CloudNoise(2.7f * bent, 0.5f * run) + 0.4f * CloudNoise(8.3f * bent + 3.1f, 0.9f * run); // broad ones and fine ones
+    const float hang = smoothstep(0.3f, 0.7f, up) * (1.0f - smoothstep(0.9f * SURGE_FACE, 1.3f * SURGE_FACE, behind));
+    const float threads = 0.26f * hang * smoothstep(cut, cut + 0.16f, strands);
     return max(threads, cover * lerp(0.35f, 0.75f, CloudNoise(3.7f * bent + 1.1f, 2.6f * run)));
 }
 

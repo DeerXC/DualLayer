@@ -1,8 +1,6 @@
 // test_batch.cpp - tests of the vertex of the static batch (no window, no GPU): src/render/StaticBatch.h, and of the
 // squares of the batch and what a view sees of them: src/render/Culling.h. The baking of the town itself is tested in
 // tests/test_town.cpp.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_batch.cpp -o test_batch
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only batch
 // What is checked: the vertex is 80 bytes (what the input layout of the renderer assumes); sRGB to linear at the ends
 // and in the middle and on both sides of the knee of the curve. Squares: every triangle is in exactly
 // one square, the squares follow each other in the index buffer, each box holds its triangles, a size of 0 gives one
@@ -21,6 +19,7 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <utility>
 #include <vector>
 
@@ -149,6 +148,27 @@ void TestShape()
         CHECK(to.ride[0] == (i < 6 ? 0.0f : from.uv[0]) && to.ride[1] == (i < 6 ? 0.0f : from.uv[1]));
     }
     CHECK(dl::ShapeOf(dl::BatchMesh{}).indices.empty());
+}
+
+// a polygon with both its sides beside one with a single side: the back goes to the end of its square and is not cast, in the batch and the shape alike
+void TestBacksLast()
+{
+    dl::BatchMesh m;
+    AddTriangle(m, 3.0f, 3.0f);
+    AddTriangle(m, 3.0f, 3.0f); // its back: corners of its own at the same places, wound the other way
+    std::swap(m.indices[4], m.indices[5]);
+    AddTriangle(m, 5.0f, 8.0f);
+    AddTriangle(m, 20.0f, 3.0f); // another square
+    dl::SortIntoCells(m, 16.0f);
+    dl::BatchShape shape = dl::ShapeOf(m);
+    const std::vector<dl::BatchCell> once = dl::BacksLast(m, shape);
+    CHECK(m.cells.size() == 2 && m.cells[0].indexCount == 9); // the camera is given all of them
+    CHECK(once.size() == 2 && once[0].firstIndex == 0 && once[0].indexCount == 6 && once[1].firstIndex == 9 && once[1].indexCount == 3);
+    CHECK((m.indices == std::vector<std::uint32_t>{0, 1, 2, 6, 7, 8, 3, 5, 4, 9, 10, 11}));
+    for (std::size_t i = 0; i < m.indices.size(); ++i)
+    {
+        CHECK(std::memcmp(shape.vertices[shape.indices[i]].position, m.vertices[m.indices[i]].position, 3 * sizeof(float)) == 0);
+    }
 }
 
 // a box of 24 vertices, turned by `turn` about the vertical
@@ -415,6 +435,7 @@ int main()
     TestSrgb();
     TestCells();
     TestShape();
+    TestBacksLast();
     TestSlim();
     TestCrown();
     TestFrustum();

@@ -94,6 +94,7 @@ struct GpuMesh
     Microsoft::WRL::ComPtr<ID3D11Buffer> shapeVertices; ///< the same triangles by place alone (render/StaticBatch.h ShapeOf)
     Microsoft::WRL::ComPtr<ID3D11Buffer> shapeIndices;
     std::vector<BatchCell> cells; ///< the squares of the ground and their ranges (render/StaticBatch.h)
+    std::vector<BatchCell> casts; ///< the same without the back sides of its polygons, for the shadow map (BacksLast)
     std::vector<SlimThing> slim;  ///< its posts, beams and rails (render/SlimThings.h)
 };
 

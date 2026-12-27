@@ -376,6 +376,7 @@ float3 LampOnSurface(float3 light, float3 tint, float3 albedo)
 // Whether a lamp of the colour `tint` keeps its own hue on a surface: a red lamp, its green under a quarter of its red (the darkroom's safelight, DESIGN 5.2; the
 // amber of the town's lamps has 0.6). In the peach of LampOnSurface a red room would be a warm one.
 #define LAMP_RED 0.25f
+#define LAMP_RED_ROOM 2.0f // TUNE: how many times more of a red lamp the paints of its room take than of another: at 1 the walls were brown behind an orange figure
 bool LampIsRed(float3 tint)
 {
     return tint.y < LAMP_RED * tint.x;

@@ -1,6 +1,4 @@
 // test_day.cpp - the progress of a game and its save (src/scene/Day.h; no window, no GPU).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_day.cpp src/core/Config.cpp -o test_day
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only day
 // What is checked:
 //   1. the records: flags, facts, talks by moment (a first meeting until one), photos (only the ten of the box),
 //      things moved by moment (a move carries forward from noon to evening to night, never back; the last place of
@@ -62,6 +60,11 @@ void TestRecords()
     CHECK(day.Flags().size() == 1);
     CHECK(day.Learn("storm_tonight") && day.Knows("storm_tonight") && !day.Knows("aerial"));
     CHECK(!day.Learn("storm tonight") && day.Facts().size() == 1);
+    // the facts keep the order she learned them in, over a save as well; one learned again stays where it was
+    Day read;
+    std::string error;
+    CHECK(day.Learn("aerial_bent") && day.Learn("storm_tonight") && read.Load(day.Save(), error));
+    CHECK(read.Trail() == std::vector<std::string>({"storm_tonight", "aerial_bent"}));
     // talks by moment: the first meeting lasts until a talk in any moment
     CHECK(!day.Met("suzu"));
     CHECK(day.Talk("suzu", Moment::Noon));

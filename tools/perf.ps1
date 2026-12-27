@@ -6,7 +6,7 @@
 #   .\tools\perf.ps1 -Pairs -Only first   the ripple from each state to each other one, held part open, in place of the states
 #   .\tools\perf.ps1 -Label "cells"       a name for the run, written with the table to build\perf.log
 # WHY fixed views: a change of the renderer is judged by numbers before and after, so the views must not move. They are the
-#   first frame, two views over the whole town (the far views are where culling and LOD would show), one of walls that fill the picture and one into the grass.
+#   first frame, two views over the whole town (the far views are where culling and LOD would show), one of walls that fill the picture, one of the rock close by and one into the grass.
 # WHY the GPU time and not the FPS: in a window the swap chain (flip model, no tearing) waits for the panel, so the frame
 #   rate is the refresh rate (180 on the tested laptop) whatever the GPU spends. The times are read from timestamp
 #   queries (render/GpuTimer.h), each the median of the last 240 frames.
@@ -40,10 +40,10 @@ $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
 . (Join-Path $PSScriptRoot "quiet.ps1")
 
-# The budget, docs/DESIGN.md 11 "Limits": "on the author's computer (a laptop with an RTX 5060) at 1920x1080: the GPU
-#   takes at most 6 ms a frame in play and at most 9 ms in the second of stepping into a photo". No other line of this
-#   script holds these numbers.
-$budget = @{ Width = 1920; Height = 1080; PlayMs = 6.0; PhotoMs = 9.0 }
+# The budget, docs/DESIGN.md 11 "Limits": a steady 60 frames a second on the author's laptop while the game is being
+#   made; the closing phase sets 6 ms in play and 9 ms in the step into a photo. No other line of this script holds
+#   these numbers.
+$budget = @{ Width = 1920; Height = 1080; PlayMs = 16.7; PhotoMs = 16.7 }
 
 # state, the MOMENT of its --perf line (src/app/CommandLine.cpp ReadRunList), its budget
 $states = @(
@@ -65,6 +65,7 @@ $views = @(
     @{ Name = "lighthouse"; Start = "5 39.3 14 3.18 -0.35" },           # the lighthouse door, down over the whole town
     @{ Name = "church";     Start = "-33 24.8 4 1.79 -0.15" },         # the church square, east across the town
     @{ Name = "house";      Start = "-14.5 1.5 -25 -0.6 0.12" },       # the photo shop on the quay: walls fill the picture, each pixel painted
+    @{ Name = "cliff";      Start = "-22 10 -12 -0.2 0.2" },          # the road under the lighthouse: the layered rock close by
     @{ Name = "olive";      Start = "39 12.4 5.6 0.95 0" }             # the top of the olive path: the most grass near the eye, and trees
 )
 $Only = @($Only | ForEach-Object { $_ -split "," } | Where-Object { $_ })

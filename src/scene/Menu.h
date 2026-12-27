@@ -91,7 +91,7 @@ enum class Action
     Continue,     ///< go on from the save
     Chapter,      ///< jump to ChosenChapter()
     Resume,       ///< the pause menu closed
-    Skip,         ///< past the opening, to the lighthouse gallery
+    Skip,         ///< past the opening, back to the night
     ToTitle,      ///< the game left for the title
     ApplyVolumes, ///< Volumes() changed: hand them to the mixer
     ApplyView,    ///< ViewDistance() changed: hand it to the follow camera
@@ -363,7 +363,7 @@ class Menu
         Show(Screen::Title, m_canContinue ? Item::Continue : Item::NewGame);
     }
 
-    /// The pause menu over the game, the cursor on resume. `skip`: the opening runs and was seen before.
+    /// The pause menu over the game, the cursor on resume. `skip`: the evening she remembers runs (DESIGN 5.1).
     void OpenPause(bool skip = false)
     {
         m_skip = skip;

@@ -13,12 +13,13 @@ import shapely
 from shapely.geometry import LineString, box
 
 import dlt
+import kept
 import moved
-from island import ground as G, land as L, mesh as M, palette as P, rules, spec, terrain as T, world
+from island import fleet, ground as G, land as L, mesh as M, palette as P, rules, shade, spec, terrain as T, world
 from island.geo import spline
 from island.parts import flights as flights_
 from island.parts.stonework import footprint
-from island.parts import aerial, beacon, beds, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, looks, planting, q2, quayside, radio_room, scenes, sea_watch, stage, studio, wreck
+from island.parts import aerial, beacon, beacon_steps, beds, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, lintel, looks, planting, quayside, radio_room, scenes, sea_watch, stage, studio, wreck
 
 from . import art, dds, png
 from .tufts import grass_of
@@ -78,7 +79,7 @@ def things_of(t, blds, mats):
     out = []
     plan = world.shared(t, blds).plan
     walls = world.wall_faces(blds, plan)                                # the faces a drawn mark is put on
-    for th in scenes.read_things(walls, t["finds"]) + q2.stall_things(t, plan) + lighthouse.keeper_things(blds)[0] + aerial.aerial_things() + fish_shop.awning_things() + [favours.keg_thing(next(b for b in blds if b.get('tag') == 'shed1')), favours.candles_thing(), favours.lantern_thing()] + radio_room.room_things() + studio.door_things() + church.board_things() + lighthouse.tin_things() + [sea_watch.lines_thing(), sea_watch.bag_thing()] + home.things():
+    for th in scenes.read_things(walls, t["finds"]) + lintel.stall_things(t, plan) + lighthouse.keeper_things(blds)[0] + aerial.aerial_things() + fish_shop.awning_things() + [favours.candles_thing(), favours.lantern_thing()] + radio_room.room_things() + studio.door_things() + church.board_things() + lighthouse.tin_things() + [sea_watch.lines_thing(), sea_watch.bag_thing()] + home.things():
         boxes = [(state, states_of(moment), mats.thing(mat), (c[0], c[2], c[1]), (hf[0], hf[2], hf[1]), (rest[0] if rest else 0.0), looks.in_game(rest[1] if len(rest) > 1 else '', hf))
                  for state, moment, mat, c, hf, *rest in th["boxes"]]           # rest: the yaw, and the look: its name (island/parts/looks.py) or its parts
         h = th["handle"]
@@ -91,12 +92,44 @@ def first_frame():
     return spec.FIRST_FRAME_YAW, spec.FIRST_FRAME_PITCH
 
 
+FERRIES = ((ferry.day_ferry, ferry.day_wash, dlt.NOON), (ferry.last_ferry, None, dlt.FESTIVAL))      # one ship in two places, each in one prop state
+
+
 def ferries(out, mats):
-    """The ferry, at noon and in the festival night in two places (parts/ferry.py): polygons with the mask of one prop state, which the game draws as the small batch of
-    its state and makes solid in it (docs/ARCHITECTURE.md, One island)."""
-    for make, state in ((ferry.day_ferry, dlt.NOON), (ferry.last_ferry, dlt.FESTIVAL)):
+    """What of the ferry (parts/ferry.py) is no art: her glass, which the shader knows by its polygon, her solids, and the sheets of her wash, with the mask of their one prop state (docs/ARCHITECTURE.md, One island)."""
+    for make, wash, state in FERRIES:
         V, C, _e, _k, _s, role, solid = make().arrays()
-        out.add_triangles(to_game(V), np.full(len(V), state, np.uint8), np.where(solid == M.COLLIDER, dlt.COLLIDER, dlt.OVERLAY).astype(np.uint8), mats.many(role, C))
+        own = (solid == M.COLLIDER) | np.isin(role, FLAT)
+        parts = [(V[own], C[own], role[own], solid[own])]
+        if wash is not None:
+            V, C, _e, _k, _s, role, solid = wash().arrays()
+            parts.append((V, C, role, solid))
+        for V, C, role, solid in parts:
+            out.add_triangles(to_game(V), np.full(len(V), state, np.uint8), np.where(solid == M.COLLIDER, dlt.COLLIDER, dlt.OVERLAY).astype(np.uint8), mats.many(role, C))
+
+
+FLAT = (M.ROLE_ID["glass"], M.ROLE_ID["lit"])
+
+
+def ferry_art():
+    """The ferry as two pieces of art on the ramp of shades (stone_art): normals that go round her hull and the shade of her own corners (island/shade.py), which polygons of the town have not."""
+    pieces = []
+    for make, _wash, state in FERRIES:
+        V, C, _e, _k, _s, role, solid = make().arrays()
+        own = (solid != M.COLLIDER) & ~np.isin(role, FLAT)
+        tris, colour, role = np.asarray(V[own], float), np.rint(np.asarray(C[own]) / 0.02).astype(int), role[own]
+        normals = shade.smooth_normals(tris, fleet.SHADE["crease"])
+        sky = shade.own_shade(tris, normals, fleet.SHADE)
+        meshes = []
+        for (kind, *rgb) in np.unique(np.column_stack([role, colour]), axis=0):
+            one = (role == kind) & (colour == rgb).all(1)
+            corners = np.concatenate([tris[one].reshape(-1, 3), normals[one].reshape(-1, 3), sky[one].reshape(-1, 1)], axis=1)
+            corners, index = np.unique(np.round(corners, 3), axis=0, return_inverse=True)
+            uv = np.stack([art.ramp_at(corners[:, 6]), np.full(len(corners), 0.5)], axis=1).astype(np.float32)
+            meshes.append(art.ArtMesh(corners[:, :3], corners[:, 3:6], uv, index.reshape(-1, 3).astype(np.uint32), tuple(c * 0.02 for c in rgb), int(kind), False, True, states=state))
+        pieces.append(("ferry %d" % state, meshes, ROOT / "build" / "art" / "rock_ramp.png"))
+        print("ferry: %d triangles, %d meshes" % (len(tris), len(meshes)))
+    return pieces
 
 
 HALF, UP, DOWN = dlt.EVENING | dlt.FESTIVAL | dlt.SAIL_HALF, dlt.FESTIVAL | dlt.SAIL_UP, dlt.INTACT | dlt.SAIL_DOWN      # the looks of the sail, each in the states that show it (src/scene/SceneData.h SailIn)
@@ -154,21 +187,28 @@ def of_the_stage(out, mats, put):
 
 
 def of_the_night(out, mats, t, by_moment):
-    """The flames of the church's candles and what the people of the shelter brought, Suzu's bag, the line of the water on the studio's wall, in the storm night, and the stage, whole before the storm and broken after it, the lintel of the stall stair and its prop before it; and what depends on whether the aerial was mended (docs/DESIGN.md 8.8): the boats of the harbour, there before the storm and in the night of a mended aerial, some of
+    """The flames of the church's candles and what the people of the shelter brought, the line of the water on the studio's wall, in the storm night, and the stage, whole before the storm and broken after it, the lintel of the stall stair and its prop before it; and what depends on whether the aerial was mended (docs/DESIGN.md 8.8): the boats of the harbour, there before the storm and in the night of a mended aerial, some of
     them nearer the quay in that night, and the wreck of the night of a broken one; and `by_moment`, the keeper's bench, which the storm moves (world.Shared). The game stores each once and draws it by its mask (src/scene/TownBake.h Bake)."""
-    def put(m, states, solid_kind=dlt.OVERLAY):
+    def put(m, states, solid_kind=dlt.OVERLAY, drawn_kind=dlt.OVERLAY):
         """Adds a mesh in `states` (a mask, or one for each triangle), what it says is solid as `solid_kind`; which of its triangles were added."""
         V, C, _e, _k, _s, role, solid = m.arrays()
         kept = np.linalg.norm(np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]), axis=1) > 1e-9   # a hull has triangles of no area at its bow
-        kinds = np.select([solid == M.COLLIDER, solid == 1], [dlt.COLLIDER, solid_kind], dlt.OVERLAY).astype(np.uint8)
-        out.add_triangles(to_game(V[kept]), np.broadcast_to(np.asarray(states, np.uint8), len(V))[kept], kinds[kept], mats.many(role, C)[kept])
+        kinds = np.select([solid == M.COLLIDER, solid == 1], [dlt.COLLIDER, solid_kind], drawn_kind).astype(np.uint8)
+        tris = to_game(V[kept])
+        shell = kinds[kept] == dlt.SHELL
+        tris[shell] = tris[shell][:, [0, 2, 1]]                           # the swap of y and z mirrors, and the game goes by the side a shell is wound to
+        out.add_triangles(tris, np.broadcast_to(np.asarray(states, np.uint8), len(V))[kept], kinds[kept], mats.many(role, C)[kept])
         return kept
-    for make, states in ((church.nave_shelter, dlt.STORM), (sea_watch.bag, dlt.STORM), (studio.mud_line, dlt.STORM), (home.pale_trace, dlt.INTACT), (home.note, dlt.FESTIVAL | dlt.STORM),
-                         (harbour.fair_ropes, dlt.INTACT | dlt.NIGHT_MENDED), (harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN),
-                         (functools.partial(q2.propped_lintel, t=t), dlt.INTACT), (stage.solids, dlt.INTACT), (stage.ashore, dlt.INTACT), (stage.quay_benches, dlt.INTACT), (stage.made_ready, HALF), (stage.crowd, UP), (stage.broken, dlt.STORM), (fish_shop.awning_whole, dlt.INTACT)):
+    for make, states in ((church.nave_shelter, dlt.STORM), (studio.mud_line, dlt.STORM), (home.pale_trace, dlt.INTACT),
+                         (harbour.fair_ropes, dlt.INTACT | dlt.NIGHT_MENDED), (wreck.sail, dlt.NIGHT_BROKEN),
+                         (functools.partial(lintel.propped_lintel, t=t), dlt.INTACT), (stage.solids, dlt.INTACT), (stage.ashore, dlt.INTACT), (stage.quay_benches, dlt.INTACT), (stage.made_ready, HALF), (stage.broken, dlt.STORM), (fish_shop.awning_whole, dlt.INTACT)):
         m = M.Mesh()
         make(m)
         put(m, states)
+    for make, states in ((harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN), (stage.lost_hulls, dlt.STORM)):
+        m = M.Mesh()
+        make(m)
+        put(m, states, drawn_kind=dlt.SHELL)
     for moment, m in by_moment.items():
         put(m, states_of(moment), dlt.SOLID)
     m, runs = M.Mesh(), []
@@ -177,7 +217,7 @@ def of_the_night(out, mats, t, by_moment):
         harbour.float_all(m, [boat])
         runs.append((boat, dlt.INTACT | (dlt.NIGHT_MENDED if nightly else 0), len(m.V) - start))
     first = out.triangle_count()
-    kept = put(m, np.concatenate([np.full(n, states, np.uint8) for _boat, states, n in runs]))
+    kept = put(m, np.concatenate([np.full(n, states, np.uint8) for _boat, states, n in runs]), drawn_kind=dlt.SHELL)
     ends = np.cumsum(kept)[np.cumsum([n for _boat, _states, n in runs]) - 1]
     for (boat, _states, _n), a, b in zip(runs, [0, *ends[:-1]], ends):
         out.afloat.append((boat[1], boat[2], first + int(a), int(b - a)))
@@ -213,7 +253,7 @@ def in_house(blds, H, tris):
 
 def make_town(record=None):
     """The `dlt.TownFile` of the island. A dict given as `record` receives the snapshot of the island that moved.py compares between two builds."""
-    t, blds = world.build_world()
+    t, blds = kept.world(fresh=True)
     sh = world.shared(t, blds)
     out = dlt.TownFile(sea=-0.2)                                       # the game's sea lies 0.2 m under the water of the harbour: no two planes at one height
     mats = Materials(out)
@@ -241,7 +281,8 @@ def make_town(record=None):
     out.shore = shore_of(t)
     stairs = flights_.stairs_of(t, blds, sh.plan)
     quay = quayside.quayside_of(t, blds, on_the_quay(t, blds, sh.plan))
-    laid = np.concatenate([stairs[0], quay[0]])                        # what is drawn stone by stone
+    light = beacon_steps.steps_of(t)
+    laid = np.concatenate([stairs[0], quay[0], light[0]])                        # what is drawn stone by stone
     objects = world.objects(t, blds, sh, art=np.concatenate([art_triangles(), laid]))
     if record is not None:
         record.update(moved.take(t, blds, sh, objects, gv))
@@ -253,8 +294,13 @@ def make_town(record=None):
     soup.add(np.concatenate([drawn, walls]), ground, dlt.TERRAIN)
     art_ground(soup, ground, flights)                                  # the ground that is art, through the shader of the terrain (DESIGN 7.13)
     V, ids, kinds = soup.arrays()
+    scree = M.Mesh()
+    boulders.lay_scree(scree, t['scree'])
+    sv, sc, _e, _k, _s, srole, _solid = scree.arrays()
+    soup.add(sv, mats.many(srole, sc), dlt.OVERLAY)                    # the small stones lie in the grass: it does not keep clear of them
     stands = np.concatenate([V[(kinds == dlt.SOLID) | (kinds == dlt.OVERLAY)], rock_v, art_triangles(), laid])     # what is drawn beside the ground, which grass keeps clear of
     out.grass = grass_of(grass.tufts(t, blds, V[kinds == dlt.TERRAIN], stands, sh.doors))
+    V, ids, kinds = soup.arrays()
     is_rock = np.zeros(len(V), bool)                                    # the ground's: its colliders and the faces of the cliffs (parts/cliffs.py) are read on
     is_rock[:n_ground] = True                                             # the map from the height field, not as buildings
     is_rock[n_ground:n_ground + len(ov)] = orole == M.ROLE_ID["rock"]
@@ -282,7 +328,7 @@ def make_town(record=None):
     out.yaw, out.pitch = first_frame()
     out.plan = plan_of(t, V, kinds, is_rock)
     out.rules = rules.cooked()                                         # the rules of the day (docs/DESIGN.md 3.14), read by src/scene/Ledger.h
-    art_of(out, mats, [rock_art(rock, skin, t["Hc"]), stone_art('island stairs', *stairs), stone_art('island quay', *quay)])
+    art_of(out, mats, [rock_art(rock, skin, t["Hc"]), stone_art('island stairs', *stairs), stone_art('island quay', *quay), stone_art('lighthouse stair', *light), *ferry_art()])
     of_the_night(out, mats, t, sh.by_moment)
     ferries(out, mats)                                                 # after the plan: the map on paper is the island's, without a ship
     plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()) + planting.borders(t, blds) + planting.falls(t) + planting.ledges(t))
@@ -431,7 +477,7 @@ def art_of(out, mats, made):
             materials[k] = material
     materials = [mats.night_glass(m.albedo) if n else material for m, material, n in zip(meshes, materials, night)]
     for m, material in zip(meshes, materials):
-        out.art.append((dlt.ALL_STATES, (dlt.ART_BOTH if m.both else 0) | (dlt.ART_MAPPED if m.mapped else 0), int(material), to_game(m.positions), to_game(m.normals), m.uvs,
+        out.art.append((m.states, (dlt.ART_BOTH if m.both else 0) | (dlt.ART_MAPPED if m.mapped else 0), int(material), to_game(m.positions), to_game(m.normals), m.uvs,
                         m.indices[:, [0, 2, 1]]))          # the swap of y and z mirrors: a triangle wound the other way faces the same side
     if any(m.mapped for m in meshes):
         path = ROOT / "build" / "art" / dlt.ART_MAP

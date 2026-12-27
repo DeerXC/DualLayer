@@ -101,7 +101,7 @@ float3 SkyContent(float3 ray, float pixel, float disc, out float open)
         const SkyStormFields storm = SkyStormHeaps(at);
         const float3 lit = SkyStormLit(at, moonward, storm.heaps, storm.closed);
         open = RainMoonGlow(styleMore.w);
-        return lerp(SkyStormClouds(bare, ray, toLight, storm.heaps, storm.closed, lit, fwidth(storm.heaps)), bare, open);
+        return lerp(SkyStormClouds(bare, ray, toLight, storm.closed, lit, fwidth(storm.closed)), bare, open);
     }
     float3 sky = bare;
     // the clouds of the look (shaders/sky.hlsli), lit by the sun or the moon, their shade between the zenith and the haze

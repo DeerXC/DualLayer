@@ -1,6 +1,4 @@
 // test_grass.cpp - tests of the grass (no window, no GPU): src/render/Grass.h, the shape of a blade (shaders/grassblade.hlsli as C++) and the tufts of data/town.dlt.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_grass.cpp -o test_grass
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only grass
 // What is checked: the squares follow each other in the stream and hold their tufts, bent any way; the indices of a tuft use every corner of every blade; the count of a
 // square drawn at a distance is every tuft that has a height there; the constants of the header are those of the shader. Of a blade: the root stays, the length is kept
 // however it is bent, the bend is held, thinning keeps the ground covered, a blade is never under its pixels, no tuft jumps when the eye moves, the wind bends it down

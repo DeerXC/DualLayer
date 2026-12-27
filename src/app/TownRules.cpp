@@ -18,8 +18,6 @@ prompt::Kind PromptOfLine(tie::Act act)
         return prompt::Kind::Tie;
     case tie::Act::TakeUp:
         return prompt::Kind::Take;
-    case tie::Act::PutDown:
-        return prompt::Kind::PutDown;
     case tie::Act::Change:
         return prompt::Kind::Change;
     case tie::Act::Hang:

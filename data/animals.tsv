@@ -1,28 +1,28 @@
 # animals.tsv - the cats and gulls of the town (docs/DESIGN.md 6.5); read by src/scene/Animals.h. One tab between the columns:
-#   body    of data/animal_parts.tsv
+#   body    a file of data/animals, of tools/art/animals.py
 #   moment  night, noon or evening
-#   does    sit: a cat; stand: a gull on its feet, which flies to `to` when Nagi comes too near; circle: a gull in the air round `at`
+#   does    sit, loaf, lie: a cat, as its body is made (art/animals/cat.py); stand: a gull on its feet, which flies to `to` when Nagi comes too near; circle: a gull in the air round `at`
 #   at      x y z in metres, the game's axes (y up)
 #   yaw     degrees, 0 north, 90 east; of circle: where on the circle it begins
 #   to      stand: the other place; circle: the radius, the seconds of a turn (negative: the other way round), how far it rises and falls
 # noon: a cat waits beside the stall for the crate of fish, one has the bench of the public, one the bench of the market
 cat_red	noon	sit	26.8 1 -22.7	72	
-cat_black	noon	sit	-3.7 1.42 -24.9	160	
-cat_grey	noon	sit	12.3 8.77 -8.05	190	
+cat_black	noon	loaf	-3.7 1.42 -24.9	160	
+cat_grey	noon	lie	12.3 8.77 -8.05	100	
 gull	noon	stand	12.5 1.57 -25.3	150	17.9 1.54 -31.4
 gull	noon	stand	19.0 1.57 -25.5	215	20.6 1.42 -34.6
 gull	noon	stand	10.1 1.46 -36.4	120	6.0 1.57 -25.4
-gull	noon	circle	17 7.5 -37	0	14 13 1.6
-gull	noon	circle	-4 13 -43	140	20 -18 2
-gull	noon	circle	31 6.5 -36	60	10 11 1.2
+gull	noon	circle	17 6.8 -35	0	8 8 1.2
+gull	noon	circle	-2 10 -40	140	13 -13 1.6
+gull	noon	circle	31 6.6 -35	60	7 8 1
 # the evening: the fish is fried, and the gulls come in
-cat_red	evening	sit	31.3 1 -23.1	-55	
-cat_black	evening	sit	6.8 1 -21.9	165	
+cat_grey	evening	lie	31.3 1 -23.1	-55	
+cat_black	evening	loaf	6.8 1 -21.9	165	
 gull	evening	stand	25.5 1.57 -26.1	200	20.6 1.42 -34.6
 gull	evening	circle	20 9 -40	0	15 14 1.6
 gull	evening	circle	-8 14 -46	140	20 -19 2
 # the wall of the lighthouse road: a cat before the church, a gull before the sea
-cat_grey	evening	sit	-8.58 22.85 7.18	60	
+cat_red	evening	sit	-8.58 22.85 7.18	60	
 gull	evening	stand	1.47 35.12 24.8	20	-8 27 46
 gull	noon	stand	1.47 35.12 24.8	340	-8 27 46
 gull	evening	stand	6.6 37.45 22.8	160	-8 27 46

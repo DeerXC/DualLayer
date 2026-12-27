@@ -1,7 +1,5 @@
 // test_look.cpp - tests of the look of docs/DESIGN.md 6.1, 6.2 and 6.10 to 6.12 (no window, no GPU): the light of each moment as config/default.ini has
 // it (src/render/LightingSet.h) on the materials of the town, through the functions of the shaders run as C++. Reads data/town.dlt (python tools/dlmap.py build).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_look.cpp src/core/Config.cpp -o test_look
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only look
 // What is checked:
 //   1. the look: the evening in three tones (sunny wall, ground, shadow) with a cool shadow; the storm night with its open
 //      ground not pale, its route readable in the moon alone and its deepest dark not below L* 12; the distance of the
@@ -412,23 +410,23 @@ void TestLightingSets()
         return onScreen(index, StyleSky(gradient, altitude, StyleOf(settings, set)));
     };
     const auto skySeen = [&](int index, bool zenith) { return skyAt(index, zenith ? 1.0f : 0.0f); };
-    // a cloud of a set as seen (shaders/atmosphere.hlsli SkyContent, shaders/sky.hlsli SkyHeapPaint): `lit` its step (the side toward the
+    // a cloud of a set as seen (shaders/atmosphere.hlsli SkyContent, shaders/sky.hlsli SkyHeapPaint): `sunward` its step (the side toward the
     // light or the shade), `rim` on its rim
-    const auto cloudSeen = [&](int index, bool lit, bool rim)
+    const auto cloudSeen = [&](int index, bool sunward, bool rim)
     {
         const dl::LightingSet set = ShippedSet(index);
         const float3 top(set.skyTop[0], set.skyTop[1], set.skyTop[2]);
         const float3 horizon(set.horizon[0], set.horizon[1], set.horizon[2]);
         const float3 light(set.sunColour[0] * set.sun, set.sunColour[1] * set.sun, set.sunColour[2] * set.sun);
-        const float3 shade = lerp(top, horizon, 0.2f) * set.skyCloudShade;
-        const float3 sunlit = lerp(shade, light, set.skyCloudLight);
+        const float3 shaded = lerp(top, horizon, 0.2f) * set.skyCloudShade;
+        const float3 sunlit = lerp(shaded, light, set.skyCloudLight);
         // the rim in the set's own colour round a low sun, with an exposure of its own (render/ModelsScene.cpp MakeFrame)
         const float3 toLight = normalize(float3(set.toLight[0], set.toLight[1], set.toLight[2]));
         const float low = SkySunLow(toLight);
         const float3 cloudShade = SkyHeapShade(top, horizon, set.skyCloudShade, light, set.skyCloudLight, low);
         const float3 rimLight = float3(set.skyCloudRim[0], set.skyCloudRim[1], set.skyCloudRim[2]) * (1.0f / settings.exposure);
         // two pixels inside the outline (the depth 0.02, changing 0.01 a pixel), within the band of the rim, high over the foot
-        const float4 heap(0.02f, lit ? 1.0f : -1.0f, rim ? 1.0f : 0.0f, 5.0f);
+        const float4 heap(0.02f, sunward ? 1.0f : -1.0f, rim ? 1.0f : 0.0f, 5.0f);
         return onScreen(index, SkyHeapPaint(horizon, heap, float4(0.01f, 0.0f, 0.0f, 0.0f), sunlit, cloudShade, rimLight, low, horizon, 0.0f,
                                             set.skyClouds));
     };
@@ -533,18 +531,17 @@ void TestLightingSets()
         // a coral or gold rim of a clear colour (the grey of a light over the knee kept off it: chroma over 0.10)
         CHECK(OkHue(rim) > 20.0f && OkHue(rim) < 85.0f && OkChroma(rim) > 0.10f && OkLab(rim).x > OkLab(shaded).x + 0.1f);
     }
-    // the storm night: no stars; a near-grey blue of chroma 0.02 to 0.03 in its middle tones (L 0.32 to 0.36): the zenith keeps
-    // that chroma, the paler horizon a little under it, and the two lie a little either side of that lightness
+    // the storm night: no stars; a deep blue of chroma 0.025 to 0.05, and before its clouds (which take it down again) under the lit stone
     const dl::LightingSet storm = ShippedSet(dl::kLightNight);
     CHECK(storm.stars == 0.0f);
     for (const bool zenith : {true, false})
     {
         const float3 sky = skySeen(dl::kLightNight, zenith);
-        CHECK(OkChroma(sky) > 0.015f && OkChroma(sky) < 0.035f && OkLab(sky).x > 0.28f && OkLab(sky).x < 0.40f);
+        CHECK(OkChroma(sky) > 0.02f && OkChroma(sky) < 0.055f && OkLab(sky).x > 0.24f && OkLab(sky).x < 0.38f);
         CHECK(OkHue(sky) > 220.0f && OkHue(sky) < 280.0f); // still a blue
     }
     const float3 stormTop = skySeen(dl::kLightNight, true);
-    CHECK(OkChroma(stormTop) > 0.02f && OkChroma(stormTop) < 0.03f);
+    CHECK(OkChroma(stormTop) > 0.025f && OkChroma(stormTop) < 0.05f);
     // the clear night: a bright ultramarine (hue 250 to 265) more saturated than the land's 0.06 to 0.12, chroma 0.12 to 0.18, and
     // brighter, the zenith and the band over the horizon alike; the zenith at the saturated end of the range (over 0.15)
     const float3 clearTop = skySeen(dl::kLightClear, true);
@@ -562,12 +559,12 @@ void TestLightingSets()
     // WINDOWS), and none by day
     const auto litShare = [](float share, int first, int count)
     {
-        int lit = 0;
+        int on = 0;
         for (int w = first; w < first + count; ++w)
         {
-            lit += WindowLit(dl::scene::WindowDraw(w), share) > 0.5f ? 1 : 0;
+            on += WindowLit(dl::scene::WindowDraw(w), share) > 0.5f ? 1 : 0;
         }
-        return static_cast<float>(lit) / static_cast<float>(count);
+        return static_cast<float>(on) / static_cast<float>(count);
     };
     const float clearShare = ShippedSet(dl::kLightClear).windows;
     std::printf("  windows lit: noon %.3f, evening %.3f, night %.3f, clear %.3f\n", Show(litShare(ShippedSet(dl::kLightNoon).windows, 0, 254)),
@@ -778,9 +775,9 @@ void TestHouseWalls()
             }
             if (m == dl::kLightNight || m == dl::kLightClear)
             {
-                // the storm a near-grey blue, chroma 0.02 to 0.03; the clear night an ultramarine
-                CHECK(meanHue >= 230.0f && meanHue <= 280.0f && meanChroma >= (m == dl::kLightNight ? 0.018f : 0.03f));
-                CHECK(m != dl::kLightNight || meanChroma <= 0.03f);
+                // the storm a deep blue, chroma 0.025 to 0.045; the clear night an ultramarine
+                CHECK(meanHue >= 230.0f && meanHue <= 280.0f && meanChroma >= (m == dl::kLightNight ? 0.025f : 0.03f));
+                CHECK(m != dl::kLightNight || meanChroma <= 0.045f);
             }
             // a wall in the shade of a day keeps its colour (6.2: lightness 0.6 to 0.7 of the lit side): the light the sunlit
             // ground throws back (bounce) lights it as the sky does. The evening's low sun lights the ground little, and its three

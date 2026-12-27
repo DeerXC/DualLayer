@@ -204,7 +204,7 @@ class Fan
     float m_shown = -1.0f; ///< UNITS: seconds since the photo left the hand; negative: none is shown
 
     friend void DrawInRow(OverlayBatch& batch, const pages::AlbumPhoto& photo, int i, int count, float faded, float width, float height, float in);
-    friend void DrawLast(OverlayBatch& batch, const pages::AlbumPhoto& photo, float shown, float width, float height, float laid, const subtitle::Box& lines);
+    friend void DrawLast(OverlayBatch& batch, const pages::AlbumPhoto& photo, float shown, float width, float height, float aside, float laid, const subtitle::Box& place);
     friend void DrawRecalled(OverlayBatch& batch, const pages::AlbumPhoto& photo, float up, float width, float height);
     friend void DrawFading(OverlayBatch& batch, const pages::AlbumPhoto& photo, float faded, float width, float height);
 
@@ -291,9 +291,9 @@ inline void DrawInRow(OverlayBatch& batch, const pages::AlbumPhoto& photo, int i
     Fan::Paint(batch, photo, c, false, false, faded);
 }
 
-/// The last photo in the middle, its picture come up by `shown` (DESIGN 5.4). It keeps the middle square of the screen's picture.
-/// `laid`: from there (0) onto the lines of the list (1), whose place is `lines`: it covers their middle.
-inline void DrawLast(OverlayBatch& batch, const pages::AlbumPhoto& photo, float shown, float width, float height, float laid = 0.0f, const subtitle::Box& lines = {})
+/// Where the last photo is (DESIGN 5.4): in the middle of the picture, `aside` (0 .. 1) out of it over its right edge, and `laid` (0 .. 1) from there
+/// into the lower right corner of `place`, the part of the page without a name (notepage::BareCorner).
+inline Card LastCard(float width, float height, float aside, float laid, const subtitle::Box& place)
 {
     Card c;
     c.h = 0.70f * height;
@@ -301,13 +301,21 @@ inline void DrawLast(OverlayBatch& batch, const pages::AlbumPhoto& photo, float 
     c.x = 0.5f * width;
     c.y = 0.42f * height;
     c.angle = -0.02f;
+    c.x += (width + 0.6f * c.w - c.x) * Ease(aside);
     const float t = Ease(laid);
-    const float covers = 0.80f * lines.h; // its height on the page: the headings of the list stay in sight
-    c.h += (covers - c.h) * t;
+    const float lies = 0.92f * std::min(place.h, place.w / subtitle::kCardAspect); // it leans, so it needs a little more than its own size
+    c.h += (lies - c.h) * t;
     c.w = c.h * subtitle::kCardAspect;
-    c.x += (lines.x + 0.5f * lines.w - c.x) * t;
-    c.y += (lines.y + 0.5f * lines.h - c.y) * t;
-    c.angle += 0.07f * t; // as something laid down by hand
+    c.x += (place.x + place.w - 0.54f * c.w - c.x) * t;
+    c.y += (place.y + place.h - 0.54f * c.h - c.y) * t;
+    c.angle += 0.06f * t; // as something laid down by hand
+    return c;
+}
+
+/// The last photo, its picture come up by `shown`. It keeps the middle square of the screen's picture.
+inline void DrawLast(OverlayBatch& batch, const pages::AlbumPhoto& photo, float shown, float width, float height, float aside = 0.0f, float laid = 0.0f, const subtitle::Box& place = {})
+{
+    const Card c = LastCard(width, height, aside, laid, place);
     Fan::Paint(batch, photo, c, false, false, 1.0f - std::clamp(shown, 0.0f, 1.0f));
 }
 

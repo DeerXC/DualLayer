@@ -1,7 +1,5 @@
 // test_book.cpp - tests of the notebook as the game holds it (no window, no GPU): src/render/Book.h on the game's own
 // tables, and the map's place on its page (src/render/MapView.h).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_book.cpp src/core/Config.cpp -o test_book
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only book
 // What is checked:
 //   1. it opens at the list, then at the page last read; at the map when asked; shut, a click and a turn do nothing
 //   2. A and D: through the four pages and no further; the pointer: each tab, a photo to its back and again, beside them

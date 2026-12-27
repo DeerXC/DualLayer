@@ -1,8 +1,6 @@
 // test_photo.cpp - the live photos without a GPU: the queue of the photos to draw again (src/scene/PhotoQueue.h), the
 // numbers of their grade (src/render/PhotoLook.h) and the look of an instant photo (shaders/photo.hlsli, as C++
 // through tests/hlsl_shim.h). The pass on the GPU is checked by the game's --photo-test.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_photo.cpp src/core/Config.cpp -o test_photo
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only photo
 // What is checked:
 //   1. the key of a state: equal texts equal, one letter apart different, the empty text FNV-1a's start
 //   2. the queue: every photo waits at the start and is drawn one a frame in order; nothing waits when nothing

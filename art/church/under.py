@@ -1,5 +1,5 @@
 """The room under the ground of the church's side of the island (DESIGN 8.11): the cellar under its mound at the foot of the bell stair,
-drawn over the generator's boxes (parts/q4.py cellar), which stay its collider; its numbers are spec's (BELLSTAIR).
+drawn over the generator's boxes (parts/headland.py cellar), which stay its collider; its numbers are spec's (BELLSTAIR).
 
 The cellar: rubble walls, a ceiling of beams and boards, a door of dressed jambs and a timber lintel in its front wall under a grassed mound.
 A floor of boards, the fair's crates stacked across its back (the colliders).

@@ -1,7 +1,5 @@
 // test_route.cpp - the island played through by a solver (docs/DESIGN.md 3.4, 7.4, 7.10, 8.10, 8.11 and 11): what is open from the
 // start, what each act opens, and what no body can get past. Reads data/town.dlt and data/slice.csv (python tools/dlmap.py build).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_route.cpp -o test_route
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only route
 // The solver: a flood over cells of 0.5 m of one prop state. From a cell the body walks to one of its eight neighbours (a step up of at most
 // 0.45 m, any drop that lands, no slope over 53 degrees; it fits there and
 // halfway). On a tiled roof it does not stand (docs/DESIGN.md 7.4): it goes across or down from there, and such a cell counts as no place
@@ -1508,6 +1506,14 @@ std::vector<Goal> Goals(int state)
                 goals.push_back({"knot " + line.name + " " + place.name, at, at, at.y - dl::tie::kRise, at.y,
                                  [at, side, flat](const Vec3& feet) { return flat(feet, at) - side - dl::tie::kReach; }});
             }
+        }
+    }
+    for (const dl::tie::Line& line : ties.All())
+    {
+        if (state == kEvening && !line.fallen.empty()) // where it lies once it was let go of
+        {
+            const Vec3 at = line.fallen.back();
+            goals.push_back({"loose " + line.name, at, {at.x, at.y + 0.1f, at.z}, at.y - dl::tie::kFloor, at.y + dl::tie::kFloor, [at, flat](const Vec3& feet) { return flat(feet, at) - dl::tie::kReach; }});
         }
     }
     std::ifstream doors("data/doors.tsv"); // read here for the places alone: the class asks for the table of the homes too

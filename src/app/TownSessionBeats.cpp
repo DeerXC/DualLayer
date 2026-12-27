@@ -58,7 +58,7 @@ void TownSession::StartGallery()
     {
         m_boxShut = true;
         m_beat.Start(*gallery);
-        std::vector<const beats::Step*> none; // its first steps stop her and make the picture black
+        std::vector<const beats::Step*> none; // its first steps stop her and make the picture black; what the game does (a shot, a sound) waits for the next frame in the table
         m_beat.Update(0.0f, {}, {}, none);    // WHY now: after the opening's black the picture would show for one frame
     }
 }
@@ -73,6 +73,7 @@ void TownSession::GoOnFromSave()
     }
     // the names on the church's board are what she does first: until they are copied, a game that goes on is shown the way again
     // (PlayScene starts it, after what the night has still to show: the lantern she hung comes before the church)
+    m_openingDue = OpeningDue();
     m_churchDue = m_beats.Find("first_return") != nullptr && !m_scene.Progress().Has(pages::kCopied);
 }
 
@@ -113,6 +114,7 @@ void TownSession::PlayBeats(Frame& frame)
     }
     SayNotYet();
     KeepAim(frame);
+    AskWhere(frame);
     SayInPassing(frame);
     if (!m_beat.Playing() && m_beat.Line() == nullptr && !m_beat.Locked())
     {
@@ -171,14 +173,6 @@ void TownSession::PlayBeats(Frame& frame)
     }
     for (const beats::Step* s : steps)
     {
-        if (s->act == beats::Act::Props && s->arg.rfind("aim=", 0) == 0)
-        {
-            if (!m_aims.Name(s->arg.substr(4)))
-            {
-                DL_LOG_ERROR("Stage", "data/aims.tsv has no aim %s", s->arg.c_str() + 4);
-            }
-            continue;
-        }
         if (s->act == beats::Act::Props && s->arg.rfind("recall=", 0) == 0)
         {
             m_recalled = s->arg.substr(7);
@@ -216,7 +210,7 @@ void TownSession::PlayBeats(Frame& frame)
             const Vec3 eye{box.x + kChurchOut * (church.x - box.x) / away, box.y + kChurchUp, box.z + kChurchOut * (church.z - box.z) / away};
             LookTo(LookAt(eye, {church.x, church.y + kChurchAt, church.z}), 1.0f, beats::BeatPlay::kLineSeconds, 1.0f);
         }
-        else if (const beats::Shot* shot = s->act == beats::Act::Shot ? m_endPlaces.FindShot(s->arg) : nullptr; shot != nullptr)
+        else if (const beats::Shot* shot = s->act == beats::Act::Shot ? ShotOf(s->arg) : nullptr; shot != nullptr)
         {
             LookTo(LookAt(shot->eye, shot->at), shot->in, shot->hold, shot->out);
         }
@@ -234,6 +228,7 @@ void TownSession::PlayBeats(Frame& frame)
         }
     }
     UpdateOpening(frame.dt);
+    TellToWalk();
     UpdateEnding(frame.dt);
     if (m_beat.Locked())
     {
@@ -257,7 +252,7 @@ bool TownSession::PictureElsewhere() const
 
 bool TownSession::Quiet(const Frame& frame) const
 {
-    return frame.walking && m_beat.Line() == nullptr && !m_beat.Locked() && !m_talk.Running() && !m_shot.Active() && (m_opening || (!m_boxShut && !m_beat.Playing() && !m_churchDue)) &&
+    return frame.walking && m_beat.Line() == nullptr && !m_beat.Locked() && !m_talk.Running() && !m_shot.Active() && (m_opening || (!m_boxShut && !m_beat.Playing() && !m_churchDue && !m_openingDue)) &&
            !m_book.IsOpen() && !m_fan.OnScreen() && !m_gpu.models.Switching() && !m_wayBack.Sinking() && m_leadLeft <= 0.0f && m_wordsLeft <= 0.0f &&
            m_scene.Camera().Reach() <= 0.0f;
 }
@@ -268,6 +263,12 @@ void TownSession::SayInPassing(const Frame& frame)
     {
         return;
     }
+    if (m_soraWord == SoraWord::Due && m_scene.Moment() == day::Moment::Noon && m_beats.Find("near_sora") != nullptr)
+    {
+        m_soraWord = SoraWord::Told;
+        m_beat.Start(*m_beats.Find("near_sora"));
+        return;
+    }
     const std::string* said = m_passings.Said(m_player.Feet(), m_scene.Progress(), m_scene.Moment());
     if (const beats::Sequence* s = said != nullptr ? m_beats.Find(*said) : nullptr; s != nullptr)
     {
@@ -276,9 +277,15 @@ void TownSession::SayInPassing(const Frame& frame)
     }
 }
 
+const beats::Shot* TownSession::ShotOf(const std::string& name) const
+{
+    const beats::Shot* shot = m_endPlaces.FindShot(name);
+    return shot != nullptr ? shot : m_places.FindShot(name); // the harbour as the title has it, before the gallery
+}
+
 const aim::Aim* TownSession::NoteAim()
 {
-    const aim::Aim* now = m_story && (m_ending.empty() || m_opening) ? m_aims.Now(m_scene.Progress(), m_scene.Moment(), m_opening) : nullptr;
+    const aim::Aim* now = m_story && !m_opening && m_ending.empty() ? m_aims.Now(m_scene.Progress(), m_scene.Moment(), m_book.Followed(m_scene.Progress())) : nullptr;
     m_book.SetAim(now != nullptr ? now->line : std::string());
     return now;
 }
@@ -287,7 +294,7 @@ void TownSession::KeepAim(const Frame& frame)
 {
     const day::Day& day = m_scene.Progress();
     const day::Moment moment = m_scene.Moment();
-    if (m_story && !m_opening && m_ending.empty() && (moment == day::Moment::Night) != m_scene.Returned())
+    if (m_story && m_ending.empty() && (moment == day::Moment::Night) != m_scene.Returned())
     {
         return; // before the first photo there is no aim yet; later one changes in the night, where the change is seen, and not at the deed
     }
@@ -296,15 +303,16 @@ void TownSession::KeepAim(const Frame& frame)
     {
         return;
     }
-    if (std::string line = m_aims.Update(frame.dt, day, moment, m_opening); !line.empty())
+    if (std::string line = m_aims.Update(frame.dt, day, moment, m_book.Followed(day)); !line.empty())
     {
-        if (const beats::Shot* there = line == now->line ? m_endPlaces.FindShot(now->shot) : nullptr; there != nullptr)
+        const bool hint = line == now->stuck;
+        if (const beats::Shot* there = hint ? m_endPlaces.FindShot(now->shot) : nullptr; there != nullptr)
         {
             LookTo(LookAt(there->eye, there->at), there->in, there->hold, there->out); // the place that she names
         }
         m_leadLine = std::move(line);
         m_leadLeft = std::max(kLeadSeconds, text::ReadSeconds(m_leadLine));
-        m_recalled = now->photo;
+        m_recalled = hint ? now->photo : std::string();
     }
 }
 
@@ -388,12 +396,13 @@ void TownSession::LookAtSheet(const std::string& read)
     {
         const Vec3 feet = m_player.Feet();
         Vec3 eye{};
+        Vec3 looksAt{};
         if (read.empty() || thing.name != read || thing.boxes.empty() || m_book.IsOpen() ||
-            !town::SheetEye(thing.boxes[0], feet, m_fovDeg, m_picture.aspect, eye))
+            !town::SheetEye(thing.boxes[0], feet, m_fovDeg, m_picture.aspect, eye, looksAt))
         {
             continue;
         }
-        m_shot.Start(LookAt(eye, thing.boxes[0].centre), 0.4f, 3.0f, 0.5f);
+        m_shot.Start(LookAt(eye, looksAt), 0.4f, 3.0f, 0.5f);
         m_atSheet = true;
         m_sheetFeet = feet;
         return;
@@ -414,6 +423,10 @@ void TownSession::DrawBeats()
         const float timeScale = subtitle::DotScale(std::max(1.0f, std::round(height / 180.0f)));
         const float lineScale = subtitle::DotScale(std::max(1.0f, std::round(height / 360.0f)));
         const OverlayColor paper{0.94f, 0.93f, 0.89f, 1.0f};
+        if (card->act == beats::Act::Caption) // the picture gives way a little, so that the words are read on a window as well as on the sky
+        {
+            m_hud->AddRect(0.0f, 0.0f, width, height, {0.0f, 0.0f, 0.0f, 0.3f});
+        }
         m_hud->AddText(0.5f * (width - OverlayBatch::TextWidth(card->arg.c_str(), timeScale)), 0.44f * height, timeScale,
                        card->arg.c_str(), paper);
         m_hud->AddText(0.5f * (width - OverlayBatch::TextWidth(card->line.c_str(), lineScale)), 0.56f * height, lineScale,

@@ -1,7 +1,5 @@
 // test_talkplay.cpp - tests of where the people stand and of a talk as it is played (no window, no GPU):
 // src/scene/Stands.h, src/scene/TalkPlay.h.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_talkplay.cpp src/core/Config.cpp -o test_talkplay
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only talkplay
 // What is checked:
 //   1. the table: data/stands.tsv reads; each kind of wrong row is refused and the rows of before are kept; the first row
 //      whose flag holds is used, and a row without a place puts nobody there

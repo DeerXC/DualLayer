@@ -1,6 +1,4 @@
 // test_beats.cpp - the table of beats (src/scene/Beats.h; data/beats.tsv; no window, no GPU).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_beats.cpp src/core/Config.cpp -o test_beats
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only beats
 // Why: the opening and the ending are data the author edits; a row that names no act, a wait that can never come or a
 // player stopped where the next step waits for them to walk somewhere would show only in play, as a scene that
 // hangs. They are found here.
@@ -236,7 +234,7 @@ void CheckReadable(const Beats& b)
             {
                 line = nullptr;
             }
-            if (step.act != Act::Line && step.act != Act::Card && step.act != Act::FadeOut)
+            if (step.act != Act::Line && step.act != Act::Card && step.act != Act::Caption && step.act != Act::FadeOut)
             {
                 continue;
             }
@@ -272,7 +270,7 @@ void TestData()
     {
         return;
     }
-    // the beats of DESIGN 5.1 (0 to 7; 8 is `gallery`, 9 and 10 the lessons of the camera) and 5.4 (1 to 6), each there, in order
+    // the beats of DESIGN 5.1 (0 to 7, which come after 8, `gallery`, and 9 and 10, the lessons of the camera) and 5.4 (1 to 6), each there, in order
     const auto beatsInOrder = [](const dl::beats::Sequence& s, int first, int last)
     {
         int at = first;
@@ -331,8 +329,8 @@ void TestData()
             }
             locked = step.act == Act::Lock ? true : step.act == Act::Free ? false : locked;
         }
-        // the opening hands over to `gallery`, the player walking; the ending with the photo, the player still
-        CHECK(locked == (s == ending));
+        // both end with the player still: the opening on the black before the night (`remembered_lit`), the ending with the photo
+        CHECK(locked);
     }
     int boxes = 0;
     for (const dl::beats::Sequence& s : b.Sequences())

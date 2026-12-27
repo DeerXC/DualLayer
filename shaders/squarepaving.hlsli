@@ -38,6 +38,8 @@
 #define SQUARE_WAY_LIGHT 1.16f // ... a clear step lighter than the rings
 #define SQUARE_KERB 0.30f      // UNITS: metres: the width of the row of small stones on each side of it ...
 #define SQUARE_KERB_TONE 0.60f // ... and its tone, about the band's
+#define SQUARE_PALE 0.62f      // 0 .. 1: how much of the hue of the ways' sandy stone the square's limestone has lost. TUNE: 0 is mud in the evening's shade, 1 concrete at noon
+#define SQUARE_LIFT 1.07f      // how much lighter it is than that stone
 
 // The wind rose: how light the stone is at the angle `turn` (radians from the east) and the distance `r` of the middle, `pixel` metres of the ground wide.
 // Eight points, four long and four short between them, each a light half and a dark half; 1 is the plain slab.
@@ -69,6 +71,16 @@ float SlabTone(float slab, float ring)
         return SQUARE_SUNK_TONE;
     }
     return 1.0f + SQUARE_TONES * (2.0f * floor(draw * 4.0f / (1.0f - SQUARE_SUNK)) / 3.0f - 1.0f); // four flat tones
+}
+
+// The share of a pixel `pixel` metres wide that lies on the limestone of the square: its rings and its band, at its level.
+float SquareStone(float x, float y, float z, float pixel)
+{
+    const float ox = x - SQUARE_X;
+    const float oz = z - SQUARE_Z;
+    const float r = sqrt(ox * ox + oz * oz);
+    const float level = 1.0f - smoothstep(0.5f * SQUARE_RISE, 2.0f * SQUARE_RISE, abs(y - SQUARE_HEIGHT));
+    return level * saturate((SQUARE_BAND - r) / max(pixel, 1.0e-3f) + 0.5f);
 }
 
 // The paving of the church square at a place, x: its colour, a part of the plain paving's; y: the share of the pixel in a joint, where the rain stands.

@@ -1,0 +1,10 @@
+# The evening remembered (docs/DESIGN.md 5.1) in a game closed before it was seen: it plays from its beginning, and the second row of the
+# pause passes it. The night goes on where she stood, and the evening does not come again.
+200 report remembered
+650 report quay
+660 tap ESCAPE
+690 tap S
+710 tap E
+900 report night
+1500 report after
+1520 close

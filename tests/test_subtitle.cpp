@@ -1,13 +1,11 @@
 // test_subtitle.cpp - a line of a talk on the screen without a window: the layout of the subtitle and its card
 // (src/render/Subtitle.h) and the list of the portraits (src/scene/Portraits.h, data/portraits.tsv).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_subtitle.cpp src/core/Config.cpp -o test_subtitle
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only subtitle
 // The source stays ASCII: the Japanese names and lines are read from data/ (MSVC would read them in the code page of
 // the system).
 // What is checked:
 //   1. the layout in windows of 800 x 600 to 3840 x 2160, a speaker with a card and the longest line: every box
 //      inside the window; the card left of the text and its bottom on the last row's; the name above the first row
-//      and smaller than the line; the group centred; the rows no wider than their share; the gradient above all of
+//      and smaller than the line; one left edge for every line; the rows no wider than their share; the gradient above all of
 //      it; the card's paper 88 x 107 with a square picture and the wide paper below, every face's word inside it
 //   2. the sizes: a font pixel of 2 at 720 rows and of 3 at 1080, as tall in the 5 x 7 face as in the 12-dot one
 //      within a dot; the 5 x 7 face in whole pixels a dot, its boxes inside the window and the face's word inside the
@@ -81,9 +79,9 @@ void TestLayout(const dl::talk::Talks& talks)
         CHECK(l.card.Right() < l.text.x && std::fabs(l.card.Bottom() - l.text.Bottom()) < 0.5f);
         // the name above the first row, starting where the rows start, smaller than the line
         CHECK(l.name.Bottom() < l.text.y && l.name.x == l.text.x && l.name.h < OverlayBatch::TextHeight(l.lineScale));
-        // the group centred
-        const float right = w - std::max(l.text.Right(), l.name.Right());
-        CHECK(std::fabs(l.card.x - right) <= 1.0f);
+        // a short line, and one of the crowd without a card, begin where the longest does; the widest row leaves as much at the right as the card at the left
+        CHECK(Arrange(w, h, name, "A", true).card.x == l.card.x && Arrange(w, h, name, "A", false).text.x == l.text.x);
+        CHECK(std::fabs(w - l.card.x - (l.text.x + std::floor(w * dl::subtitle::kTextWidth / OverlayBatch::CellWidth(l.lineScale)) * OverlayBatch::CellWidth(l.lineScale))) <= 1.5f);
         // the rows within their share of the width
         bool narrow = true;
         for (const std::string& r : l.rows)
@@ -367,6 +365,15 @@ void TestPortraits(const dl::talk::Talks& talks)
         pictures += run.picture == "a.png" ? run.count : 0;
     }
     CHECK(pictures == 6);
+    // the light of the hour on it: none at noon, warm in the evening, dim and cool in the storm, red in the darkroom; a face still reads
+    const auto luma = [](const dl::OverlayColor& c) { return 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b; };
+    const dl::OverlayColor noon = dl::subtitle::PortraitLight(dl::kLightNoon, false);
+    const dl::OverlayColor evening = dl::subtitle::PortraitLight(dl::kLightEvening, false);
+    const dl::OverlayColor storm = dl::subtitle::PortraitLight(dl::kLightNight, false);
+    const dl::OverlayColor red = dl::subtitle::PortraitLight(dl::kLightNight, true);
+    CHECK(noon.r == 1.0f && noon.g == 1.0f && noon.b == 1.0f);
+    CHECK(evening.r > 1.4f * evening.b && storm.b > storm.r && red.r > 4.0f * red.g);
+    CHECK(luma(noon) > luma(evening) && luma(evening) > luma(storm) && luma(storm) > 0.25f && luma(red) > 0.25f);
     dl::portraits::Portraits p;
     std::string error;
     std::string four;

@@ -14,7 +14,8 @@ from shapely.ops import unary_union
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import dlt  # noqa: E402
-from island import land, spec, terrain, world  # noqa: E402
+import kept  # noqa: E402
+from island import land, spec, terrain  # noqa: E402
 from island.parts import grass  # noqa: E402
 from town import tufts as rows  # noqa: E402
 
@@ -24,7 +25,7 @@ DOOR = (42.0, 14.0, 0.0, 1.0)                                                 # 
 class GrassTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.t, cls.blds = world.build_world()
+        cls.t, cls.blds = kept.world()
         cls.things = np.zeros((0, 3, 3))
         cls.g = cls.grown(cls.t)
 
@@ -60,10 +61,12 @@ class GrassTest(unittest.TestCase):
         self.assertTrue(np.array_equal(far(self.g), far(self.grown(t2))))
 
     def test_no_tuft_stands_where_someone_walks_or_looks(self):
-        """Clear of the hard ways to their edge, of the earth ways but for their rims, of the houses, of a door's ground and of the finds."""
+        """Clear of the paved ways to their edge, of the stairs of the hills but for their rims (on earth and sand the map of kinds says where grass is), of the houses, of a door's ground and of the finds."""
         g = land.GRASS
         p = self.g.foot[:, :2]
-        ways = unary_union([LineString(w["p"]).buffer(w["w"] / 2 - (g["into_earth"] if w["id"] in land.GROUND["earth"] else 0.0) - 0.001) for w in self.t["ways"]])
+        soft = land.GROUND["earth"] + land.GROUND["lanes"]
+        ways = unary_union([LineString(w["p"]).buffer(w["w"] / 2 - (g["into_earth"] if w["id"] in soft else 0.0) - 0.001)
+                            for w in self.t["ways"] if w["id"] not in soft or w["kind"] == "stair"])
         off = ~self.g.bed
         self.assertFalse(shapely.contains_xy(ways, p[off, 0], p[off, 1]).any())
         self.assertFalse(shapely.contains_xy(unary_union([b["poly"] for b in self.blds]), p[:, 0], p[:, 1]).any())

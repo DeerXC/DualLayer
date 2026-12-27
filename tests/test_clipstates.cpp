@@ -1,7 +1,4 @@
 // test_clipstates.cpp - tests of what the traveller shows (src/render/ClipStates.h; no window, no GPU).
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_clipstates.cpp src/render/ClipStates.cpp src/render/MotionGraph.cpp
-//       src/render/SkinClip.cpp src/render/SkinModel.cpp src/render/Material.cpp src/core/Config.cpp -o test_clipstates
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only clipstates
 // What is checked, with the shipped graph (data/motion/player.graph) and clips built in memory. The ways: a fall is shown
 // only after a moment (a frame off the ground at the lip of a step does not count) and goes round and round; the ground
 // after it is a landing: in motion the gait's, which ends when its weight has died away, at rest a clip of its own, which

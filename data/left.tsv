@@ -88,3 +88,17 @@ night	sandal	1.90 34.89 22.90	-40 21 16
 night	umbrella	-3.00 32.55 23.90	20 -10 22	light
 night	lantern	-11.50 28.61 20.30	-20 12 0	
 night	torn	-32.60 24.60 9.30	200 -0 0	
+# the storm night, before the doors of the names: what was put out by day lies as it fell when they ran
+night	boots	-10.13 11.50 -1.79	100 -0 -5	
+night	sandal	-37.73 13.83 -12.80	15 -0 0	
+night	sandal	-38.08 13.83 -13.42	110 5 0	
+night	broom	-11.08 13.69 39.84	250 88 0	
+night	stool	27.44 13.36 8.73	30 90 0	
+night	umbrella	17.10 13.21 36.64	60 -0 0	light
+night	suitcase	31.77 13.21 9.70	205 -0 -2	
+night	mill	-19.99 13.63 42.92	60 0 0	
+night	vane	-19.95 14.23 42.95	60 0 0	spins
+# the way into the upper hall from the lane behind it: the committee of the fair set a gate over the head of the stair; the storm took a lantern of it
+night noon evening	fairgate	15.00 17.20 5.47	0 0 0	
+night noon evening	gatelamp	15.00 17.20 5.47	0 0 0	
+noon evening	gatelamp_east	15.00 17.20 5.47	0 0 0	

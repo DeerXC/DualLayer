@@ -1,6 +1,5 @@
 // test_quality.cpp - the low-quality switch (src/render/QualitySettings.h, docs/DESIGN.md 11).
 // Build and run (from the repository root):
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_quality.cpp src/core/Config.cpp -o test_quality
 // Checks:
 //   1. high, a missing key and an unknown word leave the numbers of [render] as they are
 //   2. low draws half of the pixels, lowers the samples and the grass and leaves out the mirror of the wet ground; what is lower already stays

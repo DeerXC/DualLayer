@@ -16,14 +16,46 @@ calm.gou	gou	night	flag:sora		gou	smile	あの石、よく持ちこたえてく�
 saved.kochi	kochi	night	flag:aerial		kochi	smile	「全船、港へ」。……あの一言が、ちゃんと届いたんだ
 saved.suzu	suzu	night	flag:sea_watch		suzu	smile	海を見に行く気だった子も、みんな来てくれたの。……ここで歌って、よかった
 saved.gou	gou	night	flag:stair		gou	smile	上がってくる足音が、ずっと聞こえてた。……数えてたんだ、俺は
+# they stand there and are not behind their doors: the lines of data/homes.tsv that they said from inside
+saved.kare	kare	night	flag:stair		kare	smile	うちのタイ、階段で転んだの。お酒よ、お酒！
+saved.tai	tai	night	flag:stair		tai	smile	転んだんじゃない。……座ったんだ、石の上に
+saved.ana	ana	night	flag:stair		ana	smile	花、階段で落としてきました。……あした拾います
+saved.hira	hira	night	flag:awning		hira	smile	日よけ、出したままだったよ。……誰だい、結んだの
+saved.haze	haze	night	flag:candles		haze	smile	もう少しで、壁にぶつかるところだった。……灯りが、あったから
 
 # the secret, the first time Nagi meets each person, at noon or in the evening; never at night, when Sora is missing
 # (person *: everyone but Nagi and Sora; speaker *: the person met). A moment is one word, so it stands once for each. In full to
 # the first person of the game; to the others Nagi's line alone, and their own talk goes on at once
 # her father sees first that she is back, then keeps the secret. Draft (2026-12-25), for the author to correct
-back.teru	teru	noon	first	set:secret_told	teru	surprise	ナギ？　……帰ってたのか
+# he has not seen her that day, though she has met him in the night. Drafts (2026-12-27)
+back.teru	teru	noon	!talked:noon !talked:evening	set:secret_told	teru	surprise	ナギ？　……帰ってたのか
+back.teru					nagi		うん。……ただいま
+back.teru					teru	smile	……おかえり。よく、帰ってきた
 back.teru					nagi		父さん。……ソラには、まだ内緒にしてて
 back.teru					teru		……わかった
+dusk.teru	teru	evening	!talked:noon !talked:evening	set:secret_told	teru	surprise	ナギ……？　最後の船は、まだのはずだ
+dusk.teru					nagi		……先に、来ちゃった。ただいま
+dusk.teru					teru	smile	……そうか。よく、帰ってきた
+dusk.teru					nagi		ソラには、まだ内緒にしてて
+dusk.teru					teru		……わかった
+# Kochi is the one she tells of the storm: without proof nobody believes it under such a sky (DESIGN 1.6, 8.8). Drafts (2026-12-27)
+storm.noon	kochi	noon	first !flag:aerial	set:secret_told	kochi	surprise	ナギ！？
+storm.noon					nagi		私が帰ったこと、ソラには内緒にしてて
+storm.noon					kochi	smile	……わかった。ソラには言わないよ
+storm.noon					nagi		コチさん。……今夜、嵐が来る
+storm.noon					kochi	smile	この空でか？　予報じゃ、真夜中だ。……祭りは、とっくに終わってる
+storm.noon					nagi	sorrow	……言うだけじゃ、信じてもらえない
+storm.dusk	kochi	evening	first !flag:aerial	set:secret_told	kochi	surprise	ナギ！？
+storm.dusk					nagi		私が帰ったこと、ソラには内緒にしてて
+storm.dusk					kochi	smile	……わかった。ソラには言わないよ
+storm.dusk					nagi		コチさん。……今夜、嵐が来る
+storm.dusk					kochi	smile	この空でか？　予報じゃ、真夜中だ。……祭りは、とっくに終わってる
+storm.dusk					nagi	sorrow	……言うだけじゃ、信じてもらえない
+# in the night, before what he tells of his search
+night.teru	teru	night	!talked:noon !talked:evening !talked:night !flag:teru_light	learn:teru_studio	teru	surprise	ナギ！？　……無事だったか
+night.teru					teru	sorrow	ソラが、いないんだ。……どこにも
+night.teru					teru	sorrow	嵐の前に、写真館も見た。鍵がかかってた
+night.teru					nagi		……見つける。必ず
 short.noon	*	noon	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
 short.evening	*	evening	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
 secret.noon	*	noon	first	set:secret_told	*	surprise	ナギ！？
@@ -44,6 +76,10 @@ dress.shown					nagi	sorrow	……うまく、言えない
 # a photo that means something to the one it is shown to, and is not the one that helps. Drafts (2026-12-25), for the author to correct
 dress.now	suzu	evening	photo:E1		suzu	surprise	え、いまの私？　……昼に見てたら、ひっくり返ってたかも
 room.teru	teru	night	photo:E4		teru	sorrow	……母さんの部屋だ。合い鍵は、もう何年も見つからん
+room.teru.noon	teru	noon	photo:E4		teru	sorrow	母さんの写真館だ。……鍵は、かけたままにしてある
+room.teru.noon					teru		合い鍵だけが、うちの鍵かけから消えてな。……ずっと前だ
+room.teru.dusk	teru	evening	photo:E4		teru	sorrow	母さんの写真館だ。……鍵は、かけたままにしてある
+room.teru.dusk					teru		合い鍵だけが、うちの鍵かけから消えてな。……ずっと前だ
 pole.shown	kochi	evening	photo:E2 !flag:aerial		kochi		旗の重みで、傾いてるのか。……いや、祭りの間だけだ
 # the photo of him below the lighthouse, shown to him: he takes a lamp along (8.11). Drafts (2026-12-25), for the author to correct
 lamp.teru	teru	evening	photo:E3 !flag:teru_light	set:teru_light	teru	surprise	……ソラが、撮ったのか
@@ -78,7 +114,7 @@ light.teru	teru	evening			teru		灯は入れた。……ソラは、まだ外か
 sail.aji	aji	noon	!flag:aerial		aji		昼のうちに、沖へ出る。帰りの合図は、いつも無線さ
 light.aji	aji	noon	flag:aerial		aji	smile	お、柱がまっすぐだ。……よし、出るか
 home.aji	aji	night	flag:aerial		aji	smile	あの声がなかったら、岩のところだった。……よかったよ、陸は
-boats.shelter	shelter	night	!flag:aerial	learn:shelter_radio	shelter	sorrow	船が戻らないの。港の無線も、夕方からずっと雑音で……
+boats.shelter	shelter	night	!flag:aerial	learn:shelter_radio	shelter	sorrow	船が戻らないの。港の無線も、夕方にはもう、雑音ばかりで……
 # draft (2026-12-25), for the author to correct:
 home.shelter	shelter	night	flag:aerial		shelter	smile	船、みんな戻ってたの。……よかった、ほんとに
 # once he has said the noise (his first talk is the secret), a gap: the author ties the noise to the pole of the aerial, which no one names yet
@@ -113,6 +149,18 @@ dusk.crowd_i	crowd_i	evening			crowd_i	smile	旗、きれいだろう。昼か�
 dusk.crowd_j	crowd_j	evening			crowd_j	smile	最後の歌まで、いるつもりさ
 dusk.crowd_k	crowd_k	evening			crowd_k	smile	待ってるだけで、わくわくするね
 dusk.crowd_l	crowd_l	evening			crowd_l	smile	帰ってきてたんだね。……ゆっくりしておいき
+# where Sora is (scene/Where.h, DESIGN 5.2): Nagi asks herself, and thinks of the photo that is picked. Drafts (2026-12-27)
+where.ask	nagi	night	!flag:sora		nagi		……ソラは、どこにいる？
+where.N1	nagi	night	photo:N1		nagi		灯台は、もう見た。……誰も、いなかった
+where.N2	nagi	night	photo:N2		nagi		港務所には、コチさんがずっといた。……ソラなら、気づいてる
+where.N3	nagi	night	photo:N3		nagi		広間に残ってたのは、スズの鞄だけだった
+where.N4	nagi	night	photo:N4		nagi		石段で見つかったのは、三人。……ソラは、いなかった
+where.N5	nagi	night	photo:N5		nagi		魚屋には、ヒラさんしかいなかった
+where.N6	nagi	night	photo:N6		nagi		教会にいたなら、誰かが見てる
+where.E1	nagi	night	photo:E1		nagi		舞台なら、スズが気づいてる
+where.E2	nagi	night	photo:E2		nagi		風の強い岸壁に、ひとりでは来ない
+where.E3	nagi	night	photo:E3		nagi		父さんのそばにいたなら、父さんは探してない
+where.E4	nagi	night	photo:E4	learn:sora_place	nagi	surprise	「ママのへや、ひみつ」……母さんの写真館。ソラは、あの中にいる
 # the stop near Sora: Nagi says it by herself at Sora's stop distance, until the finale (DESIGN 3.15, scene/Sight.h)
 sight.stop	sora	*			nagi		見つかったら、写真が消える。……今はまだ
 # draft (2026-12-25), for the author to correct: the same stop once the three threads are done

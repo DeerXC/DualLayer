@@ -17,13 +17,11 @@ namespace dl
 namespace
 {
 
-constexpr float kArms = 0.33f;         // UNITS: metres from her middle to the middle of what she carries, at the least
-constexpr float kOverHands = 0.09f;    // UNITS: metres from between her hands up to it: they are under its middle
-constexpr float kPastHands = 0.08f;    // UNITS: metres ahead of them
 constexpr float kLetGoSeconds = 0.6f;  // UNITS: seconds from her eye out to behind her, once the moment has opened
 constexpr char kLineBack[] = "THE LINE IS TOO SHORT: BACK TO ITS PLACE"; // a row of data/text_ja.tsv
+constexpr char kLineFell[] = "THE LINE IS TOO SHORT: IT FELL"; // the same, in the evening
 constexpr char kDoorLantern[] = "door lantern"; // tools/map/island/parts/favours.py: its first box is on the stone, its last on the hook
-constexpr char kStoneBlock[] = "lintel block"; // tools/map/island/parts/q2.py: pushed under the lintel it holds the stair
+constexpr char kStoneBlock[] = "lintel block"; // tools/map/island/parts/lintel.py: pushed under the lintel it holds the stair
 
 const town::ThingDef* DoorLanternOf(const town::TownData& town)
 {
@@ -46,7 +44,8 @@ void TownSession::FollowStorm()
     {
         m_things.Set(pole, !tie::AerialBent(m_scene.Ties(), m_scene.Progress(), moment), m_moments);
     }
-    // the favours: what the storm left, and before it where a keg or a lamp was put by then
+    m_things.Set("aerial flags", !tie::FlagsLeft(m_scene.Ties(), m_scene.Progress()), m_moments); // open: nothing of them
+    // the favours: what the storm left, and before it where a lamp was put by then
     const day::Moment moment = m_scene.Moment();
     for (const tie::Line& line : m_scene.Ties().All())
     {
@@ -142,13 +141,14 @@ void TownSession::PlayScene(Frame& frame)
     }
     if (held != nullptr && m_scene.Ties().Held() == nullptr && m_vain.empty()) // the way back takes it out of her hands
     {
-        SayOfLine(held->bare ? "THE BARREL STAYS WHERE IT WAS" : kLineBack);
+        SayOfLine(held->Lies(m_scene.Progress(), left) ? kLineFell : kLineBack);
     }
     const bool off = in.camera.shutterPressed && !out.go && m_scene.Camera().Raised() >= 1.0f && (m_scene.Camera().Shown() != nullptr || away);
     if (off && m_story && !m_beat.Playing() && m_beats.Find("missed") != nullptr)
     {
         m_beat.Start(*m_beats.Find("missed")); // a photo that does not lie over the view yet
     }
+    m_openingDue = m_openingDue || (m_story && away && m_scene.Returned() && OpeningDue());
     m_churchDue = m_churchDue || (m_story && away && m_scene.Returned() && m_beats.Find("first_return") != nullptr);
     if (m_story && m_scene.Returned() && m_scene.Moment() == day::Moment::Night && m_ending.empty())
     {
@@ -159,7 +159,13 @@ void TownSession::PlayScene(Frame& frame)
             DL_LOG_INFO("Stage", "in vain: %s", m_vain.c_str());
             m_vain.clear();
         }
-        if (m_churchDue && !m_beat.Playing() && m_beat.Line() == nullptr && !m_shot.Active())
+        if (m_openingDue && !m_beat.Playing() && m_beat.Line() == nullptr && !m_shot.Active() && !m_passage.Busy() && m_player.Grounded())
+        {
+            m_openingDue = false;
+            StartOpening();
+            return;
+        }
+        if (m_churchDue && !m_openingDue && !m_beat.Playing() && m_beat.Line() == nullptr && !m_shot.Active())
         {
             m_churchDue = false;
             m_beat.Start(*m_beats.Find("first_return"));
@@ -312,8 +318,10 @@ void TownSession::TieLines(Frame& frame)
     m_handsBegin = Deed::None;
     if (ties.Update(feet, m_scene.Moment(), m_scene.Progress()))
     {
-        DL_LOG_INFO("Stage", "walked off with the line: it is tied to the first place again");
-        SayOfLine(kLineBack);
+        const std::vector<tie::Line>& all = ties.All();
+        const bool lies = std::any_of(all.begin(), all.end(), [&](const tie::Line& l) { return l.Lies(m_scene.Progress(), m_scene.Moment()); });
+        DL_LOG_INFO("Stage", "walked off with the line: %s", lies ? "it lies on the ground" : "it is tied to the first place again");
+        SayOfLine(lies ? kLineFell : kLineBack);
     }
     m_justTied = m_justTied && ties.Offer(feet, m_scene.Moment(), m_scene.Progress()) != tie::Act::None;
     if (m_wayBack.Sinking() || m_gpu.models.Switching())
@@ -338,12 +346,8 @@ void TownSession::TieLines(Frame& frame)
         {
             m_shot.Release();
             m_knotShot = false;
-            float yaw = m_camera.Yaw();
-            if (m_scene.Ties().Held() == nullptr)
-            {
-                yaw = m_knotYaw; // the view from before looks at her through the post, with the knot over her face
-            }
-            else if (const Vec3* next = m_scene.Ties().NextKnot(feet, m_scene.Moment(), m_scene.Progress()); next != nullptr)
+            float yaw = m_knotYaw; // tied, the view from before looks at her through the post, with the knot over her face
+            if (const Vec3* next = m_scene.Ties().NextKnot(feet, m_scene.Moment(), m_scene.Progress()); m_scene.Ties().Held() != nullptr && next != nullptr)
             {
                 // WHY: the lamp post stood just outside the picture, and where the rope could go was a guess. The view turns no farther than to have it in.
                 constexpr float kInView = 0.6f; // UNITS: radians from the middle of the picture, as seen from her. TUNE: 0.4 .. 0.7
@@ -396,18 +400,22 @@ void TownSession::TieLines(Frame& frame)
 /// The work at a knot from the side: from behind her the post stands between the eye and what her hands do.
 void TownSession::ShowKnot(const Vec3& knot, const Vec3& feet)
 {
-    m_knotShot = ShowHands(knot, feet, 2.3f, 0.35f, 6.0f);
+    // to untie: from the side that looks on to the next post, so that the view afterwards only draws back and does not turn once more
+    const tie::Ties& ties = m_scene.Ties();
+    const Vec3* next = ties.Held() == nullptr ? ties.NextKnot(feet, m_scene.Moment(), m_scene.Progress()) : nullptr;
+    m_knotShot = ShowHands(knot, feet, 2.3f, 0.35f, 6.0f, next);
 }
 
-bool TownSession::ShowHands(const Vec3& knot, const Vec3& feet, float out, float up, float hold)
+bool TownSession::ShowHands(const Vec3& knot, const Vec3& feet, float out, float up, float hold, const Vec3* toward)
 {
     constexpr float kWide = 0.8f; // UNITS: metres to the side for each metre ahead: the half width of the picture
     constexpr float kBody = 0.35f; // UNITS: metres: half a body
     const float back = std::atan2(feet.x - knot.x, feet.z - knot.z);
     const Vec3 from = m_camera.Position();
-    const float now = std::remainder(std::atan2(from.x - knot.x, from.z - knot.z) - back, 6.2831853f); // where the eye is already: 0 behind her, half a turn before her
+    const float eyeAt = toward != nullptr ? std::atan2(knot.x - toward->x, knot.z - toward->z) : std::atan2(from.x - knot.x, from.z - knot.z);
+    const float now = std::remainder(eyeAt - back, 6.2831853f); // where the eye is already, or is wanted: 0 behind her, half a turn before her
     const float side = now < 0.0f ? -1.0f : 1.0f;
-    const float nearest = std::clamp(std::abs(now), 0.95f, 1.9f); // WHY nearest: the eye swept half round her in 0.6 s, from the houses to the sea
+    const float nearest = toward != nullptr ? 0.95f : std::clamp(std::abs(now), 0.95f, 1.9f); // UNITS: radians. Farther round, the flags of the line hang before the knot. WHY nearest: the eye swept half round her in 0.6 s, from the houses to the sea
     const std::vector<cast::Placed> people = PeopleNow();
     const auto cutsIn = [&](const Vec3& eye) // somebody between the eye and the knot: half a head at the edge of the picture
     {
@@ -420,19 +428,24 @@ bool TownSession::ShowHands(const Vec3& knot, const Vec3& feet, float out, float
             return p.name != "nagi" && ahead > 0.0f && ahead < out - 0.3f && aside < kWide * ahead + kBody && std::abs(p.feet.y - feet.y) < 2.0f;
         });
     };
-    const float turns[] = {side * nearest, side * 1.3f, side * 0.95f, -side * 0.95f, -side * 1.3f}; // UNITS: radians round the knot
-    constexpr int kTurns = 5;
-    for (int i = 0; i < 2 * kTurns; ++i) // first the views that nobody cuts into, then any
+    struct Try
     {
-        const float turn = turns[i % kTurns];
-        const Vec3 eye{knot.x + out * std::sin(back + turn), knot.y + up, knot.z + out * std::cos(back + turn)};
+        float turn;   ///< UNITS: radians round the knot
+        bool anybody; ///< whoever cuts in
+    };
+    std::vector<Try> tries = {{side * nearest, toward != nullptr}, {side * 1.3f, false}, {side * 0.95f, false}}; // a side that is asked for goes before a free view
+    tries.insert(tries.end(), {{-side * 0.95f, false}, {-side * 1.3f, false}, {side * nearest, true}, {-side * 0.95f, true}});
+    for (const Try& t : tries)
+    {
+        const Vec3 eye{knot.x + out * std::sin(back + t.turn), knot.y + up, knot.z + out * std::cos(back + t.turn)};
         Vec3 inside = eye;
-        if ((i >= kTurns || !cutsIn(eye)) && GlidesTo(from, eye) && m_moments.PushOut(inside, 0.3f, m_gpu.models.Target().state) <= 0.0f)
+        if ((t.anybody || !cutsIn(eye)) && GlidesTo(from, eye) && m_moments.PushOut(inside, 0.3f, m_gpu.models.Target().state) <= 0.0f)
         {
             const CameraPose pose = LookAt(eye, {knot.x, knot.y - 0.1f, knot.z});
             m_knotYaw = pose.yaw;
             m_shot.Start(pose, 0.6f, hold, 0.6f);
             m_shot.KeepHer();
+            m_handsSeen = true;
             return true;
         }
     }
@@ -468,10 +481,9 @@ void TownSession::ChangeLine(const Vec3& feet)
         };
         const Done done = act == tie::Act::Untie    ? Done{"untie", "a line untied"}
                           : act == tie::Act::Tie    ? Done{"tie", "a line tied"}
-                          : act == tie::Act::TakeUp ? Done{"take_up", "a thing taken up"}
-                          : act == tie::Act::Change ? Done{"put_down", "a thing changed for another"}
-                          : act == tie::Act::Hang ? Done{"lamp_hung", "the lantern hung under the eaves"}
-                                                    : Done{"put_down", "a thing put down"};
+                          : act == tie::Act::TakeUp ? Done{"untie", "a line picked up"}
+                          : act == tie::Act::Hang   ? Done{"lamp_hung", "the lantern hung under the eaves"}
+                                                    : Done{"put_down", "a thing changed for another"};
         m_sound.Play(done.sound);
         m_justTied = true; // WHY after untying too: "tie" offered at the pole she has just freed looked as if she had tied it back herself
         DL_LOG_INFO("Stage", "%s in the %s", done.word, day::MomentWord(m_scene.Moment()));
@@ -486,7 +498,7 @@ Vec3 TownSession::Hand() const
     return {feet.x + sy * 0.40f + cy * 0.25f, feet.y + 1.3f, feet.z + cy * 0.40f - sy * 0.25f};
 }
 
-bool TownSession::CarryLantern(const Vec3& feet, bool seen, float dt)
+void TownSession::CarryLantern(const Vec3& feet, bool seen, float dt)
 {
     const town::ThingDef* thing = DoorLanternOf(m_town);
     const bool inHand = m_lanternWork.Moves();
@@ -494,7 +506,8 @@ bool TownSession::CarryLantern(const Vec3& feet, bool seen, float dt)
     if (thing == nullptr || (!inHand && !settles))
     {
         m_lanternSwing.Rest();
-        return false;
+        m_things.Carry("", nullptr, m_moments);
+        return;
     }
     Vec3 ring = RingOf(thing->boxes.back());
     if (inHand)
@@ -507,12 +520,11 @@ bool TownSession::CarryLantern(const Vec3& feet, bool seen, float dt)
     {
         m_lanternSwing.Rest(); // no hand to hang from
         m_things.Carry(kDoorLantern, nullptr, m_moments);
-        return true;
+        return;
     }
     m_lanternSwing.Update(dt, ring);
     m_lanternAt = {ring.x, ring.y - thing->boxes.front().half.y, ring.z};
     m_things.Carry(kDoorLantern, &m_lanternAt, m_moments, m_lanternSwing.Lean());
-    return true;
 }
 
 void TownSession::LightDoorLantern()
@@ -526,54 +538,13 @@ void TownSession::LightDoorLantern()
     }
 }
 
-void TownSession::CarryInArms(const Vec3& feet, bool seen, float dt)
-{
-    if (CarryLantern(feet, seen, dt))
-    {
-        return;
-    }
-    constexpr float kUpSeconds = 0.45f; // UNITS: seconds from its place to her arms and back. TUNE: 0.3 .. 0.6
-    constexpr float kReachSeconds = 0.17f; // UNITS: seconds the arms go ahead of it (render/HoldPose.h kSeconds): it does not rise by itself
-    const tie::Line* held = m_scene.Ties().Held();
-    held = held != nullptr && held->bare ? held : nullptr;
-    if (held != nullptr && held->name != m_carried)
-    {
-        m_carriedUp = -kReachSeconds / kUpSeconds;
-        m_carried = held->name;
-    }
-    m_carriedUp = std::min(m_carriedUp + (held != nullptr ? dt : -dt) / kUpSeconds, 1.0f);
-    const auto& lines = m_scene.Ties().All();
-    const auto line = std::find_if(lines.begin(), lines.end(), [this](const tie::Line& l) { return l.name == m_carried; });
-    if (line == lines.end() || (held == nullptr && (m_carriedUp <= 0.0f || m_gpu.models.Switching())))
-    {
-        m_carried.clear();
-        m_things.Carry("", nullptr, m_moments);
-        return;
-    }
-    Vec3 left{};
-    Vec3 right{};
-    seen = seen && m_gpu.PlayerHand(feet, m_avatarYaw, false, left) && m_gpu.PlayerHand(feet, m_avatarYaw, true, right);
-    // WHY by the hands: her chest turns a little with each step and the arms with it, and at a fixed place it left one palm
-    const Vec3 between{0.5f * (left.x + right.x), 0.5f * (left.y + right.y), 0.5f * (left.z + right.z)};
-    const float sy = std::sin(m_avatarYaw);
-    const float cy = std::cos(m_avatarYaw);
-    const float ahead = (between.x - feet.x) * sy + (between.z - feet.z) * cy;
-    const float more = std::max(ahead + kPastHands, kArms) - ahead; // the arms still come up: it is not in her body
-    const Vec3 arms{between.x + sy * more, between.y + kOverHands, between.z + cy * more};
-    const Vec3 rest = line->Tied(m_scene.Progress(), m_scene.Moment()).knot; // where it was taken up, then where it is put down
-    const float up = std::max(m_carriedUp, 0.0f);
-    const float t = up * up * (3.0f - 2.0f * up);
-    const Vec3 at{rest.x + (arms.x - rest.x) * t, rest.y + (arms.y - rest.y) * t, rest.z + (arms.z - rest.z) * t};
-    m_things.Carry(line->Saves()->shown, seen ? &at : nullptr, m_moments);
-}
-
 Vec3 TownSession::LineHand(const Vec3& feet, float dt)
 {
     // UNITS: seconds until the other hand is up beside the first (render/HoldPose.h kSeconds); sooner as she turns with the line behind her
     const float meet = m_lineTrails ? 0.1f : 0.2f;
     constexpr float kChangeSeconds = 0.1f; // UNITS: seconds from hand to hand
     const tie::Line* held = m_scene.Ties().Held();
-    const tie::Line* line = held != nullptr && !held->bare ? held : nullptr;
+    const tie::Line* line = held;
     bool toRight = m_lineToRight;
     const bool onPost = line == nullptr || (m_knotWork.WorksOn(m_knotWork.Knot()) && m_knotWork.Wound() > 0.0f);
     if (onPost)
@@ -621,6 +592,11 @@ int TownSession::AddLines(scene::SceneObject* table, int count, const Vec3* hand
             if (line.placed && !line.bare && (moment != day::Moment::Night || line.Kept(m_scene.Progress())))
             {
                 const bool held = hand != nullptr && ties.Held() == &line && moment == m_scene.Moment();
+                if (!held && line.Lies(m_scene.Progress(), moment))
+                {
+                    count = town::AddFallen(line.end, line.fallen, 1u << scene::SceneryOf(moment).state, m_gpu.models.Time(), table, count, kDrawCapacity);
+                    continue;
+                }
                 const tie::Place& place = line.Tied(m_scene.Progress(), moment);
                 const Vec3 to = held ? *hand : ties.KnotIn(place, m_scene.Progress(), moment);
                 const unsigned states = 1u << scene::SceneryOf(moment).state;

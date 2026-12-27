@@ -10,30 +10,30 @@
 590 report door
 600 tap E
 700 report finale
-3550 report ending
-3570 down E
-6270 up E
-6840 report calm
-6850 walk build/check/way_lighthouse.txt
-7180 put -1.9 40 14 -1.571 0
-7190 tap E
-7280 walk build/check/way_ladder.txt
-7400 put -4 54.8 12.55 1.571 0
+4486 report ending
+4506 down E
+7206 up E
+7776 report calm
+7786 walk build/check/way_lighthouse.txt
+8116 put -1.9 40 14 -1.571 0
+8126 tap E
+8216 walk build/check/way_ladder.txt
+8336 put -4 54.8 12.55 1.571 0
 # up the ladder in sight: 15 seconds, the keys are hers again after them
-7410 tap E
+8346 tap E
 # the ladder is known now: the short way from the gallery down to the door, and up again by it
-8450 put -6.5 58.4 14 1.571 0
-8470 tap E
-8560 report down
-8570 put -1.9 40 14 -1.571 0
-8590 tap E
-8680 report up
-8690 put -3.15 58.4 12.55 3.1 0
-8730 walk build/check/way_photo.txt
-9210 report gallery
-9310 down MOUSERIGHT
-9370 up MOUSERIGHT
-9520 tap MOUSELEFT
-10010 report photo
-11660 report title
-11670 close
+9386 put -6.5 58.4 14 1.571 0
+9406 tap E
+9496 report down
+9506 put -1.9 40 14 -1.571 0
+9526 tap E
+9616 report up
+9626 put -3.15 58.4 12.55 3.1 0
+9666 walk build/check/way_photo.txt
+10146 report gallery
+10246 down MOUSERIGHT
+10306 up MOUSERIGHT
+10456 tap MOUSELEFT
+10946 report photo
+12596 report title
+12606 close

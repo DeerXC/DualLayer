@@ -225,7 +225,7 @@ inline bool TownData::ParsePolygons(Reader& r)
     {
         Polygon p;
         std::uint8_t kind = 0;
-        ok = r.U8(p.states) && r.U8(kind) && r.U16(p.material) && r.U8(p.count) && kind <= static_cast<std::uint8_t>(Kind::Footing) &&
+        ok = r.U8(p.states) && r.U8(kind) && r.U16(p.material) && r.U8(p.count) && kind <= static_cast<std::uint8_t>(Kind::Shell) &&
              scene::IsPolygonMask(p.states) && p.count >= 3 && p.material < materials.size();
         p.kind = static_cast<Kind>(kind);
         p.first = static_cast<std::uint32_t>(vertices.size());
@@ -336,7 +336,7 @@ bool TownData::ReadParts(R& r, std::vector<ThingPart>& parts)
     {
         ThingPart p;
         ok = r.U8(p.shape) && r.F32(p.at.x) && r.F32(p.at.y) && r.F32(p.at.z) && r.F32(p.size.x) && r.F32(p.size.y) &&
-             r.F32(p.size.z) && r.F32(p.yaw) && r.F32(p.tilt) && r.Floats(p.colour, 3) && r.F32(p.glow) && p.shape <= 2 &&
+             r.F32(p.size.z) && r.F32(p.yaw) && r.F32(p.tilt) && r.Floats(p.colour, 3) && r.F32(p.glow) &&
              p.size.x > 0.0f && p.size.y > 0.0f && p.size.z > 0.0f;
         parts.push_back(p);
     }

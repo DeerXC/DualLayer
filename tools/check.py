@@ -35,6 +35,10 @@ MAP_TESTS = "tools/map/tests"
 GAME_READS = ("shaders/**/*", "config/*", "data/**/*", "third_party/smaa/*", "build/skin/**/*", "build/cast/**/*")
 MAP_READS = ("tools/dlmap.py", "tools/shots.py", "tools/map/**/*", "art/**/*", "data/**/*", "config/*", "shaders/**/*")
 TEST_READS = ("src/**/*", "tests/**/*", "shaders/**/*", "config/*", "data/**/*", "third_party/**/*", "tools/map/**/*", "build/skin/**/*")
+BUILD_READS = ("src/**/*", "tests/**/*", "shaders/**/*", "third_party/**/*")         # (tests/hlsl_shim.h compiles the shaders as C++)
+# WHY one thread for the programs that only read the island: NumPy's library of matrices reserves 1.2 GB for its threads on 20 cores, and these programs multiply no
+# large matrix. The town file is made with all of them: its last bits depend on their number, and so must the island that test_island.py builds to compare
+ONE_THREAD = {"OPENBLAS_NUM_THREADS": "1"}
 SKIN_READS = ("tools/skin/**/*", "tools/test_textures.py", "data/character/*", "data/motion/*", "data/stands.tsv")
 
 
@@ -90,7 +94,7 @@ def game(name, build, words, marks, script="", **more):
     """A hidden run of the game with a log of its own (--log), so two of them can run beside each other."""
     folder = folder_of(name).relative_to(ROOT).as_posix()
     played = ["--play", script, folder + "/reports.txt"] if script else []
-    step = dict(needs=("exe is current",), lane="game", frames=True, memory=2.0, reads=(exe_of(build), *GAME_READS, *([script] if script else [])))
+    step = dict(needs=("exe is current", "town file", "sounds"), lane="game", frames=True, memory=2.7, reads=(exe_of(build), *GAME_READS, *([script] if script else [])))
     return Step(name, [str(ROOT / exe_of(build)), *words, *played, "--log", folder + "/log.txt"], marks, **{**step, **more})
 
 
@@ -205,51 +209,63 @@ def steps_of(a, changed, msbuild, cl):
 
     def build(name):
         # WHY a rebuild: an unzipped file can carry an old date; msbuild then keeps the old object, and the runs test the version before. For the same reason only
-        # a rebuild is ever skipped as unchanged. It reads more than is named: it copies shaders, config and data beside the exe, where no run of this check looks
+        # a rebuild is ever skipped as unchanged. The files beside the exe are copied by the step after it: a build that copies them would have to wait for the town
         target = "Build" if a.fast or a.quick else "Rebuild"
         whole = target == "Rebuild"
-        return Step("build " + name, [msbuild or "msbuild", "DualLayer.vcxproj", "/m", "/nr:false", "/nologo", "/v:minimal", "/t:" + target, "/p:Configuration=" + name, "/p:Platform=x64"],
+        return Step("build " + name, [msbuild or "msbuild", "DualLayer.vcxproj", "/m", "/nr:false", "/nologo", "/v:minimal", "/t:" + target, "/p:Configuration=" + name, "/p:Platform=x64", "/p:PostBuildEventUseInBuild=false"],
                     [ends(), none("no error", "out", ": error "), none("no warning", "out", ": warning ", warns=True)] + [built_now(name)] * whole,
-                    needs=("build tools", "town file", "sounds"), memory=4.0, skip=no_build, always=not whole, strict=True,
+                    needs=("build tools",), memory=4.0 if name == "Debug" else 5.0, skip=no_build, always=not whole, strict=True,
                     reads=("src/**/*", "third_party/**/*", "DualLayer.vcxproj"), makes=(exe_of(name),))
 
+    def beside(name):
+        """The shaders, the config and the data copied beside the exe, for a start from the Explorer; no run of this check looks there."""
+        return Step("beside the exe, " + name, [msbuild or "msbuild", "DualLayer.vcxproj", "/nr:false", "/nologo", "/v:minimal", "/t:PostBuildEvent", "/p:Configuration=" + name, "/p:Platform=x64"],
+                    [ends()], needs=("build " + name, "town file", "sounds"), skip=no_build)
+
     builds = [build("Debug"), build("Release")]
+    # WHY every file by its name on the disk: the build is skipped as unchanged only while all of them are there as it made them
+    test_exes = tuple("build/tests/%s.exe" % p.stem for p in sorted((ROOT / "tests").glob("test_*.cpp")))
     photo = ["--story", "--start", "-2.5", "58.4", "11.3", "2.68", "-0.66", "--save"]
     in_photo = [report("raised", r"moment night \| camera raised N1 matched"), report("noon", "props noon.*moment noon"), report("night", "props night.*moment night")]
     photo_save = (folder_of("photo, Debug") / "save.txt").relative_to(ROOT).as_posix()
 
-    def island(name, words, marks):
-        """A check of the map. WHY each one a step: one after the other they take over 5 minutes, and beside the builds and the game nobody waits for them.
-        UNITS: 600 s of standing still, as the compiler and the game go first on a busy computer."""
+    def island(name, words, marks, memory=1.0, env=ONE_THREAD):
+        """A check of the map. WHY each one a step: one after the other they take over 5 minutes. They need the town file for the island that is kept with it
+        (tools/map/kept.py), too: without it each would build its own. UNITS: 600 s of standing still, on a computer busy with compilers."""
         # needs the sounds only as they lie in data, which it reads
-        return Step(name, [PYTHON, "-W", "ignore::ResourceWarning", *words], marks, needs=("town file", "sounds"), memory=2.0, low=True, still=600, skip=no_map, reads=MAP_READS)
+        return Step(name, [PYTHON, "-W", "ignore::ResourceWarning", *words], marks, needs=("town file", "sounds"), memory=memory, env=env, still=600, skip=no_map, reads=MAP_READS)
 
-    def paper(name, tables):
+    def paper(name, tables, **more):
         return island("map check: " + name, ["tools/dlmap.py", "check", name],
-                      [ends(), none("no row fails", "out", r"^\[FAIL\]|FAIL \("), has("tells its tables", "out", r"^\[OK +\] (%s) " % "|".join(tables), len(tables))])
+                      [ends(), none("no row fails", "out", r"^\[FAIL\]|FAIL \("), has("tells its tables", "out", r"^\[OK +\] (%s) " % "|".join(tables), len(tables))], **more)
 
     whole_check = [
         Step("build tools", do=lambda: build_tools(msbuild, cl)),
         # made again when the map changed. WHY before all others: a test of an old town passes for the wrong reason
-        Step("town file", [PYTHON, "tools/dlmap.py", "build", "--if-stale"], [ends()], memory=6.0),
-        Step("sounds", [PYTHON, "tools/sound/make.py", "--if-missing"], [ends()]),      # computed, not in git; over a minute for all of them, once in a new copy
-        # run_tests.ps1 ends a test that hangs or finds no end
-        Step("logic tests", RUN_TESTS + ["-Changed"] * a.quick,
-             [ends(), has("says that all passed", "out", r"^all \d+ test\(s\) passed"), none("no test fails", "out", "the build failed|: FAILED|: TOO SLOW|missing source|no row in the table|FAIL line"),
-              none("no compiler warning", "out", r"warning C\d+", warns=True)],
-             needs=("build tools", "town file", "sounds"), memory=4.0, always=a.quick, reads=TEST_READS, makes=("build/tests/test_route.exe",)),
+        Step("town file", [PYTHON, "tools/dlmap.py", "build", "--if-stale"], [ends()], memory=2.5, first=True),
+        Step("sounds", [PYTHON, "tools/sound/make.py", "--if-missing"], [ends()], memory=1.6),      # computed, not in git; over a minute for all of them, once in a new copy
         *builds,
+        # WHY built in a step of its own: the compiler needs no town, and the story's walk needs only the program of the route test, so neither waits
+        Step("logic tests, built", RUN_TESTS + ["-BuildOnly"] + ["-Changed"] * a.quick,
+             [ends(), has("says that all are built", "out", r"^all \d+ test\(s\) (built|passed)"), none("no build fails", "out", "the build failed|: FAILED|: TOO SLOW|missing source|no row in the table"),
+              none("no compiler warning", "out", r"warning C\d+", warns=True)],
+             needs=("build tools",), memory=3.0, always=a.quick, reads=BUILD_READS, makes=test_exes),
+        # run_tests.ps1 ends a test that hangs or finds no end
+        Step("logic tests", RUN_TESTS + ["-Built"] + ["-Changed"] * a.quick,
+             [ends(), has("says that all passed", "out", r"^all \d+ test\(s\) passed"), none("no test fails", "out", "not built|: FAILED|: TOO SLOW|missing source|no row in the table|FAIL line")],
+             needs=("logic tests, built", "town file", "sounds"), memory=1.5, always=a.quick, reads=TEST_READS + test_exes),
+        *[beside(name) for name in ("Debug", "Release")],
         Step("exe is current", do=lambda: exe_is_current(builds, a.quick and not a.skip_build), needs=("build Debug", "build Release")),
         # her walks go along the ways of the map as it is now, found by the program of the route test. -Quick builds only the tests that the changes reach
-        Step("way finder", RUN_TESTS + ["-Only", "route", "-BuildOnly"], [ends(), has("says that it is built", "out", r"^all 1 test\(s\) built")], needs=("logic tests",),
-             skip=no_story if a.quick else "the logic tests built it"),
+        Step("way finder", RUN_TESTS + ["-Only", "route", "-BuildOnly"], [ends(), has("says that it is built", "out", r"^all 1 test\(s\) built")], needs=("logic tests, built",),
+             skip=no_story if a.quick else "the logic tests are built with it"),
 
         # playthrough.py watches its own runs and tells each part. WHY the count: a script that ends early must not pass by saying little. WHY three times
         # the usual time to stand still: it stops a run after one, and must be there to say how far the run came. WHY the log of the game: where the Python
         # is that of the Microsoft Store, the game runs outside the job of this step, so its processor time is not seen, and a slow right run looked like a hang
         Step("the story, walked", [PYTHON, "tools/playthrough.py"],
              [ends(), none("no part fails", "out", r"^\[FAIL\]|TOO SLOW"), has("every part is told", "out", r"^\[OK\]", len(playthrough.PARTS) + 1 + len(playthrough.SIDE))],
-             needs=("exe is current", "logic tests", "way finder"), memory=3.0, still=3 * running.STILL, limit=3 * running.LIMIT, skip=no_story,
+             needs=("exe is current", "logic tests, built", "way finder", "town file", "sounds"), memory=5.5, still=3 * running.STILL, limit=3 * running.LIMIT, skip=no_story,
              grows=("build/check/playthrough/log.txt",),
              reads=(exe_of("Release"), *GAME_READS, "tools/playthrough.py", "tests/play_*", "tests/way*", "tests/test_route.cpp", "tests/*.h")),
 
@@ -278,7 +294,7 @@ def steps_of(a, changed, msbuild, cl):
             none("no warning in the log", "log", r"\[WARN \]", warns=True),
             has("the debug layer is on", "log", "debug layer ON", warns=True),
             has("the shadow map is made", "log", r"shadow maps: \d+ of \d+ x \d+ x \d+", warns=True),
-            none("no run without shadows", "log", "could not be made .*no shadows", warns=True)], "tests/play_pier.txt"),
+            none("no run without shadows", "log", "could not be made .*no shadows", warns=True)], "tests/play_pier.txt", lane="the longest game"),
         # WHY a set start: a change of the walk or of the gallery's rail does not move the aim; tests/test_walk.cpp holds the spot and the story's own start
         game("photo, Debug", "Debug", [*photo, photo_save], [
             ends(), *CLEAN,
@@ -286,9 +302,9 @@ def steps_of(a, changed, msbuild, cl):
             has("E opens the tin box", "log", "the tin box is open"),
             has("begins a new game", "log", "story: a new game"),
             *in_photo, written("save.txt")], "tests/play_photo.txt", makes=(photo_save,)),
-        # the Release build goes on from a copy of the save that the Debug one wrote
+        # the Release build goes on from the save of a game that has the evening behind it: the one the Debug build wrote would play it again, from its beginning
         game("photo, Release", "Release", [*photo, (folder_of("photo, Release") / "save.txt").relative_to(ROOT).as_posix()], [
-            ends(), *CLEAN, has("goes on from the save", "log", "story: goes on from the save"), *in_photo], "tests/play_photo.txt", needs=("photo, Debug",), brings=photo_save),
+            ends(), *CLEAN, has("goes on from the save", "log", "story: goes on from the save"), *in_photo], "tests/play_photo.txt", brings="data/chapters/first_thread.txt"),
         # a composite of the two moments reaches the screen (DrawRipple logs its first one)
         game("ripple (--moment night)", "Release", ["--moment", "night"], [
             ends(), *CLEAN, report("start", "props night", "ends in the storm night"), has("a composite is drawn", "log", "ripple drawn: the first composite")], "tests/play_ripple.txt"),
@@ -313,15 +329,16 @@ def steps_of(a, changed, msbuild, cl):
         game("crash report", "Debug", ["--crash-test"], [
             ends(0xC0000005), has("names the function in the stack", "log", r"\[Crash\]   at .*RunApp"), Mark("writes a minidump", dumped)]),
 
-        paper("sense", ["sense"]),
+        paper("sense", ["sense"], memory=2.0),
         paper("island", ["island"]),
         paper("plan", ["slice plan"]),
         paper("files", ["lint", "town file"]),
         # WHY every file by its name on the disk: a list kept here would miss the next one
-        *[island("map test: " + p.stem[len("test_"):], ["-m", "unittest", "discover", "-s", MAP_TESTS, "-p", p.name], UNITTEST) for p in sorted((ROOT / MAP_TESTS).glob("test_*.py"))],
+        *[island("map test: " + p.stem[len("test_"):], ["-m", "unittest", "discover", "-s", MAP_TESTS, "-p", p.name], UNITTEST,
+                 **(dict(memory=2.0, env={}) if p.stem == "test_island" else {})) for p in sorted((ROOT / MAP_TESTS).glob("test_*.py"))],
         Step("glyphs", [PYTHON, "tools/font/bake.py", "--check"], [ends()]),            # the baked letters against the words they are baked from
-        Step("tool tests", [PYTHON, "-m", "unittest", "discover", "-s", "tools/tests"], UNITTEST),
-        Step("skin tests", [PYTHON, "-m", "unittest", "discover", "-s", "tools/skin/tests"], UNITTEST, memory=1.0, low=True, still=600, reads=SKIN_READS),
+        Step("tool tests", [PYTHON, "-m", "unittest", "discover", "-s", "tools/tests"], UNITTEST, memory=1.0),
+        Step("skin tests", [PYTHON, "-m", "unittest", "discover", "-s", "tools/skin/tests"], UNITTEST, memory=1.0, env=ONE_THREAD, still=600, reads=SKIN_READS),
         Step("repository", do=repository),
     ]
     for step in whole_check:
@@ -374,11 +391,13 @@ def say(name, result):
         print("     " + line, flush=True)
 
 
-def table(rows, seconds):
-    """Every row with its seconds, and the sum; the exit code of the check."""
+def table(rows, began):
+    """Every row with its seconds, when it ran and the memory that it held, and the sum; the exit code of the check."""
+    seconds = time.monotonic() - began
     print("\n== result")
     for name, result in rows.items():
-        print("%-8s %5.0f s  %-24s %s" % (result.state, result.seconds, name, result.detail))
+        ran = "%4.0f to %4.0f s %4.1f GB" % (result.began - began, result.began - began + result.seconds, result.memory) if result.began else ""
+        print("%-8s %5.0f s  %-24s %-24s %s" % (result.state, result.seconds, ran, name, result.detail))
     print("%14.0f s  of work in %.0f s by the clock (%.1f min)" % (sum(r.seconds for r in rows.values()), seconds, seconds / 60))
     bad = [name for name, result in rows.items() if result.state in BAD]
     warned = sum(result.state == WARN for result in rows.values())
@@ -424,7 +443,7 @@ def main():
         for name, result in (commit(a.commit, a.push) if may_commit(rows) else {"commit": Result(NOT_RUN, "a step did not pass, or a file was saved meanwhile")}).items():
             rows[name] = result
             say(name, result)
-    return table(rows, time.monotonic() - began)
+    return table(rows, began)
 
 
 if __name__ == "__main__":

@@ -1,88 +1,30 @@
-"""The lantern at the lighthouse door (docs/DESIGN.md 10.6; spec.DOOR_LANTERN) and the things of two favours done in passing (8.6; spec.KEG, spec.DOOR_CANDLES): the keg outside the net loft, carried from the quay up to the roof over the
-line that old storms left on the shed's wall, and the candles before the porch of the church, for which a lamp under glass is set. The third, the awning, is the fish shop's.
+"""The lantern at the lighthouse door (docs/DESIGN.md 10.6; spec.DOOR_LANTERN), the candles before the porch of the church, for which a lamp under glass is set (8.6; spec.DOOR_CANDLES),
+and the line that old storms left on the shed's wall (3.14; spec.TIDE_LINE). The other favour, the awning, is the fish shop's.
 
-Each is a thing of the town file with a shut state, as the map has it, and an open one, as the player leaves it. Neither has a line of text: it is used
-as a line of data/ties.tsv (src/scene/Ties.h), at the places given there. In the storm night the shut keg is broken down to its bottom, four staves and a hoop, and the candles are out.
+Each thing is one of the town file with a shut state, as the map has it, and an open one, as the player leaves it. Neither has a line of text: it is used
+as a line of data/ties.tsv (src/scene/Ties.h), at the places given there. In the storm night the candles are out.
 """
 import math
 
 import numpy as np
 
 from .. import spec
-from . import goods as G
 from .beacon import COPPER
 from .blocks import Frame, tone
 from .fish_shop import stick
 from .looks import CUBE, CYLINDER, SPHERE
 
-IRON, ROPE, WAX, FLAME, GLASS = (0.16, 0.15, 0.16), (0.72, 0.64, 0.48), (0.90, 0.83, 0.66), (1.0, 0.78, 0.44), (0.80, 0.88, 0.88)
+IRON, WAX, FLAME, GLASS = (0.16, 0.15, 0.16), (0.90, 0.83, 0.66), (1.0, 0.78, 0.44), (0.80, 0.88, 0.88)
 STONE, WET = (0.72, 0.66, 0.57), 0.72                       # everything of the storm night is painted darker (docs/DESIGN.md 6.2)
-
-
-def _keg(high, wide):
-    """A keg round the middle of its box: three rings of staves, the widest in the middle, four hoops, the rim and the lid that lies under it."""
-    wood, third = tone(G.PLANK, 0.95), high / 3.0
-    parts = [(CYLINDER, (0.0, 0.0, dw * third), (wide * w, wide * w, third), 0.0, 0.0, tone(wood, t), 0.0) for dw, w, t in ((-1, 0.90, 0.92), (0, 1.0, 1.0), (1, 0.90, 0.96))]
-    parts += [(CYLINDER, (0.0, 0.0, w * high), (wide * r, wide * r, 0.03), 0.0, 0.0, IRON, 0.0) for w, r in ((-0.44, 0.93), (-0.17, 1.02), (0.17, 1.02), (0.44, 0.93))]
-    return parts + [(CYLINDER, (0.0, 0.0, 0.5 * high), (0.76 * wide, 0.76 * wide, 0.006), 0.0, 0.0, tone(wood, 0.72), 0.0), (CYLINDER, (0.0, 0.0, 0.5 * high), (0.07, 0.07, 0.03), 0.0, 0.0, G.CREAM, 0.0)]
 
 
 def _darker(parts, share=WET):
     return [(*p[:5], tone(p[5], share), p[6]) for p in parts]
 
 
-def keg_thing(shed):
-    """The keg: shut on the quay before the shed, open at the edge of its roof, in sight from the quay."""
-    f, K = Frame(shed), spec.KEG
-    half = (0.5 * K["wide"], 0.5 * K["wide"], 0.5 * K["high"])
-
-    def box(state, moment, place, floor, parts):
-        return state, moment, "keg", (*f.pt(*place), floor + half[2]), half, f.ang, parts
-    keg = _keg(K["high"], K["wide"])
-    x, y = f.pt(*K["low"])
-    left = [(CUBE, (u, v, 0.012), (0.12, 0.56, 0.03), turn, 0.0, tone(G.PLANK, t), 0.0) for u, v, turn, t in ((-0.62, -0.15, 0.5, 0.85), (-0.98, -0.4, 1.9, 0.9), (-0.1, -0.42, 1.7, 0.75), (0.74, -0.3, 2.5, 0.8))]
-    for k in range(9):                                                           # its bottom still stands, the staves broken off at one height and another
-        a = 2.0 * math.pi * k / 9
-        high = (0.24, 0.12, 0.30, 0.17, 0.10, 0.26, 0.14, 0.09, 0.20)[k]
-        left.append((CUBE, (0.18 * math.cos(a), 0.18 * math.sin(a), 0.5 * high), (0.12, 0.03, high), a + 0.5 * math.pi, 0.0, tone(G.PLANK, 0.72 + 0.04 * (k % 3)), 0.0))
-    left.append((CYLINDER, (0.0, 0.0, 0.05), (0.41, 0.41, 0.03), 0.0, 0.0, IRON, 0.0))
-    r = 0.46 * K["wide"]
-    for k in range(12):                                                          # a hoop of it, against the foot of the wall
-        a, b = (2.0 * math.pi * (k + j) / 12 for j in (0, 1))
-        p, q = ((0.36 + r * math.cos(c), 0.27 + 0.16 * math.sin(c), r + r * math.sin(c)) for c in (a, b))
-        left.append(stick(CUBE, p, q, 0.028, IRON))
-    boxes = [box(0, "A", K["low"], spec.QUAY_Z, keg), (0, "B", "keg", (x, y, spec.QUAY_Z + 0.012), (0.3, 0.3, 0.012), f.ang, left),
-             box(1, "A", K["up"], spec.SHEDROOF_Z, keg), box(1, "B", K["up"], spec.SHEDROOF_Z, _darker(keg))]
-    return dict(name="loft keg", verb="open", handle=(x, y, spec.QUAY_Z + 1.0), item="", after="", text="", boxes=boxes)
-
-
-def old_keg(mesh, shed):
-    """The keg that is always on the roof, and beside it a beam over the edge with a sling for kegs on its rope, which hangs into the view of whoever stands on the
-    quay: from there the two say where a keg belongs."""
-    f, K = Frame(shed), spec.KEG
-    x, y = f.pt(*K["old"])
-    z, third, r, wood = spec.SHEDROOF_Z, K["high"] / 3.0, 0.5 * K["wide"], tone(G.PLANK, 0.92)
-    with mesh.part("wood"):
-        for k, (r0, r1) in enumerate(((0.86, 1.0), (1.0, 1.0), (1.0, 0.86))):
-            mesh.cyl((x, y), r0 * r, r1 * r, z + k * third, z + (k + 1) * third, tone(wood, (0.92, 1.0, 0.96)[k]), n=12)
-    with mesh.part("iron", False):
-        for w, r1 in ((0.05, 0.90), (0.33, 1.02), (0.67, 1.02), (0.95, 0.90)):
-            mesh.cyl((x, y), r1 * r, r1 * r, z + w * K["high"] - 0.015, z + w * K["high"] + 0.015, IRON, n=12)
-    at = G.At(mesh, (*f.pt(K["sling"], 0.0), z), f.ang)
-    at.bar('wood', (0.0, 0.9, 0.10), (0.0, -0.65, 0.34), 0.055, tone(G.PLANK, 0.6), n=6)          # the beam, its foot on the roof, a prop under it at the edge
-    at.bar('wood', (0.0, 0.16, 0.0), (0.0, 0.16, 0.22), 0.05, tone(G.PLANK, 0.6), n=6)
-    knot, hoop = -1.75, -2.25                                                                      # the rope's knot and the hoop under it, over a head on the quay
-    at.bar('wood', (0.0, -0.6, 0.33), (0.0, -0.6, knot), 0.022, ROPE, n=5)
-    ring = [(0.24 * math.cos(a), -0.6 + 0.24 * math.sin(a), hoop) for a in np.linspace(0.0, 2.0 * math.pi, 13)]
-    for p, q in zip(ring, ring[1:]):
-        at.bar('iron', p, q, 0.022, IRON, n=5)
-    for p in ring[:-1:3]:
-        at.bar('wood', (0.0, -0.6, knot), p, 0.018, ROPE, n=5)
-
-
 def tide_line(mesh, shed):
     """The line of the highest storm on the front of the shed, at both sides of its gate: a thin waving crust of salt, and under it the wall's own colour, darker, down to its foot."""
-    f, z, K = Frame(shed), spec.KEG["line"], spec.KEG
+    f, z, K = Frame(shed), spec.TIDE_LINE["line"], spec.TIDE_LINE
     wall = spec.PLAIN["walls"][spec.QUAY_LOOK["shed1"][0]]
     with mesh.part("plaster", False):
         for u0, u1, seed in K["marks"]:

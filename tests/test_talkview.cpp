@@ -1,6 +1,4 @@
 // test_talkview.cpp - tests of the view of a talk (no window, no GPU): src/scene/TalkView.h.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_talkview.cpp -o test_talkview
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only talkview
 // What is checked: in the open the view that sees both already stays, and one along the line between them turns 40 degrees off it, to
 // the nearer side; with a wall on that side it goes to the other; in a narrow place it takes the tight room before the view from
 // behind the other one; with nothing open it still ends beside the two. The turn is eased, ends with the mouse and with the talk;

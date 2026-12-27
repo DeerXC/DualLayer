@@ -23,16 +23,16 @@ WIND UP	巻き上げる
 BACK TO THE NIGHT	夜に戻る
 UNTIE	ほどく
 TIE	結ぶ
-PUT DOWN	置く
 CHANGE	取りかえる
 HANG UP	軒下に掛ける
 TALK	話す
 KNOCK	ノックする
 MOVE	動かす
 THE LINE IS TOO SHORT: BACK TO ITS PLACE	綱が届かない。……もとの場所に、結び直した
+THE LINE IS TOO SHORT: IT FELL	綱が届かない。……手から、落ちた
 TIED WHERE IT WAS: NOTHING IS CHANGED	……これじゃ、元のままだ
-THE BARREL STAYS WHERE IT WAS	……えさの樽は、置いてきた
 SHOW A PHOTO	写真を見せる
+THIS PLACE	ここだ
 NOTEBOOK	ノート
 
 # placeholders until the author's words come: the title, the pause, the chapters and the settings (scene/Menu.h)
@@ -71,7 +71,7 @@ back	戻る
 
 # placeholders until the author's words come: the pages of the notebook and the headings of the list (scene/NotebookPages.h,
 # data/lost.tsv)
-lost that night	あの夜の行方不明者
+lost that night	今夜の行方不明者
 the album	アルバム
 what she knows	手がかり
 still open	気になること
@@ -115,7 +115,6 @@ apple crate	りんご箱
 paper lantern	紙ちょうちん
 aerial	アンテナ
 awning	日よけ
-keg	えさの樽
 candles	ろうそく
 lantern	ランタン
 gate	門
@@ -125,6 +124,8 @@ log paper	記録用紙
 notice	貼り紙
 church board	教会の掲示板
 tin box	ブリキの箱
+note	書き置き
+supper	夕食
 keeper's log	灯台の日誌
 chalk drawing	チョークの絵
 Suzu's bag	スズのかばん
@@ -132,14 +133,14 @@ key hooks	鍵かけ
 
 # the harbour (island/finds.py)
 
-# the market and the second question (island/parts/q2.py, island/finds.py)
+# the market and the second question (island/parts/lintel.py, island/finds.py)
 A STUB OF TIMBER: THE PROP THAT HELD THE LINTEL. IT WAS ONLY EVER A STICK.	材木の切れ端：まぐさ石を支えていたつっかい棒。ただの棒切れにすぎなかった。
 THE HALL ARCH: ITS LINTEL ON A PIER OF STONE. IT STILL STANDS.	市場の広間のアーチ：まぐさ石は石の柱に載っている。今も立っている。
 THE MASON'S WALL HOLDS. HIS MARK IS ON THE CAP: A SQUARE WITH A CROSS. HE BUILT WELL.	ゴウの積んだ壁は崩れていない。笠石に印がある。十字の入った四角。いい仕事だ。
 THE MASON LAYS THE LAST STONE. THAT WILL HOLD.	ゴウが、最後の石を載せる。「これなら、もつ」
 THE CRATE STANDS UNDER THE LINTEL. THE MASON SHAKES HIS HEAD: IT WILL NOT HOLD.	木箱を、まぐさ石の下に置いた。ゴウは首を振る。「それじゃ、もたん」
 
-# the child and the fourth question (island/parts/q4.py, lighthouse.py, island/finds.py)
+# the child and the fourth question (island/parts/headland.py, lighthouse.py, island/finds.py)
 THE KEEPER'S LOG, THE LAST LINE: I WENT DOWN TO LOOK FOR SORA.	父さんの日誌、最後の行：「ソラを探しに降りた」
 THE LINES OF OLD HIGH WATER. THE HIGHEST IS OVER MY HEAD.	昔の高潮の跡。……いちばん上の線は、頭より高い
 SUZU'S BAG. LETTERS TO ME. SHE SENT NONE OF THEM.	スズのかばん。私あての手紙。……一通も、出していない

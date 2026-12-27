@@ -61,6 +61,13 @@ def quay_bodies(mesh):
             mesh.box((x, y, QUAY_Z + 0.5 * high), (long, deep, high), math.atan2(along[1], along[0]), P['wood'])
 
 
+def roof_stair_body(mesh):
+    """What stops a body of the stones beside the stair to the shed roofs: the buttress over the pit between the roof and the wall of the lane (quayside.roof_stair_sides)."""
+    x0, x1, y0, y1, low, top = spec.QUAYSIDE['roof_stair']['pit']
+    with mesh.part('stone'), mesh.collider():
+        mesh.box(((x0 + x1) / 2, (y0 + y1) / 2, (low + top) / 2), (x1 - x0, y1 - y0, top - low), 0.0, P['stone'], bottom=False)
+
+
 def pier_and_harbour(mesh, skip_bollards=()):
     """The pier, bollards, the slipway, the mole, and what stops a body of the pier's deck, the mole and the crane, whose planks, stones and timbers are parts/quayside.py's.
     `skip_bollards`: the x of the bollards that art draws (spec.ART)."""
@@ -174,10 +181,7 @@ def quay_stone(mesh):
 
 
 BOAT_SPOTS = [(-14, -33.0, 0.15), (-15.5, -37.0, 0.1), (17.2, -31.5, 0.2), (21, -34.5, 0.1), (29, -37.0, -0.25),      # clear of the stage and its public (spec.STAGE)
-              (13, -39.0, 0.12), (35.5, -34.5, 0.0), (-10.2, -39.4, 0.3), (25, -39.8, -0.1), (32.5, -31.6, 0.0)]
-
-
-BOAT_COLOURS = [(0.78, 0.30, 0.22), (0.22, 0.42, 0.58), (0.88, 0.82, 0.68), (0.30, 0.50, 0.36), (0.9, 0.7, 0.2)]
+              (16, -39.2, 0.12), (35.5, -34.5, 0.0), (-10.2, -39.4, 0.3), (25, -39.8, -0.1), (32.5, -31.6, 0.0)]
 
 
 FAIR = range(len(BOAT_SPOTS), len(BOAT_SPOTS) + len(spec.FAIR_BOATS))      # the numbers of the fair's boats, after the basin's
@@ -192,7 +196,7 @@ def day_spots(numbers):
 
 def float_all(mesh, boats):
     for k, x, y, a in boats:
-        moored(mesh, x, y, a, BOAT_COLOURS[k % len(BOAT_COLOURS)], k)
+        moored(mesh, x, y, a, k)
 
 
 def berths():

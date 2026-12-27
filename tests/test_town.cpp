@@ -1,7 +1,5 @@
 // test_town.cpp - tests of the town as data (no window, no GPU): src/scene/Town.h, src/scene/TriMesh.h and the walking
 // body on them (src/scene/Player.h SetTown). Reads data/town.dlt (python tools/dlmap.py build).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_town.cpp -o test_town
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only town
 // What is checked:
 //   1. the file: a bad magic, another version, a file cut short and bytes after the end are refused
 //   2. the data: polygons, materials, stations and streets; every material used exists
@@ -246,7 +244,7 @@ void TestPaint()
     }
 
     // the edge of a roof has tiles, a pot of the same clay has none
-    const auto edgeOf = [](bool slope)
+    const auto edgeOf = [](bool sloped)
     {
         town::TownData r;
         town::Material clay;
@@ -255,7 +253,7 @@ void TestPaint()
         town::ArtMesh mesh;
         mesh.vertices = {{{0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -1.0f}, {}}, {{0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, -1.0f}, {}}, {{1.0f, 1.0f, 0.0f}, {0.0f, 0.0f, -1.0f}, {}}};
         mesh.indices = {0, 1, 2};
-        if (slope)
+        if (sloped)
         {
             const Vec3 n{0.0f, 0.8f, -0.6f};
             mesh.vertices.insert(mesh.vertices.end(), {{{0.0f, 1.0f, 0.0f}, n, {}}, {{0.0f, 1.6f, 0.8f}, n, {}}, {{1.0f, 1.6f, 0.8f}, n, {}}});
@@ -873,6 +871,29 @@ void TestCollider()
             CHECK((moments.PushOut(ball, 0.35f, state) > 0.0f) == (state == dl::scene::kStateStorm));
         }
     }
+    // version 35: a shell is drawn from one side alone, never solid, and two triangles in one plane share the corners of their edge; the same two as an
+    // overlay have three corners of their own for each side
+    {
+        town::TownData hull = t;
+        hull.vertices = {floor[0], floor[1], floor[2], floor[0], floor[2], floor[3]};
+        town::Polygon tri;
+        tri.states = dl::scene::kAllStates;
+        tri.kind = town::Kind::Shell;
+        tri.count = 3;
+        hull.polygons = {tri, tri};
+        hull.polygons[1].first = 3;
+        const dl::BatchMesh drawn = hull.Bake(town::TownData::kBase);
+        CHECK(drawn.vertices.size() == 4 && drawn.indices.size() == 6);
+        CHECK(hull.BuildMesh(town::TownData::kBase).TriangleCount() == 0);
+        town::TownData plain = t;
+        plain.vertices = hull.vertices;
+        plain.polygons = hull.polygons;
+        for (town::Polygon& face : plain.polygons)
+        {
+            face.kind = town::Kind::Overlay;
+        }
+        CHECK(plain.Bake(town::TownData::kBase).vertices.size() == 12 && plain.Bake(town::TownData::kBase).indices.size() == 12);
+    }
     // version 32: a footing carries a foot and nothing else; the ramp through its back does not count, a stone on it does
     {
         town::TownData stair = t;
@@ -1205,7 +1226,8 @@ void TestAfloat()
 {
     const town::TownData& t = Town();
     CHECK(t.afloat.size() == 12 + 1 + 4); // the harbour's boats, the stage, the boats of its public
-    std::size_t sides = 0; // the vertices of the boats, both sides of each polygon
+    std::size_t sides = 0; // the corners of the triangles of the boats: a shell's from one side, any other's from both
+    std::size_t shells = 0;
     float nearest = 1.0e9f;
     float farthest = 0.0f;
     for (const town::Afloat& a : t.afloat)
@@ -1216,8 +1238,10 @@ void TestAfloat()
             const town::Polygon& p = t.polygons[i];
             const bool sail = dl::scene::SailOf(p.states) != 0u; // a look of the sail rides with its boat
             CHECK((sail || (p.states & dl::scene::kFestival) != 0) && p.states != dl::scene::kAllStates);
-            CHECK(p.kind == town::Kind::Overlay);
-            sides += 2u * p.count;
+            const bool shell = p.kind == town::Kind::Shell;
+            CHECK(shell || p.kind == town::Kind::Overlay);
+            sides += (shell ? 3u : 6u) * (p.count - 2u);
+            shells += shell ? 1u : 0u;
             for (int k = 0; k < p.count; ++k)
             {
                 const Vec3& v = t.vertices[p.first + static_cast<std::uint32_t>(k)];
@@ -1230,14 +1254,15 @@ void TestAfloat()
                 t.afloat.size(), static_cast<double>(farthest),
                 static_cast<double>(nearest));
     CHECK(farthest < 7.5f && nearest > 0.1f); // the stage reaches farthest and lies nearest the stone
+    CHECK(shells > 12u * 3000u);
     std::size_t riding = 0;
     for (const int state : {town::TownData::kBase, dl::scene::kStateFestival})
     {
         dl::BatchMesh batch = t.Bake(state);
         dl::SortIntoCells(batch, 16.0f);
-        for (const dl::BatchVertex& v : batch.vertices)
+        for (const std::uint32_t i : batch.indices)
         {
-            riding += dl::Rides(v) ? 1u : 0u;
+            riding += dl::Rides(batch.vertices[i]) ? 1u : 0u;
         }
         for (const dl::BatchCell& cell : batch.cells)
         {

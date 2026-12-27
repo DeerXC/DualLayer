@@ -1,11 +1,9 @@
 // test_ledger.cpp - tests of the rules of the day (no window, no GPU): src/scene/Ledger.h on the table of
 // docs/DESIGN.md 3.14 as the town file holds it (tools/map/island/rules.py, cooked by python tools/dlmap.py build).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_ledger.cpp src/core/Config.cpp -o test_ledger
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only ledger
 // What is checked:
 //   1. the table read from data/town.dlt has no problem, and names every thing, fact and result used below
 //   2. each rule of 3.14 fires, or leaves the thing as it was, on the facts the design gives: wind (8.6 the awning,
-//      8.8 the bunting), radio (8.8), load (8.10), rain (8.6 the candles), tide (8.6 the barrel, 8.9 the quay)
+//      8.8 the bunting), radio (8.8), load (8.10), rain (8.6 the candles), tide (8.9 the quay)
 //   3. the causal rule (3.3) through the game's own Day (scene/Day.h): the storm of the night finds each thing where
 //      the evening left it, so an act at noon or in the evening changes what the night shows, and an act in the night
 //      reaches neither noon nor the evening, nor what the storm did
@@ -138,8 +136,6 @@ void TestTide()
     const Facts tide = Fact("below the tide line");
     CHECK(Apply(t, Thing("a person"), tide | Fact("open sky")) == Result("flooded")); // 8.9: the stage on the quay
     CHECK(Apply(t, Thing("a person"), Fact("under the eaves")) == kAsItWas);         // 8.9: in the church
-    CHECK(Apply(t, Thing("the barrel"), tide) == Result("washed away"));             // 8.6: outside the net loft
-    CHECK(Apply(t, Thing("the barrel"), Fact("open sky")) == kAsItWas);              // carried above the line
 }
 
 /// What the storm of the night does to the two things of the causal case, read from where `day` has them in the

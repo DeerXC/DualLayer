@@ -16,56 +16,43 @@
 2000 report awning
 # (a put waits until the names are ringed and the view is back: one that is still shown keeps the direction she had before it)
 # N6: the candles before the church for the lamps under glass
-2220 put -36.8 24.6 0.6 3.211 -0.209
-2280 down MOUSERIGHT
-2380 tap MOUSELEFT
-2390 up MOUSERIGHT
-2570 report noon6
-2580 put -35.55 24.6 2.4 0 -0.2
-2640 tap E
-2700 report lamps
-2710 down TAB
-2780 up TAB
-3270 report candles
-# N5 again: the keg from the quay up to the edge of the shed's roof
-3490 put -18.8 1 -26.2 5.2011 0.0698
-3550 down MOUSERIGHT
-3650 tap MOUSELEFT
-3660 up MOUSERIGHT
-3840 put 23.51 1.0 -21.2 0 -0.1
-3900 tap E
-3960 put 23.8 5.4 -18.7 3.1416 -0.2
-4020 tap E
-4080 report keg
-4090 down TAB
-4160 up TAB
-4650 report barrel
+2590 put -36.8 24.6 0.6 3.211 -0.209
+2650 down MOUSERIGHT
+2750 tap MOUSELEFT
+2760 up MOUSERIGHT
+2940 report noon6
+2950 put -35.55 24.6 2.4 0 -0.2
+3010 tap E
+3070 report lamps
+3080 down TAB
+3150 up TAB
+3640 report candles
 # E3: the photo itself shown to Teru, who takes a lamp along
-4870 put 9.5 38.21 16.47 -1.9199 0.3142
-4930 down MOUSERIGHT
-5030 tap MOUSELEFT
-5040 up MOUSERIGHT
-5220 report evening3
-5230 put 3 39.1 14.4 -1.8 0
-5290 tap E
-5380 tap E
-5470 tap E
-5560 tap Q
-5594 tap D
-5602 tap D
-5610 tap D
-5618 tap D
-5626 tap D
-5634 tap D
-5642 tap D
-5650 tap D
-5690 tap E
-5870 tap E
-6050 tap E
-6230 tap E
-6350 put 9.5 38.21 16.47 -1.9199 0.3142
-6370 report teru
-6380 down TAB
-6450 up TAB
-6940 report lamp
-7000 close
+4220 put 9.5 38.21 16.47 -1.9199 0.3142
+4280 down MOUSERIGHT
+4380 tap MOUSELEFT
+4390 up MOUSERIGHT
+4570 report evening3
+4580 put 3 39.1 14.4 -1.8 0
+4640 tap E
+4730 tap E
+4820 tap E
+4910 tap Q
+4944 tap D
+4952 tap D
+4960 tap D
+4968 tap D
+4976 tap D
+4984 tap D
+4992 tap D
+5000 tap D
+5040 tap E
+5220 tap E
+5400 tap E
+5580 tap E
+5700 put 9.5 38.21 16.47 -1.9199 0.3142
+5720 report teru
+5730 down TAB
+5800 up TAB
+6290 report lamp
+6350 close

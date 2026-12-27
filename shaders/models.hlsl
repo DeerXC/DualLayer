@@ -212,24 +212,6 @@ VSOut VSTextured(VSTexturedIn input)
     return output;
 }
 
-// One of the still people in a boat ducks (surge.hlsli SurgeDuck): each level of the body over the hips is moved to where a turn about the
-// hips brings its middle, toward the stage they look at. WHY no turn of every point: whose hip it is would have to be stored with it, and
-// at ten metres nobody sees that the levels stay level.
-void Duck(float2 middle, inout float3 position, inout float3 normal)
-{
-    const float bend = SurgeDuck(middle.x, middle.y, seaEnergy.z);
-    const float2 ahead = normalize(float2(SURGE_STAGE_X, SURGE_STAGE_Z) - middle);
-    const float high = max(position.y - SURGE_SEAT, 0.0);
-    position.xz += sin(bend) * high * ahead;
-    position.y -= (1.0 - cos(bend)) * high;
-    if (high > 0.0)
-    {
-        const float along = dot(normal.xz, ahead);
-        normal.xz += (cos(bend) * along + sin(bend) * normal.y - along) * ahead;
-        normal.y = cos(bend) * normal.y - sin(bend) * along;
-    }
-}
-
 // A vertex of the town on the water (surge.hlsli SurgeRide and SwellRide): a boat (`ride`: StaticBatch.h Rides) is turned about the middle
 // of its waterline until its up stands on the slope of the water, then lifted. True for a boat.
 bool RideSurge(float2 ride, inout float3 position, inout float3 normal)
@@ -237,12 +219,7 @@ bool RideSurge(float2 ride, inout float3 position, inout float3 normal)
     const bool boat = ride.x < 0.5 * SURGE_RIDES_FROM;
     if (boat)
     {
-        const bool sits = ride.x < 0.5 * (SURGE_RIDES_FROM + SURGE_SITS_FROM);
-        const float2 middle = float2(ride.x - (sits ? SURGE_SITS_FROM : SURGE_RIDES_FROM), ride.y);
-        if (sits)
-        {
-            Duck(middle, position, normal);
-        }
+        const float2 middle = float2(ride.x - SURGE_RIDES_FROM, ride.y);
         const float3 rise = SurgeRide(middle.x, middle.y, seaEnergy.z) + SwellRide(middle.x, middle.y, time, seaParams.yzw);
         const float3 up = normalize(float3(-rise.y, 1.0, -rise.z));
         // (0, 1, 0) x up: v + axis x v + axis x (axis x v) / (1 + up.y) turns the one onto the other
@@ -368,6 +345,11 @@ float4 ScenePS(VSOut input, bool solid)
     {
         return WaterPS(input, l, v, viewPixel);
     }
+    [branch]
+    if (solid && SurgeHides(input.worldPosition, waterGlow.w, seaEnergy.z))
+    {
+        return float4(SeaBody(seaShallow.rgb, seaDeep.rgb, v.y), gradeMoment.x); // the water's own colour: at an edge a part of it is seen
+    }
 
     const StyleParams style = StyleAt(ndlWidth);
     const bool city = input.tone.a > 0.5;
@@ -383,8 +365,9 @@ float4 ScenePS(VSOut input, bool solid)
         if (rock > 0.0) // the bare rock of the plan's surface, where a way leaves no room for blocks: painted as they are
         {
             const float2 along = float2(-n.z, n.x) / length(n.xz);
-            const Paint paint = RockfaceAt(input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.y, along.x, along.y, wallPixel);
+            const Paint paint = RockfaceAt(input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.y, along.x, along.y, wallPixel, dot(n, normalize(toLight)));
             surface.albedo *= lerp(float3(1.0, 1.0, 1.0), paint.tone * float3(1.0 + paint.warm, 1.0, 1.0 - paint.warm), rock);
+            surface.normal = normalize(n + rock * float3(paint.side * along.x, paint.up, paint.side * along.y));
         }
     }
     else
@@ -419,13 +402,14 @@ float4 ScenePS(VSOut input, bool solid)
             [branch]
             if (kind == PAINT_ROCK)
             {
-                paint = RockfaceAt(input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.y, input.knobs.y, input.knobs.z, wallPixel);
+                paint = RockfaceAt(input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.y, input.knobs.y, input.knobs.z, wallPixel, dot(n, normalize(toLight)));
             }
             else
             {
                 paint = PaintworkAt(kind, input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.y, input.knobs.y, input.knobs.z, side, wallPixel);
             }
             surface.albedo *= paint.tone * float3(1.0 + paint.warm, 1.0, 1.0 - paint.warm);
+            surface.normal = normalize(n + float3(paint.side * input.knobs.y, paint.up, paint.side * input.knobs.z));
             surface.shine = paint.shine;
             surface.power = paint.power;
         }

@@ -206,7 +206,7 @@ class Models
     {
         return m_sail;
     }
-    /// How far they are out in a picture of `scenery`: kLightsOn where neither the clear night nor the festival is.
+    /// How far they are out in a picture of `scenery`: kLightsDay at noon, kLightsOn where neither the clear night nor the festival is.
     float LightsOutOf(const scene::Scenery& scenery) const;
 
     /// How near the storm is on the clear night: 0 the clear night .. 1 the light, the rain and the wind of the storm night. The caller
@@ -502,6 +502,10 @@ class Models
     /// A batch of the town sorted into squares and uploaded into `target`; its size logged as `what`.
     bool UploadTown(BatchMesh& mesh, float cellSize, GpuMesh& target, const char* what);
     bool CreateGpuMesh(Shape shape, const MeshData& data);
+    /// The buffers of `data` in place of those of `target`; a failure leaves the old ones.
+    bool FillGpuMesh(const MeshData& data, const char* vertexName, const char* indexName, GpuMesh& target);
+    void LoadClosePieces(const std::string& path); ///< data/close.dlc (docs/DESIGN.md 6.14)
+    const GpuMesh* MeshOf(const scene::SceneObject& object) const;
     bool CreateStates();
     /// A texture of `format` that one pass draws into and a later pass reads: the texture, its render-target view and
     /// its shader view, both of the whole texture. The HRESULT of the first call that fails (the caller logs it).
@@ -586,8 +590,9 @@ class Models
     int CastTown(ID3D11DeviceContext* context, const Picture& picture, const Frustum* frustum);
     /// The vertices, indices and vertex shader of one part, for a pass that needs more than its places.
     void BindTown(ID3D11DeviceContext* context, const GpuMesh& town);
-    /// The squares `order` of one part from its shape; the pipeline of the objects is bound again after it. Returns the draw calls.
-    int DrawTownShape(ID3D11DeviceContext* context, const GpuMesh& town, const std::vector<std::uint32_t>& order);
+    /// The squares `order` of `cells` (all of a part, or its casters) from its shape; the pipeline of the objects is bound again after it. Returns
+    /// the draw calls.
+    int DrawTownShape(ID3D11DeviceContext* context, const GpuMesh& town, const std::vector<BatchCell>& cells, const std::vector<std::uint32_t>& order);
     /// Whether a square reaches between the eye of the picture and the traveller, where what hides them is seen through
     /// (shaders/seethrough.hlsli); false with no figure in the picture.
     bool SeesThrough() const
@@ -711,6 +716,7 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11DepthStencilView> m_coverTarget;
     unsigned m_coverBits = 0; // the props the map holds (Picture::townBits); 0: not drawn yet
     std::array<GpuMesh, kShapeCount> m_meshes;
+    std::vector<GpuMesh> m_pieces; ///< the meshes of data/close.dlc in its order (scene::SceneObject::piece)
     // ---- the static batches: the base, drawn by every picture, and the props of each prop state (docs/DESIGN.md 12.1)
     GpuMesh m_batch;
     std::array<GpuMesh, scene::kStateCount> m_stateBatches;
