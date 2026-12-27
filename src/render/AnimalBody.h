@@ -95,6 +95,21 @@ inline bool MakeBodies(const std::string& table, std::vector<BodyModel>& out, st
     return true;
 }
 
+/// What `part` moves comes out `size` times as large, measured from the point that is `at` in the body at rest: p' = c + size * (p - c).
+inline void SizeAbout(Affine& part, const float (&at)[3], const Affine& body, float size)
+{
+    float centre[3];
+    TransformPoint(body, at, centre);
+    for (int axis = 0; axis < 3; ++axis)
+    {
+        for (int row = 0; row < 4; ++row)
+        {
+            part.m[row][axis] *= size;
+        }
+        part.m[3][axis] += (1.0f - size) * centre[axis];
+    }
+}
+
 /// The matrices of `pose`, a joint each.
 inline std::vector<Affine> MatricesOf(const SkinModel& model, const Pose& pose)
 {
@@ -116,9 +131,18 @@ inline std::vector<Affine> MatricesOf(const SkinModel& model, const Pose& pose)
         }
     }
     const auto hide = [&skin](int joint) { skin[static_cast<std::size_t>(joint)] = Affine{{{0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}}}; };
+    if (pose.crouch > 0.0f) // the legs of a gull are one part: drawn in to the body, for a knee that is not seen
+    {
+        const JointRest legs = RestOf(false, Legs);
+        SizeAbout(skin[Legs], legs.at, skin[Body], 1.0f - pose.crouch / legs.at[1]);
+    }
     if (pose.spread)
     {
-        hide(Folded);
+        SizeAbout(skin[Folded], RestOf(false, Folded).at, skin[Body], pose.folded);
+        for (const int wing : {LeftInner, LeftOuter, RightInner, RightOuter})
+        {
+            SizeAbout(skin[static_cast<std::size_t>(wing)], RestOf(false, wing < RightInner ? LeftInner : RightInner).at, skin[Body], pose.open);
+        }
     }
     else
     {

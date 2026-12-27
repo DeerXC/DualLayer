@@ -128,7 +128,43 @@ void TestCat()
     {
         cat.Update(1.0f / 60.0f, {0, 0, -2});
     }
-    CHECK(cat.heed < 0.01f); // behind its back she is not seen
+    CHECK(cat.heed < 0.01f && cat.beside < 0.01f); // behind its back she is not seen
+    float moves = 0.0f;
+    float turns = 0.0f;
+    Fastest(cat, {0.6f, 0, 0.8f}, 30.0f, moves, turns);
+    CHECK(moves < 0.01f && turns < 12.0f); // it never jumps up
+    for (int i = 0; i < 180; ++i)
+    {
+        cat.Update(1.0f / 60.0f, {0, 0, -1.2f});
+    }
+    CHECK(cat.heed > 0.9f && cat.beside > 0.9f && cat.Now().turns[Tail2].pitch > 0.3f); // but heard, when she is beside it
+    for (int i = 0; i < 60 * 8; ++i)
+    {
+        cat.Update(1.0f / 60.0f, {0, 0, -1.2f});
+    }
+    CHECK(cat.heed < 0.1f); // she only stands there
+}
+
+void TestWary()
+{
+    Animal gull;
+    gull.spot = {"gull", day::Moment::Noon, Does::Stand, {0, 1.5f, 0}, 0.5f, {9, 1.2f, -8}};
+    gull.seed = 5;
+    float moves = 0.0f;
+    float turns = 0.0f;
+    Fastest(gull, {0, 1.5f, 4.0f}, 6.0f, moves, turns);
+    CHECK(moves < 0.01f && turns < 35.0f);
+    for (int i = 0; i < 120; ++i)
+    {
+        gull.Update(1.0f / 60.0f, {0, 1.5f, 4.0f});
+    }
+    CHECK(gull.wary > 0.95f && gull.flown < 0.0f);                                                  // it has seen her and stays
+    CHECK(std::fabs(std::fabs(std::remainder(gull.Now().yaw, 6.2831853f)) - 1.9f) < 0.1f);          // she is at its side
+    for (int i = 0; i < 60 * 6; ++i)
+    {
+        gull.Update(1.0f / 60.0f, {0, 1.5f, 20.0f});
+    }
+    CHECK(gull.wary < 0.01f);
 }
 
 void TestBodies()
@@ -185,6 +221,7 @@ int main()
     TestShipped();
     TestFlight();
     TestCat();
+    TestWary();
     TestBodies();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

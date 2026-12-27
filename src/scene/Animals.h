@@ -3,8 +3,9 @@
 // Method:  a pose is a function of the animal's own seconds (Sitting, Standing, Circling, Flying), as a round is (scene/Rounds.h). An animal
 //          holds a pose and changes it at once: Held gives a new value every few seconds and goes there fast. That is what tells a gull
 //          from a machine; a head that swings evenly reads as a toy.
-// Nagi:    a cat turns its head to her when she is near. A gull that she comes too close to flies to its other place, and comes back when
-//          she has gone. This is all that is kept from frame to frame (Animal).
+// Nagi:    a cat turns its head to her when she is near, and raises its tail when she is beside it; when she only stands there it looks elsewhere
+//          for a while. A gull that sees her come draws itself up and turns away with one eye on her; when she comes closer it flies to its other
+//          place, and comes back when she has gone. This is all that is kept from frame to frame (Animal).
 // Rejected: flocks that steer round each other. Three gulls on circles of different size, height and pace never look alike from the quay.
 // Plain C++, no Windows: tested without a window (tests/test_animals.cpp).
 // UNITS: metres, seconds; yaw in degrees in the file, radians here, 0 along +z.
@@ -26,10 +27,15 @@ namespace dl::animals
 {
 
 inline constexpr float kNotices = 4.5f; ///< UNITS: metres: a cat looks at her from here. TUNE: 3 .. 6
+inline constexpr float kBeside = 1.9f;  ///< UNITS: metres: a cat raises its tail to her, and hears her behind it. TUNE: 1.5 .. 2.5
+inline constexpr float kHeeds = 9.0f;   ///< UNITS: seconds a cat looks at her at a stretch; then it looks elsewhere for kTires
+inline constexpr float kTires = 4.0f;
+inline constexpr float kWary = 5.5f;    ///< UNITS: metres: a gull has seen her. TUNE: 4 .. 7
 inline constexpr float kFlees = 2.6f;   ///< UNITS: metres: a gull flies off. TUNE: 2 .. 4
 inline constexpr float kFar = 8.0f;     ///< UNITS: metres: she is gone from a place
 inline constexpr float kStays = 14.0f;  ///< UNITS: seconds a gull that was driven off stays away at least
-inline constexpr float kCrouch = 0.2f;  ///< UNITS: seconds in which it bends its legs and opens its wings before it leaves
+inline constexpr float kCrouch = 0.3f;  ///< UNITS: seconds in which it bends its legs and opens its wings before it leaves
+inline constexpr float kLeap = 0.3f;   ///< UNITS: seconds from its feet to its full pace: the first stroke of the wings lifts it
 inline constexpr float kPace = 6.5f;    ///< UNITS: m/s from one place to the other
 
 /// The parts that move, of a cat and of a gull; a body has those it has rows for (data/animal_parts.tsv).
@@ -54,6 +60,9 @@ struct Pose
     std::array<Turn, JointCount> turns{};
     float breath = 1.0f; ///< how wide the body is, times its rest
     bool spread = false; ///< a gull: the wings are out; else they are folded
+    float open = 1.0f;   ///< the size of the wings that are out: 1 when they are open
+    float crouch = 0.0f; ///< UNITS: metres the body of a gull is lower on its legs: the feet stay where they are
+    float folded = 0.0f; ///< the size of the folded pair while the others are out: it draws in under the feathers of the body
 };
 
 enum class Does
@@ -138,15 +147,16 @@ inline float Held(float t, float every, float quick, std::uint32_t seed)
     return std::lerp(Chance(seed, n - 1u), Chance(seed, n), Ease((t - turn * every - late) / quick));
 }
 
-/// A cat that sits: it breathes, looks here and there, and the end of the tail moves. `toHer` is the turn of the head to Nagi, taken by `heed` 0 .. 1.
-inline Pose Sitting(const Spot& s, float t, std::uint32_t seed, float toHer, float heed)
+/// A cat that sits: it breathes, looks here and there, and the end of the tail moves. `toHer` is the turn of the head to Nagi, taken by `heed` 0 .. 1;
+/// `beside` 0 .. 1: she is next to it.
+inline Pose Sitting(const Spot& s, float t, std::uint32_t seed, float toHer, float heed, float beside = 0.0f)
 {
     Pose p;
     p.feet = s.feet;
     p.yaw = s.yaw;
     p.breath = 1.0f + 0.012f * std::sin(6.2831853f * t / 2.8f);
     p.turns[Head].yaw = std::lerp(0.75f * Held(t, 4.6f, 0.45f, seed), toHer, heed);
-    p.turns[Head].pitch = std::lerp(0.05f + 0.14f * Held(t, 6.1f, 0.6f, seed + 1u), -0.22f, heed); // up at her
+    p.turns[Head].pitch = std::lerp(0.05f + 0.14f * Held(t, 6.1f, 0.6f, seed + 1u), -0.22f - 0.16f * beside, heed); // up at her
     p.turns[Head].roll = 0.08f * Held(t, 7.3f, 0.5f, seed + 2u) * (1.0f - heed);
     p.turns[Body].roll = 0.012f * Held(t, 9.0f, 1.6f, seed + 3u);
     // the tail: a slow curl that runs out to its end, and now and then a flick of the last two parts
@@ -157,20 +167,31 @@ inline Pose Sitting(const Spot& s, float t, std::uint32_t seed, float toHer, flo
     {
         p.turns[Tail1 + k].yaw = 0.03f * static_cast<float>(k + 1) * std::sin(6.2831853f * t / 4.2f - 0.8f * static_cast<float>(k)) + (k >= 2 ? 0.34f * flick : 0.0f);
     }
+    // she is beside it: it leans to her, and the tail unrolls from round its feet and stands up behind it, the end bent and never still
+    p.turns[Body].pitch = 0.07f * beside;
+    const float rises[4] = {0.95f, 0.55f, 0.30f, -0.40f};
+    const float unrolls[4] = {0.65f, 0.75f, 0.60f, 0.35f};
+    for (int k = 0; k < 4; ++k)
+    {
+        p.turns[Tail1 + k].pitch = rises[k] * beside;
+        p.turns[Tail1 + k].yaw += unrolls[k] * beside;
+    }
+    p.turns[Tail4].roll = 0.22f * std::sin(6.2831853f * t / 1.7f) * beside;
     return p;
 }
 
-/// A gull on its feet at `feet`: the head goes in jerks, the body turns seldom.
-inline Pose Standing(const Vec3& feet, float yaw, float t, std::uint32_t seed)
+/// A gull on its feet at `feet`: the head goes in jerks, the body turns seldom. `wary` 0 .. 1: it has seen Nagi, stands tall, turned by `off` from its
+/// place, and one eye stays on her: the eyes of a gull are at the sides.
+inline Pose Standing(const Vec3& feet, float yaw, float t, std::uint32_t seed, float wary = 0.0f, float off = 0.0f)
 {
     Pose p;
     p.feet = feet;
-    p.yaw = yaw + 0.5f * Held(t, 11.0f, 0.5f, seed + 3u);
-    p.turns[Head].yaw = 1.2f * Held(t, 1.7f, 0.12f, seed);
-    p.turns[Head].pitch = 0.05f + 0.2f * Held(t, 2.6f, 0.12f, seed + 1u);
+    p.yaw = yaw + std::lerp(0.5f * Held(t, 11.0f, 0.5f, seed + 3u), off, wary);
+    p.turns[Head].yaw = std::lerp(1.2f, 0.4f, wary) * Held(t, 1.7f, 0.12f, seed);
+    p.turns[Head].pitch = std::lerp(0.05f + 0.2f * Held(t, 2.6f, 0.12f, seed + 1u), 0.20f + 0.20f * Held(t, 0.9f, 0.1f, seed + 1u), wary);
     p.turns[Head].roll = 0.25f * Held(t, 3.9f, 0.1f, seed + 2u);
     // the balance: the breast dips and comes up again before the body turns
-    p.turns[Body].pitch = 0.03f * std::sin(6.2831853f * t / 3.1f) + 0.06f * Held(t, 5.0f, 0.4f, seed + 4u);
+    p.turns[Body].pitch = 0.03f * std::sin(6.2831853f * t / 3.1f) + 0.06f * Held(t, 5.0f, 0.4f, seed + 4u) - 0.24f * wary; // tall: the breast up, the head level over it
     return p;
 }
 
@@ -185,6 +206,22 @@ inline void Wings(Pose& p, float beat, float power)
     p.turns[RightOuter].roll = outer;
     p.turns[LeftOuter].roll = -outer;
     p.feet.y -= 0.035f * std::sin(beat) * power; // the body goes against the wings
+}
+
+/// The wings half open, `open` 0 .. 1. Shut they lie along the body and are as long as the folded pair, so that one takes the place of the other
+/// while that draws in: feathers slide over each other, which a wing of two stiff parts shows by its size. The arm goes first, the hand after it.
+inline void Unfold(Pose& p, float open)
+{
+    const float arm = 1.0f - Ease(open / 0.8f);
+    const float hand = 1.0f - Ease((open - 0.2f) / 0.8f);
+    p.open = std::lerp(0.42f, 1.0f, open);
+    p.folded = 1.0f - Ease(open / 0.6f);
+    p.turns[RightInner].yaw = 1.45f * arm;
+    p.turns[LeftInner].yaw = -p.turns[RightInner].yaw;
+    p.turns[RightOuter].yaw = 0.5f * hand;
+    p.turns[LeftOuter].yaw = -p.turns[RightOuter].yaw;
+    p.turns[RightInner].roll = std::lerp(p.turns[RightInner].roll, -0.35f, arm);
+    p.turns[LeftInner].roll = -p.turns[RightInner].roll;
 }
 
 inline Vec3 CircleAt(const Spot& s, float t)
@@ -219,12 +256,14 @@ inline Pose Circling(const Spot& s, float t, std::uint32_t seed)
 /// UNITS: seconds from one place to the other.
 inline float FlightSeconds(const Vec3& a, const Vec3& b)
 {
-    return 1.2f + std::sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y) + (b.z - a.z) * (b.z - a.z)) / kPace;
+    return 0.5f * kLeap + 1.2f + std::sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y) + (b.z - a.z) * (b.z - a.z)) / kPace;
 }
 
 inline Vec3 FlightAt(const Vec3& a, const Vec3& b, float t)
 {
-    const float u = std::clamp(t / FlightSeconds(a, b), 0.0f, 1.0f);
+    t = std::max(t, 0.0f);
+    const float flown = t < kLeap ? 0.5f * t * t / kLeap : t - 0.5f * kLeap; // the pace grows evenly over the leap: no jerk at the feet
+    const float u = std::clamp(flown / (FlightSeconds(a, b) - 0.5f * kLeap), 0.0f, 1.0f);
     const float along = Ease(0.15f * u + 0.85f * u * (2.0f - u) * 0.5f + 0.425f * u * u); // it gathers pace and loses it
     const float dx = b.x - a.x;
     const float dz = b.z - a.z;
@@ -239,24 +278,29 @@ inline Pose Flying(const Vec3& a, const Vec3& b, float from, float to, float t)
     if (t < kCrouch)
     {
         const float bent = Ease(t / kCrouch);
+        const float opens = t / kCrouch;
         Pose p;
         p.feet = {a.x, a.y - 0.035f * bent, a.z};
         p.yaw = from;
+        p.crouch = 0.035f * bent;
         Wings(p, 1.3f, 0.8f * bent);
+        Unfold(p, opens);
         p.turns[Body].pitch = -0.35f * bent;
         p.turns[Head].pitch = 0.35f * bent;
         return p;
     }
     t -= kCrouch;
     const float whole = FlightSeconds(a, b);
-    const Vec3 before = FlightAt(a, b, t - 0.08f);
-    const Vec3 after = FlightAt(a, b, t + 0.08f);
+    const float ahead = std::max(t, kLeap); // where it goes: near the start there is no way to measure yet
+    const Vec3 before = FlightAt(a, b, ahead - 0.08f);
+    const Vec3 after = FlightAt(a, b, ahead + 0.08f);
     const float off = Ease(t / 0.35f);
     const float rise = 0.035f * (1.0f - Ease(t / 0.1f)); // out of the crouch
     const float down = Ease((t - whole + 0.7f) / 0.6f);
     Pose p;
     p.feet = FlightAt(a, b, t);
     p.feet.y -= rise;
+    p.crouch = rise;
     const float way = std::atan2(after.x - before.x, after.z - before.z);
     const float start = std::remainder(from - way, 6.2831853f) * (1.0f - off);
     p.yaw = way + start + std::remainder(to - way, 6.2831853f) * Ease((t - whole + 0.5f) / 0.5f);
@@ -264,7 +308,7 @@ inline Pose Flying(const Vec3& a, const Vec3& b, float from, float to, float t)
     p.turns[Head].pitch = -p.turns[Body].pitch;
     p.turns[Legs].pitch = 1.35f * off * (1.0f - down); // back under the tail
     const float effort = std::max(1.0f - Ease((t - 1.4f) / 0.8f), down);
-    Wings(p, 6.2831853f * 3.6f * t + 1.3f, 0.35f + 0.65f * effort);
+    Wings(p, 6.2831853f * 3.6f * t + 1.3f, (0.35f + 0.65f * effort) * (1.0f - Ease((t - whole + 0.25f) / 0.25f))); // still when the feet are down
     return p;
 }
 
@@ -276,9 +320,13 @@ struct Animal
     float seconds = 0.0f;
     float heed = 0.0f;    ///< a cat: 0 .. 1, how far it has turned to her
     float toHer = 0.0f;
+    float beside = 0.0f;  ///< a cat: 0 .. 1, she is next to it
+    float stays = 0.0f;   ///< a cat: UNITS: seconds she has been near
+    float wary = 0.0f;    ///< a gull: 0 .. 1, it has seen her
+    float aside = 0.0f;   ///< a gull: UNITS: radians it has turned from its yaw, her at its side
     bool away = false;    ///< a gull: at its second place, or on the way there
     float flown = -1.0f;  ///< UNITS: seconds since it took off; negative: it stands
-    float stood = 0.0f;   ///< UNITS: seconds since it came down
+    float stood = 1.0f;   ///< UNITS: seconds since it came down
 
     const Vec3& Place(bool second) const { return second ? spot.to : spot.feet; }
 
@@ -293,10 +341,14 @@ struct Animal
         if (spot.does == Does::Sit)
         {
             const float way = std::remainder(std::atan2(her.x - spot.feet.x, her.z - spot.feet.z) - spot.yaw, 6.2831853f);
-            const bool sees = off(spot.feet) < kNotices && std::fabs(way) < 1.9f;
+            const float gap = off(spot.feet);
+            const bool here = gap < kNotices && (std::fabs(way) < 1.9f || gap < kBeside);
+            stays = here ? stays + dt : 0.0f;
+            const bool sees = here && std::fmod(stays, kHeeds + kTires) < kHeeds;
             const float follow = 1.0f - std::exp(-6.0f * dt);
             toHer += (std::clamp(way, -1.15f, 1.15f) - toHer) * follow;
             heed += ((sees ? 1.0f : 0.0f) - heed) * follow;
+            beside = std::clamp(beside + (gap < kBeside ? dt : -dt) / 1.1f, 0.0f, 1.0f);
             return;
         }
         if (flown >= 0.0f)
@@ -310,6 +362,16 @@ struct Animal
             return;
         }
         stood += dt;
+        const Vec3& at = Place(away);
+        const float way = std::remainder(std::atan2(her.x - at.x, her.z - at.z) - spot.yaw, 6.2831853f);
+        const bool seen = off(at) < kWary;
+        if (seen)
+        {
+            const float turned = std::remainder(way - aside, 6.2831853f); // she stays at the side she is on, a little behind it: it is ready to go
+            const float wanted = aside + std::remainder(way - std::copysign(1.9f, turned) - aside, 6.2831853f);
+            aside = wary < 0.02f ? wanted : aside + (wanted - aside) * (1.0f - std::exp(-5.0f * dt));
+        }
+        wary += ((seen ? 1.0f : 0.0f) - wary) * (1.0f - std::exp(-(seen ? 7.0f : 1.2f) * dt));
         const bool driven = off(Place(away)) < kFlees && off(Place(!away)) > kFlees;
         const bool home = away && stood > kStays && off(spot.feet) > kFar;
         if (driven || home)
@@ -323,18 +385,36 @@ struct Animal
     {
         if (spot.does == Does::Sit)
         {
-            return Sitting(spot, seconds, seed, toHer, heed);
+            return Sitting(spot, seconds, seed, toHer, heed, Ease(beside));
         }
         if (spot.does == Does::Circle)
         {
             return Circling(spot, seconds, seed);
         }
-        const Pose stands = Standing(Place(away), spot.yaw, seconds, seed);
+        Pose stands = Standing(Place(away), spot.yaw, seconds, seed, wary, aside);
         if (flown < 0.0f)
         {
+            if (stood < kCrouch) // the wings go back to the body, which finds its stance
+            {
+                for (const int part : {Body, Head})
+                {
+                    stands.turns[static_cast<std::size_t>(part)].pitch *= Ease(stood / kCrouch);
+                    stands.turns[static_cast<std::size_t>(part)].yaw *= Ease(stood / kCrouch);
+                }
+                Wings(stands, 0.0f, 0.0f);
+                Unfold(stands, 1.0f - stood / kCrouch);
+            }
             return stands;
         }
-        return Flying(Place(!away), Place(away), stands.yaw, stands.yaw, flown);
+        Pose flies = Flying(Place(!away), Place(away), stands.yaw, stands.yaw, flown);
+        if (flown < kCrouch) // out of the pose it stood in
+        {
+            const float left = 1.0f - Ease(flown / kCrouch);
+            flies.turns[Body].pitch += stands.turns[Body].pitch * left;
+            flies.turns[Head].pitch += stands.turns[Head].pitch * left;
+            flies.turns[Head].yaw = stands.turns[Head].yaw * left;
+        }
+        return flies;
     }
 };
 
