@@ -12,6 +12,7 @@
 #include "render/Attention.h"
 #include "render/CharacterFace.h"
 #include "render/CharacterGaze.h"
+#include "render/FootIk.h"
 #include "render/HeldThings.h"
 #include "render/HoldPose.h"
 #include "render/Models.h"
@@ -82,6 +83,8 @@ class Cast
         float yaw = 0.0f;
         CastPlay play;
         HoldPose hold; ///< the arms round what they carry
+        FootIk tread;  ///< on the way of a round: a foot that stands keeps its place, and a turn on the spot is stepped
+        float treads = 0.0f; ///< 0 .. 1, eased: how much of it is on
         float speed = 0.0f; ///< UNITS: m/s over the ground, smoothed
         std::string scene;         ///< cast::Placed::scene of the last pose
         float sceneSeconds = 0.0f; ///< UNITS: seconds since it began

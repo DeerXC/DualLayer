@@ -89,6 +89,17 @@ Vec3 Fastest(const Round& round, float& pace, float& turn)
     return at;
 }
 
+/// UNITS: radians a round turns on the spot.
+float OnTheSpot(const Round& round)
+{
+    float all = 0.0f;
+    for (const dl::rounds::Step& s : round.steps)
+    {
+        all += std::fabs(s.out) + std::fabs(s.in);
+    }
+    return all;
+}
+
 void TestRound()
 {
     Rounds rounds;
@@ -100,7 +111,12 @@ void TestRound()
     Fastest(round, pace, turn);
     CHECK(pace > 1.0f && pace < 1.25f);
     CHECK(turn < 240.0f);
-    CHECK(std::fabs(round.Seconds() - (4.0f + 6.0f + 2.0f * (15.0f / 1.2f + dl::rounds::kGathers))) < 0.01f);
+    CHECK(std::fabs(round.Seconds() - (4.0f + 6.0f + 2.0f * (15.0f / 1.2f + dl::rounds::kGathers) + OnTheSpot(round) / dl::rounds::kTurns)) < 0.01f);
+    // facing 90, the way going off to 0: what is over kBends is turned before the first step, the body where it was
+    const float spot = 1.5707963f - dl::rounds::kBends;
+    CHECK(std::fabs(round.steps[0].out + spot) < 0.001f);
+    const Now turned = round.At(4.0f + spot / dl::rounds::kTurns);
+    CHECK(Apart(turned.feet, round.At(0.0f).feet) < 0.001f && std::fabs(turned.yaw - dl::rounds::kBends) < 0.01f && turned.walks);
     CHECK(round.At(1.0f).carries.empty() && round.At(3.0f).carries == "crate" && round.At(8.0f).carries == "crate");
     const float there = 4.0f + round.steps[0].Walks();
     CHECK(!round.At(there + 0.1f).walks && round.At(there + 0.1f).carries == "crate" && round.At(there + 5.0f).carries.empty());

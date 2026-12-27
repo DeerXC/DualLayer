@@ -24,6 +24,7 @@ constexpr float kLives = 25.0f;       // UNITS: metres from the eyes: farther of
 constexpr float kEyes = 1.45f;       // UNITS: metres over the feet of another one of the people
 constexpr float kToOther = 1.05f;    // UNITS: radians: how far one turns to who stands beside them. WHY a limit: some stand shoulder to shoulder
 constexpr float kEyesFollow = 0.08f; // UNITS: seconds: the time constant of the eyes; the head's is 0.3. WHY quicker: the eyes are there first. TUNE: 0.05 .. 0.15
+constexpr float kTreads = 0.12f;     // UNITS: seconds: the time constant the feet of a walker are taken hold of with, and left. TUNE: 0.08 .. 0.2
 constexpr float kAtOnce = 10.0f;     // UNITS: seconds, long enough for a head and eyes that have just come to be there at once
 constexpr float kAnswers = 1.0f;     // UNITS: seconds from a question to its answer. TUNE: 0.7 .. 1.4
 constexpr float kJoinsFirst = 0.10f; // UNITS: seconds after the first of those who listen: the next ones join in, each at
@@ -502,6 +503,7 @@ float Cast::Arrive(const Here& h, float dt)
         seat.skirt.Reset();
         seat.play.Start(p.name, h.actor->model.joints.size());
         seat.speed = 0.0f;
+        seat.treads = 0.0f;
     }
     else if (dt > 0.0f)
     {
@@ -643,6 +645,18 @@ CastPlay::Begun Cast::Pose(Models& models, const Here& h, Detail detail, float d
     else
     {
         turns = RelaxedPose(actor.model, kArmDown, kElbowBend);
+    }
+    const bool onWay = p.left >= 0.0f && !inScene; // the places have loops of their own, keyed with still feet
+    if (onWay && seat.treads == 0.0f)
+    {
+        seat.tread.Set(actor.model, FootIkSettings{});
+    }
+    seat.treads += ((onWay ? 1.0f : 0.0f) - seat.treads) * (1.0f - std::exp(-dt / kTreads));
+    seat.treads = !onWay && seat.treads < 0.01f ? 0.0f : seat.treads;
+    if (seat.treads > 0.0f && seat.tread.Ready())
+    {
+        const float feet[3] = {seat.root.x, seat.root.y, seat.root.z};
+        seat.tread.Apply(actor.model, turns, pose.rise, 0.0f, seat.treads, seat.speed, feet, p.yaw, {}, dt); // the ways are level: no floor asked
     }
     const Affine placed = PlacedAt(seat.root, p.yaw);
     const float way = p.yaw + look.turn;

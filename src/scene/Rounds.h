@@ -4,7 +4,9 @@
 //          hands. So nothing can drift or be lost, a photo of the moment shows them where they are met, and the test walks a whole day.
 //          The only thing kept is how many seconds each round has run (Rounds::Update).
 // Way:     the points of a row, its corners cut by the mean over kCut metres of the way; the body looks along it. At both ends the heading
-//          goes over into that of the place within kTurnIn metres, so nobody turns on the spot.
+//          goes over into that of the place within kTurnIn metres. What is over kBends of it is turned on the spot, before the first step
+//          and after the last: turned while they went on, the body slid sideways and backwards over its feet. The feet step in the turn
+//          (render/FootIk.h, Steps; app/Cast.cpp).
 // Hands:   what a row carries goes along the way. At a place the thing changes at half time: what was brought is laid down, what is
 //          taken on is there. What is laid down lies there until the round takes it up again (Round::Lies), which the test asks of
 //          every row; the loops lift and lay (data/motion/crowd_i.toml) are at their lowest just then.
@@ -31,6 +33,8 @@ namespace dl::rounds
 
 inline constexpr float kCut = 1.1f;      ///< of the way: a corner is a bend this long. TUNE: 0.7 .. 1.4
 inline constexpr float kTurnIn = 1.0f;   ///< the heading of the way goes over into that of the place. TUNE: 0.7 .. 1.3
+inline constexpr float kBends = 0.7f;    ///< UNITS: radians: of a turn, what is taken along while they walk (40 degrees). TUNE: 0.5 .. 0.9
+inline constexpr float kTurns = 2.0f;    ///< UNITS: radians a second on the spot, the mean of a turn. TUNE: 1.6 .. 2.4
 inline constexpr float kAtPlace = 0.15f; ///< UNITS: metres from a place at which its loop is played already, or still
 inline constexpr float kGathers = 0.45f; ///< UNITS: seconds from standing to the pace of the way, and back
 inline constexpr float kLays = 0.3f;    ///< UNITS: seconds from the hands to the ground, and back: round the half time of the stay
@@ -48,9 +52,11 @@ struct Step
     float pace = 0.0f;       ///< UNITS: m/s on the way
     std::vector<Vec3> way;   ///< from this place to the next one, both among the points
     std::vector<float> run;  ///< the metres from the first point to each
+    float out = 0.0f;        ///< UNITS: radians turned on the spot before the way
+    float in = 0.0f;         ///< UNITS: radians turned on the spot after it
     float Metres() const { return run.empty() ? 0.0f : run.back(); }
-    /// UNITS: seconds on the way: they gather pace and lose it again, each over kGathers.
-    float Walks() const { return Metres() > 0.0f ? Metres() / pace + kGathers : 0.0f; }
+    /// UNITS: seconds on the way: they turn, gather pace and lose it again, each over kGathers, and turn.
+    float Walks() const { return Metres() > 0.0f ? Metres() / pace + kGathers + (std::fabs(out) + std::fabs(in)) / kTurns : 0.0f; }
 };
 
 /// Where somebody on a round is.
@@ -80,6 +86,13 @@ inline float MetresAt(float t, float metres, float pace)
     const float done = std::clamp(t, 0.0f, whole);
     const auto rising = [&](float s) { return s < kGathers ? 0.5f * pace * s * s / kGathers : pace * (s - 0.5f * kGathers); };
     return done < 0.5f * whole ? rising(done) : metres - rising(whole - done);
+}
+
+/// UNITS: radians of a turn on the spot of `whole` that are done after `t` seconds: slow at both ends.
+inline float Turned(float whole, float t)
+{
+    const float share = whole != 0.0f ? std::clamp(t * kTurns / std::fabs(whole), 0.0f, 1.0f) : 0.0f;
+    return whole * share * share * (3.0f - 2.0f * share);
 }
 
 /// The point `metres` along the way of `step`.
@@ -194,19 +207,20 @@ struct Round
         {
             return {here.feet, here.yaw, here.does, t < 0.5f * here.seconds ? before.carries : here.carries, false, 0.0f};
         }
-        const float metres = MetresAt(t - here.seconds, here.Metres(), here.pace);
+        const float gone = t - here.seconds;
+        const float metres = MetresAt(gone - std::fabs(here.out) / kTurns, here.Metres(), here.pace);
         const float left = here.Metres() - metres;
         const Vec3 behind = CutAt(here, std::max(0.0f, metres - 0.1f));
         const Vec3 ahead = CutAt(here, std::min(here.Metres(), metres + 0.1f));
         const float along = std::atan2(ahead.x - behind.x, ahead.z - behind.z);
         // at an end the heading of the place, kTurnIn metres on that of the way
-        const float placed = metres < left ? here.yaw : steps[(i + 1) % steps.size()].yaw;
+        const float placed = metres < left ? here.yaw + Turned(here.out, gone) : steps[(i + 1) % steps.size()].yaw - Turned(here.in, here.Walks() - gone);
         const float share = std::clamp(std::min(metres, left) / kTurnIn, 0.0f, 1.0f);
         const float yaw = placed + std::remainder(along - placed, 6.2831853f) * share * share * (3.0f - 2.0f * share);
         // a loop that takes up or lays down goes by the seconds of the stay, so it neither begins before it nor outlasts it
         const Step& next = steps[(i + 1) % steps.size()];
-        const bool leaves = metres < kAtPlace && before.carries == here.carries;
-        const bool comes = left < kAtPlace && next.carries == here.carries;
+        const bool leaves = metres < kAtPlace && here.out == 0.0f && before.carries == here.carries;
+        const bool comes = left < kAtPlace && here.in == 0.0f && next.carries == here.carries;
         const std::string does = leaves ? here.does : comes ? next.does : "stand";
         return {CutAt(here, metres), yaw, does, here.carries, true, left};
     }
@@ -355,6 +369,13 @@ class Rounds
         return away < kMeets && std::fabs(who.y - now.feet.y) < 1.5f && x * std::sin(now.yaw) + z * std::cos(now.yaw) > 0.4f * away;
     }
 
+    /// UNITS: radians: of the turn between the heading of a place and that of the way from `a` to `b`, what is over kBends.
+    static float OnTheSpot(const Vec3& a, const Vec3& b, float placed, float leaves)
+    {
+        const float turn = leaves * std::remainder(std::atan2(b.x - a.x, b.z - a.z) - placed, 6.2831853f);
+        return std::copysign(std::max(0.0f, std::fabs(turn) - kBends), turn);
+    }
+
     /// The way of `step`, whose points lie between it and `next`, as a line from one to the other.
     static void Close(Step& step, const Step& next)
     {
@@ -368,6 +389,11 @@ class Rounds
             const Vec3& b = step.way[i];
             metres += std::hypot(b.x - a.x, b.z - a.z);
             step.run.push_back(metres);
+        }
+        if (metres > 0.0f)
+        {
+            step.out = OnTheSpot(step.way[0], step.way[1], step.yaw, 1.0f);
+            step.in = OnTheSpot(step.way[step.way.size() - 2], step.way.back(), next.yaw, -1.0f);
         }
     }
 
