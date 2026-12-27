@@ -595,6 +595,26 @@ void TestShotWays()
         Jumps(shot, follow, eye, yaw);
         CHECK(eye < 0.001f && yaw < 0.001f && !shot.Active());
     }
+    // back under a black, from a shot, from one on its way, and from none: no jump in sight, and black after kBlink
+    for (const float at : {-1.0f, 0.2f, 1.0f})
+    {
+        shot.HandBack();
+        if (at > 0.0f)
+        {
+            shot.Start(away, 0.6f, 5.0f, 0.6f);
+            (void)shot.View(follow);
+            shot.Update(at);
+        }
+        const dl::CameraPose before = at > 0.0f ? shot.View(follow) : follow;
+        shot.BlinkBack(follow);
+        CHECK(Near(shot.View(follow).eye.x, before.eye.x) && Near(shot.View(follow).yaw, before.yaw) && Near(shot.Black(), 0.0f, 0.01f));
+        shot.Update(dl::FramedShot::kBlink);
+        CHECK(Near(shot.Black(), 1.0f, 0.01f));
+        shot.Update(0.01f);
+        CHECK(Near(shot.View(follow).eye.x, follow.eye.x) && shot.Active());
+        shot.Update(dl::FramedShot::kBlink);
+        CHECK(!shot.Active());
+    }
     // one after the other: from the first shot's view, not by way of hers
     shot.Start(away, 0.01f, 2.0f, 1.0f);
     (void)shot.View(follow);

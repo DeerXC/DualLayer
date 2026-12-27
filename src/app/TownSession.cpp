@@ -542,9 +542,18 @@ void TownSession::ShowShove(float dt)
         m_shoveShown = ShowHands(at, feet, 3.4f, kOver, kLong) ? kStands : 0.0f;
         return;
     }
+    if (m_shove.Settling() != m_shoveSettles)
+    {
+        m_shoveSettles = m_shove.Settling();
+        if (m_shoveSettles) // WHY a black: the last stone is laid under it, and from behind her stone, beam and crack are in one picture
+        {
+            m_shot.BlinkBack({m_camera.Position(), m_camera.Yaw(), m_camera.Pitch()});
+            m_shoveShown = kStands;
+        }
+    }
     if (m_shoveShown > 0.0f && !holds)
     {
-        m_shot.Release(); // WHY at once: from behind her the stone, the beam over it and its crack are in one picture; the first call counts
+        m_shot.Release(); // let go of; on its way back already once it stands
         m_shoveShown = m_wordsLeft > 0.0f ? std::max(0.0f, m_shoveShown - dt) : 0.0f; // let go of before it stands: nothing to look at
     }
 }

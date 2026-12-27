@@ -140,6 +140,25 @@ class FramedShot
         m_out = kRelease;
     }
 
+    /// From the view of now, `now` where no shot is on, to hers under a black that is whole after kBlink: what changes then is not seen to jump.
+    void BlinkBack(const CameraPose& now)
+    {
+        const bool shown = Weight() > 0.0f;
+        const float reach = shown ? m_pose.reach : 0.0f;
+        m_keepsHer = shown && m_keepsHer;
+        m_pose = shown ? m_last : now;
+        m_pose.reach = reach;
+        m_way = Way::Blink;
+        m_in = 0.01f;
+        m_time = m_in + kBlink; // the picture is open
+        m_hold = 2.0f * kBlink; // and black again at the end of this
+        m_out = kBlink;
+        m_most = 1.0f;
+        m_chained = false;
+        m_fresh = false;
+        m_active = true;
+    }
+
     /// Advances the clock; the shot ends by itself after its three parts.
     void Update(float dt)
     {

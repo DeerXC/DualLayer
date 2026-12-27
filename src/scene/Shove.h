@@ -50,6 +50,7 @@ inline Body BodyOf(const Player& player)
 class Shove
 {
   public:
+    static constexpr float kSettleSpeed = 1.0f; ///< UNITS: m/s onto its goal over the last kPushNear: as long as the view needs to go black (FramedShot::kBlink)
     static constexpr float kPushSpeed = 1.3f; ///< UNITS: m/s a heavy thing is pushed ahead at, once under way (a slow walk)
     static constexpr float kSideSpeed = 1.05f; ///< UNITS: m/s it is moved sideways at: the body steps across, leaning on it less
     static constexpr float kPullSpeed = 1.0f; ///< UNITS: m/s it is pulled at: walking backward
@@ -269,7 +270,7 @@ class Shove
         return fits;
     }
 
-    /// A frame of sliding onto the goal at kPushSpeed, tried as any slide (so a goal the plan put in a wall is found by the tests), the body
+    /// A frame of sliding onto the goal at kSettleSpeed, tried as any slide (so a goal the plan put in a wall is found by the tests), the body
     /// carried; open when it is there (Things::MoveTo puts it exactly on its goal). A refusal stops it short, still shut.
     Out Settle(float dt, std::size_t i, Things& things, Moments& moments, Traces& traces, const Body& body, const Vec3& feet)
     {
@@ -278,7 +279,7 @@ class Shove
         const Vec3 o = things.Offset(i);
         const Vec3 g = things.Goal(i);
         const float left = Far(things, i);
-        const float step = kPushSpeed * dt;
+        const float step = kSettleSpeed * dt;
         const float k = left <= step ? 1.0f : step / left;
         Vec3 to{};
         if (!things.Slide(i, {(g.x - o.x) * k, 0.0f, (g.z - o.z) * k}, moments, to) || !Carry(i, things, moments, body, feet, o, to, out.feet))
