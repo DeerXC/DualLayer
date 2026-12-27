@@ -57,8 +57,7 @@ def wall_ring(at):
     at.box('iron', u - 0.06, u + 0.06, -0.05, -0.035, w + 0.03, w + 0.12, IRON)
     at.bar('iron', (u, -0.02, w + 0.09), (u, -0.10, w + 0.09), 0.025, IRON, n=5)
     turn = [(u + 0.13 * math.sin(a), -0.08, w - 0.02 + 0.13 * math.cos(a)) for a in np.linspace(0.0, 2.0 * math.pi, 15)]
-    for p, q in zip(turn, turn[1:]):
-        at.bar('iron', p, q, 0.026, IRON, n=6)
+    at.line('iron', turn, 0.026, IRON, n=6)
 
 
 def mooring_post(at):

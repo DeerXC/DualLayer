@@ -194,8 +194,7 @@ def irons(mesh):
         mesh.box((hx, hy + 0.08, hz), (0.09, 0.03, 0.13), 0.0, tone(IRON, 1.2))
         mesh.tube((hx, hy + 0.14, hz), (hx, hy, hz), 0.018, 0.018, IRON, n=5)
         ring = [(hx + 0.06 * math.cos(t), hy, hz - 0.05 + 0.06 * math.sin(t)) for t in np.linspace(0.0, 2.0 * math.pi, 9)]
-        for p, q in zip(ring, ring[1:]):
-            mesh.tube(p, q, 0.012, 0.012, IRON, n=4, cap=False)
+        mesh.line(ring, 0.012, IRON, n=4)
         mesh.tube((lx, spec.OFFICE["y0"] + 0.04, lz - 0.12), (lx, ly, lz), 0.022, 0.022, IRON, n=5)
         mesh.box((lx, spec.OFFICE["y0"] - 0.02, lz - 0.1), (0.14, 0.06, 0.22), 0.0, tone(IRON, 1.2))
 

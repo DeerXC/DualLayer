@@ -272,8 +272,7 @@ def mooring_ring(mesh, x, y, z):
     with mesh.part('iron', False):
         mesh.box((x, y, z + 0.01), (0.2, 0.12, 0.04), 0.0, P['dark'])
         ring = [(x + 0.1 * math.cos(a), y, z + 0.13 + 0.1 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 9)]
-        for a, b in zip(ring, ring[1:]):
-            mesh.tube(a, b, 0.015, 0.015, P['dark'], n=4, cap=False)
+        mesh.line(ring, 0.015, P['dark'], n=4)
 
 
 def rings(mesh, x, y, z, rng, **_):
@@ -293,9 +292,7 @@ def cradle(mesh, x, y, z, rng, **_):
         for sx in (-0.8, 0.8):
             ya, yb = y + 3.3, y - 1.7
             mesh.box((x + sx, ya, harbour.slipway_z(ya) + 0.04), (0.1, 0.1, 0.08), 0.0, (0.3, 0.26, 0.24))            # the stop at the head of the rail
-            pts = [(x + sx, yy, harbour.slipway_z(yy) + 0.04) for yy in np.linspace(ya, yb, 6)]
-            for p0, p1 in zip(pts, pts[1:]):
-                mesh.tube(p0, p1, 0.045, 0.045, (0.3, 0.26, 0.24), n=4)
+            mesh.line([(x + sx, yy, harbour.slipway_z(yy) + 0.04) for yy in np.linspace(ya, yb, 6)], 0.045, (0.3, 0.26, 0.24), n=4, cap=True)
     for k in range(2):
         fair.crate_stack(mesh, (x - 1.6 + 3.2 * k, y + 3.2), 0.0, (1.1, 1.1), z, z + 1.1, rng)
 

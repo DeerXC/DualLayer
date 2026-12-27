@@ -116,8 +116,7 @@ def key_board(m):
         m.box(wall.at(mid, top + 0.008, 0.016), (2 * half + 0.03, 0.034, 0.016), 0.0, tone(BOARD, 1.2))
     with m.part("iron", False):
         for i, (a, w) in enumerate(places):
-            for (h0, o0), (h1, o1) in zip(HOOK, HOOK[1:]):
-                m.tube(wall.at(a, w + h0, o0), wall.at(a, w + h1, o1), 0.0055, 0.0055, BRASS, n=6)
+            m.line([wall.at(a, w + h, o) for h, o in HOOK], 0.0055, BRASS, n=6, cap=True)
             m.tube(wall.at(a, w + 0.028, 0.018), wall.at(a, w + 0.028, 0.021), 0.014, 0.014, tone(BRASS, 0.8), n=10)      # the plate it is screwed on by
             if i != k["empty"]:
                 keys, tag, big = k["bunches"][i]
