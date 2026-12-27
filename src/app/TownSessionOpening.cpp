@@ -86,7 +86,7 @@ void TownSession::StartFestival()
     m_gpu.models.GoTo(scene::kFestivalNight, 0.0f);
     m_lampLit = true;                // until beat 6
     m_wetIn = {-1, -1};              // nobody is wet from the night before
-    m_gone.assign({"afloat", "audience", "stair_crowd"}); // they come with the sail, and down with the storm
+    m_gone.assign({"afloat", "audience", "leaving", "player", "stair_crowd"}); // they come with the sail, and down with the storm
     m_stormNear = 0.0f;
     m_stormRises = false;
     m_lightsLeave = false;

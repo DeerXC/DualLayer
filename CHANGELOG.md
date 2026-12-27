@@ -954,6 +954,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The clothes of a photo stay in the video memory while the photos are drawn: they went up and down once for each of them, 4 to 13 ms a time (2026-12-28; ARCHITECTURE "The people"; `cast::ClothesLeave`).
 - Who plays the drum on the stage has a stick in each hand; the tables say who, by the loop (2026-12-28, DESIGN 6.5, `data/held.tsv`).
 - Hamo and Isa have loops for the boat and Nishi for the drum, and for the surge (2026-12-28, DESIGN 8.9, `data/motion/crowd_e.toml`, `crowd_k.toml`, `crowd_f.toml`).
+- Hamo and Isa sit in the near boat of the public, Iwa in the far one, Nishi plays the drum; Ana, Rei and Tai leave the quay before the wave (2026-12-28, DESIGN 8.9, `data/opening.tsv`).
 
 ## m1-models (done, 2026-11-17)
 

@@ -454,10 +454,10 @@ class StageTest(unittest.TestCase):
         return [(row[1], *(float(v) for v in row[2].split()[::2])) for row in rows if row[0] == "figure" and row[4] in groups]
 
     def test_the_audience_stands_on_the_quay(self):
-        """The people of data/opening.tsv who watch stand on the quay behind its edge, a step from each other, off the gangway and out of the benches; seven, and with those afloat twelve, no two of one face."""
-        feet = [place[1:] for place in self.watchers("audience")]
-        names = [name for name, _x, _y in self.watchers("audience", "afloat")]
-        self.assertEqual((len(feet), len(names), len(set(names))), (7, 12, 12))
+        """The people of data/opening.tsv who watch stand on the quay behind its edge, a step from each other, off the gangway and out of the benches; seven, and with those afloat and the player of the drum eleven, no two of one face."""
+        feet = [place[1:] for place in self.watchers("audience", "leaving:watch")]
+        names = [name for name, _x, _y in self.watchers("audience", "leaving:watch", "afloat", "player:stand:drum")]
+        self.assertEqual((len(feet), len(names), len(set(names))), (7, 11, 11))
         a, b, wide = stage.boarding()
         way = LineString([a[:2], b[:2]]).buffer(0.5 * wide)
         long, deep = spec.STAGE["bench"][:2]
@@ -537,7 +537,7 @@ class StageTest(unittest.TestCase):
         """Those of data/opening.tsv who sit in the public's boats are on seats, one each."""
         hips = [(x - spec.STAGE_PUBLIC["feet"] * math.cos(w), y - spec.STAGE_PUBLIC["feet"] * math.sin(w)) for _boat, x, y, _z, w in public_seats()]
         taken = [min(range(len(hips)), key=lambda i: math.dist(place, hips[i])) for place in [place[1:] for place in self.watchers("afloat")]]
-        self.assertEqual(len(set(taken)), 5)
+        self.assertEqual(len(set(taken)), 3)
         self.assertTrue(all(math.dist(place, hips[i]) < 0.05 for place, i in zip([place[1:] for place in self.watchers("afloat")], taken)))
 
     def test_it_is_walked_up_by_its_gangway(self):

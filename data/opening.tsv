@@ -27,16 +27,17 @@ figure	crowd_g	18.4 1 -26.9	220	early
 figure	crowd_a	1.00 1.05 -26.45	206	audience
 figure	ayu	0.27 1.05 -26.70	200	audience
 figure	tobi	-0.95 1.05 -27.25	190	audience
-figure	crowd_f	-1.65 1.05 -26.61	187	audience
-figure	crowd_e	-2.40 1.05 -27.05	181	audience
-figure	crowd_k	-3.10 1.05 -26.70	175	audience
 figure	crowd_c	-3.90 1.05 -27.10	168	audience
-# and five in the public's boats, on the seats that the shot suzu_sings shows from near by (tools/map/island/parts/stage.py public_seats: the boards under the hips)
-figure	crowd_i	2.52 0.24 -29.46	247.5	afloat
-figure	crowd_h	2.30 0.24 -28.92	247.5	afloat
-figure	crowd_j	2.85 0.24 -32.59	270	afloat
-figure	crowd_b	2.85 0.24 -32.01	270	afloat
-figure	crowd_d	3.80 0.24 -32.01	270	afloat
+# the three who go home up the stair before the wave (stair_crowd): behind the others while the sail is seen whole, gone once the camera is past them
+figure	crowd_j	-1.65 1.05 -26.61	187	leaving:watch
+figure	crowd_i	-2.40 1.05 -27.05	181	leaving:watch
+figure	crowd_g	-3.10 1.05 -26.70	175	leaving:watch
+# and three in the public's boats, on the seats that the shot suzu_sings shows from near by (tools/map/island/parts/stage.py public_seats: the boards under the hips)
+figure	crowd_e	2.52 0.24 -29.46	247.5	afloat
+figure	crowd_k	2.30 0.24 -28.92	247.5	afloat
+figure	crowd_d	2.85 0.24 -32.01	270	afloat
+# Nishi before the festival's drum (tools/map/island/spec.py STAGE drum); a group of his own, since she is on the stage from the start and he comes with the sail
+figure	crowd_f	-1.97 1.42 -34.33	40	player:stand:drum
 
 # 3: the propped stair with Gou, who is still at his prop as it breaks (6) and gone with the blink
 shot	stair_lintel	26 10.4 -8	28.4 11.9 -3.6	0.3 3.7 0.3

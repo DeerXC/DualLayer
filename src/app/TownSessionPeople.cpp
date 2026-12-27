@@ -125,7 +125,7 @@ std::vector<cast::Placed> TownSession::PeopleNow() const
         if (m_opening && std::find(m_gone.begin(), m_gone.end(), f.with) == m_gone.end())
         {
             people.push_back({f.name, f.feet, f.yaw, stand::HeadTurn(f.feet, f.yaw, m_player.Feet()), true, scene::kFestival,
-                              f.with == "audience" ? stand::Idle::Watch : f.with == "afloat" ? stand::Idle::Sit : stand::Idle::Stand});
+                              f.with == "audience" ? stand::Idle::Watch : f.with == "afloat" ? stand::Idle::Sit : f.idle});
             m_gpu.cast.Clothe(people.back(), "opening", f.with);
             people.back().does = f.with == "afloat" ? "boat" : f.does; // in the boats of the public: on the thwart, to the tune
             constexpr float kOneAfterAnother = 0.6f; // UNITS: seconds from the first who sees the surge to the last. TUNE: 0.3 .. 0.9
