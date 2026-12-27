@@ -748,6 +748,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The evening's level ground takes seven tenths of the sky's violet, and its sea is lighter near and deeper far (2026-12-26, DESIGN 6.4, `config/default.ini`).
 - The rock of the island is one skin of beds and blocks taken by dual contouring, with plants on its ledges; the rocks of a kit in the cliffs and the market's baked rock and ground are gone (2026-12-26, DESIGN 7.13, `parts/rockskin.py`).
 - One text at a time: a prompt waits for the words of a scene (2026-12-26, `src/scene/Prompts.h`), the notice of the notebook for every spoken or read line, and the key of the photos in a talk until its line has had the time to be read (2026-12-27, DESIGN 4, `src/render/Book.h`, `src/scene/TalkPlay.h`).
+- The harbour in passing is seen from over the quay, near enough to count the boats (2026-12-27, `data/ending.tsv` harbour_again).
 - At a knot the eye goes to the nearest place beside her, no longer half round her (2026-12-27, DESIGN 3.7).
 - The last stone under the lintel is laid by Gou, behind a short black, and the line says it (2026-12-27, DESIGN 8.10).
 - The straight pole is seen from where the bent one was, and Nagi says it (2026-12-27, DESIGN 8.8).
