@@ -508,14 +508,14 @@ AERIAL = dict(foot=(1.6, -21.55), length=9.0, radius=0.10, split=2.4, knot=1.4, 
 # the pier and the slipway (`gaps`, x from .. to)
 QUAY_STONE = dict(foot=-0.65, front=0.8, lip=0.05, coping=1.0, proud=0.25, chamfer=0.03, weed=0.35, gaps=((8.0, 10.4), (39.6, 43.8)))
 # UNITS: metres: the edge and the floor of the quay stone by stone (parts/quayside.py). The flags from x to x, from `back` to `inland` behind the face: rows `deep`, stones `long`, a `joint` between, none
-# smaller than `least` m2, their edge `worn`, their top `over` the ground, `uneven` (slope), level at the pier for the first `bridged` m, none where the ground under one falls by more than `fall` or leaves the quay's level by `level`; `other` the share
+# smaller than `least` m2, their edge `worn`, their top `over` the ground, the `bed` between them so dark, `uneven` (slope), level at the pier for the first `bridged` m, none where the ground under one falls by more than `fall` or leaves the quay's level by `level`; `other` the share
 # of the second stone. The `edge` from x to x: the slabs of the `coping` with their worn `hollow`, the shares with a broken corner and with an iron cramp; the `face` in courses. On it the `rings`, the
 # `ladders`, the `posts` that boats rub on, each at its x; the `steps` down to the water from x eastward, `wide` out from the face, the last one the `landing`. The tone of the
 # flags by the metres behind the face (`zones`), the `mended` patches (x, metres behind the face, long, wide). The `mole`: slabs along its `edge`, `proud` of its faces, `rows` of flags between. The `pier`:
 # planks, how uneven their `ends`, the low `kerbs` along both sides (metres from the face), the `post`s at its head (from the middle, radius, over the deck). The `roofs` of the sheds: gaps
 # up to twice `close` wide are paved over, `rim` in from the edge. The `crane`: its place, the radius of its
 # stone drum, the heights of the post's `head`, of the jib's `tip` and of the `hook`, how far the jib reaches.
-QUAYSIDE = dict(x=(-22.0, 44.0), back=-0.05, inland=7.6, bridged=1.0, deep=(0.55, 0.95), long=(0.85, 1.55), joint=0.025, least=0.10, worn=0.018, over=0.014, uneven=0.003, fall=0.06, level=0.05, other=0.22,
+QUAYSIDE = dict(x=(-22.0, 44.0), back=-0.05, inland=7.6, bridged=1.0, deep=(0.55, 0.95), long=(0.85, 1.55), joint=0.025, least=0.10, worn=0.018, over=0.014, bed=0.86, uneven=0.003, fall=0.06, level=0.05, other=0.22,
                 tones=(0.92, 0.97, 1.0, 1.04), edge=(-24.0, 45.5), coping=dict(thick=0.24, long=(0.9, 1.7), hollow=0.02, chipped=0.25, cramped=0.6),
                 face=dict(course=(0.30, 0.42), long=(0.6, 1.25), relief=(0.012, 0.04)),
                 rings=(-17.0, -10.0, 19.5, 22.0, 29.0, 35.5), ring=dict(z=0.62, r=0.13), ladders=(-14.5, 5.2, 24.0), ladder=dict(out=0.14, over=0.45, wide=0.42, foot=-0.6, head=1.75, rung=0.28),
