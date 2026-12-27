@@ -354,9 +354,7 @@ pass_mum	14		line		nagi		母さんだ。……雨でも、消えてない
 pass_windows	14		line		nagi	sorrow	どの窓も、暗い。……名前のあった人たちの、家だ
 pass_no_boats	14		shot	harbour_again			
 pass_no_boats	14	time:0.6	line		nagi	sorrow	壊れた船ばかり……漁の船が、帰ってない
-pass_stage	14		line		nagi	sorrow	ここで、歌ってたのに……スズ
 pass_boats	14		shot	harbour_again			
-pass_boats	14	time:0.6	line		nagi	smile	灯りが、四つ。……みんな、帰ってきた
 pass_teru	14		line		teru	sorrow	ソラー！　……返事をしてくれ
 pass_stair	14		line		nagi		ここで、みんな……。今度は、落ちない
 pass_bench_noon	14		line		nagi		父さんのベンチ。昔は、足が着かなかった
