@@ -14,6 +14,7 @@
 //           At rest (no turn) global is the joint's bind matrix and inverseBind its inverse, so skin is the identity:
 //           the mesh stands as it was modelled. A vertex is moved by the sum of skin(j) * weight over its four joints.
 #include "render/Material.h"
+#include "render/VectorMath.h"
 
 #include <cstdint>
 #include <string>
@@ -55,6 +56,27 @@ Affine RotationAxis(const float axis[3], float radians);
 
 /// p * a, with p a point (w = 1).
 void TransformPoint(const Affine& a, const float p[3], float out[3]);
+
+/// The same on a V3.
+inline V3 Place(const Affine& a, V3 p)
+{
+    const float in[3] = {p.x, p.y, p.z};
+    float out[3];
+    TransformPoint(a, in, out);
+    return Of(out);
+}
+
+/// v * a, with v a way (w = 0).
+inline V3 Turned(const Affine& a, V3 v)
+{
+    return Place(a, v) - Place(a, {});
+}
+
+/// Where `a` puts the origin.
+inline V3 Origin(const Affine& a)
+{
+    return Of(a.m[3]);
+}
 
 /// The inverse of `a` (p * a * Inverse(a) = p): the 3 x 3 part inverted by its cofactors, the place row moved back
 /// through it. `a` must not flatten space (a determinant near 0 gives the identity).
@@ -291,5 +313,13 @@ bool FaceCentre(const SkinFace& face, const std::vector<Affine>& skin, float out
 
 /// Where vertex `v` goes under the skinning matrices (the vertex shader's sum, on the CPU).
 void SkinPoint(const SkinnedVertex& v, const std::vector<Affine>& skin, float out[3]);
+
+/// The same as a V3.
+inline V3 Skinned(const SkinnedVertex& v, const std::vector<Affine>& skin)
+{
+    float out[3];
+    SkinPoint(v, skin, out);
+    return Of(out);
+}
 
 } // namespace dl

@@ -12,66 +12,11 @@ namespace dl
 namespace
 {
 
-struct V3
-{
-    float x = 0.0f;
-    float y = 0.0f;
-    float z = 0.0f;
-};
-
-V3 Of(const float p[3])
-{
-    return {p[0], p[1], p[2]};
-}
-
-V3 operator+(V3 a, V3 b)
-{
-    return {a.x + b.x, a.y + b.y, a.z + b.z};
-}
-
-V3 operator-(V3 a, V3 b)
-{
-    return {a.x - b.x, a.y - b.y, a.z - b.z};
-}
-
-V3 operator*(V3 a, float s)
-{
-    return {a.x * s, a.y * s, a.z * s};
-}
-
-float Dot(V3 a, V3 b)
-{
-    return a.x * b.x + a.y * b.y + a.z * b.z;
-}
-
-V3 Cross(V3 a, V3 b)
-{
-    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
-}
-
-float Length(V3 a)
-{
-    return std::sqrt(Dot(a, a));
-}
-
 /// `a` made `length` long; a vector too short to have a direction stays as it is.
 V3 WithLength(V3 a, float length)
 {
     const float now = Length(a);
     return now > 1.0e-6f ? a * (length / now) : a;
-}
-
-V3 Place(const Affine& a)
-{
-    return {a.m[3][0], a.m[3][1], a.m[3][2]};
-}
-
-V3 Transform(const Affine& a, V3 p)
-{
-    const float in[3] = {p.x, p.y, p.z};
-    float out[3];
-    TransformPoint(a, in, out);
-    return Of(out);
 }
 
 /// The point of the segment a .. b nearest to p.
@@ -261,7 +206,7 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
     const auto top = [&model](std::size_t s)
     { return model.springs[s].joints.empty() ? INT_MAX : model.springs[s].joints[0].joint; };
     std::stable_sort(order.begin(), order.end(), [&top](std::size_t a, std::size_t b) { return top(a) < top(b); });
-    const V3 place = Place(world);
+    const V3 place = Origin(world);
     const bool jumped = Length(place - Of(m_lastPlace)) > teleportMetres;
     const bool fresh = m_tails.size() != count || jumped || m_lastTurns.size() != turns.size();
     if (fresh)
@@ -343,8 +288,8 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
                 const Affine rest = joint.parent < 0
                                         ? Compose(joint.localBind, body)
                                         : Compose(joint.localBind, global[static_cast<std::size_t>(joint.parent)]);
-                const V3 head = Place(rest);
-                const V3 restTail = Transform(rest, Of(sj.tail));
+                const V3 head = Origin(rest);
+                const V3 restTail = Place(rest, Of(sj.tail));
                 const float length = Length(restTail - head);
                 if (length < 1.0e-5f)
                 {
@@ -352,16 +297,16 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
                 }
                 if (fresh && pass == 0)
                 {
-                    const V3 kept = Transform(fromWorld, restTail);
+                    const V3 kept = Place(fromWorld, restTail);
                     tail.now[0] = tail.before[0] = kept.x;
                     tail.now[1] = tail.before[1] = kept.y;
                     tail.now[2] = tail.before[2] = kept.z;
                 }
-                const V3 now = Transform(toWorld, Of(tail.now));
+                const V3 now = Place(toWorld, Of(tail.now));
                 const V3 restDirection = (restTail - head) * (1.0f / length);
                 // the formula of VRM 1.0 (SpringBones.h): inertia, stiffness, gravity (its direction in the world's
                 // axes), times the pass's share of a step
-                const V3 move = (now - Transform(toWorld, Of(tail.before))) * (1.0f - std::clamp(sj.drag, 0.0f, 1.0f)) +
+                const V3 move = (now - Place(toWorld, Of(tail.before))) * (1.0f - std::clamp(sj.drag, 0.0f, 1.0f)) +
                                 restDirection * (sj.stiffness * kStepSeconds) +
                                 Of(sj.gravityDir) * (sj.gravityPower * kStepSeconds) + (spring.centre >= 0 && dt > 0.0f ? bodysPush(spring, now) : V3{});
                 V3 next = now + move * share;
@@ -378,9 +323,9 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
                     {
                         const SkinCollider& collider = model.colliders[static_cast<std::size_t>(c)];
                         const Affine& on = global[static_cast<std::size_t>(collider.joint)];
-                        const V3 centre = Transform(on, Of(collider.offset));
+                        const V3 centre = Place(on, Of(collider.offset));
                         const V3 nearest = collider.capsule
-                                               ? NearestOnSegment(next, centre, Transform(on, Of(collider.tail)))
+                                               ? NearestOnSegment(next, centre, Place(on, Of(collider.tail)))
                                                : centre;
                         const float reach = collider.radius + sj.hitRadius;
                         const V3 away = next - nearest;
@@ -402,7 +347,7 @@ void SpringBones::Update(const SkinModel& model, std::vector<Affine>& turns, con
                 }
                 if (!drawing) // the drawing pass keeps the tails as the last step left them
                 {
-                    const V3 kept = Transform(fromWorld, next);
+                    const V3 kept = Place(fromWorld, next);
                     tail.before[0] = tail.now[0];
                     tail.before[1] = tail.now[1];
                     tail.before[2] = tail.now[2];

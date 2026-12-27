@@ -11,6 +11,8 @@
 // UNITS:     metres.
 #pragma once
 
+#include "render/VectorMath.h"
+
 #include <cmath>
 
 namespace dl
@@ -27,22 +29,9 @@ struct ShadowFit
 namespace shadow_detail
 {
 
-struct V3
-{
-    float x, y, z;
-};
-
-inline V3 Cross(const V3& a, const V3& b)
-{
-    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
-}
-
-inline float Dot(const V3& a, const V3& b)
-{
-    return a.x * b.x + a.y * b.y + a.z * b.z;
-}
-
-inline V3 Unit(const V3& a)
+/// `a` of length 1, straight up when it has none. WHY not Unit: that one multiplies by 1 / length, which differs in the last bit, and the
+/// texel grid of the map would stand elsewhere.
+inline V3 Direction(V3 a)
 {
     const float l = std::sqrt(Dot(a, a));
     return l > 1.0e-6f ? V3{a.x / l, a.y / l, a.z / l} : V3{0.0f, 1.0f, 0.0f};
@@ -61,10 +50,10 @@ inline ShadowFit FitSunShadow(const float toLight[3], const float centre[3], flo
     const float r = std::isfinite(radius) && radius > 1.0f ? radius : 1.0f;
     const float hd = std::isfinite(halfDepth) && halfDepth > 1.0f ? halfDepth : 1.0f;
     const bool good = std::isfinite(toLight[0]) && std::isfinite(toLight[1]) && std::isfinite(toLight[2]);
-    const V3 l = Unit(good ? V3{toLight[0], toLight[1], toLight[2]} : V3{0.0f, 1.0f, 0.0f});
+    const V3 l = Direction(good ? V3{toLight[0], toLight[1], toLight[2]} : V3{0.0f, 1.0f, 0.0f});
     const V3 f{-l.x, -l.y, -l.z}; // the light looks along this
     const V3 hint = std::fabs(f.y) > 0.99f ? V3{0.0f, 0.0f, 1.0f} : V3{0.0f, 1.0f, 0.0f};
-    const V3 right = Unit(Cross(hint, f));
+    const V3 right = Direction(Cross(hint, f));
     const V3 up = Cross(f, right);
     const float texel = 2.0f * r / size;
     V3 c{std::isfinite(centre[0]) ? centre[0] : 0.0f, std::isfinite(centre[1]) ? centre[1] : 0.0f,

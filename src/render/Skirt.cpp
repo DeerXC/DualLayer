@@ -14,39 +14,6 @@ namespace dl
 namespace
 {
 
-struct V3
-{
-    float x = 0.0f, y = 0.0f, z = 0.0f;
-};
-V3 operator+(V3 a, V3 b)
-{
-    return {a.x + b.x, a.y + b.y, a.z + b.z};
-}
-V3 operator-(V3 a, V3 b)
-{
-    return {a.x - b.x, a.y - b.y, a.z - b.z};
-}
-V3 operator*(V3 a, float s)
-{
-    return {a.x * s, a.y * s, a.z * s};
-}
-float Dot(V3 a, V3 b)
-{
-    return a.x * b.x + a.y * b.y + a.z * b.z;
-}
-V3 Cross(V3 a, V3 b)
-{
-    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
-}
-float Length(V3 a)
-{
-    return std::sqrt(Dot(a, a));
-}
-V3 Unit(V3 a)
-{
-    const float l = Length(a);
-    return l > 1.0e-9f ? a * (1.0f / l) : V3{0.0f, 1.0f, 0.0f};
-}
 V3 Lerp(V3 a, V3 b, float t)
 {
     return a + (b - a) * t;
@@ -60,23 +27,6 @@ void Put(std::vector<float>& v, std::size_t i, V3 a)
     v[3 * i] = a.x;
     v[3 * i + 1] = a.y;
     v[3 * i + 2] = a.z;
-}
-V3 Place(const Affine& a, V3 p)
-{
-    const float in[3] = {p.x, p.y, p.z};
-    float out[3];
-    TransformPoint(a, in, out);
-    return {out[0], out[1], out[2]};
-}
-V3 Turned(const Affine& a, V3 v)
-{
-    return Place(a, v) - Place(a, {});
-}
-V3 Skinned(const SkinnedVertex& v, const std::vector<Affine>& skin)
-{
-    float out[3];
-    SkinPoint(v, skin, out);
-    return {out[0], out[1], out[2]};
 }
 float Smooth(float from, float to, float v)
 {

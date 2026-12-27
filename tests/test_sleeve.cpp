@@ -28,7 +28,7 @@ namespace
 {
 
 using Skin = std::vector<dl::Affine>;
-using P3 = std::array<float, 3>;
+using dl::V3;
 constexpr float kPi = 3.14159265f;
 constexpr float kDt = 1.0f / 60.0f;
 constexpr float kHigh = 1.3f;   ///< of the arms
@@ -60,7 +60,7 @@ dl::Affine At(float x, float y, float z)
 }
 
 /// The turn by `angle` about the axis `k` (0 x, 1 y, 2 z) through `c`.
-dl::Affine About(int k, float angle, const P3& c)
+dl::Affine About(int k, float angle, const V3& c)
 {
     dl::Affine a;
     const int i = (k + 1) % 3;
@@ -68,7 +68,7 @@ dl::Affine About(int k, float angle, const P3& c)
     a.m[i][i] = a.m[j][j] = std::cos(angle);
     a.m[i][j] = std::sin(angle);
     a.m[j][i] = -std::sin(angle);
-    return dl::Compose(dl::Compose(At(-c[0], -c[1], -c[2]), a), At(c[0], c[1], c[2]));
+    return dl::Compose(dl::Compose(At(-c.x, -c.y, -c.z), a), At(c.x, c.y, c.z));
 }
 
 /// A tube of `rings` rings of 24 from `from` to `to`, along y or along x.
@@ -200,9 +200,9 @@ float Apart(const dl::Sleeves& a, const dl::Sleeves& b)
 float Leans(const dl::Sleeves& sleeves, int side)
 {
     const auto& sheet = sleeves.Sheet(side);
-    const P3& a = sheet[dl::SleeveMesh::kColumns / 2];
-    const P3& b = sheet[dl::SleeveMesh::kColumns * (dl::SleeveMesh::kRows - 1) + dl::SleeveMesh::kColumns / 2];
-    return std::atan2(std::hypot(b[0] - a[0], b[2] - a[2]), a[1] - b[1]) * 180.0f / kPi;
+    const V3& a = sheet[dl::SleeveMesh::kColumns / 2];
+    const V3& b = sheet[dl::SleeveMesh::kColumns * (dl::SleeveMesh::kRows - 1) + dl::SleeveMesh::kColumns / 2];
+    return std::atan2(std::hypot(b.x - a.x, b.z - a.z), a.y - b.y) * 180.0f / kPi;
 }
 
 void Run(dl::Sleeves& sleeves, const dl::SleeveMesh& mesh, const dl::SkinModel& model, Skin skin, float seconds, float dt = kDt)
@@ -222,7 +222,7 @@ void TestBuild()
     CHECK(mesh.firstVertex + mesh.vertexCount == model.vertices.size());
     CHECK(mesh.trunk.size() == 24 * 24);
     CHECK(std::fabs(mesh.sides[0].deep[4] - kDeep) < 1.0e-4f && std::fabs(mesh.sides[1].deep[4] - kDeep) < 1.0e-4f);
-    CHECK(std::fabs(mesh.sides[0].down[2] + 1.0f) < 1.0e-4f);
+    CHECK(std::fabs(mesh.sides[0].down.z + 1.0f) < 1.0e-4f);
     CHECK(!mesh.forearms[0].empty() && !mesh.forearms[1].empty());
     model.springs.erase(model.springs.begin());
     dl::SleeveMesh none;
@@ -243,7 +243,7 @@ void TestHangs()
         const auto& sheet = sleeves.Sheet(side);
         for (int c = 0; c < dl::SleeveMesh::kColumns; ++c)
         {
-            const float fall = sheet[static_cast<std::size_t>(c)][1] - sheet[static_cast<std::size_t>(dl::SleeveMesh::kColumns * (dl::SleeveMesh::kRows - 1) + c)][1];
+            const float fall = sheet[static_cast<std::size_t>(c)].y - sheet[static_cast<std::size_t>(dl::SleeveMesh::kColumns * (dl::SleeveMesh::kRows - 1) + c)].y;
             CHECK(fall > 0.95f * kDeep && fall < 1.03f * kDeep);
         }
     }
@@ -423,8 +423,8 @@ void TestHair()
 
     Skin folded = Folded(0.16f);
     folded.resize(kJoints + 2);
-    const P3 tip{-0.05f, 0.95f, 0.14f};
-    P3 end{};
+    const V3 tip{-0.05f, 0.95f, 0.14f};
+    V3 end{};
     float leap = 0.0f;
     for (int f = 0; f < 60; ++f)
     {
@@ -432,22 +432,21 @@ void TestHair()
         sleeves.MakeRoom(mesh, model, now, {}, 0);
         sleeves.Update(mesh, model, now, dl::Affine{}, kCalm, kDt);
         sleeves.LayHair(mesh, model, now, kDt);
-        P3 at;
-        dl::TransformPoint(now[kJoints + 1], tip.data(), at.data());
-        leap = f == 0 ? 0.0f : std::max(leap, std::hypot(at[1] - end[1], at[2] - end[2]));
+        const V3 at = dl::Place(now[kJoints + 1], tip);
+        leap = f == 0 ? 0.0f : std::max(leap, std::hypot(at.y - end.y, at.z - end.z));
         end = at;
         CHECK(std::equal(&now[kJoints].m[0][0], &now[kJoints].m[0][0] + 12, &still.m[0][0]));
     }
     float sheet = 0.0f;
     for (int s = 0; s < 2; ++s)
     {
-        for (const P3& p : sleeves.Sheet(s))
+        for (const V3& p : sleeves.Sheet(s))
         {
-            sheet = std::hypot(p[0] - end[0], p[1] - end[1]) < 0.04f ? std::max(sheet, p[2]) : sheet;
+            sheet = std::hypot(p.x - end.x, p.y - end.y) < 0.04f ? std::max(sheet, p.z) : sheet;
         }
     }
     CHECK(sheet > 0.14f);
-    CHECK(end[2] > sheet + 0.01f);
+    CHECK(end.z > sheet + 0.01f);
     CHECK(leap < 0.03f);
 }
 

@@ -970,6 +970,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - 2026-12-28 The keeper's tomatoes in the court of the lighthouse (DESIGN 6.5).
 - 2026-12-28 Beans shelled at the door beside the stall stair (DESIGN 6.5).
 - The drawn shade of a face stands in the video memory in one channel: 25 MB in place of 101 for 19 faces, the same picture (2026-12-28, docs/ARCHITECTURE.md, `src/render/TextureCache.h`).
+- One V3 and its operations for the skirt, the sleeves, the springs and the shadow boxes in place of four copies, the same numbers bit for bit (2026-12-28, `src/render/VectorMath.h`).
 
 ## m1-models (done, 2026-11-17)
 

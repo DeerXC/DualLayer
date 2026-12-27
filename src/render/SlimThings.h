@@ -9,6 +9,7 @@
 #pragma once
 
 #include "render/StaticBatch.h"
+#include "render/VectorMath.h"
 #include "scene/TriMath.h" // ClosestOnTriangle
 
 #include <algorithm>
@@ -40,14 +41,6 @@ inline constexpr std::size_t kSlimShown = 8; ///< KEEP IN SYNC: SEE_SLIM in shad
 
 namespace slim_detail
 {
-
-inline float Distance(const float* p, const float* q)
-{
-    const float x = p[0] - q[0];
-    const float y = p[1] - q[1];
-    const float z = p[2] - q[2];
-    return std::sqrt(x * x + y * y + z * z);
-}
 
 /// How far `p` is from the line from a to b (its ends included).
 inline float FromLine(const float* p, const float* a, const float* b)
@@ -418,7 +411,7 @@ inline float SlimBefore(const SlimThing& thing, const float eye[3], const float 
     for (const float height : {kLow, 0.5f * (kLow + kHigh), kHigh})
     {
         const float to[3] = {feet[0], feet[1] + height, feet[2]};
-        const float whole = slim_detail::Distance(eye, to);
+        const float whole = Distance(eye, to);
         for (int s = 1; s <= kSteps; ++s)
         {
             const float t = static_cast<float>(s) / static_cast<float>(kSteps);

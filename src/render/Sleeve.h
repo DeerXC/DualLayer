@@ -53,11 +53,11 @@ struct SleeveMesh
     {
         int hangs = -1;                                    ///< the joint whose weight says how free a vertex is
         int arm[2] = {-1, -1};                             ///< the upper and the lower arm
-        std::array<std::array<float, 3>, kColumns> top{};  ///< the held row at rest
+        std::array<V3, kColumns> top{};                    ///< the held row at rest
         std::array<float, kColumns> lower{};               ///< the share of the lower arm in it, 0 .. 1
         std::array<float, kColumns> deep{};                ///< metres from there to the lower edge
         std::array<float, kColumns * kRows> thick{};       ///< metres: half the thickness of the bag
-        float down[3] = {0.0f, 0.0f, -1.0f};               ///< the way to the lower edge at rest
+        V3 down{0.0f, 0.0f, -1.0f};                        ///< the way to the lower edge at rest
         float along = 0.0f;                                ///< metres from a column to the next
     };
     std::array<Side, 2> sides;
@@ -113,7 +113,7 @@ class Sleeves
         return m_drawn;
     }
     /// The points of the sheet of `side`, row by row (model space).
-    const std::array<std::array<float, 3>, kPoints>& Sheet(int side) const
+    const std::array<V3, kPoints>& Sheet(int side) const
     {
         return m_now[static_cast<std::size_t>(side)];
     }
@@ -123,14 +123,14 @@ class Sleeves
   private:
     static constexpr int kTurns = 48;    ///< of the table of the body
     static constexpr int kHeights = 56;
-    using Points = std::array<std::array<float, 3>, kPoints>;
+    using Points = std::array<V3, kPoints>;
     using Table = std::array<float, kTurns * kHeights>;
 
-    float Inside(const std::array<float, 3>& p, float margin) const; ///< metres it has to go out, or 0
+    float Inside(V3 p, float margin) const; ///< metres it has to go out, or 0
     void Measure(const SleeveMesh& mesh, const SkinModel& model, const std::vector<Affine>& skin, const std::vector<float>& skirt, std::size_t around);
-    void Step(const SleeveMesh& mesh, const std::array<Points, 2>& held, const float down[3], const float wind[3], float drag);
+    void Step(const SleeveMesh& mesh, const std::array<Points, 2>& held, V3 down, V3 wind, float drag);
     void Dress(const SleeveMesh& mesh, const SkinModel& model, const std::vector<Affine>& skin);
-    void KeepOut(const SleeveMesh::Side& side, std::array<float, 3>& p, std::array<float, 3>& before, int point) const;
+    void KeepOut(const SleeveMesh::Side& side, V3& p, V3& before, int point) const;
 
     bool m_ready = false;
     int m_settles = 0; ///< steps still to do until the sleeves hang still
@@ -138,8 +138,8 @@ class Sleeves
     std::array<Points, 2> m_before{};
     std::array<Points, 2> m_held{}; ///< where the arm alone would have the sheets, in the last frame
     Table m_body{};                 ///< Reach at the corners of the table
-    std::vector<std::array<float, 3>> m_round; ///< scratch of Measure
-    std::vector<std::array<float, 3>> m_aside; ///< per lock: how far its end is laid outward now
+    std::vector<V3> m_round; ///< scratch of Measure
+    std::vector<V3> m_aside; ///< per lock: how far its end is laid outward now
     float m_widest = 0.0f;          ///< the farthest of it
     Affine m_world;
     float m_leftover = 0.0f; ///< UNITS: seconds that made no step yet
