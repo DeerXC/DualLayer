@@ -141,14 +141,16 @@ inline bool ObjectOutside(const Frustum& f, const scene::SceneObject& o)
     return BallOutside(f, o.position, 0.5f * std::sqrt(o.scale[0] * o.scale[0] + o.scale[1] * o.scale[1] + o.scale[2] * o.scale[2]));
 }
 
-/// True when the figure that stands at `feet` is surely outside the frustum. WHY a ball wider than a body: a clip of a scene
-/// moves its figure away from where it was placed by up to a metre, and an arm reaches out of it.
+// The ball a figure is in. WHY wider than a body: a clip of a scene moves its figure away from where it was placed by up to a metre,
+// and an arm reaches out of it.
+inline constexpr float kFigureMiddle = 0.9f; ///< UNITS: metres over the feet
+inline constexpr float kFigureRadius = 2.2f; ///< UNITS: metres
+
+/// True when the figure whose feet are at (x, y, z) is surely outside the frustum.
 inline bool FigureOutside(const Frustum& f, float x, float y, float z)
 {
-    constexpr float kMiddle = 0.9f; // UNITS: metres over the feet
-    constexpr float kRadius = 2.2f; // UNITS: metres
-    const float centre[3] = {x, y + kMiddle, z};
-    return BallOutside(f, centre, kRadius);
+    const float centre[3] = {x, y + kFigureMiddle, z};
+    return BallOutside(f, centre, kFigureRadius);
 }
 
 /// The distance from the eye to the nearest point of a square's box, 0 inside it (metres).

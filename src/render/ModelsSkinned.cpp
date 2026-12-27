@@ -8,6 +8,7 @@
 // same Map / WRITE_DISCARD as every other cbuffer of Models, and is read as a plain array by the vertex shader. A
 // structured buffer pays off past about 1300 joints, or to put many characters' palettes in one buffer for instanced
 // draws; a handful of people, each drawn on its own, need neither.
+#include "render/Culling.h"
 #include "render/LegBend.h"
 #include "render/ModelsInternal.h"
 #include "render/OutlineHull.h"
@@ -35,6 +36,7 @@ namespace
 /// After the palette a uint4, the run of vertices a cloth moves (first, count, how wet the figure is, 1 for drops), and a float4, its span (the hem and
 /// the top at rest, the share drawn, 1 in the picture), and a float4, the knees (LegBend.h: the bend of the left and the right one, their height
 /// at rest, 0), and a float4, the boat it is on (its middle x, z, 1 when it is on one, 0).
+constexpr float kTorchLift = 2.0f; // UNITS: metres; KEEP IN SYNC: TORCH_LIFT in shaders/scenelight.hlsli
 constexpr std::size_t kJointRows = 3;
 constexpr UINT kPaletteBytes = static_cast<UINT>(kMaxJoints * kJointRows * sizeof(XMFLOAT4));
 constexpr UINT kJointBufferBytes = kPaletteBytes + 64;
@@ -295,6 +297,7 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
     {
         part.material = number[static_cast<std::size_t>(part.material)]; // the reader checked the range
         added.parts.push_back(part);
+        added.allToon = added.allToon && m_materials[static_cast<std::size_t>(part.material)].toon;
     }
     added.shadowParts = shadow.parts;
     added.skin.assign(model.joints.size(), Affine{}); // at rest
@@ -707,6 +710,12 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
         {
             continue;
         }
+        if (!shadow)
+        {
+            // PSTextured, a plain part, asks a lamp up to its whole range and kTorchLift more (scenelight.hlsli LampsAt)
+            const float middle[3] = {model.position.x, model.position.y + kFigureMiddle, model.position.z};
+            UploadLamps(context, picture, LampsNear(m_lamps, middle, kFigureRadius, model.allToon ? LampPool() : 1.0f, model.allToon ? 0.0f : kTorchLift));
+        }
         const FaceFrame face = FaceFrameOf(model, world);
         ID3D11Buffer* vertexBuffers[2] = {model.vertexBuffer.Get(), model.hullBuffer.Get()};
         const UINT strides[2] = {sizeof(SkinnedVertex), sizeof(HullWay)};
@@ -722,6 +731,10 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
         {
             DrawOutline(context, model, face, light, outlinePerMetre, counter);
         }
+    }
+    if (!shadow)
+    {
+        UploadLamps(context, picture, m_lamps); // all of them again, for the glass and the water that follow
     }
     RestoreObjectPipeline(context, shadow);
 }

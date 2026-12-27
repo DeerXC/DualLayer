@@ -924,6 +924,21 @@ void TestLightsGoOut()
     dl::LampBatch carried;
     dl::SelectLamps({}, torch, dl::scene::kStateStorm, eye, 1.0f, 1.0f, 0.0f, carried);
     CHECK(carried.count == 1 && carried.color[0][3] == 1.0f); // the torch is in the open and keeps its image
+    // a figure's own lamps: every lamp that reaches a point of its ball is there, in the order of the picture, and far ones are not
+    dl::SelectLamps(lamps, torch, dl::scene::kStateEvening, eye, 1.0f, 1.0f, 0.0f, all);
+    const dl::LampBatch own = dl::LampsNear(all, eye, 2.2f, 0.45f, 0.0f);
+    CHECK(own.count > 0 && own.count < all.count && own.torch == all.torch && own.moving <= all.moving);
+    int next = 0;
+    for (int i = 0; i < all.count; ++i)
+    {
+        const float* pos = all.pos[i];
+        const bool taken = next < own.count && std::equal(pos, pos + 4, own.pos[next]) && std::equal(all.color[i], all.color[i] + 4, own.color[next]);
+        const float away = std::hypot(pos[0] - eye[0], pos[1] - eye[1], pos[2] - eye[2]);
+        CHECK(taken == (away - 2.2f < 0.45f * pos[3]));
+        next += taken ? 1 : 0;
+    }
+    CHECK(next == own.count);
+    CHECK(dl::LampsNear(all, eye, 1000.0f, 1.0f, 0.0f).count == all.count);
     static dl::scene::SceneObject table[200];
     CHECK(tn::AddHalos({quay}, eye, 0.1f, 0.0f, table, 0, 200) == 1);
     CHECK(dl::HaloGlow(table[0], 1.0f, 0.0f) > 0.0f && dl::HaloGlow(table[0], 1.0f, 1.0f) == 0.0f); // its glow leaves with it

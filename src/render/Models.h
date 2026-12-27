@@ -599,7 +599,12 @@ class Models
         m_cellNear.assign(m_cellOrder.begin(), rest);
         m_cellOrder.erase(m_cellOrder.begin(), rest);
     }
+    /// The lamps of the picture, chosen into m_lamps and written.
     void WriteLamps(ID3D11DeviceContext* context, const Picture& picture);
+    /// `lamps` into the constant buffer b2 with what else of the lamps the picture has.
+    void UploadLamps(ID3D11DeviceContext* context, const Picture& picture, const LampBatch& lamps);
+    /// The part of a lamp's range its pool of light reaches in this view.
+    float LampPool() const;
     void DrawShadowPass(ID3D11DeviceContext* context, Picture& picture);
     bool DrawCasters(ID3D11DeviceContext* context, const Picture& picture, const ShadowFit& fit, ID3D11DepthStencilView* slice);
     /// The map of the cover: the height of the highest thing over each place of the ground, the town seen from straight above
@@ -680,6 +685,7 @@ class Models
     GpuTimer* m_timer = nullptr;           // BORROWED: see SetTimer
     std::vector<PointLight> m_fixedLamps;  // the lamps of the town
     std::vector<PointLight> m_movingLamps; // the torch (every frame)
+    LampBatch m_lamps;                     // those of the picture being drawn (WriteLamps)
     int m_debugView = 0;
     int m_shadowSize = 0;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_lampBuffer;

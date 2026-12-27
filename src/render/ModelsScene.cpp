@@ -377,18 +377,28 @@ bool Models::WriteFrame(ID3D11DeviceContext* context, const FrameConstants& fram
 // The lamps of this moment: the nearest and strongest, into the constant buffer b2.
 void Models::WriteLamps(ID3D11DeviceContext* context, const Picture& picture)
 {
-    LampBatch lamps;
+    m_lamps = LampBatch{};
     if (m_lighting.pointLights)
     {
         const float eyeAt[3] = {picture.eye.x, picture.eye.y, picture.eye.z};
         const std::vector<PointLight> none;
         SelectLamps(m_fixedLamps, m_inPhoto ? none : m_movingLamps, picture.scenery.state, eyeAt, LightingOf(picture.scenery).lamps,
-                    m_lighting.torch, m_time, lamps, LightsOutOf(picture.scenery), SailLightOf(picture.scenery));
+                    m_lighting.torch, m_time, m_lamps, LightsOutOf(picture.scenery), SailLightOf(picture.scenery));
     }
+    UploadLamps(context, picture, m_lamps);
+}
+
+// The pool of a lamp reaches a part of its range (6.11); the plain view (key L) keeps the whole range.
+float Models::LampPool() const
+{
+    return (m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f)) ? 1.0f : m_lighting.lampPool;
+}
+
+void Models::UploadLamps(ID3D11DeviceContext* context, const Picture& picture, const LampBatch& lamps)
+{
     LampConstants constants{};
     constants.count[0] = static_cast<float>(lamps.count);
-    // the pool of a lamp reaches a part of its range (6.11); the plain view (key L) keeps the whole range
-    constants.count[1] = (m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f)) ? 1.0f : m_lighting.lampPool;
+    constants.count[1] = LampPool();
     constants.count[2] = LightsOutOf(picture.scenery);
     constants.count[3] = lamps.torch ? m_lighting.torchPool : 1.0f;
     std::memcpy(constants.light, m_lighting.lampLight, sizeof(m_lighting.lampLight));

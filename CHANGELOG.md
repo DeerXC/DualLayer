@@ -837,6 +837,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The traveller's frame out of Gpu.cpp (2026-12-27, `src/app/GpuFigure.cpp`).
 - The budget measured again after the shafts and the mirrored rays: 4.2 ms in the mean in play (2026-12-27, DESIGN 11).
 - The debug information of each source goes into its own object file, not into one file all compilers write (2026-12-27, `DualLayer.vcxproj`).
+- Each figure is drawn with the lamps that reach it, not with all of the picture (2026-12-27, `src/render/Lights.h` LampsNear).
 - Five of the public in the boats before the stage are models that sit and clap, watch or speak to a neighbour; the still figures have the outline of a person (2026-12-27, DESIGN 8.9, `data/opening.tsv`).
 - The climb under the pennants: a ladder with a coat, a line half let down, lanterns that wait to be hung (2026-12-27, DESIGN 6.5, `data/left.tsv`).
 - The people in a picture of the story move by the distance of its camera; the singer and her public stood frozen while Nagi was on the hill (2026-12-27, DESIGN 8.9, `src/scene/CastList.h`).
