@@ -79,11 +79,13 @@ inline std::vector<Affine> MatricesOf(const SkinModel& model, const Pose& pose)
         turns[static_cast<std::size_t>(j)] = Compose(Compose(RotationAxis(kZ, t.roll), RotationAxis(kX, t.pitch)), RotationAxis(kY, t.yaw));
     }
     std::vector<Affine> skin = SkinMatrices(model, turns);
-    for (int row = 0; row < 3 && pose.breath != 1.0f; ++row) // after the joints: the head and the tail keep their size
+    for (Affine& part : skin) // the breath and the lean of a cat: a shear from the ground up, where a turn would push the paws over the floor
     {
-        for (int axis : {0, 2})
+        for (auto& row : part.m)
         {
-            skin[Body].m[axis][row] *= pose.breath;
+            row[0] += pose.leans[0] * row[1];
+            row[2] += pose.leans[1] * row[1];
+            row[1] *= pose.rises;
         }
     }
     const auto hide = [&skin](int joint) { skin[static_cast<std::size_t>(joint)] = Affine{{{0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}}}; };
