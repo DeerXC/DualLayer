@@ -19,6 +19,7 @@
 # the tin box, without which she has no photos to hold up; then the talk
 660 put -2.14 58.4 11.34 2.705 -0.689
 730 tap E
+900 wait
 1010 put -42.7 24.42 7.4 1.8 0
 1105 tap E
 1140 tap Q

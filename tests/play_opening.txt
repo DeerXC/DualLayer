@@ -6,6 +6,7 @@
 610 tap E
 730 report box
 # beside the spot of the first photo, once she is turned and the words are over: the camera is raised by the script's own view
+1000 wait
 1220 put -2.14 58.4 11.34 2.705 -0.689
 1260 down MOUSERIGHT
 1355 tap MOUSELEFT
@@ -21,9 +22,11 @@
 # the lantern burns; then the evening before
 3130 report back1
 4090 report quay
+4129 wait
 4130 walk build/check/way_pier.txt
 4490 report stage
 # E: Suzu says who has waited
+4529 wait
 4530 tap E
 5340 report lintel
 5790 report home
@@ -32,6 +35,7 @@
 6190 report carried
 6360 report dark
 6974 report surge
+7396 wait
 7397 walk build/check/way_foot.txt
 7967 report fallen
 9067 report night

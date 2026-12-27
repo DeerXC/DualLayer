@@ -48,6 +48,26 @@ void TestSteps()
     CHECK(run.NextInput() == nullptr && run.Pictures().empty());
 }
 
+/// The script's clock stands in a wait: the steps after it, the reports and the pictures come once she is free, and at last without it.
+void TestWait()
+{
+    script::PlayedRun run = RunOf("1 wait\n2 report free\n2 picture a.png\n2 down W\n3 wait\n9 close\n");
+    run.NextFrame();
+    const script::Step* step = run.NextInput();
+    CHECK(step != nullptr && step->kind == Kind::Wait && run.NextInput() == nullptr);
+    CHECK(!run.NextFrame() && run.Look(false) && run.NextInput() == nullptr && run.NextReport() == nullptr && run.Pictures().empty() && run.Frame() == 1);
+    CHECK(run.Look(true) && run.NextInput() == nullptr && run.NextFrame() && run.Frame() == 2);
+    CHECK(run.NextReport() != nullptr && run.Pictures().size() == 1);
+    CHECK(run.NextInput()->kind == Kind::Report && run.NextInput()->kind == Kind::Picture && run.NextInput()->kind == Kind::Down);
+    run.NextFrame();
+    CHECK(run.NextInput()->kind == Kind::Wait);
+    for (int i = 0; i < script::PlayedRun::kWaitFrames; ++i)
+    {
+        CHECK(run.Look(false) && !run.NextFrame());
+    }
+    CHECK(!run.Look(false) && run.Look(false) && run.NextFrame() && run.Frame() == 4); // told once, and the script goes on
+}
+
 void TestSkip()
 {
     script::PlayedRun run = RunOf("1 down W\n2 overlay 0\n4 report old\n5 report new\n5 up W\n9 close\n");
@@ -121,6 +141,7 @@ void TestFilm()
 int main()
 {
     TestSteps();
+    TestWait();
     TestSkip();
     TestWalk();
     TestFilm();

@@ -150,6 +150,11 @@ void TownSession::SkipPlay(int frame)
 
 void TownSession::PlayInput()
 {
+    const bool free = !PictureElsewhere() && !m_beat.Locked() && !m_gpu.models.Switching() && !m_wayBack.Sinking();
+    if (!m_run.Look(free))
+    {
+        DL_LOG_ERROR("Main", "--play: she was not let go in the wait at frame %d", m_run.Frame());
+    }
     while (const script::Step* due = m_run.NextInput())
     {
         const script::Step& step = *due;
@@ -211,6 +216,7 @@ void TownSession::PlayInput()
                 m_window.Close(); // the next PumpMessages ends the loop, as the close button does
             }
             break;
+        case script::Step::Kind::Wait:    // the run's own (PlayedRun::Look)
         case script::Step::Kind::Overlay: // a state of the run (PlayedRun::Overlay)
         case script::Step::Kind::Report:
         case script::Step::Kind::Picture: // both once the frame is drawn (PlayReports, Render)

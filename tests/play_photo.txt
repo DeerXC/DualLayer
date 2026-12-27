@@ -5,6 +5,7 @@
 410 up MOUSERIGHT
 420 tap E
 # the words over the box hold the camera for four seconds and turn her
+600 wait
 830 put -2.5 58.4 11.3 2.68 -0.66
 870 down MOUSERIGHT
 900 report raised

@@ -16,6 +16,8 @@
 //                                 through the whole story need not walk across the island
 //            FRAME walk FILE              from then on W is held and she is turned along the way of FILE (printed by test_route night);
 //                                 the log says when she is there, or where she stands still
+//            FRAME wait            the script's clock stands from here until the game lets her walk: a scene may grow or shrink, and the
+//                                 steps after it need no new numbers. After 30 s it goes on, and the log says so as an error
 //            FRAME report LABEL   one line `FRAME LABEL | state` is written to OUT (the state is the title bar's text)
 //            FRAME picture FILE   the picture of that frame is written to FILE (PNG): a strip of a motion in one run
 //            FRAME trace FILE     from then on every frame writes her joints in the world to FILE (Gpu::TracePlayer): a motion as
@@ -56,6 +58,7 @@ struct Step
         Click,
         Put,
         Walk,
+        Wait,
         Report,
         Picture,
         Trace,
@@ -258,6 +261,11 @@ inline bool Parse(const std::string& text, std::vector<Step>& steps, std::string
                 error = "line " + std::to_string(number) + (what == "report" ? ": report LABEL" : ": " + what + " FILE");
                 return false;
             }
+            steps.push_back(step);
+        }
+        else if (what == "wait")
+        {
+            step.kind = Step::Kind::Wait;
             steps.push_back(step);
         }
         else if (what == "close")
