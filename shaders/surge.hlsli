@@ -8,7 +8,7 @@
 // The caller:   says the seconds since the surge began (Models::SetSurge, 0: none). Stateless: every frame is the same function of the time.
 // Rejected:     the whole sea raised by one number: from above the quay it is a flat plate that comes up out of the ground, and the horizon
 //               rises with it.
-// Needs:        shaders/lighting.hlsli first (CloudNoise); scalar arithmetic: tests/test_sea.cpp reads it as C++.
+// Needs:        shaders/lighting.hlsli (CloudNoise) and shaders/seawaves.hlsli (SeaMove) first; scalar arithmetic: tests/test_sea.cpp reads it as C++.
 #ifndef DL_SURGE_HLSLI
 #define DL_SURGE_HLSLI
 
@@ -27,6 +27,16 @@
 #define SURGE_MURK 30.0f
 #define SURGE_HULL 1.6f    // from the middle of a boat to where the water that carries it is read
 #define SURGE_LEAN 0.4f    // the steepest a boat leans: 22 degrees
+#define SURGE_ROLLS 1.7f   // how much more a boat leans than the swell under it, as it rolls on. TUNE: 1 .. 2.5
+// The circle round the stage of the festival (tools/map/island/spec.py STAGE c) whose boats the swell does not move; tests/test_sea.cpp
+// holds it against the boats of the town.
+#define SURGE_STAGE_X -2.2f
+#define SURGE_STAGE_Z -32.5f
+#define SURGE_STAGE_REACH 9.8f
+// The two boats of the fair, tied short to the pier (spec.py FAIR_BOATS): their middles have this x, and they have so much of the motion.
+// WHY: their ropes are part of the town and stand still, so with more a loop hangs in the air beside its post.
+#define SURGE_PIER_X 11.4f
+#define SURGE_TIED 0.2f
 // KEEP IN SYNC: kRidesFrom in src/render/StaticBatch.h: the vertex of a boat has x of its middle and this in uv.x
 #define SURGE_RIDES_FROM -1000.0f
 #define SURGE_MIDDLE 6.0f  // x of the middle of the quay ...
@@ -104,6 +114,25 @@ float3 SurgeRide(float x, float z, float t)
     const float2 slope = float2((east - west) / (2.0f * SURGE_HULL), (north - south) / (2.0f * SURGE_HULL));
     const float held = min(1.0f, SURGE_LEAN / max(length(slope), 1.0e-4f));
     return float3(0.25f * (east + west + north + south), held * slope.x, held * slope.y);
+}
+
+// How the everyday swell (seawaves.hlsli SeaMove, `sea` its height, length and bearing) carries a boat whose middle floats at (x, z), as
+// SurgeRide: a boat at its moorings heaves and rolls with the water beside it, a little more than the water leans. The stage and the boats
+// of its public are still: people stand and sit in them.
+float3 SwellRide(float x, float z, float t, float3 sea)
+{
+    const float2 stage = float2(x - SURGE_STAGE_X, z - SURGE_STAGE_Z);
+    if (length(stage) < SURGE_STAGE_REACH)
+    {
+        return float3(0.0f, 0.0f, 0.0f);
+    }
+    const float free = abs(x - SURGE_PIER_X) < 0.5f ? SURGE_TIED : 1.0f;
+    const float east = SeaMove(x + SURGE_HULL, z, t, sea.x, sea.y, sea.z, 0.0f).y;
+    const float west = SeaMove(x - SURGE_HULL, z, t, sea.x, sea.y, sea.z, 0.0f).y;
+    const float north = SeaMove(x, z + SURGE_HULL, t, sea.x, sea.y, sea.z, 0.0f).y;
+    const float south = SeaMove(x, z - SURGE_HULL, t, sea.x, sea.y, sea.z, 0.0f).y;
+    const float lean = SURGE_ROLLS / (2.0f * SURGE_HULL);
+    return free * float3(0.25f * (east + west + north + south), lean * (east - west), lean * (north - south));
 }
 
 // The foam of the surge, how much of it covers the water (0 .. 1, never whole: the shape of the wave stays seen through it): on the lip

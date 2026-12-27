@@ -1302,6 +1302,31 @@ void TestSurge()
                 static_cast<double>(lifted), static_cast<double>(thrown), static_cast<double>(leaned));
     CHECK(lifted > SURGE_RISE && lifted < dl::kRideHigh - 0.3f && thrown < 0.35f);
     CHECK(leaned > 0.2f && leaned <= SURGE_LEAN + 1.0e-4f);
+    // the everyday swell: the boats at their moorings heave and roll a little, under 8 degrees also in the storm; the five of the stage
+    // and its public (tools/map/island/spec.py STAGE, STAGE_PUBLIC), on which people stand and sit, never move
+    int still = 0;
+    int tied = 0;
+    float rolls = 1.0f;
+    float most = 0.0f;
+    for (const dl::town::Afloat& boat : ShippedTown()->afloat)
+    {
+        float own = 0.0f;
+        float storm = 0.0f;
+        for (int k = 0; k < 600; ++k)
+        {
+            const float t = 0.1f * static_cast<float>(k);
+            const float3 calm = SwellRide(boat.x, boat.z, t, float3(0.05f, 24.0f, 0.35f));
+            const float3 rough = SwellRide(boat.x, boat.z, t, float3(0.15f, 32.0f, 0.61f));
+            own = std::max(own, std::hypot(calm.y, calm.z));
+            storm = std::max(storm, std::hypot(rough.y, rough.z));
+        }
+        still += own == 0.0f ? 1 : 0;
+        tied += own > 0.0f && own < 0.015f ? 1 : 0; // the two at the pier, whose ropes stand still
+        rolls = own < 0.015f ? rolls : std::min(rolls, own);
+        most = std::max(most, storm);
+    }
+    std::printf("  the swell leans a boat by a slope of %.3f at least, %.3f at most in the storm\n", static_cast<double>(rolls), static_cast<double>(most));
+    CHECK(still == 5 && tied == 2 && rolls > 0.03f && most < 0.14f);
 }
 
 } // namespace

@@ -212,23 +212,22 @@ VSOut VSTextured(VSTexturedIn input)
     return output;
 }
 
-// A vertex of the town in the surge of the opening (surge.hlsli SurgeRide): a boat (`ride`: StaticBatch.h Rides) is turned about the middle
-// of its waterline until its up stands on the slope of the water, then lifted, with the swell of the sea there. True for a boat.
+// A vertex of the town on the water (surge.hlsli SurgeRide and SwellRide): a boat (`ride`: StaticBatch.h Rides) is turned about the middle
+// of its waterline until its up stands on the slope of the water, then lifted. True for a boat.
 bool RideSurge(float2 ride, inout float3 position, inout float3 normal)
 {
     const bool boat = ride.x < 0.5 * SURGE_RIDES_FROM;
-    if (boat && seaEnergy.z > 0.0)
+    if (boat)
     {
         const float2 middle = float2(ride.x - SURGE_RIDES_FROM, ride.y);
-        const float3 rise = SurgeRide(middle.x, middle.y, seaEnergy.z);
+        const float3 rise = SurgeRide(middle.x, middle.y, seaEnergy.z) + SwellRide(middle.x, middle.y, time, seaParams.yzw);
         const float3 up = normalize(float3(-rise.y, 1.0, -rise.z));
         // (0, 1, 0) x up: v + axis x v + axis x (axis x v) / (1 + up.y) turns the one onto the other
         const float3 axis = float3(up.z, 0.0, -up.x);
         const float3 from = position - float3(middle.x, 0.0, middle.y);
         const float3 once = cross(axis, from);
         position += once + cross(axis, once) / (1.0 + up.y);
-        const float swell = SeaMove(middle.x, middle.y, time, seaParams.y, seaParams.z, seaParams.w, 0.0).y;
-        position.y += rise.x + saturate(rise.x) * swell;
+        position.y += rise.x;
         const float3 turned = cross(axis, normal);
         normal += turned + cross(axis, turned) / (1.0 + up.y);
     }
