@@ -18,6 +18,7 @@ shade = [0.56, 0.56, 0.66]
 
 [camera]                            # the strap narrow, so the pale lapel shows on both sides of it, and a dull brown: red over the navy was too loud
 slim = 0.68
+lever = 0.07                        # the camera and the end of its strap swing as one
 shoulder = [-0.072, 1.36]
 cushion = [0.075, 0.033, 0.0020]     # a flat, tapering one: the broad one ended in a square stub over the lapel
 
@@ -51,7 +52,7 @@ behind = 90                         # the locks over the ears stay as VRoid has 
 count = 14
 stiffness = 0.26
 drag = 0.17
-inward = 0.008                      # more, and the nape shows under it as she stops
+inward = 0.002                      # more, and the nape shows under it as she stops
 
 [_Hair_00_HAIR]                     # the author's own hair and its colour
 factor = [1.0, 1.0, 1.0, 1.0]

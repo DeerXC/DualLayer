@@ -25,6 +25,8 @@ from PIL import Image
 
 WIDTH = 0.030                       # metres: the strap
 THICK = 0.0026
+GOES = (0.000, 0.17)                # metres of the strap from the camera's edge that go with it: whole, none
+BALL = 0.30                         # metres: the ball that stands for her back (hang.py: a small one lets it slide off)
 CLEAR = 0.0024                      # metres between the cloth and the strap
 SKIRT_CLEAR = 0.004                 # and round the hip, where the skirt's cloth moves under it
 SHOULDER = (-0.088, 1.36)           # x, y of the line it lies along, seen from the front: the left shoulder
@@ -492,6 +494,11 @@ def strap(cooked, images, slim=1.0, shoulder=SHOULDER, cushion=PAD):
     return m, w[bound], (pivot, axes, bearer)
 
 
+def smooth_step(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
 def quantized(w):
     """The four heaviest joints of each row as ids and bytes that sum to 255."""
     ids = np.argsort(-w, axis=1)[:, :4]
@@ -502,9 +509,10 @@ def quantized(w):
     return ids.astype(np.uint8), b.astype(np.uint8)
 
 
-def add(cooked, images, colours=None, slim=1.0, shoulder=SHOULDER, cushion=PAD):
+def add(cooked, images, colours=None, slim=1.0, shoulder=SHOULDER, cushion=PAD, lever=0.0):
     """Adds the strap and the camera to the cooked character: a joint with its spring, a part, a material, two images. `colours`: other
-    values than COLOURS for some of its names; `slim` and `shoulder` as in `strap`."""
+    values than COLOURS for some of its names; `slim` and `shoulder` as in `strap`. `lever`: metres over its upper edge that the camera turns about, with the strap's end
+    beside it: 0 and it turns in its rings alone; more, and the end of the strap goes with it (docs/DESIGN.md 6.7)."""
     unknown = set(colours or {}) - set(COLOURS)
     if unknown:
         raise ValueError("[camera]: no such colour: " + ", ".join(sorted(unknown)))
@@ -515,7 +523,7 @@ def add(cooked, images, colours=None, slim=1.0, shoulder=SHOULDER, cushion=PAD):
     rest = cook.bind_globals(cooked["joints"])
     world = np.eye(4)
     world[:3, :3] = turn
-    world[3, :3] = pivot
+    world[3, :3] = pivot + lever * turn[1]
     parent = np.eye(4)
     parent[:, :3] = rest[bearer][:, :3]
     local = world @ np.linalg.inv(parent)
@@ -527,6 +535,10 @@ def add(cooked, images, colours=None, slim=1.0, shoulder=SHOULDER, cushion=PAD):
     n = np.concatenate((np.array(band.n), np.array(body.n) @ turn))
     uv = np.concatenate((np.array(band.uv), np.array(body.uv)))
     i = np.concatenate((np.array(band.i), np.array(body.i) + len(band.p)))
+    if lever > 0:
+        goes = 1 - smooth_step(GOES[0], GOES[1], np.linalg.norm(np.array(band.p) - pivot, axis=1))[:, None]
+        w = w / w.sum(1, keepdims=True) * (1 - goes)
+        w[:, joint] += goes[:, 0]
     ids, weights = quantized(w)
     body_ids = np.zeros((len(body.p), 4), np.uint8)
     body_ids[:, 0] = joint
@@ -551,7 +563,14 @@ def add(cooked, images, colours=None, slim=1.0, shoulder=SHOULDER, cushion=PAD):
                                 "cutoff": 0.5, "double": False, "shading": cook.CHARACTER, "toon": toon, "body": False})
     # the thighs hold it out of the legs; the spring is firm: the strap holds it, and it swings a little late. Its centre is the
     # figure's root: seen from the back that bears it, the rise and fall of a run is no motion, and it was stuck to her
+    tail = float(SIZE[1]) + lever
     thighs = [k for k, c in enumerate(cooked["colliders"]) if cooked["joints"][c["joint"]]["name"] == "rightUpperLeg"]
+    if lever > 0:                                                       # and one large ball its back: out it may go, in 3 mm
+        middle = world[3, :3] - tail * turn[1] - (BALL + 0.03 - 0.003) * turn[2]
+        offset = (middle - rest[bearer][3, :3]) @ np.linalg.inv(rest[bearer][:3, :3])
+        cooked["colliders"].append({"joint": bearer, "shape": cook.SPHERE, "offset": [float(x) for x in offset],
+                                    "tail": [0.0, 0.0, 0.0], "radius": BALL})
+        thighs.append(len(cooked["colliders"]) - 1)
     cooked["springs"].append({"name": "Camera", "centre": 0, "colliders": thighs, "joints": [
-        {"joint": joint, "tail": [0.0, -float(SIZE[1]), 0.0], "hit_radius": 0.03, "stiffness": 1.6,
-         "gravity_power": 0.15, "gravity_dir": [0.0, -1.0, 0.0], "drag": 0.3}]})
+        {"joint": joint, "tail": [0.0, -tail, 0.0], "hit_radius": 0.03, "stiffness": 1.0 if lever > 0 else 1.6,
+         "gravity_power": 0.15, "gravity_dir": [0.0, -1.0, 0.0], "drag": 0.2 if lever > 0 else 0.3}]})

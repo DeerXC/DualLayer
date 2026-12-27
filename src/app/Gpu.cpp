@@ -297,7 +297,7 @@ void Gpu::LoadTraveller(const Config& config)
     const float collar = radians("collar_swing", 14.0f);
     const float scarf = radians("scarf_swing", 17.0f);
     const float hem = radians("hem_swing", 25.0f);
-    const float bob = radians("bob_swing", 28.0f);
+    const float bob = radians("bob_swing", 22.0f);
     const float carried = config.GetFloat("motion", "swing_carried", 0.0f);
     const float hairAir = config.GetFloat("motion", "hair_air", 0.0f);
     const float hemAir = config.GetFloat("motion", "hem_air", 0.0f);

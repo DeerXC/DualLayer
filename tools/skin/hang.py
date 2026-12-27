@@ -62,7 +62,7 @@ def hold(cooked, cut, places):
     from scipy.spatial import cKDTree
     on = rows_of(cooked, cut.held_by)
     own = [k for k, j in enumerate(cooked["joints"]) if j["name"] == "camera"]
-    lies = on[~np.isin(cooked["joint_ids"][on, 0], own)]                    # the strap, not the body that hangs from it
+    lies = on[~(np.isin(cooked["joint_ids"][on, 0], own) & (cooked["weights"][on, 0] == 255))]                    # the strap, not the body that hangs from it
     away = cKDTree(cooked["positions"][lies]).query(places)[0]
     return cast.smooth(cut.held[0], cut.held[1], away)
 
