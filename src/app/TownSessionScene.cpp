@@ -408,7 +408,7 @@ bool TownSession::ShowHands(const Vec3& knot, const Vec3& feet, float out, float
     const float eyeAt = toward != nullptr ? std::atan2(knot.x - toward->x, knot.z - toward->z) : std::atan2(from.x - knot.x, from.z - knot.z);
     const float now = std::remainder(eyeAt - back, 6.2831853f); // where the eye is already, or is wanted: 0 behind her, half a turn before her
     const float side = now < 0.0f ? -1.0f : 1.0f;
-    const float nearest = std::clamp(std::abs(now), 0.95f, 1.9f); // WHY nearest: the eye swept half round her in 0.6 s, from the houses to the sea
+    const float nearest = toward != nullptr ? 0.95f : std::clamp(std::abs(now), 0.95f, 1.9f); // UNITS: radians. Farther round, the flags of the line hang before the knot. WHY nearest: the eye swept half round her in 0.6 s, from the houses to the sea
     const std::vector<cast::Placed> people = PeopleNow();
     const auto cutsIn = [&](const Vec3& eye) // somebody between the eye and the knot: half a head at the edge of the picture
     {
@@ -424,18 +424,13 @@ bool TownSession::ShowHands(const Vec3& knot, const Vec3& feet, float out, float
     struct Try
     {
         float turn;   ///< UNITS: radians round the knot
-        float over;   ///< UNITS: metres higher
         bool anybody; ///< whoever cuts in
     };
-    std::vector<Try> tries = {{side * nearest, 0.0f, false}, {side * 1.3f, 0.0f, false}, {side * 0.95f, 0.0f, false}};
-    if (toward != nullptr)
-    {
-        tries.push_back({side * 0.95f, 1.0f, true}); // over the shoulder of who stands there, before the side that is not asked for
-    }
-    tries.insert(tries.end(), {{-side * 0.95f, 0.0f, false}, {-side * 1.3f, 0.0f, false}, {side * nearest, 0.0f, true}, {-side * 0.95f, 0.0f, true}});
+    std::vector<Try> tries = {{side * nearest, toward != nullptr}, {side * 1.3f, false}, {side * 0.95f, false}}; // a side that is asked for goes before a free view
+    tries.insert(tries.end(), {{-side * 0.95f, false}, {-side * 1.3f, false}, {side * nearest, true}, {-side * 0.95f, true}});
     for (const Try& t : tries)
     {
-        const Vec3 eye{knot.x + out * std::sin(back + t.turn), knot.y + up + t.over, knot.z + out * std::cos(back + t.turn)};
+        const Vec3 eye{knot.x + out * std::sin(back + t.turn), knot.y + up, knot.z + out * std::cos(back + t.turn)};
         Vec3 inside = eye;
         if ((t.anybody || !cutsIn(eye)) && GlidesTo(from, eye) && m_moments.PushOut(inside, 0.3f, m_gpu.models.Target().state) <= 0.0f)
         {
@@ -443,6 +438,7 @@ bool TownSession::ShowHands(const Vec3& knot, const Vec3& feet, float out, float
             m_knotYaw = pose.yaw;
             m_shot.Start(pose, 0.6f, hold, 0.6f);
             m_shot.KeepHer();
+            m_handsSeen = true;
             return true;
         }
     }

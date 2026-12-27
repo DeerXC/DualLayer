@@ -241,6 +241,7 @@ class TownSession
     Vec3 LineHand(const Vec3& feet, float dt);
     void ChangeLine(const Vec3& feet); ///< unties or ties the line in reach of `feet`
     bool m_knotShot = false;  ///< the shot that is on is that of the work at a knot: let go of as the hands are done
+    bool m_handsSeen = false; ///< the shot that is on is one of ShowHands, on its way back too: who stands before the eye is drawn in part
     float m_knotYaw = 0.0f;  ///< UNITS: radians: its heading, kept by the view behind her once the line is tied
     void ShowKnot(const Vec3& knot, const Vec3& feet);
     /// The view of what she does with her hands `at` a place, from beside her: `out` metres off and `up` over it, for `hold` seconds at the most.

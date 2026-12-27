@@ -433,6 +433,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - With the flags untied the view turns until the next post is in it, and a try that did not help is told sooner (2026-12-27, DESIGN 8.8).
 - Untying is seen in two angles in place of three (2026-12-27, DESIGN 5.1).
 - A line untied from the aerial in the evening leaves the bent pole of that night without torn flags (2026-12-27, DESIGN 8.8).
+- At a knot whoever stands before the eye is drawn in part, and no flag hangs before it (2026-12-27, DESIGN 5.1).
 - The board at the church door with its lists of names, the tin box on the lighthouse gallery, shut and open, and the aisle of the nave level: ground stood 0.75 m through its floor; things out of the picture are no longer drawn (2026-12-23; DESIGN 5.1, 10.6, `parts/church.py`, `parts/lighthouse.py`, `render/Culling.h`).
 - The day ferry of noon, coming alongside outside the mole, the first prop of one state in the batch and the solid of its state (2026-12-23; DESIGN 5.1, `parts/ferry.py`, `spec.py` DAY_FERRY).
 - The weight of the keyed motion solved as it is cooked, arms that swing with a fall, a landing and a brake, and a bent forearm that no longer grows (2026-12-24; ARCHITECTURE Skinned characters, `tools/skin/dynamics.py`, `render/ArmSway.h`).
