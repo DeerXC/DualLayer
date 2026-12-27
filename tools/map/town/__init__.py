@@ -109,10 +109,11 @@ def ferries(out, mats):
 
 
 FLAT = (M.ROLE_ID["glass"], M.ROLE_ID["lit"])
+RAMP_MAP = ROOT / "build" / "art" / "rock_ramp.png"      # art.RAMP as a file: the occlusion map of every piece of on_the_ramp
 
 
 def ferry_art():
-    """The ferry as two pieces of art on the ramp of shades (stone_art): normals that go round her hull and the shade of her own corners (island/shade.py), which polygons of the town have not."""
+    """The ferry as two pieces of art on the ramp of shades (on_the_ramp): normals that go round her hull and the shade of her own corners (island/shade.py), which polygons of the town have not."""
     pieces = []
     for make, _wash, state in FERRIES:
         V, C, _e, _k, _s, role, solid = make().arrays()
@@ -123,11 +124,8 @@ def ferry_art():
         meshes = []
         for (kind, *rgb) in np.unique(np.column_stack([role, colour]), axis=0):
             one = (role == kind) & (colour == rgb).all(1)
-            corners = np.concatenate([tris[one].reshape(-1, 3), normals[one].reshape(-1, 3), sky[one].reshape(-1, 1)], axis=1)
-            corners, index = np.unique(np.round(corners, 3), axis=0, return_inverse=True)
-            uv = np.stack([art.ramp_at(corners[:, 6]), np.full(len(corners), 0.5)], axis=1).astype(np.float32)
-            meshes.append(art.ArtMesh(corners[:, :3], corners[:, 3:6], uv, index.reshape(-1, 3).astype(np.uint32), tuple(c * 0.02 for c in rgb), int(kind), False, True, states=state))
-        pieces.append(("ferry %d" % state, meshes, ROOT / "build" / "art" / "rock_ramp.png"))
+            meshes.append(on_the_ramp(tris[one], normals[one], sky[one], tuple(c * 0.02 for c in rgb), int(kind), states=state))
+        pieces.append(("ferry %d" % state, meshes, RAMP_MAP))
         print("ferry: %d triangles, %d meshes" % (len(tris), len(meshes)))
     return pieces
 
@@ -412,16 +410,21 @@ def art_triangles():
     return np.concatenate([m.positions[m.indices] for _n, meshes, _ao in art_pieces() for m in meshes if m.role != M.ROLE_ID["grass"]])
 
 
+def on_the_ramp(tris, normals, sky, colour, role, **more):
+    """Triangles of one colour and role as a mesh of the art. `normals` and `sky` are of the corners, (n, 3, 3) and (n, 3); the sky a corner sees, 0 .. 1, is its place on the ramp from
+    black to white (art.RAMP), which stands as the occlusion map of the piece. A corner that triangles share, equal in place, normal and sky to 1/1000, is stored once."""
+    corners = np.concatenate([tris.reshape(-1, 3), normals.reshape(-1, 3), sky.reshape(-1, 1)], axis=1)
+    corners, index = np.unique(np.round(corners, 3), axis=0, return_inverse=True)
+    uv = np.stack([art.ramp_at(corners[:, 6]), np.full(len(corners), 0.5)], axis=1).astype(np.float32)
+    return art.ArtMesh(corners[:, :3], corners[:, 3:6], uv, index.reshape(-1, 3).astype(np.uint32), colour, role, both=role == M.ROLE_ID["foliage"], mapped=True, **more)      # (a blade is seen from both sides)
+
+
 def toned(tris, normals, tones, sky, colour):
-    """Triangles of rock as art meshes, one for each tone (a part of `colour`), in even steps; `sky`: the shade of each corner as its place on the ramp."""
-    meshes = []
-    for k in np.unique(np.rint(tones / M.COLOUR_STEP)):
-        own = np.rint(tones / M.COLOUR_STEP) == k
-        corners = np.concatenate([tris[own].reshape(-1, 3), np.repeat(normals[own], 3, axis=0), sky[own].reshape(-1, 1)], axis=1)
-        corners, index = np.unique(np.round(corners, 3), axis=0, return_inverse=True)          # a corner that the parts of a face share is stored once
-        uv = np.stack([art.ramp_at(corners[:, 6]), np.full(len(corners), 0.5)], axis=1).astype(np.float32)
-        meshes.append(art.ArtMesh(corners[:, :3], corners[:, 3:6], uv, index.reshape(-1, 3).astype(np.uint32),
-                                  tuple(float(c) * float(k) * M.COLOUR_STEP for c in colour), M.ROLE_ID["rock"], False, True))
+    """Triangles of rock as art meshes, one for each tone (a part of `colour`), in even steps; `normals`: one for each triangle."""
+    meshes, steps, normals = [], np.rint(tones / M.COLOUR_STEP), np.repeat(normals[:, None], 3, axis=1)
+    for k in np.unique(steps):
+        own = steps == k
+        meshes.append(on_the_ramp(tris[own], normals[own], sky[own], tuple(float(c) * float(k) * M.COLOUR_STEP for c in colour), M.ROLE_ID["rock"]))
     return meshes
 
 
@@ -435,11 +438,10 @@ def rock_art(rock, skin, H):
     tris, normals, tones, green, sky = skin[:5]
     meshes += toned(tris[~green], normals[~green], tones[~green], sky[~green], hex_colour(L.ROCKSKIN["colour"]))
     meshes += toned(tris[green], normals[green], np.ones(int(green.sum())), sky[green], hex_colour(P.GROUND["grass"]))
-    path = ROOT / "build" / "art" / "rock_ramp.png"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    png.write_grey(path, art.RAMP)
+    RAMP_MAP.parent.mkdir(parents=True, exist_ok=True)
+    png.write_grey(RAMP_MAP, art.RAMP)
     print("rock: %d rocks" % len(rock["at"]))
-    return ("island rocks", meshes, path)
+    return ("island rocks", meshes, RAMP_MAP)
 
 
 def on_the_quay(t, blds, plan):
@@ -460,11 +462,8 @@ def stone_art(name, tris, normals, sky, family, tones):
     for f, tone in np.unique(np.stack([family, np.rint(tones / 0.05)], 1), axis=0):
         own = (family == f) & (np.rint(tones / 0.05) == tone)
         role, colour = list(L.STONES.values())[int(f)]
-        corners = np.concatenate([tris[own].reshape(-1, 3), normals[own].reshape(-1, 3), sky[own].reshape(-1, 1)], axis=1)
-        corners, index = np.unique(np.round(corners, 3), axis=0, return_inverse=True)
-        uv = np.stack([art.ramp_at(corners[:, 6]), np.full(len(corners), 0.5)], axis=1).astype(np.float32)
-        meshes.append(art.ArtMesh(corners[:, :3], corners[:, 3:6], uv, index.reshape(-1, 3).astype(np.uint32), tuple(min(c * tone * 0.05, 1.0) for c in colour), M.ROLE_ID[role], role == "foliage", True))      # (a blade is seen from both sides)
-    return (name, meshes, ROOT / "build" / "art" / "rock_ramp.png")
+        meshes.append(on_the_ramp(tris[own], normals[own], sky[own], tuple(min(c * tone * 0.05, 1.0) for c in colour), M.ROLE_ID[role]))
+    return (name, meshes, RAMP_MAP)
 
 
 def art_of(out, mats, made):
