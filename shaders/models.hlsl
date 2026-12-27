@@ -368,6 +368,11 @@ float4 ScenePS(VSOut input, bool solid)
     {
         return WaterPS(input, l, v, viewPixel);
     }
+    [branch]
+    if (solid && SurgeHides(input.worldPosition, waterGlow.w, seaEnergy.z))
+    {
+        return float4(SeaBody(seaShallow.rgb, seaDeep.rgb, v.y), gradeMoment.x); // the water's own colour: at an edge a part of it is seen
+    }
 
     const StyleParams style = StyleAt(ndlWidth);
     const bool city = input.tone.a > 0.5;

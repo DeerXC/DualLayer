@@ -56,9 +56,9 @@ float4 PSWetGround(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Ta
     sceneDepth.GetDimensions(size.x, size.y);
     float metres;
     const float3 p = WetPlace(position.xy, size, metres);
-    if (metres > WET_FAR || p.y < waterGlow.w)
+    if (metres > WET_FAR || p.y < waterGlow.w || SurgeHides(p, waterGlow.w, seaEnergy.z))
     {
-        discard; // the sky, the bed of the sea
+        discard; // the sky, the bed of the sea, the flooded quay
     }
     const float4 across = WetStep(position.xy, float2(1.0, 0.0), size, p, metres);
     const float4 down = WetStep(position.xy, float2(0.0, 1.0), size, p, metres);

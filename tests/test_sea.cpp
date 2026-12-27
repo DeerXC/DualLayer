@@ -1252,6 +1252,12 @@ void TestSurge()
     // stands the water is the sea's
     const float3 through = SeaThrough(SeaPath(SurgeMurk(0.5f, 1.0f), 1.0f));
     CHECK(std::max(through.x, std::max(through.y, through.z)) < 0.1f && SurgeMurk(0.5f, 0.0f) == 0.5f);
+    // where it is said to hide a thing (SurgeHides: the town leaves the light out there) under one step of eight bits is seen of it, with the
+    // surge just high enough and the swell 0.35 m down; without a surge it hides nothing, not even the bed
+    const float3 hidden = SeaThrough(SeaPath(SurgeMurk(SURGE_COVERS - 0.35f, SURGE_COVERS), 1.0f));
+    CHECK(std::max(hidden.x, std::max(hidden.y, hidden.z)) < 1.0f / 255.0f);
+    CHECK(SurgeHides(float3(6.0f, 1.0f, -30.0f), 0.0f, 6.0f) && !SurgeHides(float3(6.0f, left, -30.0f), 0.0f, 30.0f));
+    CHECK(!SurgeHides(float3(6.0f, -4.0f, -30.0f), 0.0f, 0.0f) && !SurgeHides(float3(6.0f, -4.0f, -7.0f), 0.0f, 6.0f));
     // what a boat of the basin does with it: nothing before, then it is up with the water and stays up, never higher
     // than its box in the batch allows (kRideHigh), leaning by SURGE_LEAN at most and in no frame thrown (under 0.35 m
     // from one frame of 1/60 s to the next)

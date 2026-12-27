@@ -463,8 +463,10 @@ float4 WaterPS(VSOut input, float3 l, float3 v, float viewPixel)
     SeaShore shore;
     shore.coast = SeaCoastAt(rest);
     const float behind = SceneDepthAt(pixel);
-    shore.depth = behind >= SSR_FAR * 0.999 ? SEA_NO_BED
-                                              : (behind - SsrLinearDepth(input.position.z)) * v.y / max(dot(-v, skyForward.xyz), 0.1);
+    const float through = (behind - SsrLinearDepth(input.position.z)) / max(dot(-v, skyForward.xyz), 0.1); // the metres of water along the view
+    // the still sea goes by the metres straight down; the surge stands up like a wall, and a level view into it has none of those: the ferry
+    // behind it showed through metres of water
+    shore.depth = behind >= SSR_FAR * 0.999 ? SEA_NO_BED : through * lerp(v.y, 1.0, saturate(surge));
     shore.depth = SurgeMurk(shore.depth, surge);
     shore.bed = sceneColour.Load(int3(pixel, 0)).rgb;
     shore.foam = 0.0;

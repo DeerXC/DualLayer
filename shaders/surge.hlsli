@@ -25,6 +25,7 @@
 #define SURGE_CRESTS 3
 // How much more light a metre of it takes than one of the still sea: sand and torn weed, which hide the stones.
 #define SURGE_MURK 30.0f
+#define SURGE_COVERS 0.8f  // the depth from which on it hides what lies in it
 #define SURGE_HULL 1.6f    // from the middle of a boat to where the water that carries it is read
 #define SURGE_LEAN 0.4f    // the steepest a boat leans: 22 degrees
 #define SURGE_ROLLS 2.1f   // how much more a boat leans than the swell under it, as it rolls on. TUNE: 1 .. 2.5
@@ -108,6 +109,15 @@ float SurgeMurk(float depth, float high)
     return depth * (1.0f + SURGE_MURK * saturate(high));
 }
 
+// Whether the surge hides what stands at p from every eye over the water, `level` the height of the still sea: it lies deeper under the surge
+// than the swell can lower it (SURGE_COVERS), and through so much of that water (SurgeMurk) nothing of it is left in eight bits. The sea is
+// drawn over it later, so its light need not be worked out: in the picture of the flooded quay that is most of the ground.
+bool SurgeHides(float3 p, float level, float t)
+{
+    const float high = SurgeHeight(p.x, p.z, t);
+    return high > SURGE_COVERS && p.y < level + high - SURGE_COVERS;
+}
+
 // How the surge carries a boat whose middle floats at (x, z): x the metres it is lifted, y and z the slopes it leans by
 // over x and z (the tangent of the lean, SURGE_LEAN at most). The mean and the differences of the water a hull's half
 // away on four sides: at its middle alone the steep face threw a boat up in one frame. One answer a boat, so none is
@@ -180,9 +190,13 @@ float SurgeFoam(float x, float z, float t)
     }
     const float thread = 1.0f - smoothstep(0.0f, 0.5f, abs(behind - 0.35f)); // a broken line where the foot meets the dry stone
     const float cover = smoothstep(0.0f, 0.22f, max(lip, 0.75f * thread) - lerp(1.05f, 0.3f, torn));
-    // thin threads drawn down the first face by the water that climbs it
-    const float climb = smoothstep(0.0f, 0.3f * SURGE_FACE, behind) * (1.0f - smoothstep(0.8f * SURGE_FACE, 1.2f * SURGE_FACE, behind));
-    const float threads = 0.13f * climb * smoothstep(0.55f, 0.75f, CloudNoise(5.2f * bent, 0.35f * run));
+    // threads that hang from the lip down the first face: the lower, the less of the noise is over the cut, so each one narrows to a point and
+    // has a length of its own. WHY: of one width from the foot to the lip they stood on the face as a row of bars
+    const float up = saturate(behind / SURGE_FACE); // 0 at the foot of the face, 1 at its top
+    const float cut = lerp(0.95f, 0.52f, up);
+    const float strands = 0.6f * CloudNoise(2.7f * bent, 0.5f * run) + 0.4f * CloudNoise(8.3f * bent + 3.1f, 0.9f * run); // broad ones and fine ones
+    const float hang = smoothstep(0.3f, 0.7f, up) * (1.0f - smoothstep(0.9f * SURGE_FACE, 1.3f * SURGE_FACE, behind));
+    const float threads = 0.26f * hang * smoothstep(cut, cut + 0.16f, strands);
     return max(threads, cover * lerp(0.35f, 0.75f, CloudNoise(3.7f * bent + 1.1f, 2.6f * run)));
 }
 
