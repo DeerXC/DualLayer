@@ -9,6 +9,7 @@ What it does, in this order:
     [[dress.take]]  a part of another file (`cloth`), called `name`; `skin`: a piece of the other body for a wider neck, which joins the
                     figure's own skin, as VRoid's bodies share one mesh and one layout of the picture
     [[dress.belt]]  a sash laid round anew, level and outside of all that lies under it
+    [[dress.bow]]   the tie of the skirt, in a bow on the sash; its two ends swing
     [[dress.sleeve]] VRoid's round sleeves become the flat bags of a kimono, which the game hangs from the arms (render/Sleeve.h)
     [[dress.paint]] a new picture from the place of every texel on the figure at rest, so a line runs on across the seams of the picture
 """
@@ -24,7 +25,12 @@ from carry import quantized
 
 BELT = 64                       # columns of a sash
 SLEEVE = 0.075                  # metres: the radius of an arm in a wide sleeve as the hair feels it
-RINGS = 5                       # rows of triangles from the rim of a sleeve's lining to its tip
+RINGS = 9                       # rows of triangles from the rim of a sleeve's lining to its tip
+LONG = 3.0                      # an arrow feather and the gap after it, to its width
+FLAT = 0.48                     # metres: the side of a sleeve as it lies in the empty lower half of the picture
+TIED = "Ribbon"                 # the springs of the ends of a bow (app/Cast.cpp OpenToTheAir)
+TIE = 0.125                     # the share of a sash's picture that is kept for the bow on it
+LAP = 0.10                      # metres: how round the front of the skirt is under them
 SOLE = 0.16                     # metres: a shoe is set on the ground by what is lower than this
 
 
@@ -242,6 +248,102 @@ def belt(cooked, cloth, low, high, clear, on):
     return "%s: a band from %.2f to %.2f m" % (cloth, low, high)
 
 
+def ribbon(path, across, wide, thick=0.003):
+    """A band of cloth along the points `path`, `wide` metres at each, square to it along `across`: its corners row by row, four a row, their
+    normals, its triangles, and for each corner (how far along it, how far across it). The two sides share no corner: each is lit as flat."""
+    path, across = np.asarray(path, float), np.asarray(across, float) / np.linalg.norm(across)
+    face = np.cross(np.gradient(path, axis=0), across)
+    face /= np.linalg.norm(face, axis=1, keepdims=True)
+    half = 0.5 * np.broadcast_to(np.asarray(wide, float), len(path))[:, None] * across
+    rows = np.stack([path + s * half + n * face * thick / 2 for n in (1, -1) for s in (-n, n)], 1)
+    normals = np.stack((face, face, -face, -face), 1)
+    n = len(path)
+    tri = [t for r in range(n - 1) for c in range(4) for a, b in [(4 * r + c, 4 * r + (c + 1) % 4)] for t in ((a, b, b + 4), (a, b + 4, a + 4))]
+    where = np.stack((np.repeat(np.linspace(0, 1, n), 4), np.tile([0.0, 1.0, 1.0, 0.0], n)), 1)
+    return rows.reshape(-1, 3), normals.reshape(-1, 3), np.array(tri), where
+
+
+def bow(cooked, cloth, at, size, tail, wide, lean):
+    """[[dress.bow]]: a bow on the band `cloth`, at `at` = [across, height]; its loops `size` metres long, its two ends `tail`, all of it `wide`
+    metres wide. The ends hang along the skirt, `lean` metres out for each down, on springs of a name of their own (TIED), a chain for each, and
+    lie on a capsule in the place of the skirt. Its picture is the strip of the band's that is kept for it (paint, tie)."""
+    import cook
+    tri = of_material(cooked, cloth)
+    band = np.unique(tri)
+    own = cooked["positions"][band].astype(float)
+    front = own[:, 2] > 0.5 * (own[:, 2].min() + own[:, 2].max())
+    near = band[front][np.argsort(((own[front][:, :2] - at) ** 2).sum(1))[:4]]
+    normal = cooked["normals"][near].mean(0).astype(float) * [1, 0, 1]
+    normal /= np.linalg.norm(normal)
+    knot = np.array([at[0], at[1], cooked["positions"][near][:, 2].max() + 0.012])
+    up = np.array([0.0, 1.0, 0.0])
+    right = np.cross(up, normal)
+    turn = np.linspace(0, math.pi * 2, 15)
+    parts = []                                                      # (ribbon, the chain it hangs on)
+    for s in (-1, 1):
+        parts.append((ribbon([knot + right * s * size * 0.5 * (1 - math.cos(a)) + normal * 0.013 * math.sin(a) - up * size * 0.10 * (1 - math.cos(a)) for a in turn],
+                             up + right * s * 0.16, [wide * (0.65 + 0.75 * math.sin(a / 2)) for a in turn]), None))
+    parts.append((ribbon([knot + up * 0.55 * wide * math.cos(a) + normal * (0.012 * math.sin(a) + 0.004) for a in turn], right, wide * 0.7), None))
+    joint = int(cooked["joint_ids"][near[0], 0])
+    out = np.array([0.0, -1.0, 0.0]) + normal * lean
+    middle = knot - normal * 0.002
+    for s in (-1, 1):
+        long = tail * (1.0 if s < 0 else 0.84)
+        down = np.linspace(0, 1, 13)
+        path = [middle + right * s * (0.012 + 0.045 * d) + out * long * d for d in down]
+        ways = [path[4 * k] for k in range(4)]
+        chain, parent = [], joint
+        for k in range(3):                                          # a joint at every third of it, the next one its child
+            head = np.eye(4)
+            head[3, :3] = ways[k]
+            local = head @ np.linalg.inv(bound(cooked["joints"][parent]))
+            cooked["joints"].append({"parent": parent, "name": "Ribbon_%s_%d" % ("rl"[s > 0], k), "local": local[:, :3], "inverse": np.linalg.inv(head)[:, :3]})
+            parent = len(cooked["joints"]) - 1
+            chain.append({"joint": parent, "tail": [float(x) for x in ways[k + 1] - ways[k]], "hit_radius": 0.004, "stiffness": 0.10,
+                          "gravity_power": 0.25, "gravity_dir": [0.0, -1.0, 0.0], "drag": 0.10})
+        cooked["springs"].append({"name": TIED, "centre": 0, "colliders": [len(cooked["colliders"])], "joints": chain})
+        parts.append((ribbon(path, right + up * s * 0.08, wide * (0.8 + 0.4 * down)), [c["joint"] for c in chain]))
+    inward = np.linalg.inv(bound(cooked["joints"][joint]))
+    ends = [np.append(middle + out * way - normal * (LAP + 0.005), 1) @ inward for way in (0.02, tail * 1.15)]
+    cooked["colliders"].append({"joint": joint, "shape": cook.CAPSULE, "offset": [float(x) for x in ends[0][:3]],
+                                "tail": [float(x) for x in ends[1][:3]], "radius": LAP})
+    first = len(cooked["positions"])
+    cooked["uvs"][band, 1] *= 1 - TIE
+    more, tris = {k: [] for k in ("positions", "normals", "tangents", "uvs", "joint_ids", "weights")}, []
+    for (p, n, tri_, where), hangs in parts:
+        tris.append(tri_ + first + sum(len(x) for x in more["positions"]))
+        ids, share = np.repeat(cooked["joint_ids"][near[:1]], len(p), 0), np.repeat(cooked["weights"][near[:1]], len(p), 0)
+        if hangs:
+            dense = np.zeros((len(p), len(cooked["joints"])))
+            for k, row in enumerate(np.clip(where[:, 0] * 3 - 0.5, 0, 2)):
+                low = min(int(row), 1)
+                dense[k, hangs[low]], dense[k, hangs[low + 1]] = 1 - (row - low), row - low
+            ids, share = quantized(dense)
+        for key, value in zip(more, (p, n, np.zeros((len(p), 4)), np.stack((0.02 + 0.9 * where[:, 0], 1 - TIE * (0.85 - 0.7 * where[:, 1])), 1), ids, share)):
+            more[key].append(value)
+    for key, value in more.items():
+        cooked[key] = np.concatenate((cooked[key], np.concatenate(value).astype(cooked[key].dtype)))
+    new = np.concatenate(tris)
+    wound = lambda t: (np.cross(*(cooked["positions"][t][:, k] - cooked["positions"][t][:, 0] for k in (1, 2))) * cooked["normals"][t].sum(1)).sum()
+    if wound(new) * wound(tri) < 0:
+        new = new[:, ::-1]                                          # as the file winds its triangles
+    replace(cooked, cloth, np.concatenate((tri, new)))
+    v = np.arange(first, len(cooked["positions"]))
+    cooked["tangents"][v] = cook.tangents(cooked["positions"], cooked["normals"], cooked["uvs"], new.reshape(-1))[v]
+    return "%s: a bow of %d triangles" % (cloth, len(new))
+
+
+def arrows(place, size):
+    """How much of the light colour of a pattern of arrow feathers lies at each `place`. WHY the columns go down and not along the arm: a kimono's
+    sleeve is a straight width of the same cloth as its body, with the yarn hanging. So the columns of both are counted on from the middle."""
+    side = np.abs(place[..., 0])
+    down = np.where(side > 0.19, place[..., 2] + 1.0, place[..., 1])
+    column = np.floor(side / size + 0.5)
+    inside = np.abs(side / size + 0.5 - column - 0.5) * 2           # 0 at the shaft, 1 at the edge of the column
+    way = np.where(column % 2 == 0, 1, -1) * down / (size * LONG) + inside * 0.5 / LONG * 1.2 + 0.5 * (column % 2)
+    return cover((0.25 - np.abs(way % 1.0 - 0.5)) * size * LONG, 0.0008) * cover((0.94 - inside) * size / 2, 0.0008)
+
+
 def mouths(cooked, cloth):
     """The covers of the sleeves' ends: VRoid closes a wide sleeve by triangles that all meet in one point round the hand. Returns those
     triangles and the vertices that lie on the two points."""
@@ -432,7 +534,41 @@ def sleeves(cooked, cloth, start, eases, drop, over, thick, deep):
     uv = cooked["uvs"]
     used = tri[np.isin(tri, v).any(1)]
     cooked["tangents"][v] = cook.tangents(cooked["positions"], cooked["normals"], uv, used.reshape(-1))[v]
+    spread(cooked, cloth, start)
     return "%s: two sleeves of %d vertices, %.2f m deep" % (cloth, len(v), drop)
+
+
+def spread(cooked, cloth, start):
+    """The two sides of the sleeves laid flat in the lower half of the picture, left over right as they are alike. WHY: in the template a
+    sleeve has a strip of 0.2 of the height, drawn out over its depth, and an edge painted on it was a saw."""
+    import cook
+    tri = of_material(cooked, cloth)
+    place = cooked["positions"].astype(float)
+    own = (np.abs(place[tri][..., 0]) > start).all(1)
+    own[-len(cooked["linings"]) * (2 * RINGS - 1):] = False         # the inside keeps its place
+    face = np.cross(place[tri[:, 1]] - place[tri[:, 0]], place[tri[:, 2]] - place[tri[:, 0]])
+    turned = (face * cooked["normals"][tri[:, 0]]).sum(1) < 0
+    under = (face[:, 1] < 0) ^ turned
+    patch = np.where(own, 1 + under, 0)
+    count = len(place)
+    new, seen, more = tri.copy(), {}, []
+    for n, (row, p) in enumerate(zip(tri.tolist(), patch.tolist())):
+        if p:
+            for c, v in enumerate(row):
+                if (v, p) not in seen:
+                    seen[v, p] = count + len(more)
+                    more.append((v, p))
+                new[n, c] = seen[v, p]
+    old, p = np.array(more).T
+    for key in ("positions", "normals", "tangents", "uvs", "joint_ids", "weights"):
+        cooked[key] = np.concatenate((cooked[key], cooked[key][old]))
+    at = np.arange(count, count + len(old))
+    across = (np.abs(place[old, 0]) - start) / FLAT
+    down = (place[old, 2].max() - place[old, 2]) / FLAT
+    cooked["uvs"][at] = np.stack((0.005 + 0.5 * (p - 1) + 0.49 * across, 0.505 + 0.49 * down), 1)
+    replace(cooked, cloth, new)
+    cooked["tangents"][at] = cook.tangents(cooked["positions"], cooked["normals"], cooked["uvs"], new.reshape(-1))[at]
+    parting.drop(cooked, np.setdiff1d(old, new))
 
 
 # ---- the pictures
@@ -483,7 +619,7 @@ def silk(size=128):
     return np.repeat(np.round(255 * np.clip(band + 0.15 * edge, 0, 1) ** (1 / 2.2)).astype(np.uint8)[..., None], 3, 2)
 
 
-def paint(cooked, images, load, cloth, size, colour, folds=None, cuffs=(), line=None, under=None, lining=None, wraps=(), drape=0.0, weave=0.0, relief=0.0, sheen=None):
+def paint(cooked, images, load, cloth, size, colour, folds=None, cuffs=(), line=None, under=None, lining=None, wraps=(), drape=0.0, weave=0.0, relief=0.0, sheen=None, pattern=None, lower=None, tie=None):
     """[[dress.paint]]: `colour` (sRGB, hex) all over, and over it
     cuffs = [[at, colour], ..]                         from so far out on the arm, metres, each a band to the mouth of the sleeve
     line = [thick, colour]                             a line round the middle, for a sash
@@ -492,6 +628,9 @@ def paint(cooked, images, load, cloth, size, colour, folds=None, cuffs=(), line=
     lining = [colour, share]                           the inside of the sleeves, darker by that share at its depth
     wraps = [share, ..]                                the heights at which a wound sash lies over its last turn
     drape = amount                                     the soft folds of a hanging sleeve, from the arm down, deeper toward its lower edge
+    pattern = [colour, size, share]                    arrow feathers `size` metres wide
+    lower = [height, colour]                           the lower share of a sash in another colour: the band of the skirt
+    tie = [colour, colour]                             the cloth of the bow on a sash, and of the line along its two edges
     weave = amount                                     the stripes of the yarn, tone in tone, along the arm's cloth as it lies on the loom
     relief = amount                                    the drawn folds as a normal map too, so that they turn with the light
     sheen = [r, g, b]                                  the gleam of silk, a lit sphere's picture times this colour (linear)"""
@@ -501,14 +640,21 @@ def paint(cooked, images, load, cloth, size, colour, folds=None, cuffs=(), line=
     place = np.full((size, size, 3), np.nan)
     for r, c, v in cast.raster(cooked["uvs"][tri] * size, cooked["positions"][tri].astype(float), (size, size)):
         place[r, c] = v
+    if tie:
+        place[int((1 - TIE) * size):] = np.nan                      # the bow, which hangs below the sash
     seen = ~np.isnan(place[..., 0])
     place = np.nan_to_num(place)
     side, up = np.abs(place[..., 0]), place[..., 1]
     out = np.ones((size, size, 3)) * rgb(colour)
+    if pattern:
+        out = lay(out, pattern[0], pattern[2] * arrows(place, pattern[1]))
+    if lower:
+        edge = up[seen].min() + lower[0] * np.ptp(up[seen])
+        out = lay(out, lower[1], cover(edge - up, 0.0008))
     for at, tint in cuffs:
         out = lay(out, tint, cover(side - at))
     if line:
-        out = lay(out, line[1], cover(line[0] - np.abs(up - 0.5 * (up[seen].min() + up[seen].max()))))
+        out = lay(out, line[1], cover(line[0] - np.abs(up - up[seen].min() - (line[2] if len(line) > 2 else 0.5) * np.ptp(up[seen]))))
     share = np.ones((size, size))
     for k, at in enumerate(wraps):
         low, tall = up[seen].min(), np.ptp(up[seen])
@@ -545,10 +691,17 @@ def paint(cooked, images, load, cloth, size, colour, folds=None, cuffs=(), line=
         for r, c, v in cast.raster(teeth + gaps, np.array(depth, float)[..., None], (size, size)):
             out[r, c] = rgb(lining[0]) * (1 - lining[1] * np.clip(v * 1.6, 0, 1))
             share[r, c] = 1
+    if tie:
+        across = np.abs((np.arange(size) + 0.5) / size - 1 + TIE / 2) / (0.35 * TIE)            # 0 along its middle, 1 at its edge
+        strip = np.arange(size) > (1 - TIE) * size
+        out[strip] = lay(np.ones((size, size, 3)) * rgb(tie[0]), tie[1], cover((np.abs(across - 0.82) < 0.10)[:, None] * 0.004 - 0.002 + np.zeros((size, size))))[strip]
+        share[strip] = 1
     out = np.clip(out * share[..., None], 0, 255)
     out = cast.past_seams(cooked, cloth, out, 6)
     data = io.BytesIO()
-    Image.fromarray(np.dstack((out, np.full((size, size), 255, np.uint8) if line else np.asarray(old)[..., 3]))).save(data, "PNG")
+    alpha = np.array(old)[..., 3]
+    alpha[0 if line else size // 2:] = 255                          # below lie the sides of the sleeves (spread)
+    Image.fromarray(np.dstack((out, alpha))).save(data, "PNG")
     images[index] = (data.getvalue(), "png")
     for m in cooked["materials"]:
         if m["image"] == index and relief:
@@ -563,7 +716,7 @@ def paint(cooked, images, load, cloth, size, colour, folds=None, cuffs=(), line=
 
 def add(cooked, images, table, load):
     """Dresses the figure by the table [dress]; `load`: (cooked, images) of a file beside the figure's own. Returns the lines to print."""
-    unknown = set(table) - {"off", "keep", "crop", "take", "belt", "sleeve", "paint"}
+    unknown = set(table) - {"off", "keep", "crop", "take", "belt", "bow", "sleeve", "paint"}
     if unknown:
         raise ValueError("[dress]: no such key: " + ", ".join(sorted(unknown)))
     undress(cooked, table["off"], table["keep"])
@@ -572,6 +725,7 @@ def add(cooked, images, table, load):
         other, pictures = load(t["file"], t.get("scale", 1.0))
         lines.append(take(cooked, images, other, pictures, **t))
     lines += [belt(cooked, **t) for t in table.get("belt", [])]
+    lines += [bow(cooked, **t) for t in table.get("bow", [])]
     lines += [sleeves(cooked, **t) for t in table.get("sleeve", [])]
     for t in table.get("paint", []):
         paint(cooked, images, load, **t)

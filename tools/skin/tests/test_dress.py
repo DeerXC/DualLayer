@@ -92,6 +92,34 @@ class Dress(unittest.TestCase):
         toon = f["materials"][0]["toon"]
         self.assertEqual((toon["normal_image"], toon["matcap_image"], toon["matcap"]), (1, 2, [0.2, 0.1, 0.1]))
 
+    def test_the_feathers_stand_in_columns(self):
+        """All of one size, the next column the other way round, and those of a sleeve run on from those of the body."""
+        y, x = np.mgrid[0:300, 0:400] / 1000
+        body = dress.arrows(np.stack([x * 0.4, y + 1.0, np.zeros_like(x)], -1), 0.04)
+        sleeve = dress.arrows(np.stack([0.2 + x * 0.4, np.full_like(x, 1.2), y - 0.3], -1), 0.04)
+        for picture, start in ((body, 0.0), (sleeve, 0.2)):
+            across = start + x[0] * 0.4
+            np.testing.assert_allclose(picture[120:240], picture[:120], atol=0.02)                # a feather and its gap: three widths
+            one, other = (np.abs(across - at).argmin() for at in (start + 0.04 * (start == 0) , start + 0.04 * (1 + (start == 0))))
+            self.assertAlmostEqual(picture[:240, one].mean(), picture[:240, other].mean(), places=2)
+            self.assertGreater(np.abs(picture[:, one] - picture[:, other]).mean(), 0.2)
+
+    def test_the_ends_of_a_bow_swing_before_the_skirt(self):
+        f = figure(chest=0.9)
+        f["materials"][0]["name"] = "Sash"
+        dress.bow(f, "Sash", [0.0, 0.8], 0.07, 0.3, 0.03, 0.1)
+        self.assertEqual([s["name"] for s in f["springs"]], [dress.TIED] * 2)
+        for s in f["springs"]:
+            a = f["colliders"][s["colliders"][0]]
+            base = np.array(f["joints"][a["joint"]]["inverse"][3])                             # no joint of the figure is turned
+            head, tail = (np.array(a[k]) - base for k in ("offset", "tail"))
+            for j in s["joints"]:                                                            # at rest each hangs clear of what it is to lie on
+                at = np.array(j["tail"]) - f["joints"][j["joint"]]["inverse"][3]
+                way = np.clip(np.dot(at - head, tail - head) / np.dot(tail - head, tail - head), 0, 1)
+                self.assertGreater(np.linalg.norm(at - head - way * (tail - head)), a["radius"] + j["hit_radius"])
+        self.assertTrue((f["weights"].astype(int).sum(1) == 255).all())
+        self.assertLessEqual(f["uvs"][:50, 1].max(), 1 - dress.TIE)                          # the picture of the sash keeps out of that of the bow
+
     def test_a_drawn_fold_stands_up_in_the_normal_map(self):
         share = np.ones((32, 32))
         share[:, 16:] = 1.1                                                      # lighter to the right: the ground rises there
