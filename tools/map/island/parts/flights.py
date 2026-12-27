@@ -141,11 +141,6 @@ def laid(plan, item, ground):
     return treads
 
 
-def cut_treads(treads):
-    """The treads that the ground is cut out from under: all but the last, which lies in the way it reaches; a landing at the head is a floor of its own."""
-    return treads if treads[-1].deep > 0.8 else treads[:-1]
-
-
 # ---------------------------------------------------------------------------------------------------- treads of stone
 def tread_slab(heap, tr, s0, s1, z, worn, k, tone, rng, foot=None, ends=(False, False), deep=None, first=False):
     """One slab of a tread from s0 to s1 m along its edge, its top at z: a rounded nose that stands out over the riser, dished by the feet (`worn`, a function of the metres along
@@ -197,8 +192,8 @@ def tread_slab(heap, tr, s0, s1, z, worn, k, tone, rng, foot=None, ends=(False, 
             heap.face(c, np.r_[tr.right * sign, 0.0], k['riser'], tone * 0.95)
 
 
-def flag(heap, corners, z, k, tone, rng, sunk=0.0):
-    """A flag of a landing: `corners` (4, 2) and its height, a chamfer all round."""
+def flag(heap, corners, z, k, tone, rng, sunk=0.0, side=0.0):
+    """A flag of a landing: `corners` (4, 2) and its height (one, or one a corner), a chamfer all round and under it its sides, `side` m high."""
     c = np.asarray(corners, float)
     mid = c.mean(axis=0)
     inner = c + (mid - c) / np.maximum(np.linalg.norm(mid - c, axis=1, keepdims=True), 1e-9) * k['chamfer'] * 1.6
@@ -209,6 +204,9 @@ def flag(heap, corners, z, k, tone, rng, sunk=0.0):
         j = (i + 1) % 4
         o = np.r_[(c[i] + c[j]) / 2 - mid, 0.0]
         heap.face([low[i], low[j], high[j], high[i]], unit(o) + (0, 0, 1.0), k['tread'], tone * 0.97)
+        if side:
+            down = np.array([0.0, 0.0, side])
+            heap.face([low[i] - down, low[j] - down, low[j], low[i]], unit(o), k['tread'], tone * 0.85)
 
 
 def bed(heap, tr, left, deep, front, tone=1.0):
@@ -604,20 +602,30 @@ def apron(heap, t, tr, k, rng):
     deep, more = k['apron']
     if not deep:
         return
-    wide = tr.wide + 2 * more
-    cuts = along_row(wide, k['flag'], rng)
+    cuts, row = along_row(tr.wide + 2 * more, k['flag'], rng), []
     for s0, s1 in zip(cuts, cuts[1:]):
         a, b = (tr.a0 + tr.right * (s - more) for s in (s0 + 0.006, s1 - 0.006))
         d = deep * rng.uniform(0.85, 1.1)
         c = np.array([a - tr.up * d, b - tr.up * d, b + tr.up * 0.03, a + tr.up * 0.03])
-        z = [float(T.surface(H, *p)) for p in [*c, c.mean(axis=0)]]
-        flag(heap, c, min(max(z) + 0.012, tr.top - 0.05), k, float(tones(rng, k)), rng)
+        row.append((c, np.array([float(T.surface(H, *p)) for p in c])))            # each lies as the ground does: level, its lower corner hung in the air where the ground falls
+    if max(np.ptp(z) for _c, z in row) > k['apron_fall']:                          # where the ground turns there is no row: its flags would stand out as loose boards
+        return
+    for c, z in row:
+        z = z + max(float(T.surface(H, *c.mean(axis=0))) - z.mean(), 0.0) + 0.016
+        flag(heap, c, np.minimum(z, tr.top - 0.05), k, float(tones(rng, k)), rng, side=0.08)
 
 
-def head_row(heap, t, tr, z, held, k, rng):
-    """The row of slabs at the head of a flight, level with the way it reaches (`z`): the last riser is a half one, since the treads lie level with the ramp at their middles."""
+def head_of(item, treads):
+    """The row of slabs at the head of a flight as a tread, level with the way it reaches: the last riser is a half one, since the treads lie level with the ramp at their middles."""
+    k, z, tr = {**L.STAIR_KIND['all'], **L.STAIR_KIND[L.FLIGHTS[item[1]]]}, item[3], treads[-1]
     a, b = tr.a1, tr.b1
-    top = Tread(a, b, a + tr.up * k['border'], b + tr.up * k['border'], z + 0.012, tr.top).widened(*(k['into'] if h else 0.0 for h in held))
+    return Tread(a, b, a + tr.up * k['border'], b + tr.up * k['border'], float(max(z[0], z[-1])) + 0.012, tr.top)
+
+
+def head_row(heap, head, held, k, rng):
+    """The stones of the row at the head (head_of), let into the walls where these hold it."""
+    z = head.top - 0.012
+    top = head.widened(*(k['into'] if h else 0.0 for h in held))
     cuts = along_row(top.wide, k['long'], rng)
     for s0, s1 in zip(cuts, cuts[1:]):
         tread_slab(heap, top, s0, s1, top.top, lambda s: 0.0, {**k, 'nose': (k['nose'][0], 0.05)}, float(tones(rng, k)), rng, z - 0.2, (not held[0] and s0 == 0.0, not held[1] and s1 == cuts[-1]))
@@ -642,7 +650,7 @@ def stairs_of(t, blds, plan):
         runs = runs_of(plan, wid)
         x0, y0, x1, y1 = LineString(p).buffer(width / 2 + 3.0).bounds
         relief = Relief(t, (x0, y0, x1, y1), L.STONE_SHADE['cell'])
-        for tr in cut_treads(treads):
+        for tr in treads:
             relief.put(footprint(tr.a0, tr.b0, tr.a1, tr.b1), tr.top - 0.002, over=False)
         for b in blds:
             if b['poly'].intersects(shapely.box(x0, y0, x1, y1)):
@@ -666,7 +674,7 @@ def stairs_of(t, blds, plan):
             if tr.deep > 0.8:
                 bay(heap, tr, runs, k, rng)
         apron(heap, t, treads[0], k, rng)
-        head_row(heap, t, treads[-1], float(z[-1] if up else z[0]), held[-1], k, rng)
+        head_row(heap, head_of(item, treads), held[-1], k, rng)
         if L.FLIGHTS[wid] == 'timber':
             heap = Heap()
             timber_flight(heap, t, treads, runs, k, rng)

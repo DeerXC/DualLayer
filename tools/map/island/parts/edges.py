@@ -488,17 +488,18 @@ def path_edges(t, w, foot, ways, lane_boxes, lane_tree):
 
 
 def flight_covers(plan, H):
-    """[(outline, its sides, height)] of the treads of the flights that the ground is cut out from under (flights.cut_treads). The upper edge of a tread that is
+    """[(outline, its sides, height)] of the treads of the flights and of the row of slabs at the head of each, which the ground is cut out from under. The upper edge of a tread that is
     wider than the one over it counts as a side: beyond that one the bank stands open there."""
     out = []
     for item in plan:
         if item[0] == 'flight':
-            treads = flights.cut_treads(flights.laid(plan, item, lambda x, y: T.surface(H, x, y)))
+            treads = flights.laid(plan, item, lambda x, y: T.surface(H, x, y))
+            treads += [flights.head_of(item, treads)] if land.FLIGHTS[item[1]] != 'timber' else []
             walls = [LineString(run.c) for _side, run in flights.runs_of(plan, item[1])]
             by = lambda *ends: 0.12 if any(w.distance(LineString(ends)) < 0.4 for w in walls) else 0.0        # under the wall beside it too, whose stones leave joints at its foot
             treads = [tr.widened(by(tr.a0, tr.a1), by(tr.b0, tr.b1)) for tr in treads]
             for tr, over in zip(treads, [*treads[1:], None]):
-                back = [(p, q) for p, q in ((tr.a1, over.a0), (over.b0, tr.b1)) if np.linalg.norm(q - p) > 0.01] if over is not None else []
+                back = [(p, q) for p, q in ((tr.a1, over.a0), (over.b0, tr.b1)) if np.linalg.norm(q - p) > 0.01] if over is not None else [(tr.a1, tr.b1)]
                 out.append((MultiPoint([tr.a0, tr.b0, tr.a1, tr.b1]).convex_hull, MultiLineString([(tr.a0, tr.a1), (tr.b0, tr.b1), *back]), tr.top))
     return out
 

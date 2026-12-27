@@ -584,7 +584,7 @@ class ArtTest(unittest.TestCase):
         self.assertAlmostEqual(P.HALL_LANE_Z, float(lane["z"][int(np.argmin(np.hypot(*(lane["p"] - np.array([x, yb])).T)))]), delta=0.002)
 
     def test_no_ground_lies_on_a_flight(self):
-        """No drawn ground lies over a tread of any flight, but the last tread of each, which lies in the way it reaches (DESIGN 7.13): the ramp of the ground, which the
+        """No drawn ground lies over a tread of any flight (DESIGN 7.13): the ramp of the ground, which the
         treads cross at their middles, came through the back of each. What is cut covers the plan as before: no gap beside the treads."""
         from island import ground as G, land
         from island.parts import flights
@@ -608,7 +608,7 @@ class ArtTest(unittest.TestCase):
             self.assertGreater(np.linalg.norm((walls[:, 1] - walls[:, 0])[:len(walls) // 2, :2], axis=1).sum(), 0.95 * rim)       # a wall all along the cut
         shown = np.concatenate(shown)
         for item in (item for item in plan if item[0] == "flight"):
-            for tr in flights.cut_treads(flights.laid(plan, item, lambda x, y: terrain.surface(t["Hc"], x, y))):
+            for tr in flights.laid(plan, item, lambda x, y: terrain.surface(t["Hc"], x, y)):
                 near = shown[(np.abs(shown[..., :2] - (tr.a0 + tr.b1) / 2).max(axis=2) < 3.0).any(axis=1)]
                 self.assertLess(highest(near, (tr.b0, tr.b1, tr.a1, tr.a0), inset=0.01), tr.top - 0.02, (item[1], round(tr.top, 2)))
 
