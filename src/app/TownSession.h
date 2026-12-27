@@ -463,7 +463,7 @@ class TownSession
     static constexpr const char* kCalmPeople = "calm"; ///< the group with which the people of data/stands.tsv stand and talk again (5.5)
     std::string m_endPeople;      ///< the group of data/ending.tsv that is seen
     LastPhoto m_endPhotos;        ///< the photos that turn white, and the last one (scene/LastPhoto.h)
-    bool m_lampLit = false;       ///< the lamp of the lighthouse burns
+    bool m_lampLit = false;       ///< the title or a beat has the lamp of the lighthouse lit; whether it burns: town::LanternBurns
     enum class Boats
     {
         None,

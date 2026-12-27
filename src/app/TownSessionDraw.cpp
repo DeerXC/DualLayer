@@ -255,7 +255,10 @@ void TownSession::BuildDrawTable(const Frame& frame)
     // the light: the torch at the hand goes to the renderer (docs/DESIGN.md 3.7), and a soft glow is drawn round every
     // lamp near.
     town::TorchLamp(Hand(), m_movingLamps);
-    if (m_lampLit && !m_ending.empty()) // from the town the light itself is all there is to see (town::AddLantern below)
+    const bool lantern = town::LanternBurns(m_lampLit, m_gpu.models.Target());
+    // on the room and the gallery where she can come to them; from the town, behind the title and in the opening, the light itself is all
+    // there is to see (town::AddLantern below)
+    if (lantern && (!m_ending.empty() || !m_lampLit))
     {
         m_movingLamps.push_back(LighthouseLamp());
     }
@@ -277,7 +280,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
     const LightingSettings& light = m_gpu.models.Lighting();
     const Vec3 lookedFrom = m_camera.Position();
     const float eyeAt[3] = {lookedFrom.x, lookedFrom.y, lookedFrom.z};
-    drawn = town::AddLantern(m_lampLit, eyeAt, table, drawn, kDrawCapacity);
+    drawn = town::AddLantern(lantern, eyeAt, table, drawn, kDrawCapacity);
     if (fathers)
     {
         drawn = town::AddGroundLamp(fathersLamp, table, drawn, kDrawCapacity);

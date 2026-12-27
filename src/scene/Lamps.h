@@ -19,6 +19,7 @@
 #include "render/StaticBatch.h"
 #include "scene/Camera.h" // Vec3
 #include "scene/SceneData.h"
+#include "scene/Scenery.h"
 #include "scene/Town.h"
 
 #include <algorithm>
@@ -368,6 +369,13 @@ inline float LanternAcross(int band)
 {
     const float m = (static_cast<float>(band) - 3.0f) / 3.5f;
     return kLanternAcross * (1.0f - 0.22f * m * m);
+}
+
+/// The lamp of the lighthouse burns: a beat or the title says so (`told`), or the picture is the evening's, whose keeper has just lit it
+/// (docs/DESIGN.md 6.2, photo E3). At noon and in the night that is explored it is dark.
+inline bool LanternBurns(bool told, const scene::Scenery& shown)
+{
+    return told || shown.state == scene::kStateEvening;
 }
 
 /// The lantern of the lighthouse, lit or dark: while `lit`, a band of light round each band of the lens, in every prop state; else nothing
