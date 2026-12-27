@@ -125,6 +125,26 @@ class Skirt
     float m_lastPlace[3] = {}; ///< the waist in the world a frame ago
     float m_lastSpeed[3] = {};
     float m_air[3] = {};       ///< UNITS: m/s: her speed in the world as the air has it, without the bob of the steps
+
+    /// What an Update works out on its way and the next one fills anew. WHY kept: a vector keeps its memory when it is emptied, so after the
+    /// first call no frame asks for any (28 times before).
+    struct Scratch
+    {
+        std::vector<V3> body;       ///< per vertex of the body near the skirt: where it is
+        std::vector<V3> facing;     ///< and the way it faces
+        std::vector<V3> away;       ///< per column: the way out
+        std::vector<V3> aside;      ///< and across
+        std::vector<float> asks;    ///< per link of one column: the angle the body asks for
+        std::vector<float> lift;    ///< per link of every column: the angle it gets, row by row
+        std::vector<float> row;     ///< a row of `lift` as it was, while it is written
+        std::vector<float> twist;   ///< per row of a long skirt: the turn of its ring
+        std::vector<float> flare;   ///< and what the turn throws it out by
+        std::vector<float> over;    ///< per column of one row: the angle over the one at rest
+        std::vector<float> speeds;  ///< and radians a second
+        std::vector<V3> down;       ///< per point of the cage: the way down the cloth
+        std::vector<V3> out;        ///< and out of it
+    };
+    Scratch m_scratch;
 };
 
 } // namespace dl

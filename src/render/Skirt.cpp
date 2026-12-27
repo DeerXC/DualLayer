@@ -100,10 +100,10 @@ float Larger(float a, float b, float soft)
 /// it opens and lets the one beside it hang: a lifted column takes along only those near it. The lift falls off as half a wave,
 /// level for kLevel columns first, over as many columns as keep it under kFall; every column takes the highest it is given, and
 /// then the mean over kLevel columns to each side. The mean of what is level over its whole width is not lower, so no column
-/// ends under what was asked.
-void Spread(float* angle, int n)
+/// ends under what was asked. `lifted`: scratch.
+void Spread(float* angle, int n, std::vector<float>& lifted)
 {
-    std::vector<float> lifted(angle, angle + n);
+    lifted.assign(angle, angle + n);
     for (int from = 0; from < n; ++from)
     {
         const float lift = angle[from];
@@ -520,8 +520,10 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
         Put(m_cage, i, Skinned(model.vertices[mesh.cageVertex[i]], skin));
     }
     const V3 plumb = Unit(Lerp(Unit(Turned(hips, {0.0f, -1.0f, 0.0f})), {0.0f, -1.0f, 0.0f}, settings.hang));
-    std::vector<V3> body(mesh.body.size());
-    std::vector<V3> facing(mesh.body.size());
+    std::vector<V3>& body = m_scratch.body;
+    std::vector<V3>& facing = m_scratch.facing;
+    body.resize(mesh.body.size());
+    facing.resize(mesh.body.size());
     for (std::size_t k = 0; k < body.size(); ++k)
     {
         const SkinnedVertex& v = model.vertices[mesh.body[k]];
@@ -540,24 +542,24 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
     // leg asks for, the cloth bends down over it as much as it can (kBend) and hangs: turned whole, a side that the hip
     // touched under the waistband stood out level like a board.
     const std::size_t links = mesh.rows - 1 - mesh.band;
-    std::vector<V3> away(columns);
-    std::vector<V3> aside(columns);
-    std::vector<float> lift(links * columns, kNone);
-    std::vector<float> asks(links);
+    std::vector<V3>& away = m_scratch.away;
+    std::vector<V3>& aside = m_scratch.aside;
+    std::vector<float>& lift = m_scratch.lift;
+    std::vector<float>& asks = m_scratch.asks;
+    away.resize(columns);
+    aside.resize(columns);
+    lift.assign(links * columns, kNone);
     const float behind = -kRound - settings.clearance; // a vertex so far behind a column cannot ask it to go out: less than this is added to it below
-    V3 thigh[2];
-    std::vector<V3> legs; // straight from the hip to the ankle, under a long skirt
+    V3 ways[4]; // of the two thighs; and under a long skirt of the two legs, straight from the hip to the ankle
     for (int side = 0; side < 2; ++side)
     {
         const std::size_t s = static_cast<std::size_t>(side);
-        thigh[side] = Unit(Turned(skin[static_cast<std::size_t>(mesh.thighs[side])], Get(mesh.along, s)));
+        ways[s] = Unit(Turned(skin[static_cast<std::size_t>(mesh.thighs[side])], Get(mesh.along, s)));
         if (mesh.isLong)
         {
-            legs.push_back(Unit(Place(skin[static_cast<std::size_t>(mesh.shins[side])], Get(mesh.ankle, s)) - Place(skin[static_cast<std::size_t>(mesh.thighs[side])], Get(mesh.hip, s))));
+            ways[2 + s] = Unit(Place(skin[static_cast<std::size_t>(mesh.shins[side])], Get(mesh.ankle, s)) - Place(skin[static_cast<std::size_t>(mesh.thighs[side])], Get(mesh.hip, s)));
         }
     }
-    std::vector<V3> ways(thigh, thigh + 2);
-    ways.insert(ways.end(), legs.begin(), legs.end());
     for (std::size_t c = 0; c < columns; ++c)
     {
         const V3 level = Turned(hips, {mesh.away[2 * c], 0.0f, mesh.away[2 * c + 1]});
@@ -566,7 +568,7 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
         const V3 from = Get(m_cage, mesh.band * columns + c);
         const float* shape = &mesh.way[c * kWays];
         const float whole = mesh.reach[c];
-        std::fill(asks.begin(), asks.end(), kNone);
+        asks.assign(links, kNone);
         for (std::size_t k = 0; k < body.size(); ++k)
         {
             const V3 q = body[k] - from;
@@ -606,8 +608,9 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
         // no more than the thigh itself is raised toward this side: in the fold of the hip, close to the waistband or over
         // it, the way to a vertex is no longer a way out
         float most = 0.0f;
-        for (const V3& t : ways)
+        for (int k = 0; k < (mesh.isLong ? 4 : 2); ++k)
         {
+            const V3 t = ways[k];
             const float raised = std::acos(std::clamp(Dot(t, plumb), -1.0f, 1.0f)) + (mesh.isLong ? kCalf : 0.0f);
             const float toward = std::acos(std::clamp(Dot(Unit(t - plumb * Dot(t, plumb)), away[c]), -1.0f, 1.0f));
             const float over = kLap * Smooth(kLapFrom, kMost, raised); // the lap of a thigh near level lies over its bone
@@ -628,7 +631,7 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
     }
     for (std::size_t k = 0; k < links; ++k)
     {
-        Spread(&lift[k * columns], static_cast<int>(columns));
+        Spread(&lift[k * columns], static_cast<int>(columns), m_scratch.row);
     }
 
     // each link: toward its own angle, and never under the body's. The links by the waist are held short and fall first, those of
@@ -640,8 +643,10 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
 
     // A turn of a long skirt: each ring is a spring about the plumb line and follows the hips late, the hem last. WHY: a pleat only swings in
     // its own plane, which turns with the hips, so a turn on the spot left the whole cloth a rigid cone.
-    std::vector<float> twist(links, 0.0f);
-    std::vector<float> flare(links, 0.0f);
+    std::vector<float>& twist = m_scratch.twist;
+    std::vector<float>& flare = m_scratch.flare;
+    twist.assign(links, 0.0f);
+    flare.assign(links, 0.0f);
     if (mesh.isLong)
     {
         const V3 ahead = Turned(world, Turned(hips, {0.0f, 0.0f, 1.0f}));
@@ -672,8 +677,10 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
     const V3 first{mesh.away[0], 0.0f, mesh.away[1]};
     const V3 second{mesh.away[2], 0.0f, mesh.away[3]};
     const float order = Cross(first, second).y > 0.0f ? 1.0f : -1.0f;
-    std::vector<float> over(columns); // the row's angles over those at rest
-    std::vector<float> speeds(columns);
+    std::vector<float>& over = m_scratch.over; // the row's angles over those at rest
+    std::vector<float>& speeds = m_scratch.speeds;
+    over.resize(columns);
+    speeds.resize(columns);
     for (std::size_t r = 0; r < links; ++r)
     {
         const float hangs = static_cast<float>(r + 1) / static_cast<float>(links);
@@ -681,7 +688,8 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
         const std::size_t row = (mesh.band + 1 + r) * columns;
         if (twist[r] != 0.0f) // a pleat is over the leg of the place it is turned to
         {
-            const std::vector<float> own(&lift[r * columns], &lift[r * columns] + columns);
+            std::vector<float>& own = m_scratch.row;
+            own.assign(&lift[r * columns], &lift[r * columns] + columns);
             for (std::size_t c = 0; c < columns; ++c)
             {
                 const float at = static_cast<float>(c) + order * twist[r] / step;
@@ -744,8 +752,8 @@ void Skirt::Update(const SkirtMesh& mesh, const SkinModel& model, const std::vec
         }
     }
 
-    std::vector<V3> down;
-    std::vector<V3> out;
+    std::vector<V3>& down = m_scratch.down;
+    std::vector<V3>& out = m_scratch.out;
     Surface(mesh, m_cage, down, out);
     m_drawn.resize(8 * mesh.binds.size());
     for (std::size_t i = 0; i < mesh.binds.size(); ++i)

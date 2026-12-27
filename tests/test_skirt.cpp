@@ -13,6 +13,7 @@
 //      and the back a little out; a hand that hangs inside it is moved out, and back when the skirt is gone
 //   7. a skirt over the knees: a shin drawn up behind lifts its back and does not stand out of it; a short one lets it go by
 //   8. a jump of the figure and numbers that are none set the skirt where the pose puts it
+//   9. after the first frame no frame asks for memory, short skirt or long
 // Returns 1 when a check fails.
 #include "check.h"
 #include "render/HandRoom.h"
@@ -21,9 +22,28 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <limits>
+#include <new>
 #include <string>
 #include <vector>
+
+static long g_asked = 0; ///< how often this program has asked for memory
+
+void* operator new(std::size_t bytes)
+{
+    ++g_asked;
+    void* const p = std::malloc(bytes);
+    return p != nullptr ? p : throw std::bad_alloc();
+}
+void operator delete(void* p) noexcept
+{
+    std::free(p);
+}
+void operator delete(void* p, std::size_t) noexcept
+{
+    std::free(p);
+}
 
 namespace
 {
@@ -659,6 +679,24 @@ void TestResets()
     CHECK(std::all_of(skirt.Drawn().begin(), skirt.Drawn().end(), [](float v) { return std::isfinite(v); }));
 }
 
+void TestMemory()
+{
+    for (const dl::SkinModel& model : {Figure(), Long()})
+    {
+        const dl::SkirtMesh mesh = Mesh(model);
+        const std::vector<dl::Affine> skin = Raised(model, 0.5f);
+        dl::Skirt skirt;
+        skirt.Update(mesh, model, skin, dl::Affine{}, kDt, dl::SkirtSettings{});
+        const float up[3] = {0.0f, 1.0f, 0.0f};
+        const long before = g_asked;
+        for (int f = 1; f <= 60; ++f) // turning, as a long skirt that winds up has the most to do
+        {
+            skirt.Update(mesh, model, skin, dl::RotationAxis(up, 0.05f * static_cast<float>(f)), kDt, dl::SkirtSettings{});
+        }
+        CHECK(g_asked == before);
+    }
+}
+
 } // namespace
 
 int main()
@@ -675,6 +713,7 @@ int main()
     TestHands();
     TestLong();
     TestResets();
+    TestMemory();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
