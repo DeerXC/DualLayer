@@ -43,7 +43,7 @@ class GpuTimer
         kShadow,    ///< the shadow pass
         kScene,     ///< the picture: sky, town, objects, water, halos (the rain is inside it)
         kRain,      ///< the rain
-        kWater,     ///< the water: the copy of the picture it reflects and its march (inside kScene)
+        kWater,     ///< the sea and the town mirrored in the wet ground of the storm, each with its rays (inside kScene)
         kHud,       ///< the overlay
         kPost,      ///< the last pass: the float picture graded onto the screen (inside kScene)
         kSmaa,      ///< SMAA 1x over the graded picture (render/Smaa.h; after the scene, before the overlay)
