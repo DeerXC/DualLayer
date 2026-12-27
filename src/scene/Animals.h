@@ -252,8 +252,8 @@ inline Pose Resting(const Spot& s, float t, std::uint32_t seed, float toHer, flo
         const float sinks = Ease(nod / 6.2f) * (1.0f - Ease((nod - 6.6f) / 0.35f)) * (1.0f - wakes);
         p.turns[Head].pitch += 0.18f * sinks;
         p.turns[Head].roll += 0.10f * sinks;
-        // the eyes are open at once, and grow small again while she stays
-        rests = std::lerp(1.0f, 0.10f + 0.50f * Span(std::fmod(t, 8.0f), 3.0f, 6.0f, 1.2f), Ease(3.0f * wakes));
+        // the eyes are open at once, and grow small again while she stays; they never rest half way, where the lid grazes the ball of the eye
+        rests = std::lerp(1.0f, 0.82f * Span(std::fmod(t, 8.0f), 3.0f, 6.0f, 0.4f), Ease(3.0f * wakes));
     }
     else
     {

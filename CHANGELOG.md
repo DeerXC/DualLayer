@@ -947,6 +947,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - A measured view says how busy other programs kept the GPU, and one over the budget beside them is called disturbed (2026-12-28, ARCHITECTURE, GPU time; `app/PerfLine.h` `GpuOthers`).
 - Sawa, Masu, Hira, Haze, Ayu and Tobi have a face, a build and clothes of their own; each is put together from VRoid files that exist by one command (2026-12-28, DESIGN 6.7, `tools/skin/person.py`, `data/character/`).
 - Ayu stands beside Sayo and Tobi by himself before the stage, on the evening's quay, and before the church after the sea watch (2026-12-28, DESIGN 8.9, `data/opening.tsv`, `data/stands.tsv`).
+- The heads of the cats are higher and narrower, with a dome for a forehead, a chin and ears that stand upright (2026-12-28, DESIGN 6.5, `art/animals/cat.py`).
 
 ## m1-models (done, 2026-11-17)
 

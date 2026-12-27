@@ -14,16 +14,18 @@ EYE_BALL = .0268              # the radius of the ball of the eye
 AROUND = 56                   # points along the edge of an eye's opening
 
 # The faces by their shares. Measured on photographs, of the width of the head: an eye 0.17 to 0.19 wide, 1.5 of its widths between the two, the muzzle 0.43.
-# skull: half its width, height and depth; eye: from the middle of the skull; out: degrees the opening faces to the side; wide, up, down: half the opening,
+# skull: half its width, height and depth (seen from ahead a head without its ears is 1.0 to 1.15 times as wide as it is high; its top is
+# an arch from ear to ear, and the forehead a dome over the bridge of the nose); eye: from the middle of the skull; out: degrees the opening
+# faces to the side; wide, up, down: half the opening,
 # and how far it reaches over and under its line; tilt: the outer corner over the inner one, a share of the width; point: over 1 its corners are drawn out;
 # pupil: half its width and height; pads: the two of the whiskers; snout: metres the muzzle stands out; cheeks: how broad; ears: how far apart, high, broad;
 # blaze: the white runs up the bridge of the nose
-BROAD = dict(skull=(.0860, .0615, .0660), eye=(.0402, -.0005, .0385), out=16, wide=.0195, up=.0142, down=.0126, tilt=.08, point=1.12, pupil=(.0086, .0126),
-             pads=(.0204, .0158), snout=.006, cheeks=1.17, ears=(1.12, .74, 1.10), blaze=False)
-EVEN = dict(skull=(.0800, .0640, .0660), eye=(.0372, -.0010, .0390), out=15, wide=.0205, up=.0150, down=.0125, tilt=.15, point=1.16, pupil=(.0092, .0132),
-            pads=(.0160, .0132), snout=.008, cheeks=1.0, ears=(1.0, 1.0, 1.0), blaze=True)
-SLIM = dict(skull=(.0760, .0655, .0660), eye=(.0370, .0010, .0405), out=14, wide=.0208, up=.0140, down=.0112, tilt=.26, point=1.24, pupil=(.0080, .0124),
-            pads=(.0146, .0124), snout=.011, cheeks=.90, ears=(.95, 1.20, 1.02), blaze=False)
+BROAD = dict(skull=(.0785, .0690, .0660), eye=(.0355, .0030, .0415), out=16, wide=.0195, up=.0142, down=.0126, tilt=.08, point=1.12, pupil=(.0086, .0126),
+             pads=(.0204, .0158), snout=.006, cheeks=.94, ears=(1.12, .84, 1.10), blaze=False)
+EVEN = dict(skull=(.0740, .0700, .0660), eye=(.0340, .0030, .0420), out=15, wide=.0205, up=.0150, down=.0125, tilt=.15, point=1.16, pupil=(.0092, .0132),
+            pads=(.0160, .0132), snout=.008, cheeks=.88, ears=(1.0, 1.0, 1.0), blaze=True)
+SLIM = dict(skull=(.0705, .0610, .0660), eye=(.0338, .0070, .0430), out=14, wide=.0208, up=.0140, down=.0112, tilt=.21, point=1.24, pupil=(.0080, .0124),
+            pads=(.0170, .0136), snout=.010, cheeks=.83, ears=(1.0, 1.15, 1.0), blaze=False)
 PUPIL, GLEAM, LINE, SLIT = "1c1b1e", "ffffff", "141317", "77727f"  # of the black one: the edge round its eyes, and the slit of the shut ones
 
 
@@ -51,12 +53,12 @@ def sits():
             (.150, .022, -.045, .022, .022), (.138, .021, -.002, .021, .021), (.118, .018, .026, .017, .017)]
     joints = dict(head=("body", (0, .262, .058)), leg=("body", (.036, .180, .068)), paw=("leg", (.033, .108, .083)), tail1=("body", (0, .050, -.170)), tail2=("tail1", (.055, .022, -.236)),
                   tail3=("tail2", (.135, .0215, -.176)), tail4=("tail3", (.152, .021, -.095)))
-    white = [tube([(0, .290, .120, .024, .030), (0, .252, .124, .031, .036), (0, .214, .128, .035, .036), (0, .182, .124, .022, .028), (0, .158, .112, .005, .020)]),
+    white = [tube([(0, .300, .124, .025, .030), (0, .252, .124, .031, .036), (0, .214, .128, .035, .036), (0, .182, .124, .022, .028), (0, .158, .112, .005, .020)]),
              *[ball((s * .031, .0100, .1120), (.036, .038, .0480)) for s in SIDES], *[ball((s * .0800, .0100, .0300), (.032, .029, .0300)) for s in SIDES]]
     back = [bar(at, along, out, .017, 82) for at, along, out in (((0, .10, -.10), (0, 1, -.15), (0, .25, -1)), ((0, .135, -.09), (0, 1, .12), (0, .45, -1)),
                                                                ((0, .165, -.065), (0, 1, .5), (0, .7, -1)), ((0, .190, -.03), (0, .75, 1), (0, 1, -.75)),
                                                                ((0, .22, .015), (0, .8, 1), (0, 1, -.8)))]
-    return (0, .334, .088), joints, m, tail, white, back
+    return (0, .342, .090), joints, m, tail, white, back
 
 
 def loaf():
@@ -70,7 +72,7 @@ def loaf():
             (.122, .0225, .005, .022, .022), (.108, .0215, .048, .021, .021), (.086, .0185, .078, .0175, .0175)]
     joints = dict(head=("body", (0, .165, .082)), tail1=("body", (0, .050, -.200)), tail2=("tail1", (.090, .0245, -.218)),
                   tail3=("tail2", (.130, .024, -.130)), tail4=("tail3", (.129, .023, -.040)))
-    return (0, .226, .112), joints, m, tail, [], []
+    return (0, .234, .114), joints, m, tail, [], []
 
 
 def lies():
@@ -87,10 +89,10 @@ def lies():
             (.160, .0220, -.165, .0215, .0215), (.156, .0205, -.120, .0205, .0205), (.146, .0175, -.088, .0170, .0170)]
     joints = dict(head=("body", (0, .155, .092)), leg=("body", (.046, .036, .056)), tail1=("body", (0, .045, -.245)), tail2=("tail1", (.052, .024, -.330)),
                   tail3=("tail2", (.126, .023, -.298)), tail4=("tail3", (.158, .0225, -.212)))
-    white = [tube([(0, .176, .158, .024, .030), (0, .138, .146, .032, .036), (0, .102, .136, .033, .034), (0, .070, .125, .008, .020)]),
+    white = [tube([(0, .186, .160, .025, .030), (0, .138, .146, .032, .036), (0, .102, .136, .033, .034), (0, .070, .125, .008, .020)]),
              *[ball((s * .035, .0100, .1800), (.036, .036, .0440)) for s in SIDES], *[ball((s * .094, .0060, -.0300), (.032, .028, .0300)) for s in SIDES]]
     back = [bar((0, .07, z), (0, 0, 1), (0, 1, 0), .017, 78) for z in (-.185, -.135, -.085, -.035, .015)]
-    return (0, .218, .126), joints, m, tail, white, back
+    return (0, .226, .128), joints, m, tail, white, back
 
 
 class Head:
@@ -99,6 +101,7 @@ class Head:
     def __init__(self, at, shares):
         self.at = np.array(at, float)
         self.__dict__.update(shares)
+        self.rise = self.skull[1] - .0570  # how much higher the crown is than the line the ears and the stripes are drawn on
 
 
 def skull(h, *rings):
@@ -109,7 +112,7 @@ def skull(h, *rings):
 def ear(h, s, *rings):
     """A tube along an ear, from its root up."""
     apart, high, broad = h.ears
-    return skull(h, *[(s * x * apart, .030 + (y - .030) * high if y > .030 else y, z, a * broad, b) for x, y, z, a, b in rings])
+    return skull(h, *[(s * x * apart, h.rise + .030 + (y - .030) * high, z, a * broad, b) for x, y, z, a, b in rings])
 
 
 def bump(h, at, size, **turned):
@@ -120,18 +123,21 @@ def bump(h, at, size, **turned):
 def face(h):
     k, out = h.cheeks, h.snout
     wide, high = h.pads
-    m = [("head", bump(h, (0, .004, -.002), h.skull), .026, False)]
+    m = [("head", bump(h, (0, .009, -.002), h.skull), .026, False),
+         ("head", bump(h, (0, h.skull[1] - .0290, .0190), (.0440, .0330, .0400)), .028, False)]                                                 # the dome of the forehead
     for s in SIDES:
         side = "left_ear" if s < 0 else "right_ear"
-        m += [("head", bump(h, (s * .046, -.013, .008), (.0440 * k, .0360 * k, .0470)), .026, False),                      # the cheekbone
-              ("head", skull(h, (s * .050, -.022, .004, .026, .024), (s * .068 * k, -.026, -.006, .0170, .0160), (s * .080 * k, -.033, -.013, .0085, .0080)), .030, False),  # the tuft of the cheek
+        m += [("head", bump(h, (s * .046, -.010, .008), (.0440 * k, .0370 * k, .0470)), .026, False),                      # the cheekbone
+              ("head", bump(h, (s * .042 * h.skull[0] / .0740, .016, -.004), (.0290, .0340, .0400)), .026, False),                       # the temple, one line from the ear to the cheek
+              ("head", skull(h, (s * .050, -.020, .004, .026, .024), (s * .066 * k, -.023, -.003, .0190, .0180), (s * .075 * k, -.028, -.008, .0120, .0115)), .030, False),  # the tuft of the cheek
               ("head", ball(eye_at(h, s), (EYE_BALL + .0012,) * 3), .014, False),                                      # the lids over the ball
-              ("head", bump(h, (s * .0125, -.0310, .0600 + out), (wide, high, .0190)), .010, False),                       # the pad of the whiskers
-              (side, ear(h, s, (.048, .030, -.010, .0380, .0220), (.062, .067, -.014, .0265, .0140), (.076, .103, -.020, .0060, .0050)), .014, False)]
-    m += [("head", skull(h, (0, .012, .054, .0170, .0130), (0, -.010, .0660 + .7 * out, .0120, .0100), (0, -.0160, .0740 + out, .0095, .0075)), .016, False),  # the bridge of the nose
-          ("head", skull(h, (0, -.0330, .0100, .0260, .0150), (0, -.0375, .0380 + .4 * out, .0180, .0115), (0, -.0425, .0625 + out, .0125, .0090)), .012, False)]  # the jaw, that ends in the chin
+              ("head", bump(h, (s * .0205, -.0265, .0490 + .7 * out), (.0150, .0150, .0160)), .022, False),                         # the side of the nose, from the eye to the pad
+              ("head", bump(h, (s * .0125, -.0370, .0600 + out), (wide, high, .0190)), .014, False),                       # the pad of the whiskers
+              (side, ear(h, s, (.0405, .030, .008, .0380, .0200), (.0550, .067, .010, .0275, .0130), (.0690, .103, .010, .0060, .0050)), .018, False)]
+    m += [("head", skull(h, (0, .004, .0530, .0145, .0115), (0, -.013, .0660 + .7 * out, .0115, .0108), (0, -.0215, .0740 + out, .0098, .0085)), .018, False),  # the bridge of the nose
+          ("head", skull(h, (0, -.0380, .0100, .0275, .0180), (0, -.0455, .0400 + .4 * out, .0205, .0135), (0, -.0500, .0655 + out, .0150, .0110)), .012, False)]  # the jaw, that ends in the chin
     for s in SIDES:
-        m += [(None, ear(h, s, (.052, .036, .0140, .0215, .0140), (.0635, .066, .0010, .0150, .0095), (.0735, .091, -.0090, .0035, .0035)), .005, True)]
+        m += [(None, ear(h, s, (.0510, .046, .0285, .0110, .0080), (.0530, .056, .0262, .0170, .0090), (.0560, .068, .0232, .0160, .0095), (.0605, .080, .0212, .0105, .0085), (.0665, .096, .0150, .0025, .0045)), .005, True)]
     return m
 
 
@@ -211,7 +217,7 @@ def lids(h, s, head):
     c, d = np.cos(np.arange(AROUND) * 2 * np.pi / AROUND), np.sin(np.arange(AROUND) * 2 * np.pi / AROUND)
     dark = .0010 + .0021 * np.clip(d + .25, 0, 1) ** .7 + .0016 * np.clip(c, -.35, 1) ** 8
     points = [eye_at(h, s) + looks(h, s, *opening(h).T) * (EYE_BALL + .0002)]
-    for more, high in ((0.0, .0004), (dark, .0004), (dark + .0016, .0004), (.0066, .0002)):
+    for more, high in ((0.0, .0004), (dark, .0004), (np.maximum(dark + .0016, .0048), .0004), (.0074, -.0010)):
         way = looks(h, s, *opening(h, more).T)
         points.append(eye_at(h, s) + way * (outside(h, s, head, way) + high)[:, None])
     v, f = np.vstack(points), strips(len(points), AROUND)
@@ -227,8 +233,12 @@ def lid(h, s, head):
     cheeks of a contented cat push the eye shut: an upper lid half down looks cross at any shape. Colour 0: the slit, from corner to corner, which hangs a
     little and runs out to a point at both ends."""
     line = opening(h)
-    middle, rows = line.mean(axis=0), ((.02, .0009), (.3, .0009), (.6, .0009), (.85, .0009))
-    places = [(middle + k * (line - middle), high) for k, high in rows] + [(opening(h, .0040), .0008), (opening(h, .0062), -.0012)]
+    middle, rows = line.mean(axis=0), ((.02, .0016), (.5, .0016), (.88, .0018))
+    # the outer rows lie over the dark line and the ring of `lids`: a shut eye shows its slit alone
+    places = [(middle + k * (line - middle), high) for k, high in rows]
+    turn = np.arange(AROUND) * 2 * np.pi / AROUND
+    over = .0026 * np.clip(np.sin(turn), 0, 1) + .0020 * np.clip(-np.cos(turn), 0, 1)     # farther above and to the nose: covered before it is quite shut
+    places += [(opening(h, .0022), .0020), (opening(h, .0054 + over), .0020), (opening(h, .0078 + over), -.0012)]
     points = []
     for place, high in places:
         way = looks(h, s, *place[::2].T)
@@ -241,7 +251,7 @@ def lid(h, s, head):
     slit = []
     for side in (half, -half):
         way = looks(h, s, h.wide * u, low + side)
-        slit.append(eye_at(h, s) + way * (outside(h, s, head, way) + .0015)[:, None])
+        slit.append(eye_at(h, s) + way * (outside(h, s, head, way) + .0029)[:, None])
     p, first, count = np.vstack(slit), len(v), len(u)
     g = np.array([t for k in range(count - 1) for t in ((k, k + 1, count + k + 1), (k, count + k + 1, count + k))]) + first
     v, n = np.vstack([v, p]), np.vstack([n, head.normal(p)])
@@ -275,7 +285,7 @@ def gleams(h, s):
 
 
 def ears(h):
-    return any_of(*[ear(h, s, (.052, .036, .0150, .0200, .0160), (.0635, .066, .0000, .0135, .0110), (.0725, .088, -.0080, .0035, .0040)) for s in SIDES])
+    return any_of(*[ear(h, s, (.0510, .047, .0285, .0100, .0092), (.0530, .056, .0262, .0157, .0104), (.0560, .068, .0227, .0147, .0110), (.0605, .080, .0207, .0093, .0098), (.0660, .094, .0150, .0024, .0055)) for s in SIDES])
 
 
 def front(h, head, x, y):
@@ -289,14 +299,14 @@ def mouth(h, head):
     def on(x, y):
         return (x, y, front(h, head, x, y) - .0004, .0011, .0011)
     wide = .92 * h.pads[0]
-    lines = [[on(0, -.0205), on(0, -.0310)]] + [[on(0, -.0310), on(s * .40 * wide, -.0368), on(s * .80 * wide, -.0385), on(s * 1.12 * wide, -.0372)] for s in SIDES]
+    lines = [[on(0, -.0265), on(0, -.0370)]] + [[on(0, -.0370), on(s * .40 * wide, -.0428), on(s * .80 * wide, -.0445), on(s * 1.12 * wide, -.0432)] for s in SIDES]
     return Skin([("head", skull(h, *line), .001, False) for line in lines], step=.0010)
 
 
 def nose(h, head):
     """A small triangle with its point down and round corners, laid on the skin of `head`; as the skin of the whole is too coarse for its corners."""
     line, corner = [], .0019
-    for x, y, first in ((.0052, -.0135, -30), (-.0052, -.0135, 90), (0, -.0190, 210)):
+    for x, y, first in ((.0054, -.0192, -30), (-.0054, -.0192, 90), (0, -.0249, 210)):
         a = np.radians(first + np.linspace(0, 120, 7))
         line.append(np.stack([x + corner * np.cos(a), y + corner * np.sin(a)], axis=1))
     line = np.vstack(line)
@@ -313,8 +323,8 @@ def nose(h, head):
 def muzzle(h):
     """The white of the face: over both pads and the chin, and with a blaze in a line that grows thin up the bridge of the nose."""
     wide = h.pads[0]
-    over = [(.058, .0006), (.036, .0036), (.012, .0062), (-.006, .0105), (-.013, .0170)] if h.blaze else [(-.003, .0006), (-.007, .0085), (-.012, .0165)]
-    bridge = over + [(-.020, wide + .0130), (-.030, wide + .0165), (-.043, wide + .0135), (-.056, .0215), (-.070, .0230)]
+    over = [(.058, .0006), (.036, .0036), (.012, .0062), (-.010, .0105), (-.019, .0170)] if h.blaze else [(-.009, .0006), (-.013, .0085), (-.018, .0165)]
+    bridge = over + [(-.026, wide + .0130), (-.036, wide + .0165), (-.046, wide + .0125), (-.057, .0270), (-.068, .0235), (-.080, .0230)]
     up, across = np.array(bridge[::-1]).T
     fine = np.linspace(up[0], up[-1], 257)
     across = np.array([np.interp(np.linspace(y - .005, y + .005, 11), up, across).mean() for y in fine])  # its corners rounded
@@ -322,13 +332,14 @@ def muzzle(h):
 
     def field(p):  # seen from the front alone: a line across the skin where it turns away stays clean
         x, y, z = (p - h.at).T
-        return np.maximum(np.abs(x) - np.interp(y, up, across, left=0.0, right=-.01), np.where(y > -.050, .034 - z, .020 - z))
+        side, back = np.abs(x) - np.interp(y, up, across, left=0.0, right=-.01) + .010, np.interp(y, (-.066, -.044), (.020, .032)) - z + .010
+        return np.maximum(np.hypot(np.maximum(side, 0), np.maximum(back, 0)), np.minimum(np.maximum(side, back), 0)) - .010  # its corner on the cheek is round
     return field
 
 
 def brow(h):
-    return any_of(*[skull(h, (x, .072, .010, .0060, .02), (.90 * x, .058, .046, .0062, .02), (.72 * x, .036, .070, .0015, .02)) for x in (-.026, 0, .026)],
-                  *[skull(h, (s * .094, y, .000, .016, .0045), (s * .078, y - .004, .044, .016, .0012)) for s in SIDES for y in (-.014, -.034)])
+    return any_of(*[skull(h, (x, .072 + h.rise, .010, .0060, .02), (.90 * x, .058 + h.rise, .046, .0062, .02), (.72 * x, .036 + .7 * h.rise, .070, .0015, .02)) for x in (-.026, 0, .026)],
+                  *[skull(h, (s * 1.13 * h.skull[0], y, .000, .016, .0045), (s * .94 * h.skull[0], y - .004, .044, .016, .0012)) for s in SIDES for y in (-.014, -.034)])
 
 
 def rings(line):
