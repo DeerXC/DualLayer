@@ -269,7 +269,7 @@ def stall_things(t, plan):
     px, py, _ = at(f, start - half[0], S['cart_b'], z)                                # it is taken by its handle
     over, over_half = lintel_box(f)
     cart = dict(name='lintel block', verb='push', handle=(px, py, z + 1.0), item='', after='',
-                text='THE MASON LOOKS UP, TAPS THE BLOCK. THAT WILL HOLD.', boxes=[
+                text='THE MASON LAYS THE LAST STONE. THAT WILL HOLD.', boxes=[
         (0, 'A', 'block', at(f, start, S['cart_b'], high), half, ang, cart_look(half)),
         *thrown_boxes(f, start, ang, z, stall_treads(t, plan)),
         *fill_boxes(f, ang),
