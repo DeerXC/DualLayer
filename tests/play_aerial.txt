@@ -75,7 +75,9 @@
 10680 report noon2
 10690 put 1.0 1.0 -23.0 0.15 0.1
 10780 tap E
+10990 down W
 10990 down D
+11032 up W
 11032 up D
 11060 tap E
 11260 report tied

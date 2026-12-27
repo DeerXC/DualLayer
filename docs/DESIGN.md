@@ -1273,6 +1273,7 @@ The teaching thread.
 | Result in the night | all the boats in harbour, the fishermen's names gone; the log paper holds a clear warning; "harbour closed" posted at the office's door; the last ferry did not sail; candles burn in the church, and people shelter there |
 | What it teaches | entering, changing, coming back to see the result; the fault lies in an earlier moment; people put things back where they were |
 
+As the line comes loose at the pole, the view goes back behind her turned just so far that the next post for it is in the picture (`scene/Ties.h` NextKnot): the lamp stood outside of it, and two readers of two had to guess. Rejected: a mark on the lamp, because the picture says it.
 The pole stands on the quay before the office, 9 m high in bands of cream and red, its line tied at the height of a hand; the other end hangs from a ring on the corner house.
 In the evening the wind has bent it toward that ring. In the storm night a bent pole is wound with torn bunting, whenever the line was untied; a mended one stands straight and clean.
 In that night the twelve fishing boats lie in the harbour, four of them called back to the quay in a row, each on two ropes to the bollards (`spec.py` BERTHS); in the night of a bent pole the harbour is empty. Every other state is the same either way.

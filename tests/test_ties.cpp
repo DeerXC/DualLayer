@@ -22,6 +22,7 @@
 #include "scene/Swing.h"
 #include "scene/Ties.h"
 
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <string>
@@ -96,7 +97,10 @@ void TestHands()
     CHECK(t.Offer(kAtLamp, Moment::Noon, day) == Act::None);
     CHECK(t.Offer({0, 0, 2}, Moment::Noon, day) == Act::None);     // too far
     CHECK(t.Offer({0, -1.5f, 0}, Moment::Noon, day) == Act::None); // too high
+    CHECK(t.NextKnot(kAtAerial, Moment::Noon, day) == nullptr);
     CHECK(t.Use(kAtAerial, Moment::Noon, day) == Act::Untie && t.Held() != nullptr);
+    const dl::Vec3* next = t.NextKnot(kAtAerial, Moment::Noon, day); // where the view turns: the other post, not the one it came from
+    CHECK(next != nullptr && std::hypot(next->x - kAtLamp.x, next->z - kAtLamp.z) < std::hypot(next->x - kAtAerial.x, next->z - kAtAerial.z));
     CHECK(t.Use({2.5f, 0, 0}, Moment::Noon, day) == Act::None && t.Held() != nullptr);
     CHECK(t.Use(kAtLamp, Moment::Noon, day) == Act::Tie && t.Held() == nullptr);
     CHECK(day.Where("bunting_line", Moment::Evening) == "lamp_pole");

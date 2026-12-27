@@ -338,11 +338,20 @@ void TownSession::TieLines(Frame& frame)
         {
             m_shot.Release();
             m_knotShot = false;
-            if (m_scene.Ties().Held() == nullptr) // WHY only once it is tied: untied, she looks for the next post from where she stood
+            float yaw = m_camera.Yaw();
+            if (m_scene.Ties().Held() == nullptr)
             {
-                m_followPose.yaw = m_knotYaw; // the view from before looks at her through the post, with the knot over her face
-                m_camera.SetPose(m_camera.Position(), m_knotYaw, m_camera.Pitch());
+                yaw = m_knotYaw; // the view from before looks at her through the post, with the knot over her face
             }
+            else if (const Vec3* next = m_scene.Ties().NextKnot(feet, m_scene.Moment(), m_scene.Progress()); next != nullptr)
+            {
+                // WHY: the lamp post stood just outside the picture, and where the rope could go was a guess. The view turns no farther than to have it in.
+                constexpr float kInView = 0.6f; // UNITS: radians from the middle of the picture, as seen from her. TUNE: 0.4 .. 0.7
+                const float off = std::remainder(std::atan2(next->x - feet.x, next->z - feet.z) - yaw, 6.2831853f);
+                yaw += off - std::clamp(off, -kInView, kInView);
+            }
+            m_followPose.yaw = yaw;
+            m_camera.SetPose(m_camera.Position(), yaw, m_camera.Pitch());
         }
         return;
     }

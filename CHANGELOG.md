@@ -430,6 +430,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The way to the radio room: the stair of the harbour office locked by day and blown open in the storm night, the radio with its lit dial, the log paper with the noise or the warning (2026-12-23; DESIGN 7.3, 8.8, `island/parts/radio_room.py`).
 - The right button takes the view back from a shot at once, as a turn of the mouse does (2026-12-27, `src/app/TownSessionBeats.cpp`).
 - The barrel is the bait of the boats by name, and the second word on the hall tells its door in the lane (2026-12-27, `data/aims.tsv`, `data/beats.tsv`).
+- With the flags untied the view turns until the next post is in it, and a try that did not help is told sooner (2026-12-27, DESIGN 8.8).
 - The board at the church door with its lists of names, the tin box on the lighthouse gallery, shut and open, and the aisle of the nave level: ground stood 0.75 m through its floor; things out of the picture are no longer drawn (2026-12-23; DESIGN 5.1, 10.6, `parts/church.py`, `parts/lighthouse.py`, `render/Culling.h`).
 - The day ferry of noon, coming alongside outside the mole, the first prop of one state in the batch and the solid of its state (2026-12-23; DESIGN 5.1, `parts/ferry.py`, `spec.py` DAY_FERRY).
 - The weight of the keyed motion solved as it is cooked, arms that swing with a fall, a landing and a brake, and a bent forearm that no longer grows (2026-12-24; ARCHITECTURE Skinned characters, `tools/skin/dynamics.py`, `render/ArmSway.h`).

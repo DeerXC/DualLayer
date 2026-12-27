@@ -299,6 +299,22 @@ class Ties
         return act;
     }
 
+    /// The nearest knot to `feet` where the rope in her hands could go other than back to where it was; nullptr: no rope in them.
+    const Vec3* NextKnot(const Vec3& feet, day::Moment moment, const day::Day& day) const
+    {
+        const Line* held = Held();
+        const Vec3* next = nullptr;
+        for (std::size_t i = 0; held != nullptr && !held->bare && i < held->places.size(); ++i)
+        {
+            const Place& p = held->places[i];
+            if (&p != &held->Tied(day, moment) && (next == nullptr || Ground(p.knot, feet) < Ground(*next, feet)))
+            {
+                next = &p.knot;
+            }
+        }
+        return next;
+    }
+
     /// Once a frame: a line held by a body that walked off too far slips out of her hands (LetGo). True when it did.
     bool Update(const Vec3& feet, day::Moment moment, day::Day& day)
     {

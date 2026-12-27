@@ -303,10 +303,10 @@ aerial_saved	12	time:1	line		aji	smile	無線が、帰れって言ってな。�
 
 # The tries that do not help (DESIGN 8.8): the bunting let go of, which somebody ties to the pole again, and tied elsewhere in the evening,
 # when the pole is bent already. She says what she sees; what follows from it is the player's to find. Drafts (2026-12-27)
-bunting_line_loose	12	time:1.2	shot	aerial_pole			
-bunting_line_loose	12	time:1	line		nagi	sorrow	旗が、また柱に……。誰かが、結び直したんだ
-bunting_line_late	12	time:1.2	shot	aerial_pole			
-bunting_line_late	12	time:1	line		nagi	sorrow	柱は、夕方にはもう曲がってたんだ。……遅かった
+bunting_line_loose	12	time:0.4	shot	aerial_pole			
+bunting_line_loose	12	time:0.5	line		nagi	sorrow	旗が、また柱に……。誰かが、結び直したんだ
+bunting_line_late	12	time:0.4	shot	aerial_pole			
+bunting_line_late	12	time:0.5	line		nagi	sorrow	柱は、夕方にはもう曲がってたんだ。……遅かった
 
 # The return after Suzu changed her mind (DESIGN 8.9): she stands in the church
 # the song the wave broke off in the opening is heard again, from another place; then who sings, and before whom. It ends in the rest after
