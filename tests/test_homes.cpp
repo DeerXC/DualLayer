@@ -7,9 +7,12 @@
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "render/ShadeBody.h"
 #include "scene/HomeDoors.h"
 #include "scene/Homes.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <map>
 #include <set>
@@ -190,8 +193,63 @@ void TestDoors()
     }
 }
 
+namespace
+{
+// The shadows at the windows: wrong rows are refused, and every shipped one is made and stays inside its pane whatever it does.
+void TestShades()
+{
+    namespace shades = dl::shades;
+    std::string text;
+    std::string error;
+    dl::talk::Talks people;
+    dl::pages::Pages pages;
+    CHECK(people.Load("data/people.tsv", "data/talk.tsv", error) && pages.Load("data/lost.tsv", "data/facts.tsv", people, error));
+    Homes homes;
+    dl::home::Doors doors;
+    CHECK(homes.Load("data/homes.tsv", pages.LostRows(), error) && doors.Load("data/doors.tsv", homes, error));
+    std::vector<shades::Shade> rows;
+    for (const char* wrong : {"masu\t9\tman\t0 1\tstands\n", "masu\t0\tman\t0\tstands\n", "masu\t0\tman\t0 1\tsings\n", "masu\t0\t\t0 1\tstands\n"})
+    {
+        CHECK(!shades::Parse(wrong, doors, rows, error) && rows.empty());
+    }
+    std::vector<shades::Body> bodies;
+    CHECK(dl::tsv::ReadFile("data/shade_parts.tsv", text, error) && shades::MakeBodies(text, bodies, error) && bodies.size() == 8);
+    CHECK(dl::tsv::ReadFile("data/shades.tsv", text, error) && shades::Parse(text, doors, rows, error) && !rows.empty());
+    for (const shades::Shade& s : rows)
+    {
+        const auto body = std::find_if(bodies.begin(), bodies.end(), [&s](const shades::Body& b) { return b.name == s.figure; });
+        const dl::home::Pane* pane = shades::PaneOf(doors, s.home, s.pane);
+        CHECK(body != bodies.end() && pane != nullptr);
+        if (body == bodies.end() || pane == nullptr)
+        {
+            continue;
+        }
+        float side = 0.0f;
+        float top = 0.0f;
+        for (float t = 0.0f; t < 90.0f; t += 0.2f)
+        {
+            const std::vector<dl::Affine> skin = shades::MatricesOf(s, t);
+            for (const dl::SkinnedVertex& v : body->model.vertices)
+            {
+                float p[3];
+                dl::TransformPoint(skin[v.joints[0]], v.position, p);
+                side = std::max(side, std::fabs(p[0]));
+                top = std::max(top, p[1]);
+            }
+        }
+        if (side > 0.5f * pane->wide || top > pane->high)
+        {
+            std::printf("  %s %s: %.3f of %.3f to the side, %.3f of %.3f high\n", s.home.c_str(), s.figure.c_str(), static_cast<double>(side), static_cast<double>(0.5f * pane->wide),
+                        static_cast<double>(top), static_cast<double>(pane->high));
+        }
+        CHECK(side <= 0.5f * pane->wide && top <= pane->high);
+    }
+}
+} // namespace
+
 int main()
 {
+    TestShades();
     TestRows();
     TestData();
     TestDoors();

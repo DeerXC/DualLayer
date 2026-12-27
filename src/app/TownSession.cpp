@@ -110,6 +110,7 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     {
         DL_LOG_ERROR("Main", "nobody is at home: %s", error.c_str());
     }
+    m_gpu.shades.Init(m_gpu.models, m_doors); // after the doors, whose panes they stand at
     StartPhotos();
     m_book.SetSettings(notepage::ReadNotebookSettings(m_config), help::ReadHelpSettings(m_config));
     if (std::string error; !m_scene.Ties().Load("data/ties.tsv", error))
@@ -341,6 +342,7 @@ bool TownSession::RecoverDevice(bool resetTest)
         return false;
     }
     StartPhotos();
+    m_gpu.shades.Init(m_gpu.models, m_doors);
     DL_LOG_INFO("Main", "recovered (%d of at most %d)", m_recoveries, kMaxRecoveries);
     m_last = Counter();
     return true;

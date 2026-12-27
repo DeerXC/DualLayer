@@ -105,16 +105,17 @@ class Doors
             bar.colorSrgb[0] = bar.colorSrgb[1] = bar.colorSrgb[2] = 0.10f;
             bar.glow = 0.0f;
             bar.scale[2] = kThick + 0.04f;
-            bar.scale[0] = 0.06f;
+            bar.scale[0] = 0.03f;
             out[count++] = bar;
             bar.scale[0] = p.wide;
-            bar.scale[1] = 0.06f;
+            bar.scale[1] = 0.03f;
             out[count++] = bar;
             if (std::hypot(p.at.x - eye.x, p.at.z - eye.z) > kGlowReach)
             {
                 continue;
             }
             o.shape = scene::ShapeKind::Sphere;
+            o.position[1] += 0.35f * p.high; // over the heads of those at the window (scene/Shades.h)
             o.scale[0] = o.scale[1] = o.scale[2] = 2.6f; // TUNE: the glow in the rain before it
             o.checker = scene::kMatHalo;
             o.glow = 0.7f;
@@ -128,6 +129,11 @@ class Doors
     const std::vector<Door>& Rows() const
     {
         return m_doors;
+    }
+
+    const std::vector<Pane>& Panes() const
+    {
+        return m_panes;
     }
 
   private:

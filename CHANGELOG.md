@@ -778,6 +778,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Smoke over four chimneys at noon and in the evening (2026-12-27, DESIGN 6.5, `data/smoke.tsv`).
 - Things put down on the way up from the quay, and lost on the way to the church in the storm night (2026-12-27, DESIGN 6.5, `data/left.tsv`).
 - The boats in the harbour heave and roll with the swell (2026-12-27, DESIGN 6.5, `shaders/surge.hlsli`).
+- The shadow of who lives there behind the lit window of a saved home (2026-12-27, DESIGN 3.11, `data/shades.tsv`).
 - Two on the bench of the lighthouse road in the evening, a cat and a gull on its wall (2026-12-27, DESIGN 6.5, `data/rounds.tsv`, `data/animals.tsv`).
 - Eight of the crowd have a walk of their own by age and dress, and loops of work (2026-12-27, `data/motion/crowd_e.toml` to `crowd_l.toml`).
 - A step of a beat can break a sound off, and the drums of the festival sink as the lights go out; the song of the dark needs both and is not in the scene yet (2026-12-27, `src/scene/Beats.h`, `src/sound/Sources.h`).

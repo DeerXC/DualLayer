@@ -1,0 +1,15 @@
+# shades.tsv - who is seen at the window of a saved home in the storm night (docs/DESIGN.md 3.11); read by src/scene/Shades.h. One tab between the columns:
+#   home    of data/homes.tsv; its line there says what is seen here
+#   pane    which of its panes in data/doors.tsv, from 0
+#   figure  of data/shade_parts.tsv
+#   place   x in metres from the middle of the pane, and the size
+#   does    stands, drinks, works or laughs
+# buri and tobi sleep: their windows are lit and nobody is seen
+aji	0	sawa	-0.11 0.87	laughs
+masu	0	masu	-0.20 1.12	drinks
+hamo	0	hamo	-0.22 0.95	stands
+hamo	0	kisu	0.155 0.90	stands
+sayo	1	sayo	-0.115 0.85	drinks
+shira	1	shira	-0.10 1.06	stands
+iwa	0	iwa	-0.16 0.79	works
+ana	0	ana	-0.22 0.86	works

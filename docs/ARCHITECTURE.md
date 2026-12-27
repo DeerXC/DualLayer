@@ -108,6 +108,7 @@ Everything in `scene` and the pure parts of `render` (maths, settings) are teste
 | `render/Book.h` | the notebook as the game holds it: open or shut, the pages turned, the photo turned over, help when stuck, the icon of a new line |
 | `scene/Homes.h` | who lives in the houses of the list and what a knock brings (DESIGN 3.11), from `data/homes.tsv`; the flag of a household comes from `data/lost.tsv` |
 | `scene/HomeDoors.h` | where those houses have their doors and windows (`data/doors.tsv`), and the panes lit once a household is saved |
+| `scene/Shades.h`; `render/ShadeBody.h`; `app/ShadeFigures` | the shadows at the windows of the saved homes (DESIGN 3.11): who stands at which pane and the pose at a second; the flat figures as skinned models of three joints; a figure for each row of `data/shades.tsv` |
 | `scene/Clockwork.h` | the clockwork of the lighthouse in the ending (DESIGN 5.4): E held winds it, and the beam as a row of glows |
 | `scene/ClockworkParts.h` | the moving parts of that clockwork as they are drawn (DESIGN 7.13): `ClockworkParts` reads `data/clockwork.tsv`; `AddDraw` places the crank, the drum, the weight and the rope by the angle of the crank and how far the weight is up |
 | `scene/Aims.h` | what Nagi is about (DESIGN 10.1): the row of `data/aims.tsv` that a step of the opening names or that fits the day, said once and then over the notebook's list |

@@ -9,6 +9,7 @@
 #include "core/Window.h"
 #include "app/AnimalFigures.h"
 #include "app/LeftFigures.h"
+#include "app/ShadeFigures.h"
 #include "app/SmokeFigures.h"
 #include "app/WashingFigures.h"
 #include "app/Cast.h"
@@ -107,6 +108,7 @@ struct Gpu
     AnimalFigures animals;        ///< the cats and gulls (app/AnimalFigures.h)
     WashingFigures washing;       ///< the washing on the lines (app/WashingFigures.h)
     SmokeFigures smoke;           ///< the smoke of the chimneys (app/SmokeFigures.h)
+    ShadeFigures shades;          ///< the shadows at the windows of the saved homes (app/ShadeFigures.h)
     LeftFigures left;             ///< the things left lying (app/LeftFigures.h)
     std::vector<float> faceMoves; ///< the sum of a face's moves, made again when it changes (ShowFace)
 
