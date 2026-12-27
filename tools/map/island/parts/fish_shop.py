@@ -5,8 +5,8 @@ sky from the whole west quay.
 Drawn by the generator and not baked with the hut: the awning, the fish and the trays are those of the stalls (parts/goods.py), so the shop and the fair speak one
 language. The bench stops the body; the pole is as thin as a stall's and is only drawn.
 
-The awning is a favour (docs/DESIGN.md 8.6): on its pole alone the storm throws it into the window, tied to the ring of the old mooring post toward the water it stands: the
-storm comes from there. The ring on the wall is on the lee side, and a rope to it goes slack. A strip of cloth on the post shows the wind (wind_cloth_thing). So before the storm it is
+The awning is a favour (docs/DESIGN.md 8.6): on its pole alone the storm throws it into the window, tied to the old pile toward the water it stands: the
+storm comes from there. The ring on the wall is on the lee side, and a rope to it goes slack. A strip of cloth over the wooden fish shows the wind, in sight of both (wind_cloth_thing). So before the storm it is
 polygons (awning_whole), and in the storm night a thing of the town file (awning_things): shut, the pole lies through the broken pane and the cloth hangs in rags; open, whole.
 """
 import math
@@ -17,7 +17,8 @@ from .. import spec
 from ..solids import hut as HS
 from . import goods as G
 from .aerial import rag
-from .blocks import tone
+from .blocks import timber_pile, tone
+from .harbour import TAR
 from .looks import CUBE, CYLINDER
 
 S = spec.HUT['shop']
@@ -28,7 +29,7 @@ KNOT = 1.3                                # over the quay, where the rope goes r
 CREAM = (0.95, 0.90, 0.78)
 WHITE = (1.0, 0.98, 0.91)                 # the board behind the ring, which hangs in the shade
 STRIPES = 11
-POST_RING = 0.93                          # the ring of the mooring post, over the quay
+PILE = TAR                                # as the piles of the pier
 CLOTH = (0.80, 0.27, 0.17)                # the wind cloth: the one red by the shop
 # the bearings the wind runs toward, degrees from north ([light ...] wind of config/default.ini), and how far under the level the cloth hangs then (radians)
 NOON, EVENING = (110.0, 1.38), (63.0, 0.22)
@@ -61,32 +62,28 @@ def wall_ring(at):
 
 
 def mooring_post(at):
-    """An old post of a boat's rope before the corner of the shop, on the side of the water: worn wood with an iron band and a ring as high as a hand, and a thin staff for the wind cloth."""
+    """An old pile before the corner of the shop, on the side of the water, of the wood and the make of the pier's: it is one of the harbour's posts, nothing that points to itself."""
     u, out, high, r = S['post']
-    top = S['staff'][0]
     x, y, z = at.pt(u, -out, 0.0)
     with at.mesh.part('wood'), at.mesh.collider():
         at.mesh.box((x, y, z + 0.5 * high), (2.0 * r, 2.0 * r, high), 0.0, POLE)
-    at.lathe('wood', u, -out, ((r + 0.03, 0.0), (r, 0.25), (r, high - 0.05), (r - 0.04, high), (0.0, high)), POLE, n=10)
-    at.lathe('iron', u, -out, ((r + 0.012, POST_RING - 0.05), (r + 0.018, POST_RING), (r + 0.012, POST_RING + 0.05)), IRON, n=10)
-    turn = [(u + r + 0.07 + 0.065 * math.cos(a), -out, POST_RING - 0.03 + 0.065 * math.sin(a)) for a in np.linspace(0.0, 2.0 * math.pi, 11)]
-    for p, q in zip(turn, turn[1:]):
-        at.bar('iron', p, q, 0.014, IRON, n=5)
-    at.bar('wood', (u, -out, high - 0.05), (u, -out, top), 0.022, POLE, n=6)
+    with at.mesh.part('wood', False):
+        timber_pile(at.mesh, x, y, z - 0.1, z + high, r, PILE)
 
 
 def wind_cloth_thing():
-    """The strip of cloth on the staff of the mooring post, which no hand uses: at noon it hangs, in the evening the wind holds it out, and the storm has torn it off but for its hem. It is
-    before her own work there, the same whatever she does, so the evening is where to look for the wind."""
-    u, out, _high, _r = S['post']
+    """The strip of cloth over the end of the bracket of the wooden fish, which no hand uses: at noon it hangs, in the evening the wind holds it out, and the storm has torn it off but for its hem. It is
+    before her own work there, the same whatever she does, so the evening is where to look for the wind.
+    WHY there: against the sky, and in sight of the ring and of the pile alike. On the pile it was a flag on the right answer."""
     high, long, wide = S['staff']
-    top = np.array(wall_frame(None).pt(u, -out, high - 0.12))
+    x, y, z = bracket_end()
+    top = np.array((x, y, z + high - 0.1))
 
     def box(moment, bearing, fall, length, shade, fork):
         parts = rag(top, math.radians(90.0 - bearing), fall, length, wide, tone(CLOTH, shade), fork=fork)
         look = [(shape, tuple(np.subtract(p, top)), size, turn, tilt, colour, glow) for shape, p, size, turn, tilt, colour, glow in parts]
         return 0, moment, 'awning', tuple(top), (0.03, 0.03, 0.10), 0.0, look
-    return dict(name='wind cloth', verb='open', handle=tuple(top), item='', after='', text='',
+    return dict(name='wind cloth', verb='open', handle=(x, y, float(top[2]) - 0.6), item='', after='', text='',
                 boxes=[box('noon', *NOON, long, 1.0, False), box('evening+festival', *EVENING, long, 1.0, False), box('B', *EVENING, 0.18, 0.72, True)])
 
 
@@ -143,6 +140,12 @@ def ice_bench(at, rng):
     G.glass_float(c.sub(0.17, 0.0, 0.18), 0.13, G.GLASS_FLOATS[0])
 
 
+def bracket_end():
+    """The end of the bracket that the wooden fish hangs from, out over the water side of the corner."""
+    out, w, _long = S['sign']
+    return HS.x(HS.HALF) - 0.1, HS.y(0.0) - out - 0.75, spec.QUAY_Z + w + 0.62
+
+
 def hung_fish(mesh):
     """The wooden fish on its bracket: it hangs square to the quay, so whoever comes along the quay sees its whole flank."""
     out, w, long = S['sign']
@@ -150,6 +153,8 @@ def hung_fish(mesh):
     f = G.At(mesh, (x, y, spec.QUAY_Z), axes=np.array([[0.0, 1.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]))      # u out over the water, w up
     arm = w + 0.62
     f.bar('iron', (0.0, 0.0, arm), (out + 0.75, 0.0, arm), 0.03, IRON, n=6)
+    x, y, z = bracket_end()
+    mesh.tube((x, y, z), (x, y, z + S['staff'][0]), 0.022, 0.018, IRON, n=6)      # the staff of the wind cloth
     f.bar('iron', (0.0, 0.0, arm - 0.75), (0.8, 0.0, arm), 0.022, IRON, n=6)
     for u in (out - 0.45, out + 0.35):
         f.bar('iron', (u, 0.0, arm), (u, 0.0, w + 0.18), 0.012, IRON, n=4)

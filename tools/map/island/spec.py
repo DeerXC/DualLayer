@@ -742,9 +742,9 @@ HUT = dict(c=(SEA_GATE_X, -23.0), w=5.0, d=4.4, floor=1.6, wall=0.4, wall_h=3.0,
            # (its height at the wall and at its front), the bench of ice under the window (v, v, out from, to, high: it stops the body, and ends short of the steps, since a body
            # goes up them from the quay side), and the wooden fish that hangs over the
            # water side of the corner (its middle out from the south wall and over the quay, its length)
-           # ... `post`: the old mooring post toward the water that the rope can go to as well (v, out, high, radius); `staff` on it: how high, and its wind cloth (long, wide)
+           # ... `post`: the old pile toward the water that the rope can go to as well (v, out, high, radius); `staff` on the end of the fish's bracket: how high, and its wind cloth (long, wide)
            shop=dict(awning=(-0.2, 3.2, 3.5, 2.9, 1.7), scallop=0.24, bench=(0.05, 0.70, 0.10, 0.56, 0.78), sign=(1.25, 2.9, 1.7),
-                     post=(-1.3, 0.3, 1.15, 0.11), staff=(2.45, 0.85, 0.16)))
+                     post=(-1.3, 0.3, 1.15, 0.15), staff=(0.95, 1.0, 0.2)))
 GATE_STAND = (-23.4, -27.2)                              # where a body stands to look at the sea gate, on the west quay
 GATE_Y = (-39.6, -30.6)                                  # the two piers of the sea gate (centres)
 # The sea gate (solids/gate.py), shut: two square stone piers, an iron truss between their caps carrying the pulleys, the portcullis hung on two chains with a
