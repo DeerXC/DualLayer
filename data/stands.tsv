@@ -35,6 +35,7 @@ crowd_a	night	-48 24.42 6.6	270	stand:hear	sea_watch
 crowd_b	night	-46.56 24.42 2.8	270	sit:hear	sea_watch
 crowd_c	night	-45.2 24.42 2.9	270	stand:hear	sea_watch
 crowd_d	night	-47.96 24.42 2.7	270	sit:hear	sea_watch
+gou	noon	28.55 9.92 -3.7	270	stand:hold_stone	stair
 gou	noon	28.55 9.92 -3.7	270	stand	
 gou	evening	28.55 9.92 -3.7	200	stand	
 gou	night	-43.2 24.42 3.4	270	stand:hear	stair
