@@ -815,6 +815,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The lists of the developer views name their moments: `evening`, `night` and `evening>night` in place of the letters A, B and S (2026-12-27, BUILD, `tools/shots.py`, `tools/perf.ps1`).
 - The options of a run and the lists of shots have a file of their own and a test (2026-12-27, ARCHITECTURE, `app/CommandLine.h`, `tests/test_commandline.cpp`).
 - The rays of light in the air take their samples by the length of the ray: 0.1 to 0.4 ms of the GPU less a view (2026-12-27, `shaders/atmosphere.hlsli` LightShafts).
+- A ray mirrored by the sea stops where it leaves the box round the island: 0.15 ms of the GPU less at the church (2026-12-27, ARCHITECTURE, `shaders/water.hlsli` LeavesIsland).
 
 ## m1-models (done, 2026-11-17)
 

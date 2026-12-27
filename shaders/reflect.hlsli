@@ -25,6 +25,8 @@
 #define SSR_STEPS 56
 #define SSR_FIRST 0.15f   // UNITS: metres
 #define SSR_GROW 1.1f
+#define REFLECT_ROUND 20.0f // UNITS: metres: how far off the ground of the shore map something may stand that the water mirrors (a boat) ...
+#define REFLECT_TOP 80.0f   // ... and how high over the sea (the lantern of the lighthouse; tests/test_town.cpp checks both)
 #define SSR_REFINE 5
 #define SSR_HIDDEN 3.0f // the steps a ray may be behind a nearer thing and still meet what the thing hides from its last point in front
 

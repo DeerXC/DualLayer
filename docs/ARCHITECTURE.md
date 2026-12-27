@@ -316,6 +316,7 @@ A photo's picture (`render/ModelsPhoto.cpp`) has the same samples as the frame's
 Before the water, `Models::CopyForReflection` copies the picture and its depth at one sample a pixel: the water cannot read the target it draws into, nor the depth that tests it.
 The halos read the same depth; nothing after it writes depth.
 Each pixel of lying water walks its reflected ray through the copy in 56 steps, each a tenth longer than the last, and halves the last one five times (`MarchHit`, `RefineHit`; Light on the water, below).
+A ray stops where it leaves the box round the island (`LeavesIsland`): one from the open sea that never crosses it takes no step.
 It adds the colour found to the water's own before the grade (the copy is of the float picture), so both are graded once.
 A miss keeps the sky.
 Timed as `water` by `tools/perf.ps1`.

@@ -25,6 +25,7 @@
 //  10. the distance of the sea from the coast (render/ShoreMap.h, version 25): there and over the whole island; 0 on the quay,
 //      10 m out from the quay's face where the map tool says so (tools/map/island/land.py QUAY_FACE), its far
 //      reach off the map, and never shrinking from the quay's face out to sea
+//  11. nothing that is drawn in any state stands outside the box at whose side a mirrored ray stops (shaders/water.hlsli LeavesIsland)
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -49,6 +50,14 @@
 #include <utility>
 #include <unordered_map>
 #include <vector>
+
+// the shader maths, as C++ (the order matters: see tests/hlsl_shim.h)
+#include "hlsl_shim.h"
+
+#include "../shaders/lighting.hlsli"
+#include "../shaders/reflect.hlsli"
+
+#include "hlsl_shim_end.h"
 
 namespace
 {
@@ -1166,6 +1175,28 @@ void TestShore()
     CHECK(edgeNearest > 6.0f);
 }
 
+void TestMirrored()
+{
+    const town::TownData& t = Town();
+    const dl::ShoreMap& s = t.shore;
+    float top = 0.0f;
+    float off = 0.0f; // the farthest from the ground of the map
+    for (int state = town::TownData::kBase; state < dl::scene::kStateCount; ++state)
+    {
+        for (const dl::BatchVertex& v : t.Bake(state).vertices)
+        {
+            const float x = v.position[0];
+            const float z = v.position[2];
+            top = std::max(top, v.position[1]);
+            off = std::max({off, s.x0 - x, x - (s.x0 + s.texel * static_cast<float>(s.nx)), s.z0 - z,
+                            z - (s.z0 + s.texel * static_cast<float>(s.nz))});
+        }
+    }
+    std::printf("  mirrored: the town is %.1f m high and reaches %.1f m past the map of the shore\n", static_cast<double>(top),
+                static_cast<double>(off));
+    CHECK(top > 40.0f && top < REFLECT_TOP && off < REFLECT_ROUND);
+}
+
 // The boats that ride the surge (version 32, docs/DESIGN.md 5.1): the vertices of a boat and no others carry its
 // middle, a cell of the batch holds them lifted, and every hull floats free of the quay at rest: the surge lifts and
 // leans it and moves it nowhere, so none comes onto the stone.
@@ -1237,6 +1268,7 @@ int main()
     TestSmoothGround();
     TestCulling();
     TestShore();
+    TestMirrored();
     TestAfloat();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

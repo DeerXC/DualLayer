@@ -46,6 +46,22 @@ float3 RefineHit(float3 front, float3 end, float stepLength, float2 size)
     return b;
 }
 
+// How many metres the ray from p in the direction r takes to leave the box of everything that stands (the ground of the shore map, REFLECT_ROUND
+// wider, up to REFLECT_TOP); 0 when it never crosses it.
+float LeavesIsland(float3 p, float3 r)
+{
+    const float3 low = float3(shoreMap.x - REFLECT_ROUND, -1000.0, shoreMap.y - REFLECT_ROUND);
+    const float3 high = float3(shoreMap.x + 1.0 / shoreMap.z + REFLECT_ROUND, REFLECT_TOP, shoreMap.y + 1.0 / shoreMap.w + REFLECT_ROUND);
+    const float3 way = float3(abs(r.x) < 1.0e-6 ? 1.0e-6 : r.x, max(r.y, 1.0e-6), abs(r.z) < 1.0e-6 ? 1.0e-6 : r.z);
+    const float3 toLow = (low - p) / way;
+    const float3 toHigh = (high - p) / way;
+    const float3 enters = min(toLow, toHigh);
+    const float3 leaves = max(toLow, toHigh);
+    const float enter = max(max(enters.x, enters.y), max(enters.z, 0.0));
+    const float leave = min(leaves.x, min(leaves.y, leaves.z));
+    return enter < leave ? leave : 0.0;
+}
+
 // Where the ray from the water, or from wet ground (wetground.hlsli), at p in the direction r (unit) meets the picture (reflect.hlsli):
 // xy the place on the screen, z how much of what is there to take (0 where the ray meets nothing on the screen), w the metres it went. The walk takes
 // `steps` steps, each `grow` times the one before.
@@ -62,10 +78,13 @@ float4 MarchHit(float3 p, float3 r, int steps, float grow)
     float3 before = p; // the last point in front of the picture
     float3 q = p;
     float stepLength = SSR_FIRST;
+    const float last = LeavesIsland(p, r); // past it the ray meets nothing: most rays of the open sea end here, before the first step
+    float walked = 0.0;
     float hidden = 0.0; // the metres walked since then behind something nearer ...
     float cover = 0.0;  // ... and the depth of that thing
-    for (int i = 0; i < steps; ++i)
+    for (int i = 0; i < steps && walked < last; ++i)
     {
+        walked += stepLength;
         q += r * stepLength;
         const float4 clip = mul(float4(q, 1.0), viewProjection);
         if (clip.w <= SSR_NEAR)
