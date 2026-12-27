@@ -1,0 +1,117 @@
+# A man of 42, a fisherman who still pays off his boat: stout, a short full beard, a wool band round the belly, sandals.
+# Put together by tools/skin/person.py from VRoid files that exist (docs/DESIGN.md 6.7), which says what the tables are; the values of [face] are in
+# features.py, of [build] in build.py, of the marks in painted.py and bands.py. Colours are sRGB.
+
+[files]
+body = "gou_v3.vrm"
+hair = "gou_v3.vrm"
+off = ["Shoes"]
+lashes = false
+
+[[cut]]
+cloth = "Bottoms"
+under = 0.3
+
+[[cut]]
+cloth = "Tops"
+under = 1.03
+
+[[take]]
+file = "crowd_f2.vrm"
+cloth = "Shoes"
+name = "Zori_Shoes"
+sole = true
+
+[kin]                               # a face of its own (tools/skin/kin.py)
+faces = [["crowd_b_v3.vrm", -0.5], ["kochi_v3.vrm", 0.6]]
+
+[face]
+eye = [0.8, 0.86]
+tilt = 1
+iris = 0.92
+brow = [1.05, 1.3]
+brow_up = -0.004
+brow_tilt = 17
+nose = 1.55
+mouth = 1.35
+mouth_up = -0.004
+jaw = 0.17
+chin = -0.012
+cheek = 0.07
+chin_wide = 0.1
+
+[build]
+height = 1.68
+head = 0.98
+hips = 0.548
+torso = [1.08, 1.16]
+arm = 0.92
+arm_thick = 1.34
+leg_thick = 1.36
+hand = 1.08
+foot = 1.08
+neck = 0.7
+belly = 0.24
+
+[rest]
+relaxed = 0.6
+
+[colours]
+skin = [0.76, 0.61, 0.5]
+iris = ["17120F", "5A4030"]
+years = 0.35
+line = [0.72, 0.56, 0.5]
+
+[[dye]]
+cloth = "_HAIR"
+colour = "24201F"
+detail = 0.9
+
+[[dye]]
+cloth = "FaceBrow"
+colour = "221D1C"
+detail = 0.2
+
+[[dye]]
+cloth = "FaceEyeline"
+colour = "4A3630"
+detail = 0.2
+
+[[dye]]
+cloth = "Tops"
+colour = "35506B"
+detail = 0.8
+
+[[dye]]
+cloth = "Bottoms"
+colour = "3B3A3C"
+detail = 0.8
+
+[[dye]]
+cloth = "Zori"
+colour = "7A5B3C"
+detail = 0.5
+
+[[mark]]
+kind = "beard"
+colour = "2C2320"
+share = 0.82
+
+[[mark]]
+kind = "band"
+name = "Haramaki"
+on = ["Bottoms"]
+low = 0.865
+high = 1.005
+clear = 0.004
+colour = "E8DCC0"
+stripe = [0.8, 0.88, "B8A67E"]
+within = 0.24
+tuck = ["Tops", 0.2]
+
+[motion]                            # whose motions they are, solved for this body
+clips = [
+    ["player", "walk,idle_l"],
+    ["crowd_l", "stand"],
+    ["masu", "stand_1,talk,saved"],
+]
