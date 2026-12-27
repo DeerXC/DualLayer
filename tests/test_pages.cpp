@@ -646,7 +646,7 @@ void TestListFits(const Pages& loaded)
                         const float right = row.box.x + OverlayBatch::TextWidth(row.text.c_str(), l.listScale) + 0.45f * letter;
                         clear = clear && (right < photo.x - 0.5f * photo.w - lean || row.box.y + 1.1f * letter < photo.y - 0.5f * photo.h - lean);
                     }
-                    clear = clear && photo.x + 0.5f * photo.w + lean < w && photo.y + 0.5f * photo.h + lean < h && photo.h > 0.3f * h; // at 720 and 2160 rows a third: larger letters, read all through the game, before a larger photo
+                    clear = clear && photo.x + 0.5f * photo.w + lean < w && photo.y + 0.5f * photo.h + lean < h && photo.h > 0.35f * h;
                 }
             }
         }

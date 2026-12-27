@@ -227,12 +227,18 @@ inline std::size_t CellsIn(float width, float scale)
 inline bool Roll(Layout& l, const std::vector<pages::ListLine>& list, float scale, float row, float gap)
 {
     const float letter = OverlayBatch::TextHeight(scale);
-    float headings = 0.0f;
+    float headings = 0.0f; // the widest of the groups that need the width: those of more than one name
     float names = 0.0f;
-    for (const pages::ListLine& line : list)
+    for (std::size_t i = 0; i < list.size(); ++i)
     {
-        float& widest = line.heading ? headings : names;
-        widest = std::max(widest, OverlayBatch::TextWidth(line.heading ? text::Say(line.text.c_str()) : line.text.c_str(), scale));
+        if (!list[i].heading)
+        {
+            names = std::max(names, OverlayBatch::TextWidth(list[i].text.c_str(), scale));
+        }
+        else if (i + 2 < list.size() && !list[i + 1].heading && !list[i + 2].heading)
+        {
+            headings = std::max(headings, OverlayBatch::TextWidth(text::Say(list[i].text.c_str()), scale));
+        }
     }
     const float left = headings + 1.2f * letter;
     const float cell = names + 1.1f * letter; // room for the rings of two neighbours
@@ -242,20 +248,21 @@ inline bool Roll(Layout& l, const std::vector<pages::ListLine>& list, float scal
     l.listScale = scale;
     l.columnWidth = l.content.w;
     float y = l.content.y;
-    int in = 0; // the names of this group so far
+    int in = 0; // the names of this group so far, and the columns its heading takes
     for (std::size_t i = 0; i < list.size(); ++i)
     {
         const bool heading = list[i].heading;
+        const std::string word = heading ? text::Say(list[i].text.c_str()) : list[i].text;
         if (heading)
         {
             y += i > 0 ? std::round((row + gap) * letter) : 0.0f;
-            in = 0;
+            // WHY: one long heading of a single name took a column of names from every group, and with it a row from the photo of the ending
+            in = std::max(0, static_cast<int>(std::ceil((OverlayBatch::TextWidth(word.c_str(), scale) + 0.6f * letter - left) / cell)));
         }
         else if (in > 0 && in % across == 0)
         {
             y += std::round(row * letter);
         }
-        const std::string word = heading ? text::Say(list[i].text.c_str()) : list[i].text;
         const float x = heading ? l.content.x : std::round(l.content.x + left + static_cast<float>(in++ % across) * cell);
         const Box box{x, y, OverlayBatch::TextWidth(word.c_str(), scale), letter};
         if (box.Bottom() > l.content.Bottom() || box.Right() > l.content.Right())
