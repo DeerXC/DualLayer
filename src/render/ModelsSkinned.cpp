@@ -42,15 +42,20 @@ constexpr UINT kJointBufferBytes = kPaletteBytes + 64;
 static_assert(kPaletteBytes == 256 * 48, "cbuffer Joints: 256 joints of 48 bytes, then the cloth's run and span");
 static_assert(kJointBufferBytes <= D3D11_REQ_CONSTANT_BUFFER_ELEMENT_COUNT * 16, "a constant buffer holds 64 KB");
 
-/// The files of all the pictures that AddSkinnedModel asks for; one may be there twice.
-/// Adds the pictures that AddSkinnedModel asks for.
+/// Of the drawn shade of a face the shader reads the red alone (character_pass.hlsli FaceFalls), of the body's mask three numbers.
+Texels MaskTexels(const Material& material)
+{
+    return material.shading == Shading::Face ? Texels::Red : Texels::Numbers;
+}
+
+/// Adds the files of all the pictures that AddSkinnedModel asks for; one may be there twice.
 void AddPicturesOf(const SkinModel& model, std::vector<TextureCache::Wanted>& files)
 {
-    const auto add = [&files](const std::string& path, bool linear = false)
+    const auto add = [&files](const std::string& path, Texels texels = Texels::Colours)
     {
         if (!path.empty())
         {
-            files.push_back({path, linear});
+            files.push_back({path, texels});
         }
     };
     const auto addBare = [&add](const std::string& path)
@@ -64,8 +69,9 @@ void AddPicturesOf(const SkinModel& model, std::vector<TextureCache::Wanted>& fi
         add(material.baseColorTexture);
         addBare(material.baseColorTexture);
     }
-    for (const SkinToon& toon : model.toons)
+    for (std::size_t m = 0; m < model.toons.size(); ++m)
     {
+        const SkinToon& toon = model.toons[m];
         if (toon.mtoon)
         {
             addBare(toon.shadeTexture);
@@ -73,10 +79,9 @@ void AddPicturesOf(const SkinModel& model, std::vector<TextureCache::Wanted>& fi
             {
                 add(*colour);
             }
-            for (const std::string* numbers : {&toon.normalTexture, &toon.outlineWidthTexture, &toon.maskTexture})
-            {
-                add(*numbers, true);
-            }
+            add(toon.normalTexture, Texels::Numbers);
+            add(toon.outlineWidthTexture, Texels::Numbers);
+            add(toon.maskTexture, MaskTexels(model.materials[m]));
         }
     }
 }
@@ -257,8 +262,10 @@ void Models::GetSkinnedPictures(const SkinModel& model, const std::vector<int>& 
         paths[kToonMask] = &t.maskTexture;
         for (std::size_t k = 0; k < kToonSlots; ++k)
         {
-            const bool linear = k == kToonNormal || k == kToonOutlineWidth || k == kToonMask; // numbers, not colours
-            ID3D11ShaderResourceView* view = paths[k]->empty() ? nullptr : m_textures.Get(*paths[k], linear);
+            const Texels texels = k == kToonMask                                 ? MaskTexels(model.materials[m])
+                                  : k == kToonNormal || k == kToonOutlineWidth ? Texels::Numbers
+                                                                               : Texels::Colours;
+            ID3D11ShaderResourceView* view = paths[k]->empty() ? nullptr : m_textures.Get(*paths[k], texels);
             if (view == nullptr)
             {
                 // a highlight painted on part of a surface (the hair's band) would cover all of it in the highlight's

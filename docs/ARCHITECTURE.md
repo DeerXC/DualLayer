@@ -538,6 +538,7 @@ The fields of a material are those of glTF, so the cooker of the characters can 
 `render/TextureCache` reads each file once through WIC (the key folds slashes and case, as Windows does).
 It uploads it as `R8G8B8A8_UNORM_SRGB` with a full chain of mips made by `GenerateMips`, which on an sRGB texture averages in linear light.
 The colour pictures of a figure are packed on the way in blocks of 4 x 4 pixels (`render/BlockColour`, BC7 mode 6), a quarter of the memory; their mips are then made on the processor, as the GPU cannot draw into blocks.
+Of the drawn shade of a face the shader reads the red alone, so it goes up in one channel (`Texels::Red`): 25 MB in place of 101 for the 19 faces. The body's mask keeps its four channels, as the tights and the neck read three of them.
 A picture that loses more than 46 dB allow (the irises), the normal maps and the masks stay as they are.
 Sampled wrapped and anisotropic (t6, s3).
 A material without a texture samples a white texel.

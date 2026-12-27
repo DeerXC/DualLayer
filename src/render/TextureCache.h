@@ -4,7 +4,8 @@
 //                  (render/Material.h).
 // Reading: render/Image.h (WIC) gives 8-bit RGBA; the bytes are colours as painted, so the texture is
 //          R8G8B8A8_UNORM_SRGB: the sampler turns them to linear light before filtering, as the shader works in linear.
-//          A texture of numbers (a normal map, a mask) is asked for as linear: R8G8B8A8_UNORM, read as stored.
+//          A texture of numbers (a normal map, a mask) is R8G8B8A8_UNORM, read as stored; one of which the shader reads the red alone (the
+//          drawn shade of a face) is R8_UNORM, a quarter of the memory. WHY at load: the pictures of the figures stay as they are baked.
 // Mips:    a full chain, made on the GPU from the first level (GenerateMips). On an _SRGB texture the hardware averages
 //          in linear light and writes sRGB again, so a small level keeps the brightness of the big one.
 // Packed:  the colour pictures of a figure go to the GPU in blocks (render/BlockColour.h), a quarter of the memory. WHY at load and not into files
@@ -31,6 +32,14 @@
 
 namespace dl
 {
+/// What the bytes of a picture are.
+enum class Texels
+{
+    Colours, ///< sRGB: the sampler turns them to linear light
+    Numbers, ///< as stored
+    Red      ///< as stored, and of the four numbers the red alone: the others read 0, the alpha 1
+};
+
 class TextureCache
 {
   public:
@@ -39,15 +48,14 @@ class TextureCache
 
     /// The texture of the file `path` (UTF-8, relative to the working folder), read and uploaded the first time it is
     /// asked for. Null when the file is missing or not a picture: the log says so once, and later calls give null
-    /// without reading it again. `linear`: the bytes are numbers, not colours (a normal map, the width mask of an
-    /// outline), so the sampler must not turn them from sRGB; the same file asked for both ways is read twice.
-    ID3D11ShaderResourceView* Get(const std::string& path, bool linear = false);
+    /// without reading it again. The same file asked for as two kinds of `texels` is read twice.
+    ID3D11ShaderResourceView* Get(const std::string& path, Texels texels = Texels::Colours);
 
     /// A picture that Get will be asked for.
     struct Wanted
     {
         std::string path;
-        bool linear = false; ///< as Get's
+        Texels texels = Texels::Colours; ///< as Get's
     };
     /// Reads, decodes and packs the files side by side, for the calls of Get that follow. Files that are missing, that the cache
     /// has already or that hold the same bytes as another are not decoded; Get says what is wrong with a missing one, as without this.
@@ -71,7 +79,7 @@ class TextureCache
     {
         std::string key;                                       // TextureKey of the path (render/TextureKey.h)
         std::string mark;                                      // ContentMark of its bytes
-        bool linear = false;                                   // UNORM, not UNORM_SRGB
+        Texels texels = Texels::Colours;
         Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> view; // null: the file could not be made into a texture, or it is put away
         std::shared_ptr<const Ready> kept;                     // what it goes up from again (PutAway); null: it was never put away
     };
@@ -80,12 +88,12 @@ class TextureCache
         std::string path;
         std::string key;
         std::string mark; // empty: the file could not be read
-        bool linear = false;
+        Texels texels = Texels::Colours;
         Image image;                                // no pixels: not decoded, or packed
         std::vector<std::vector<blocks::Block>> packed; // [level]: the picture and its mipmaps in blocks; empty: goes up as it is
     };
-    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> Load(const std::string& path, const std::string& mark, bool linear) const;
-    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> Upload(const Image& image, const char* name, bool linear) const;
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> Load(const std::string& path, const std::string& mark, Texels texels) const;
+    Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> Upload(const Image& image, const char* name, Texels texels) const;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> UploadPacked(const Ready& ready) const;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> UploadReady(const Ready& ready) const;
 
