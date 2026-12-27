@@ -1,6 +1,6 @@
 // KnotWork.h - from E at a knot to the line changed: the few seconds in which she steps up, turns and works on it
 // (docs/DESIGN.md 3.6).
-// Steps:    1. E is offered up to 1.6 m away (scene/Ties.h kReach), an arm is shorter: she walks to kArm from the post and
+// Steps:    1. E is offered up to 1.7 m away (scene/Ties.h kReach), an arm is shorter: she walks to kArm from the post and
 //              turns to it. A thing in the way stops her earlier: the walk is over as soon as she comes no nearer.
 //           2. The hands start; the line changes kChange later, when they are at the knot.
 //           3. Her feet are free again after kHold; the arms come down on the way.

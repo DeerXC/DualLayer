@@ -36,7 +36,7 @@
 namespace dl::tie
 {
 
-inline constexpr float kReach = 1.6f; ///< UNITS: metres on the ground from the feet to a knot, as for a handle (Things.h)
+inline constexpr float kReach = 1.7f; ///< UNITS: metres on the ground from the feet to a knot, as for a handle (Things.h)
 inline constexpr float kRise = 2.6f;  ///< UNITS: metres over the feet up to which a knot is reached with the arms up
 /// UNITS: metres from the side of a thing within which it is not put down. Farther off the solid of it moves the body aside, as a wall does.
 /// WHY not the whole radius of the body (0.35): walked up to straight, the place was too near just as she stood at it, and E did nothing.

@@ -30,7 +30,7 @@
 namespace dl::link
 {
 
-inline constexpr float kReach = 0.9f;  ///< UNITS: metres on the ground from the feet to an end. TUNE: 0.7 .. 1.2
+inline constexpr float kReach = 1.0f;  ///< UNITS: metres on the ground from the feet to an end, over the rail of the trap too (test_route TestWalkedUpTo). TUNE: 0.7 .. 1.2
 inline constexpr float kLevel = 0.5f;  ///< UNITS: metres: an end is on her floor when it is this near to her height
 inline constexpr float kFacing = 1.0f; ///< UNITS: radians to each side of the way the end asks for (about 57 degrees)
 inline constexpr float kOut = 0.35f;   ///< UNITS: seconds to black. TUNE: 0.25 .. 0.5

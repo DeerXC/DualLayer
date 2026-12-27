@@ -27,7 +27,7 @@
 namespace dl::talk
 {
 
-inline constexpr float kReach = 1.9f;  ///< UNITS: metres on the ground between the feet, for E
+inline constexpr float kReach = 2.15f; ///< UNITS: metres on the ground between the feet, for E: over a stall or a table too (test_route TestWalkedUpTo)
 inline constexpr float kLeave = 3.5f;  ///< UNITS: metres at which the talk is over: farther than kReach, so a step aside keeps it
 inline constexpr float kStorey = 1.2f; ///< UNITS: metres of height between the feet that still count as the same floor
 inline constexpr float kFade = 0.15f;  ///< UNITS: seconds

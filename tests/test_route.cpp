@@ -35,15 +35,19 @@
 #include "shipped_town.h"
 #include "app/PlayedRun.h"
 #include "reach.h"
+#include "scene/HomeDoors.h"
 #include "scene/Links.h"
 #include "scene/Moments.h"
 #include "scene/PhotoSpots.h"
 #include "scene/Player.h"
+#include "scene/TalkPlay.h"
 #include "scene/Things.h"
+#include "scene/Ties.h"
 #include "scene/Town.h"
 #include "scene/TriMesh.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -51,6 +55,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <functional>
 #include <initializer_list>
 #include <sstream>
 #include <string>
@@ -129,6 +134,18 @@ std::vector<SteepStair> SteepStairs()
     }
     return out;
 }
+
+/// A place where E does something, as a player walks up to it.
+struct Goal
+{
+    std::string name;
+    Vec3 at{};         ///< what she walks at
+    Vec3 seen{};       ///< and what she has to see of it
+    float low = 0.0f;  ///< UNITS: metres: her feet are from here
+    float high = 0.0f; ///< to here
+    std::function<float(const Vec3& feet)> beyond; ///< UNITS: metres from her feet to where E is offered; 0 or less: it is
+    std::function<bool(float yaw)> side = [](float) { return true; }; ///< from where it is walked up to, by the way she looks as she comes
+};
 
 class Solver
 {
@@ -448,6 +465,78 @@ class Solver
             keys.heading = step.yaw;
             body.Update(keys, {std::sin(step.yaw), 0.0f, std::cos(step.yaw)}, m_state, 1.0f / 60.0f);
         }
+    }
+    /// The real body walks at `goal` from up to 16 sides, each from a cell of the flood that sees it, until something stops her. Counted are the
+    /// walks and those that ended a hand's breadth (kHand) too far away for E. Farther than that something lies between, and she goes round it.
+    void WalkUp(const Goal& goal, int& walks, int& missed) const
+    {
+        constexpr int kSides = 16;
+        constexpr float kFrom = 2.0f;  // UNITS: metres she sets off at, about
+        constexpr float kHand = 0.25f; // UNITS: metres
+        std::array<const Node*, kSides> starts{};
+        const auto off = [&goal](const Vec3& p) { return std::hypot(goal.at.x - p.x, goal.at.z - p.z); };
+        const auto cell = [this](const Node& n) { return Vec3{X(n.i), n.y, Z(n.j)}; };
+        const auto level = [&goal](const Vec3& p) { return p.y >= goal.low && p.y <= goal.high; };
+        for (const Node& n : m_all)
+        {
+            const Vec3 p = cell(n);
+            if (n.tiles || std::fabs(off(p) - kFrom) > 1.0f || !level(p) || !goal.side(std::atan2(goal.at.x - p.x, goal.at.z - p.z)) || !Sees(p, goal.seen))
+            {
+                continue;
+            }
+            const float turn = std::atan2(p.x - goal.at.x, p.z - goal.at.z) / 6.2831853f + 1.0f;
+            const Node*& start = starts[static_cast<std::size_t>(turn * kSides + 0.5f) % kSides];
+            if (start == nullptr || std::fabs(off(p) - kFrom) < std::fabs(off(cell(*start)) - kFrom))
+            {
+                start = &n;
+            }
+        }
+        for (const Node* start : starts)
+        {
+            if (start == nullptr)
+            {
+                continue;
+            }
+            dl::Player body;
+            body.SetTown(&m_moments);
+            body.Place({X(start->i), start->y + kBody.eyeHeight, Z(start->j)});
+            Vec3 feet = body.Feet();
+            int still = 0;
+            for (int frame = 0; frame < 180 && still < 12 && off(feet) > 0.1f; ++frame)
+            {
+                const float yaw = std::atan2(goal.at.x - feet.x, goal.at.z - feet.z);
+                dl::Player::Input keys;
+                keys.moveForward = 1.0f;
+                keys.heading = yaw;
+                body.Update(keys, {std::sin(yaw), 0.0f, std::cos(yaw)}, m_state, 1.0f / 60.0f);
+                const Vec3 now = body.Feet();
+                still = std::hypot(now.x - feet.x, now.z - feet.z) < 0.003f && frame > 12 ? still + 1 : 0;
+                feet = now;
+            }
+            ++walks;
+            if (goal.beyond(feet) > 0.0f && goal.beyond(feet) < kHand && level(feet) && Sees(feet, goal.seen))
+            {
+                ++missed;
+                std::printf("    %s: stopped at %.2f %.2f %.2f, %.2f m out of reach\n", goal.name.c_str(), static_cast<double>(feet.x), static_cast<double>(feet.y),
+                            static_cast<double>(feet.z), static_cast<double>(goal.beyond(feet)));
+            }
+        }
+    }
+    /// Nothing solid lies between her eyes at `feet` and `at`, but for the last 0.3 m, where the thing itself may stand.
+    bool Sees(const Vec3& feet, const Vec3& at) const
+    {
+        const Vec3 eye{feet.x, feet.y + kBody.eyeHeight, feet.z};
+        const float length = std::hypot(at.x - eye.x, at.y - eye.y, at.z - eye.z);
+        for (float t = 0.0f; t < length - 0.3f; t += 0.04f)
+        {
+            const float k = t / length;
+            Vec3 ball{eye.x + (at.x - eye.x) * k, eye.y + (at.y - eye.y) * k, eye.z + (at.z - eye.z) * k};
+            if (m_moments.PushOut(ball, 0.03f, m_state) > 0.0f)
+            {
+                return false;
+            }
+        }
+        return true;
     }
     /// Prints the way the flood found to near `p`: its runs off an edge and every 8th cell.
     void Way(const Vec3& p) const
@@ -1378,6 +1467,92 @@ void TestWaysJogged()
     CHECK(ways > 0);
 }
 
+/// Every place of the tables where E does something: the ends of the links, the handles and marks, the knots, the doors of the homes, the people.
+std::vector<Goal> Goals(int state)
+{
+    std::vector<Goal> goals;
+    const auto flat = [](const Vec3& a, const Vec3& b) { return std::hypot(a.x - b.x, a.z - b.z); };
+    for (const dl::link::Way& way : LinkWays())
+    {
+        const dl::link::End from = way.from;
+        const auto turned = [from](float yaw) { return std::fabs(std::remainder(yaw - from.yaw, 6.2831853f)) <= dl::link::kFacing; };
+        const auto beyond = [from, flat](const Vec3& feet) { return flat(feet, from.feet) - dl::link::kReach; };
+        const Vec3 ahead{from.feet.x + 0.8f * std::sin(from.yaw), from.feet.y, from.feet.z + 0.8f * std::cos(from.yaw)}; // what the link is about: a door, a trap, a ladder
+        goals.push_back({"link " + way.name, ahead, {from.feet.x, from.feet.y + 1.0f, from.feet.z}, from.feet.y - 0.5f, from.feet.y + 0.5f, beyond, turned});
+    }
+    for (const town::ThingDef& d : Town().things)
+    {
+        const Vec3 at = d.handle;
+        const bool here = !d.text.empty() && (state == kEvening || d.verb == town::Verb::Read);
+        const auto beyond = [at, flat](const Vec3& feet) { return flat(feet, at) - town::kHandleReach; };
+        if (here)
+        {
+            goals.push_back({"thing " + d.name, at, at, at.y - 2.5f, at.y + 0.5f, beyond});
+        }
+    }
+    std::string error;
+    dl::tie::Ties ties;
+    dl::talk::Talks talks;
+    dl::stand::Stands stands;
+    dl::day::Day day;
+    CHECK(ties.Load("data/ties.tsv", error));
+    CHECK(talks.Load("data/people.tsv", "data/talk.tsv", error) && stands.Load("data/stands.tsv", talks, error));
+    for (const dl::tie::Line& line : ties.All())
+    {
+        for (const dl::tie::Place& place : line.places)
+        {
+            const Vec3 at = place.knot;
+            const float side = line.bare ? place.post : 0.0f;
+            if (state == kEvening && line.placed)
+            {
+                goals.push_back({"knot " + line.name + " " + place.name, at, at, at.y - dl::tie::kRise, at.y,
+                                 [at, side, flat](const Vec3& feet) { return flat(feet, at) - side - dl::tie::kReach; }});
+            }
+        }
+    }
+    std::ifstream doors("data/doors.tsv"); // read here for the places alone: the class asks for the table of the homes too
+    for (std::string row; std::getline(doors, row);)
+    {
+        std::istringstream words(row);
+        std::string kind, home;
+        Vec3 at{};
+        if (words >> kind >> home >> at.x >> at.y >> at.z && kind == "door")
+        {
+            goals.push_back({"door " + home, at, {at.x, at.y + 1.2f, at.z}, at.y - 0.6f, at.y + 0.6f, [at, flat](const Vec3& feet) { return flat(feet, at) - dl::home::Doors::kReach; }});
+        }
+    }
+    for (const dl::stand::Stand& one : stands.All())
+    {
+        const Vec3 at = one.feet;
+        if (one.placed && (one.moment == dl::day::Moment::Night) == (state == kNight))
+        {
+            goals.push_back({"person " + one.person, at, {at.x, at.y + 1.2f, at.z}, at.y - 0.6f, at.y + 0.6f, [at, flat](const Vec3& feet) { return flat(feet, at) - dl::talk::kReach; }});
+        }
+    }
+    return goals;
+}
+
+/// Walked up to until something stops her, a thing is in the reach of E: no rail and no counter holds her a hand's breadth too far away.
+void TestWalkedUpTo()
+{
+    Solver s(Town(), Body::Intended);
+    int all = 0;
+    for (const int state : {kEvening, kNight})
+    {
+        s.Flood(state == kEvening ? Town().spawn : Vec3{-2.14f, 58.4f, 11.34f}, state); // the night begins on the gallery
+        for (const Goal& goal : Goals(state))
+        {
+            int walks = 0;
+            int missed = 0;
+            s.WalkUp(goal, walks, missed);
+            all += walks;
+            CHECK(missed == 0);
+        }
+    }
+    std::printf("  walked up to what E does something at: %d times\n", all);
+    CHECK(all > 1000);
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -1535,6 +1710,7 @@ int main(int argc, char** argv)
     CHECK(!SteepStairs().empty()); // the way up to the radio room of the office
     TestTiles();
     TestWaysJogged();
+    TestWalkedUpTo();
     Tally intended;
     Tally maximal;
     std::size_t intendedCells = 0;

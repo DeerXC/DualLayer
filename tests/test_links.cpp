@@ -72,7 +72,7 @@ void TestOffer()
     CHECK(verb({0.5f, 1.0f, 0.3f}, kWest) == "GO UP");
     CHECK(verb({0.5f, 1.0f, 0.3f}, kWest + 4.0f * kEast + 0.8f) == "GO UP"); // the yaw of the camera counts on over a turn
     CHECK(verb({0.5f, 1.0f, 0.3f}, kWest + 1.2f).empty());                   // turned away
-    CHECK(verb({1.0f, 1.0f, 0.0f}, kWest).empty());                          // too far
+    CHECK(verb({1.1f, 1.0f, 0.0f}, kWest).empty());                          // too far
     CHECK(verb({0.0f, 2.0f, 0.0f}, kWest).empty());                          // on a stair over it
     for (const Way& way : links.Ways())
     {

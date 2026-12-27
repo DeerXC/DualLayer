@@ -52,7 +52,7 @@
 namespace dl::town
 {
 inline constexpr float kHandleReach =
-    1.6f; ///< UNITS: metres between the feet and a handle (on the ground plane), for E
+    1.7f; ///< UNITS: metres between the feet and a handle (on the ground plane), for E: as near as a table or a shut gate lets her come (test_route TestWalkedUpTo)
 /// UNITS: metres the floor under a pushed thing may lie over or under its bottom, at any corner: a seam or a worn flag, not a tread (0.15 m and
 /// more): a heavy thing is not pushed up a stair, nor over an edge
 inline constexpr float kPushSill = 0.06f;
