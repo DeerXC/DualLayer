@@ -8,6 +8,7 @@ The boats, the floor and the gangway stand in every state before the storm; the 
 The stage's own frame: s along the two boats toward the quay, n toward the public, z over the water.
 """
 import math
+import types
 
 import numpy as np
 from shapely.geometry import MultiPoint
@@ -16,7 +17,7 @@ from .. import fleet, spec
 from ..mesh import P, Mesh
 from ..terrain import quay_face
 from .blocks import tone
-from .boats import FLOOR, Hull, deck_mat, hull_section, hung_tyre, lofted_hull, planks_inside, planks_outside, rope, rope_posts, round_pole, rudder, stow, thwart, timber
+from .boats import FLOOR, Hull, deck_mat, hull_section, hung_tyre, lofted_hull, oar, planks_inside, planks_outside, rope, rope_posts, round_pole, rudder, stow, thwart, timber
 from .fair import fair_crate
 from .goods import heaped_net
 from .wreck import set_down, turned
@@ -597,10 +598,59 @@ def fallen_lantern(m, x, y, turn, press):
             m.tube(p, q, 0.005, 0.005, HEMP, n=5, cap=False)
 
 
+def washed_in(m):
+    """What the wave left in the thrown boat: she holds water up to the lowest place of her rim, level however she lies, on it floats a tub, and an oar that broke
+    leans out over the rail."""
+    w, k = STORM["thrown"], STORM["washed_in"]
+    h = big_hull(0.0, 0.0, 0.0, w["size"], (), 0.5)
+    floor = FLOOR * h.b["depth"]
+    at = lambda t, up, side: turned(h.within(t, up, side, 0.05), w)
+    ts = np.linspace(-0.97, 0.56, 30)
+    low = min((-1, 1), key=lambda side: turned((0.0, side, 0.0), w)[2])              # the side she lies on
+    level = min(at(t, h.edge(t)[1], low)[2] for t in ts) - k["under"]
+    rows = []
+    for t in ts:                                                                     # down the low side, over the floor and up the other: where that line dips under the water and comes out
+        rim = h.edge(t)[1]
+        line = np.array([at(t, up, low) for up in np.linspace(rim, floor, 9)] + [at(t, up, -low) for up in np.linspace(floor, rim, 9)])
+        wet = np.nonzero(line[:, 2] < level)[0]
+        if len(wet):
+            ends = ((wet[0] - 1, wet[0]), (wet[-1] + 1, wet[-1]))
+            rows.append([line[a] + (line[b] - line[a]) * (line[a][2] - level) / (line[a][2] - line[b][2]) for a, b in ends])
+    with m.part("cloth", False):
+        for (a, b), (c, d) in zip(rows, rows[1:]):
+            m.quad(*(tuple(p) for p in ((a, c, d, b) if low < 0 else (b, d, c, a))), k["look"])
+
+    def afloat(t, across):
+        """The point of the water at the part t of the boat's length, `across` from her low side."""
+        a, b = rows[int(np.argmin(np.abs(ts[:len(rows)] - t)))]
+        return a + (b - a) * across
+    own = types.SimpleNamespace(put=tuple)                                           # what floats lies as the water does, not as she
+    look = dict(fleet.BASE, sheer=w["look"][0])
+    with m.part("wood", False):
+        t, across, r, tall, turn = k["tub"]
+        c, q = afloat(t, across), math.radians(turn)
+        way, side = np.array([math.cos(q), math.sin(q), -0.12]), np.array([-math.sin(q), math.cos(q), 0.0])
+        ring = lambda e, g: [c + way * e * tall + side * g * r * math.cos(a) + (0.0, 0.0, g * r * math.sin(a) + 0.02) for a in np.linspace(0, 2 * math.pi, 15)]
+        shape = ((0.0, 0.0, 0.8), (0.0, 0.86, 0.8), (0.25, 0.90, 1.0), (0.25, 0.94, 0.45), (0.38, 0.95, 0.45), (0.38, 0.92, 1.0), (0.78, 0.97, 1.0), (0.78, 1.01, 0.45), (0.92, 1.02, 0.45), (0.92, 0.98, 1.0),
+                 (1.0, 1.0, 1.1), (1.0, 0.9, 0.9), (0.08, 0.76, 0.5), (0.08, 0.0, 0.4))                                                      # along it, its radius, the tone: the outside with two hoops, the rim, the inside
+        for (e0, g0, _c), (e1, g1, col) in zip(shape, shape[1:]):
+            A, B = ring(e0, g0), ring(e1, g1)
+            for a0, a1, b1, b0 in zip(A, A[1:], B[1:], B):
+                m.quad(*(tuple(p) for p in (a0, a1, b1, b0)), tone(look["crate"], col))
+        t0, out, (t1, c1) = k["oar"]
+        b = afloat(t1, c1)
+        rest = at(t0, h.edge(t0)[1], low) + (0.0, 0.0, h.kind["rail_thick"] + 0.05)                                 # on the low rail, the torn end out over the quay
+        a = rest + (rest - b) / np.linalg.norm(rest - b) * out
+        oar(m, own, a, b, look["spar"], look["sheer"])
+        d = (a - b) / np.linalg.norm(a - b)
+        round_pole(m, own, a, a + 0.10 * d + (0.0, 0.0, 0.015), 0.022, 0.003, tone(fleet.BARE, 1.15), n=5)          # the torn end, pale
+
+
 def washed_up(m):
-    """The soft heaps at the foot of the thrown boat, lit round as the hulls are: face by face each net was a pile of shards, some of them bright with the wet sky."""
+    """The soft heaps at the foot of the thrown boat and what lies in it, lit round as the hulls are: face by face each net was a pile of shards, some of them bright with the wet sky."""
     spilled_nets(m)
     wrack(m)
+    washed_in(m)
 
 
 def broken(m):
