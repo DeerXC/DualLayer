@@ -1212,6 +1212,10 @@ void TestSquarePaving()
     CHECK(most - least < 0.03f);
     CHECK(at(SQUARE_REACH + 0.3f, south, fine) == 1.0f && joint == 0.0f);
     CHECK(SquarePaving(SQUARE_X + 1.0f, SQUARE_HEIGHT + 0.3f, SQUARE_Z - 3.0f, fine, fine).x == 1.0f);
+    // the limestone lies on the rings and the band, at their level, and ends with them
+    CHECK(SquareStone(SQUARE_X + 1.0f, SQUARE_HEIGHT, SQUARE_Z - 3.0f, fine) == 1.0f);
+    CHECK(SquareStone(SQUARE_X + SQUARE_BAND + 0.1f, SQUARE_HEIGHT, SQUARE_Z, fine) == 0.0f);
+    CHECK(SquareStone(SQUARE_X + 1.0f, SQUARE_HEIGHT + 0.3f, SQUARE_Z - 3.0f, fine) == 0.0f);
 }
 
 // ---- 6. the storm surge of the opening (docs/DESIGN.md 5.1 beat 5, shaders/surge.hlsli)
