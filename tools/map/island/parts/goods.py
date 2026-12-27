@@ -249,6 +249,38 @@ def coil(at, r, turns, thick, col=ROPE):
             at.bar('cloth', a, b, thick, tone(col, (1.0, 0.88)[t % 2]), n=5)
 
 
+def heaped_net(mesh, at, way, size, rng, colour, cork, every=0.15):
+    """A net in a low heap at the point `at`: a mound in folds, half as long and half as wide as `size` says and so high, turned by `way`; the meshes over it as two families of cords,
+    one `every` part of its radius, and its head rope round the foot with the corks on it. All of it is of the role wood: tanned cord, brown at night as planks are."""
+    turns, rings = 28, 5
+    long, wide, high = size
+    ca, sa = math.cos(way), math.sin(way)
+
+    def point(f, a, up=0.0):
+        """The point of the mound at the share f of its radius and the angle a: folds run down it, deeper toward the foot."""
+        edge = 1.0 + 0.10 * math.sin(3 * a + 1.0) + 0.05 * math.sin(7 * a)
+        u, v = long * f * edge * math.cos(a), wide * f * edge * math.sin(a)
+        return (at[0] + u * ca - v * sa, at[1] + u * sa + v * ca, at[2] + 0.02 + up + high * (1.0 - f ** 2.2) * (1.0 + 0.22 * f * math.sin(9 * a + 4 * f)))
+    step = 2 * math.pi / turns
+    with mesh.part('wood', False):
+        for r in range(rings):
+            f0, f1 = r / rings, (r + 1) / rings
+            for k in range(turns):
+                a, b = k * step, (k + 1) * step
+                mesh.quad(point(f0, a), point(f1, a), point(f1, b), point(f0, b), tone(colour, 0.45))
+        for d in np.arange(-0.9, 0.95, every):                                   # the cords: straight lines over the mound both ways, so that the meshes cross its top too
+            reach = math.sqrt(max(1.0 - d * d, 0.0))
+            for turn in (0.6, 0.6 + math.pi / 2):
+                line = [(d * math.cos(turn) - e * math.sin(turn), d * math.sin(turn) + e * math.cos(turn)) for e in np.linspace(-reach, reach, 9)]
+                line = [point(math.hypot(u, v), math.atan2(v, u), 0.012) for u, v in line]
+                for p, q in zip(line, line[1:]):
+                    mesh.tube(p, q, 0.007, 0.007, tone(colour, 1.25), n=3, cap=False)
+        for k in range(turns):
+            mesh.tube(point(1.03, k * step, 0.01), point(1.03, (k + 1) * step, 0.01), 0.014, 0.014, tone(colour, 1.4), n=4, cap=False)
+            if k % 3 == 0:
+                mesh.blob(np.array(point(1.03, k * step, 0.025)), 0.045, 0.8, cork, rng, colvar=0.05)
+
+
 def net(at, wide, long, sag=0.1, mesh_size=0.09, floats=0, colour=NET):
     """A net that hangs from the line from (-wide/2, 0, 0) to (wide/2, 0, 0): its cords cross in diamonds, corks along its head."""
     n, m = int(wide / mesh_size), int(long / mesh_size)

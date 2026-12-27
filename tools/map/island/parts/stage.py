@@ -16,8 +16,9 @@ from .. import fleet, spec
 from ..mesh import P, Mesh
 from ..terrain import quay_face
 from .blocks import tone
-from .boats import FLOOR, Hull, deck_mat, hull_section, hung_tyre, lofted_hull, net_heap, planks_inside, planks_outside, rope, rope_posts, round_pole, rudder, stow, thwart, timber
+from .boats import FLOOR, Hull, deck_mat, hull_section, hung_tyre, lofted_hull, planks_inside, planks_outside, rope, rope_posts, round_pole, rudder, stow, thwart, timber
 from .fair import fair_crate
+from .goods import heaped_net
 from .wreck import set_down, turned
 
 S, PUBLIC, STORM = spec.STAGE, spec.STAGE_PUBLIC, spec.STAGE_STORM
@@ -512,10 +513,7 @@ def washed_crates(m):
 def spilled_nets(m):
     """The nets of the thrown boat, wet, heaped along the line on which it lies."""
     for x, y, turn, size, seed in STORM["nets"]:
-        local, h = Mesh(), Hull(0.0, 0.0, 0.0, fleet.YARD, dict(length=5.0, beam=1.8, depth=0.9, bow=0.34))
-        with local.part("wood", False):
-            net_heap(local, h, fleet.BASE, (0.0, 0.0), size, seed)
-        set_down(m, local, dict(at=(x, y, quay_top(x, y) - FLOOR * h.b["depth"] - 0.04), heading=turn, heel=0.0, trim=0.0))
+        heaped_net(m, (x, y, quay_top(x, y) + 0.01), math.radians(turn), size, np.random.default_rng(seed), fleet.BASE["net"], fleet.BASE["cork"], every=0.10)
 
 
 def wrack(m):
