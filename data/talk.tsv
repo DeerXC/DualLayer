@@ -149,6 +149,18 @@ dusk.crowd_i	crowd_i	evening			crowd_i	smile	旗、きれいだろう。昼か�
 dusk.crowd_j	crowd_j	evening			crowd_j	smile	最後の歌まで、いるつもりさ
 dusk.crowd_k	crowd_k	evening			crowd_k	smile	待ってるだけで、わくわくするね
 dusk.crowd_l	crowd_l	evening			crowd_l	smile	帰ってきてたんだね。……ゆっくりしておいき
+# where Sora is (scene/Where.h, DESIGN 5.2): Nagi asks herself, and thinks of the photo that is picked. Drafts (2026-12-27)
+where.ask	nagi	night	!flag:sora		nagi		……ソラは、どこにいる？
+where.N1	nagi	night	photo:N1		nagi		灯台は、もう見た。……誰も、いなかった
+where.N2	nagi	night	photo:N2		nagi		港務所には、コチさんがずっといた。……ソラなら、気づいてる
+where.N3	nagi	night	photo:N3		nagi		広間に残ってたのは、スズの鞄だけだった
+where.N4	nagi	night	photo:N4		nagi		石段で見つかったのは、三人。……ソラは、いなかった
+where.N5	nagi	night	photo:N5		nagi		魚屋には、ヒラさんしかいなかった
+where.N6	nagi	night	photo:N6		nagi		教会にいたなら、誰かが見てる
+where.E1	nagi	night	photo:E1		nagi		舞台なら、スズが気づいてる
+where.E2	nagi	night	photo:E2		nagi		風の強い岸壁に、ひとりでは来ない
+where.E3	nagi	night	photo:E3		nagi		父さんのそばにいたなら、父さんは探してない
+where.E4	nagi	night	photo:E4	learn:sora_place	nagi	surprise	「ママのへや、ひみつ」……母さんの写真館。ソラは、あの中にいる
 # the stop near Sora: Nagi says it by herself at Sora's stop distance, until the finale (DESIGN 3.15, scene/Sight.h)
 sight.stop	sora	*			nagi		見つかったら、写真が消える。……今はまだ
 # draft (2026-12-25), for the author to correct: the same stop once the three threads are done

@@ -71,7 +71,7 @@ PARTS = [
     Part("stair", "play_stair", "the stair, start to end", 290,
          save=dict(flags="aerial sea_watch stair", facts="broken_prop stone_arch lintel_crack gou_timber handcart_stone", talked="gou:noon", photos="N4"), log=[(WALKED, 2, 2)]),
     Part("family", "play_family", "the family's clues, played", 290,
-         save=dict(facts="teru_studio spare_key chalk_drawings", talked="teru:evening", photos="E3")),
+         save=dict(facts="teru_studio spare_key chalk_drawings sora_place", talked="teru:evening", photos="E3")),
     Part("ending", "play_ending", "the finale and the ending, start to end", 290, save=dict(flags="sora"),
          # both figures play the scene that is keyed for two: cooked files that the repository does not hold (tools/skin/keyed.py)
          log=[(WALKED, 3, 3), ("link gallery_down", 1, 1), ("link gallery_up", 1, 1), ("nagi plays the scene embrace", 1, None), ("sora plays the scene embrace", 1, None)],

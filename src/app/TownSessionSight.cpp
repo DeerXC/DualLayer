@@ -85,7 +85,7 @@ void TownSession::DrawSight()
     }
     if (m_watch.LineLeft() > 0.0f)
     {
-        const std::string_view said = sight::FinaleOpen(m_scene.Progress()) ? sight::kDoorEntry : sight::kStopEntry;
+        const std::string_view said = m_scene.Progress().Knows(where::kPlace) ? sight::kDoorEntry : sight::kStopEntry;
         for (const talk::Entry& entry : m_talks.Entries())
         {
             if (entry.id == said && !entry.lines.empty())

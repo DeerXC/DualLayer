@@ -88,6 +88,7 @@
 #include "scene/Crowd.h"
 #include "scene/StairAhead.h"
 #include "scene/WayBack.h"
+#include "scene/Where.h"
 
 #include <array>
 #include <cstdint>
@@ -201,6 +202,8 @@ class TownSession
     void PhotoKeys(Frame& frame, bool q, int step);
     /// The chosen photo goes to the other person: the camera cuts to the two of them.
     void ShowPhoto();
+    void AskWhere(const Frame& frame); ///< where Sora is, picked from the photos (scene/Where.h)
+    void RaiseWhere();
     void ApplyMapOption(const Frame& frame, int option);
     /// The book open (at the map or at the page last read) or shut: the mouse is free while it is open.
     void OpenBook(bool map);
@@ -531,6 +534,9 @@ class TownSession
     float m_playedDrive = 0.0f;    ///< loops done
     Deed m_handsBegin = Deed::None; ///< for the one frame in which a clip of her hands begins
     bool m_justTied = false;       ///< a knot she has just made or undone: to work on it again is not told before she has stepped away
+    where::Step m_where = where::Step::Open;
+    std::size_t m_whereKnown = 0;  ///< the known facts as the question was put away
+    int m_whereClues = 2;          ///< [finale] clues
     bool m_photosRaised = false;   ///< she has raised them once: the prompt of Q goes
     bool m_photoShown = false;   ///< one was shown once: its key is told no more
     bool m_escDown = false;

@@ -776,6 +776,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Suzu is asked not to sing on the quay before she says where she will; the way back is prompted as the lantern hangs; one thought in passing less (2026-12-27, DESIGN 8.9 and 5.1).
 - The way to the second photo: it is shown beside her words, and the camera, the step onto the spot and the mouse are prompted once more (2026-12-27, DESIGN 3.13 and 10.6).
 - Too late in the evening, her aim is the noon photo of the same pole (2026-12-27, DESIGN 3.13).
+- Where Sora is, picked by the player from the ten photos: an aim named the door before (2026-12-27, DESIGN 5.2, `src/scene/Where.h`).
 - The other photos have places too: Nagi knows the bent pole from one of them; the lantern at noon says why it is worth a hand (2026-12-27, DESIGN 3.13).
 - What to do next and why, after a first reading of the opening: the lantern as a try, the way to Suzu, help on the thread of the letters first (2026-12-27, DESIGN 10.6).
 - The keg that was saved is seen from before the roof, over the line of old storms; a thing she hides herself is shown from elsewhere (2026-12-27, DESIGN 3.7).

@@ -81,6 +81,7 @@ void TownSession::StartGame(GameStart start, const std::filesystem::path& save)
     std::erase_if(m_nightFlags, [&unseen](const std::string& flag) { return unseen.count(flag) > 0; });
     m_passings.Restart();
     m_soraWord = SoraWord::Open;
+    m_where = where::Step::Open;
     m_aims.Restart();                  // but she says what she is about: whoever comes back has forgotten where the game stood
     m_links.Restart();                 // the ways of the game before
     m_lampLit = false; // the title's; the opening lights it again

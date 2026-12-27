@@ -1,5 +1,5 @@
 # The family's clues (docs/DESIGN.md 8.11), played by tools/playthrough.py as the game goes on from the save of tests/play_stair.txt:
-# Teru in the lower town at night, E3, Teru before the lighthouse in the evening, and the two clues at home in the night.
+# Teru in the lower town at night, E3, Teru before the lighthouse in the evening, the two clues at home in the night, and where Sora is.
 290 put 13.6 8.3 -8.3 0.3 0
 330 tap E
 400 tap E
@@ -32,4 +32,26 @@
 2300 put 4.75 34.85 7.9 4.5 0
 2360 tap E
 2610 report drawings
-2630 close
+# where Sora is, picked from the photos that come up by themselves: a wrong one, the question again, the last of the ten
+2900 report ask
+2920 tap E
+2980 report photos
+3000 tap E
+3120 report wrong
+3160 tap E
+3400 report again
+3410 tap D
+3420 tap D
+3430 tap D
+3440 tap D
+3450 tap D
+3460 tap D
+3470 tap D
+3480 tap D
+3490 tap D
+3560 report right
+3580 tap E
+3720 report place
+3760 tap E
+3960 report aim
+3980 close

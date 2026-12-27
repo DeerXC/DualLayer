@@ -158,6 +158,11 @@ class TalkPlay
     {
         return m_running;
     }
+    /// Whether she talks with herself (scene/Where.h): there is nobody to turn to.
+    bool Alone() const
+    {
+        return m_now.entry.person == kPlayer;
+    }
     /// The person of the talk, and where they stand.
     const std::string& With() const
     {

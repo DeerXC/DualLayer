@@ -28,6 +28,7 @@
 #include "check.h"
 #include "render/Font12.h"
 #include "scene/Talk.h"
+#include "scene/Where.h"
 
 #include <cstddef>
 #include <cstdio>
@@ -368,6 +369,34 @@ void TestData()
     CHECK(boxes == 0); // python tools/font/bake.py
 }
 
+/// Where Sora is: when it is asked, and that each of the ten photos is answered, one of them with the place (scene/Where.h).
+void TestWhere()
+{
+    dl::day::Day day;
+    for (const char* flag : {"aerial", "sea_watch", "stair"})
+    {
+        CHECK(!dl::where::MayAsk(day, Moment::Night, 0) && day.Set(flag));
+    }
+    CHECK(dl::where::MayAsk(day, Moment::Night, 0) && !dl::where::MayAsk(day, Moment::Evening, 0) && !dl::where::MayAsk(day, Moment::Night, 1));
+    CHECK(day.Learn("spare_key") && !dl::where::MayAsk(day, Moment::Night, 2));
+    CHECK(day.Learn("teru_studio") && dl::where::MayAsk(day, Moment::Night, 2));
+
+    dl::talk::Talks t;
+    std::string error;
+    CHECK(t.Load("data/people.tsv", "data/talk.tsv", error) && t.Named(dl::where::kAsk) != nullptr);
+    for (const std::string& photo : dl::day::Photos())
+    {
+        const dl::talk::Entry* e = t.Answer(dl::talk::kPlayer, day, Moment::Night, photo);
+        CHECK(IdOf(e) == "where." + photo);
+        dl::day::Day after = day;
+        if (e != nullptr)
+        {
+            dl::talk::Apply(*e, after, Moment::Night);
+        }
+        CHECK(dl::where::MayAsk(after, Moment::Night, 2) == (photo != "E4")); // the right one ends the question
+    }
+}
+
 } // namespace
 
 int main()
@@ -380,6 +409,7 @@ int main()
     TestEveryone();
     TestLoad();
     TestData();
+    TestWhere();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

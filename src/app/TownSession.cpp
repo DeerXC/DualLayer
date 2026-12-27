@@ -114,6 +114,7 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     StartPhotos();
     m_book.SetSettings(notepage::ReadNotebookSettings(m_config), help::ReadHelpSettings(m_config));
     m_aims.SetHintAfter(help::ReadHelpSettings(m_config).aimHintSeconds);
+    m_whereClues = where::ReadClues(m_config);
     if (std::string error; !m_scene.Ties().Load("data/ties.tsv", error))
     {
         DL_LOG_ERROR("Main", "no line can be untied: %s", error.c_str());
@@ -362,6 +363,7 @@ void TownSession::ReloadConfig()
     m_sightSettings = sight::ReadSightSettings(m_config);
     m_book.SetSettings(notepage::ReadNotebookSettings(m_config), help::ReadHelpSettings(m_config));
     m_aims.SetHintAfter(help::ReadHelpSettings(m_config).aimHintSeconds);
+    m_whereClues = where::ReadClues(m_config);
     LoadTalks();
     m_menu.SetVolumes(menu::LoadSettingsFile(m_settingsFile, sound::ReadVolumes(m_config)));
     SetSoundVolumes();
@@ -504,7 +506,7 @@ void TownSession::WalkAndUse(const Frame& frame)
     {
         m_avatarYaw = TurnHeading(m_avatarYaw, toWork, frame.dt, 14.0f, most, rise, m_avatarTurn);
     }
-    else if (m_talk.Running())
+    else if (m_talk.Running() && !m_talk.Alone())
     {
         // she stands and talks: to the other one, whichever way she came from
         const Vec3 feet = m_player.Feet();

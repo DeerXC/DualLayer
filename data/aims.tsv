@@ -20,6 +20,8 @@ arch	!stair stone_arch	次は、階段の三人を。……助けたい	木じ�
 both	!sea_watch !stair	次は、スズを。……岸壁で、歌わせたくない	祭りの支度は、いつも市場の広間。……二階へは、裏の路地から		hall_upper
 quay	!sea_watch	次は、スズを。……岸壁で、歌わせたくない	祭りの支度は、いつも市場の広間。……二階へは、裏の路地から		hall_upper
 stair	!stair	次は、階段の三人を。……助けたい	崩れた階段のそばに、折れた柱が残ってた
+# the place once it was picked from the photos (scene/Where.h): until then nobody names it
+last_place	!sora sora_place	夕方の、あの扉へ。……ソラが、待ってる	夕方の写真は、西の岸壁から撮ってた
 last_awning	!sora !awning	あとは、ソラと……魚屋のヒラさん	魚屋の日よけ……昼は、どうやって立っていたんだろう
 last_candles	!sora !candles	あとは、ソラと……教会のハゼさん	教会の入口、真っ暗だった。……雨で、消えたんだ
-last	!sora	みんな、帰ってきた。……あとは、ソラだけ	母さんの写真館。……夕方の、あの扉だ
+last	!sora	みんな、帰ってきた。……あとは、ソラだけ	家に、何か残ってるかもしれない。……父さんも、下の町にいる

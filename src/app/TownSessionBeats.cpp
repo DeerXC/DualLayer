@@ -113,6 +113,7 @@ void TownSession::PlayBeats(Frame& frame)
     }
     SayNotYet();
     KeepAim(frame);
+    AskWhere(frame);
     SayInPassing(frame);
     if (!m_beat.Playing() && m_beat.Line() == nullptr && !m_beat.Locked())
     {

@@ -100,7 +100,7 @@ void TownSession::MoveFigure(const Frame& frame, const Vec3& feet)
         const int seen = m_things.Reachable(m_player.Feet(), state); // the thing E would use: she looks at it
         motion.lookSet = seen >= 0;
         motion.lookAt = seen >= 0 ? m_things.HandleOf(static_cast<std::size_t>(seen)) : Vec3{};
-        if (m_talk.Running()) // she looks at the one she talks with
+        if (m_talk.Running() && !m_talk.Alone()) // she looks at the one she talks with
         {
             motion.lookSet = true;
             motion.lookAt = {m_talk.At().x, m_talk.At().y + 1.5f, m_talk.At().z};
@@ -434,9 +434,9 @@ void TownSession::Render(const Frame& frame)
                 // the photos have the place of the line, which comes back as they go
                 m_fan.Draw(*m_hud, m_book.Photos(m_scene.Progress()), static_cast<float>(m_gpu.device->Width()),
                            static_cast<float>(m_gpu.device->Height()));
-                if (m_fan.Raised() && !m_photoShown)
+                if (m_fan.Raised() && (!m_photoShown || m_where == where::Step::InHand))
                 {
-                    AddPrompt(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), {prompt::Kind::ShowPhoto, 1.0f}, true);
+                    AddPrompt(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), {m_where == where::Step::InHand ? prompt::Kind::PickPhoto : prompt::Kind::ShowPhoto, 1.0f}, true);
                 }
             }
             if (m_talk.Shown() == nullptr && !m_book.IsOpen())
