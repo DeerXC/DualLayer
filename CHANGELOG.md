@@ -876,6 +876,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Pennants up the climb behind the market hall, a rest on its landing, and the traces of the flight from the lighthouse to the square (2026-12-27, DESIGN 6.5, `data/left.tsv`).
 - Cats and gulls answer Nagi before she is on them (2026-12-27, DESIGN 6.5, `src/scene/Animals.h`).
 - Two small acts for each loop of the town's people that had none (2026-12-27, DESIGN 3.11, `data/motion/`).
+- What was left before the doors of the names in the storm night (2026-12-27, DESIGN 6.5, `data/left.tsv`).
 
 ## m1-models (done, 2026-11-17)
 
