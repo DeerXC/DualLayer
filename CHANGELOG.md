@@ -900,6 +900,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The surge of the opening is a wall of water: the ferry behind it no longer shows through, its foam hangs in threads in place of bars, and the flooded quay costs 5.8 ms, 2026-12-27 (DESIGN 5.1, `shaders/surge.hlsli`).
 - Pennants up the climb behind the market hall, a rest on its landing, and the traces of the flight from the lighthouse to the square (2026-12-27, DESIGN 6.5, `data/left.tsv`).
 - The water right behind the front of the surge no longer mirrors the boats as clear shapes, 2026-12-27 (`shaders/surge.hlsli` SurgeMirror).
+- The shadow map draws each polygon of the town once, 21 of 100 triangles less, 2026-12-27 (docs/ARCHITECTURE.md, Squares of the batch).
 - Cats and gulls answer Nagi before she is on them (2026-12-27, DESIGN 6.5, `src/scene/Animals.h`).
 - Two small acts for each loop of the town's people that had none (2026-12-27, DESIGN 3.11, `data/motion/`).
 - What was left before the doors of the names in the storm night (2026-12-27, DESIGN 6.5, `data/left.tsv`).

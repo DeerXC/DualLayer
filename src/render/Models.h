@@ -584,8 +584,9 @@ class Models
     int CastTown(ID3D11DeviceContext* context, const Picture& picture, const Frustum* frustum);
     /// The vertices, indices and vertex shader of one part, for a pass that needs more than its places.
     void BindTown(ID3D11DeviceContext* context, const GpuMesh& town);
-    /// The squares `order` of one part from its shape; the pipeline of the objects is bound again after it. Returns the draw calls.
-    int DrawTownShape(ID3D11DeviceContext* context, const GpuMesh& town, const std::vector<std::uint32_t>& order);
+    /// The squares `order` of `cells` (all of a part, or its casters) from its shape; the pipeline of the objects is bound again after it. Returns
+    /// the draw calls.
+    int DrawTownShape(ID3D11DeviceContext* context, const GpuMesh& town, const std::vector<BatchCell>& cells, const std::vector<std::uint32_t>& order);
     /// Whether a square reaches between the eye of the picture and the traveller, where what hides them is seen through
     /// (shaders/seethrough.hlsli); false with no figure in the picture.
     bool SeesThrough() const
