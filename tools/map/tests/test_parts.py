@@ -375,13 +375,18 @@ class NightBenchTest(unittest.TestCase):
         for moment, name in (("A", "keeper bench"), ("B", "keeper bench night")):
             f, (V, _c, _e, _k, _s, _r, solid) = self.finds[name], self.made[moment]
             self.assertEqual(f.moments, moment)
-            self.assertLess(np.hypot(*(V.reshape(-1, 3)[:, :2] - f.xy).T).max(), 1.0)            # it is all that the mesh of the moment holds
-            self.assertTrue((solid == COLLIDER).any())
+            at = V.reshape(-1, 3, 3)[:, :, :2]
+            others = [g.xy for g in self.finds.values() if g.alone and g.moments == moment and g is not f]
+            bench = np.hypot(*(at - f.xy).transpose(2, 0, 1)).max(axis=1) < 1.0
+            rest = np.array([np.hypot(*(at - xy).transpose(2, 0, 1)).max(axis=1) < 5.0 for xy in others]).any(axis=0) if others else np.zeros(len(at), bool)
+            self.assertTrue((bench | rest).all())                                                # the mesh of the moment holds it, and what else the table gives to that moment alone
+            self.assertTrue((solid[bench] == COLLIDER).any())
 
     def test_the_stair_opens_to_it_at_noon(self):
         """Its legs stand on the ground, and no wall of the stair stands between the flight and its seat."""
         f, seat = self.finds["keeper bench"], land.STAIR_SEAT
         V = self.made["A"][0].reshape(-1, 3, 3)[self.made["A"][6] != COLLIDER].reshape(-1, 3)
+        V = V[np.hypot(*(V[:, :2] - f.xy).T) < 1.0]
         for x, y, z in V[V[:, 2] < V[:, 2].min() + 0.01]:
             self.assertAlmostEqual(z, terrain.height_at(self.t["Hc"], x, y), delta=0.15)
         ahead = np.array([math.sin(seat["facing"]), -math.cos(seat["facing"])])

@@ -319,6 +319,34 @@ def bouquet(at, r, col, rng):
         at.ball('flower', q * math.cos(a), q * math.sin(a), 2.9 * r - 0.7 * q * q / r, (0.27 * r, 0.27 * r, 0.22 * r), shade(col, rng), n=6)
 
 
+def garland(at, line, rng, blooms=BLOOMS, every=0.085):
+    """A rope of leaves with a flower every `every` metres, along the points of `line`. Its leaves stand off on all sides, for a thin rope with flowers
+    alone reads as a string of beads."""
+    line = np.asarray(line, float)
+    far = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
+
+    def place(d):
+        return np.array([np.interp(d, far, line[:, j]) for j in range(3)])
+    at.line('foliage', [tuple(p) for p in line], 0.017, tone(LEAF, 0.7), n=4)
+    for k, d in enumerate(np.arange(0.01, far[-1], every / 7)):
+        o, along = place(d), place(d + 0.02) - place(d - 0.02)
+        along /= max(np.linalg.norm(along), 1e-9)
+        out = np.cross(along, (math.cos(2.4 * k), math.sin(2.4 * k), 0.35))
+        out /= max(np.linalg.norm(out), 1e-9)
+        tip, side = 0.050 * out + 0.034 * along, 0.019 * np.cross(out, along)
+        at.quad('foliage', tuple(o), tuple(o + 0.5 * tip + side), tuple(o + tip), tuple(o + 0.5 * tip - side), shade(LEAF, rng))
+    for d in np.arange(0.5 * every, far[-1], every):                          # by hand: no two flowers of one size, no order in their colours
+        u, v, w = place(d + rng.uniform(-0.2, 0.2) * every)
+        r = rng.uniform(0.025, 0.037)
+        at.ball('flower', u, v - 0.014, w + 0.004, (r, 0.85 * r, r), blooms[rng.integers(len(blooms))], n=7)
+
+
+def straw_hat(at, r):
+    """A straw hat on its brim, with a ribbon."""
+    at.lathe('cloth', 0.0, 0.0, ((r, 0.0), (0.98 * r, 0.012), (0.55 * r, 0.022), (0.50 * r, 0.09), (0.40 * r, 0.115), (0.0, 0.12)), (0.90, 0.78, 0.50), n=16)
+    at.lathe('trim', 0.0, 0.0, ((0.57 * r, 0.020), (0.545 * r, 0.052)), BLUE, n=16)
+
+
 def cloth_pile(at, wide, deep, colours, thick=0.045):
     """Folded cloth in a pile, each piece a little off the one under it."""
     for k, col in enumerate(colours):

@@ -314,6 +314,48 @@ def bench(mesh, x, y, z, rng, facing=0.0, soil=None, **_):
         box(mesh, 'wood', x + sx * c, y + sx * s, z, 0.1, 0.4, 0.42, tone(P['wood'], 0.7), facing, solid=False)
 
 
+def garland_bench(mesh, x, y, z, rng, facing=0.0, soil=None, **_):
+    """Where the garlands of the fair are made: a bench with the last one begun, its loose end on the ground, two that are done beside it, the
+    flowers in pails, the leaves that were cut off, and the hat of whoever is away for a moment. Seen from the front u runs along the seat."""
+    bench(mesh, x, y, z, rng, facing, soil)
+    at = G.At(mesh, (x, y, z), facing)
+    seat = 0.5
+    loose = np.array([(-0.14, -0.03, seat + 0.03), (0.02, -0.10, seat + 0.03), (0.16, -0.24, seat + 0.01), (0.19, -0.285, 0.30), (0.20, -0.33, 0.06), (0.05, -0.52, 0.03),
+                          (-0.22, -0.50, 0.03), (-0.30, -0.66, 0.03), (-0.05, -0.76, 0.03)])
+    for _ in range(2):                                                        # its corners rounded: each stretch cut at a quarter from both ends
+        loose = np.vstack([loose[:1], np.stack([0.75 * loose[:-1] + 0.25 * loose[1:], 0.25 * loose[:-1] + 0.75 * loose[1:]], axis=1).reshape(-1, 3), loose[-1:]])
+    G.garland(at, loose, rng)
+    round_ = np.linspace(0.0, 2 * math.pi, 19)                                # done: one leans on the back, the other lies on the seat
+    G.garland(at.sub(-0.36, 0.105, seat + 0.18, 0.0, -0.30), [(0.16 * math.cos(a), 0.0, 0.16 * math.sin(a)) for a in round_], rng)
+    G.garland(at, [(-0.68 + 0.13 * math.cos(a), -0.03 + 0.12 * math.sin(a), seat + 0.022) for a in round_], rng)
+    for u, v, r, col in ((-1.16, -0.10, 0.125, G.BLOOMS[0]), (-1.08, -0.46, 0.105, G.BLOOMS[1])):
+        G.bouquet(at.sub(u, v, 0.0), r, col, rng)
+    G.basket(at.sub(0.36, 0.0, seat), 0.15, 0.15, handle=True)
+    for k in range(9):
+        a, q = 2.4 * k, 0.115 * math.sqrt(k / 9)
+        at.ball('flower', 0.36 + q * math.cos(a), q * math.sin(a), seat + 0.15, (0.032, 0.032, 0.026), G.BLOOMS[k % 4], n=6)
+    G.straw_hat(at.sub(0.69, -0.02, seat, 0.4), 0.18)
+    for s in (-1, 1):                                                         # the scissors, a little open
+        at.bar('iron', (-0.02, 0.10 + 0.012 * s, seat + 0.008), (-0.18, 0.10 - 0.020 * s, seat + 0.008), 0.006, (0.62, 0.65, 0.68), n=4)
+        at.line('iron', [(0.015 + 0.026 * math.cos(a), 0.10 + 0.030 * s + 0.022 * math.sin(a), seat + 0.008) for a in np.linspace(0.0, 2 * math.pi, 9)], 0.005, P['dark'], n=4)
+    for k in range(26):                                                       # what was cut off, most of it under the hands: leaves, and a petal here and there
+        (u, v), a = rng.normal((-0.12, -0.40), (0.17, 0.12)), rng.uniform(0.0, 2 * math.pi)
+        c, s, petal = math.cos(a), math.sin(a), k % 5 == 0
+        long, wide, w = (0.022, 0.010, 0.010) if petal else (rng.uniform(0.045, 0.07), 0.010, 0.008)
+        at.quad('flower' if petal else 'foliage', (u, v, w), (u + 0.4 * long * c + wide * s, v + 0.4 * long * s - wide * c, w), (u + long * c, v + long * s, w + 0.008),
+                (u + 0.4 * long * c - wide * s, v + 0.4 * long * s + wide * c, w), G.BLOOMS[k % 4] if petal else G.shade(G.LEAF, rng))
+
+
+def pew_garlands(mesh, x, y, z, rng, **_):
+    """The garlands that are done: a ring on the end of every pew, at the aisle (spec.PEWS)."""
+    w = spec.PEWS
+    for cx in w['rows']:
+        for side, end in zip((1, -1), w['aisle']):                            # the south rows end before the aisle, the north ones behind it
+            at = G.At(mesh, (cx + 0.02, end + side * 0.03, z + w['back'] - 0.40), math.pi if side > 0 else 0.0)
+            G.garland(at, [(0.13 * math.cos(a), 0.0, 0.13 * math.sin(a)) for a in np.linspace(0.0, 2 * math.pi, 17)], rng)
+            at.bar('trim', (0.0, 0.012, 0.13), (0.0, 0.012, 0.19), 0.006, G.BLUE, n=4)                                   # the ribbon it hangs by
+
+
 def trough(mesh, x, y, z, rng, soil=None, **_):
     """A stone trough and the iron pump at its end: a post on the ground, a spout over the water."""
     stop(mesh, x, y, z, 1.8, 0.6, soil=soil)
@@ -493,7 +535,7 @@ def candles(mesh, x, y, z, rng, facing=(0.0, -1.0), pier=False, **_):
 
 BUILDERS = {k: v for k, v in dict(well=well, beehives=beehives, oilskins=oilskins, pews=pews, altar=altar, tally=tally, candles=candles, table_supper=table_supper, planters=planters,
                                   washing_line=washing_line, nets_hung=nets_hung, paper_lanterns=paper_lanterns, nest=nest, mole_lamp=mole_lamp, lamp_stand=lamp_stand, stall=stall, barrels=barrels,
-                                  rings=rings, rope_coil=rope_coil, cradle=cradle, cat_saucer=cat_saucer, bench=bench, trough=trough, net_mender=net_mender, stone_pile=stone_pile, crates=crates,
+                                  rings=rings, rope_coil=rope_coil, cradle=cradle, cat_saucer=cat_saucer, bench=bench, garland_bench=garland_bench, pew_garlands=pew_garlands, trough=trough, net_mender=net_mender, stone_pile=stone_pile, crates=crates,
                                   shrine=shrine, ledger_desk=ledger_desk, sign=sign, gate=gate, ladders_baskets=ladders_baskets).items()}
 
 # the scenes that carry a light: prop -> (height, range, intensity)
