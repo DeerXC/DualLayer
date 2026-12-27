@@ -525,7 +525,7 @@ class IslandTest(unittest.TestCase):
         self.assertGreater(summary["polygons"], 100000)
         states = [lamp[-1] for lamp in summary["lamp_list"]]  # the nights a lamp is dark (spec.LAMP_NIGHTS): in the storm only the church's burn
         candles = [s for s in states if s == dlt.STORM]      # the candles of the church (spec.CHURCH_CANDLES) and the red lamp of the darkroom burn in the storm's state alone
-        self.assertEqual(len(candles), len(church.candle_lights()) + 1)
+        self.assertEqual(len(candles), len(church.candle_lights()) + 1 + 1)      # and the light that falls out of the radio's window (spec.OFFICE radio spill)
         self.assertEqual(sum(bool(s & dlt.STORM) for s in states), len(spec.LAMP_NIGHTS["storm_lit"]) + len(candles))
         self.assertEqual(sum(not s & dlt.FESTIVAL for s in states), len(spec.LAMP_NIGHTS["festival_dark"]) + len(candles))
         self.assertEqual(sum(not s & dlt.EVENING for s in states), len(spec.LAMP_NIGHTS["strings_dark"]) + len(candles) + len(stage.lights()))

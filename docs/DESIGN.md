@@ -1464,7 +1464,7 @@ The player always knows what the game asks and where to look; the island leads f
 The eye goes first to the brightest, warmest thing.
 At noon, bunting hangs along the way to somewhere.
 In the evening, lanterns line the way to the stage on the quay; once Suzu sings at the church instead, they are to lead to the church square (7.14; not built yet).
-At night there are no street lamps; the only lights are the church's windows, the glow of the radio dial in the upper window of the harbour office (10.6), what the torch lights, and lightning (only its thunder is built, as a sound). What Nagi has done may add one of its own: the lantern under the eaves, the father's lamp (8.11).
+At night there are no street lamps; the only lights are the church's windows, the glow of the radio dial in the upper window of the harbour office (10.6), which also falls on the wall, the stair and the wet stones under it, so that who comes out of the lane from the church has one warm place to go to, what the torch lights, and lightning (only its thunder is built, as a sound). What Nagi has done may add one of its own: the lantern under the eaves, the father's lamp (8.11).
 A lit window means that something was saved (10.7).
 
 ### 10.4 The map and the notebook

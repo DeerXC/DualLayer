@@ -687,8 +687,8 @@ OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
               gate=dict(h=2.8, screen=8, ajar=30.0),
               leaves=dict(t=0.06, deep=0.36, blown=(105.0, 73.0)),
               # the radio on the table of the upper room (x from, to; depth from the front, from, to; high), its face to the south; `light`, what its dial gives the
-              # room (x, depth, over the floor, range, strength; too weak for a halo, src/scene/Lamps.h); the log paper beside it (x, depth)
-              radio=dict(x=(2.4, 3.3), v=(2.75, 3.2), h=0.46, light=(3.3, 1.7, 1.5, 7.0, 4.0)), log=(3.95, 2.68),
+              # room (x, depth, over the floor, range, strength; too weak for a halo, src/scene/Lamps.h), `spill`, what of it falls out of the window onto the quay in the storm night: a point before the glass, so far out that the wall round it is not burnt, and west of the stair's landing: a lamp throws no shadow, so nearer to it the wall under the landing was lit through the stone (x, y, z, range, strength); the log paper beside it (x, depth)
+              radio=dict(x=(2.4, 3.3), v=(2.75, 3.2), h=0.46, light=(3.3, 1.7, 1.5, 7.0, 4.0), spill=(0.9, -21.0, 6.1, 10.5, 19.0)), log=(3.95, 2.68),
               # the paper that closes the harbour, beside the door of the ground floor in the night of a mended aerial (parts/radio_room.py notice): the middle of the sheet
               # over the quay, wide, high
               notice=dict(x=-2.72, z=1.4, w=0.34, h=0.46),

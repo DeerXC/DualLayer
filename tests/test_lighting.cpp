@@ -766,6 +766,7 @@ void TestTownLamps()
     CHECK(t.lamps.size() > 10 && sane);
     // to point lights: colour linear times strength, the prop states, a halo, a phase of its own
     const std::vector<dl::PointLight> lights = tn::TownLamps(t);
+    int windows = 0;
     CHECK(lights.size() == t.lamps.size());
     bool same = true;
     bool phases = false;
@@ -773,12 +774,14 @@ void TestTownLamps()
     {
         const tn::Lamp& l = t.lamps[i];
         const float lin = dl::batch_detail::SrgbToLinear(l.color[1]) * l.intensity;
+        const bool window = l.flicker == 0.0f && l.room == 0; // (the red lamp of the darkroom does not flicker either, and hangs in a room)
         same = same && Near(lights[i].color[1], lin, 1.0e-3f * (1.0f + lin)) && lights[i].states == l.states &&
-               lights[i].range == l.range && lights[i].image == (l.room != 0 ? 0.0f : 1.0f) && lights[i].pos[1] == l.at.y && lights[i].halo == (l.intensity < tn::kHaloStrength || l.states == dl::scene::kFestival ? 0.0f : tn::kLampHalo);
+               lights[i].range == l.range && lights[i].image == (l.room != 0 ? 0.0f : 1.0f) && lights[i].pos[1] == l.at.y && lights[i].halo == (l.intensity < tn::kHaloStrength || l.states == dl::scene::kFestival || window ? 0.0f : tn::kLampHalo);
+        windows += window ? 1 : 0;
         phases = phases || (i > 0 && lights[i].phase != lights[i - 1].phase);
     }
-    CHECK(same && phases);
-    // what the map says of a room: the three lamps of the harbour office and all that burns through the storm hang in one, the street lamps of the quay do not
+    CHECK(same && phases && windows == 1); // the light that falls out of the radio's window: no flicker, so no glow in the air
+    // what the map says of a room: the three lamps of the harbour office and all that burns through the storm but the light of that window hang in one, the street lamps of the quay do not
     int office = 0, open = 0;
     bool roomed = true;
     for (const tn::Lamp& l : t.lamps)
@@ -786,7 +789,7 @@ void TestTownLamps()
         const bool inOffice = l.at.x > -3.0f && l.at.x < 6.2f && l.at.z > -19.6f && l.at.z < -11.1f;
         office += inOffice ? 1 : 0;
         open += l.room == 0 ? 1 : 0;
-        roomed = roomed && (l.room != 0 || (!inOffice && (l.states & dl::scene::kStorm) == 0));
+        roomed = roomed && (l.room != 0 || (!inOffice && ((l.states & dl::scene::kStorm) == 0 || l.flicker == 0.0f)));
         roomed = roomed && (l.room == 0 || l.at.z > -19.6f || l.at.x < -24.0f); // on the quay only the lock keeper's hut has a room
     }
     CHECK(office == 3 && open > 10 && roomed);
@@ -819,7 +822,7 @@ bool InDarkroom(const float p[3])
 bool StaysLit(const float p[3])
 {
     const bool church = p[0] < -34.0f && p[1] > 24.0f;
-    const bool radio = p[0] > -3.0f && p[0] < 6.2f && p[1] > 5.0f && p[1] < 9.6f && p[2] > -19.7f && p[2] < -11.1f;
+    const bool radio = p[0] > -3.0f && p[0] < 6.2f && p[1] > 5.0f && p[1] < 9.6f && p[2] > -21.5f && p[2] < -11.1f; // the room, and the light before its window
     return church || radio || InDarkroom(p);
 }
 

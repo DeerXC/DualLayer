@@ -290,6 +290,7 @@ def town_lamps():
     out.append((*OS.room_lamp('ground_room'), 10.0, 12.0, 0.05, ('storm',)))      # the lamp over the desk of the ground floor
     x, depth, up, reach, strength = O['radio']['light']
     out.append((x, O['y0'] + depth, OS.SILL_Z + up, reach, strength, 0.04, ()))   # the dial of the radio upstairs, in every state (spec.LAMP_NIGHTS storm_lit)
+    out.append((*O['radio']['spill'], 0.0, ('noon', 'evening', 'festival')))       # and what of it falls onto the quay, seen when no street lamp burns; without a flicker, as the light of a window (src/scene/Lamps.h)
     return out
 
 
