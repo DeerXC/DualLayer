@@ -14,6 +14,7 @@
 #include <cstdio>
 #include <iterator>
 #include <string>
+#include <vector>
 
 using namespace dl;
 using town::Clockwork;
@@ -114,9 +115,18 @@ void TestParts()
 void TestBeam()
 {
     static scene::SceneObject glows[town::kBeamGlows + 6];
+    const float aside[3] = {200.0f, 60.0f, 0.0f};
     constexpr int room = static_cast<int>(std::size(glows));
-    CHECK(town::AddBeam(0.0f, glows, 0, room) == town::kBeamGlows);
-    CHECK(town::AddBeam(0.0f, glows, 20, room) == 20);
+    CHECK(town::AddBeam(0.0f, aside, glows, 0, room) == town::kBeamGlows + 1);
+    CHECK(town::AddBeam(0.0f, aside, glows, 20, room) == 20);
+    // from behind the tower, along the beam, the far end is no brighter than from the side: near the vanishing point it is nearly gone
+    static scene::SceneObject along[town::kBeamGlows + 6];
+    const float behind[3] = {town::kLanternAt.x, town::kLanternAt.y + 6.0f, town::kLanternAt.z - 26.0f};
+    CHECK(town::AddBeam(0.0f, behind, along, 0, room) == town::kBeamGlows + 1);
+    CHECK(along[town::kBeamGlows - 1].glow < 0.3f * glows[town::kBeamGlows - 1].glow);
+    std::vector<PointLight> lamps;
+    town::BeamLight(0.0f, lamps);
+    CHECK(lamps.size() == std::size(town::kBeamPools) && lamps[0].pos[2] > town::kLanternAt.z + 50.0f); // on the side that the beam goes to
     for (int i = 1; i < town::kBeamGlows; ++i)
     {
         const float apart = std::fabs(glows[i].position[2] - glows[i - 1].position[2]);

@@ -262,6 +262,11 @@ void TownSession::BuildDrawTable(const Frame& frame)
     {
         m_movingLamps.push_back(LighthouseLamp());
     }
+    const bool beam = m_endPeople == "lamp" && m_clock.Wound(); // the lamp room of the ending (docs/DESIGN.md 5.4 beat 2)
+    if (beam)
+    {
+        town::BeamLight(kBeamStart + m_clock.Beam(), m_movingLamps);
+    }
     LightDoorLantern();
     for (int i = 0; i < 4 && m_mastLamps >= 0.0f; ++i)
     {
@@ -287,9 +292,9 @@ void TownSession::BuildDrawTable(const Frame& frame)
     }
     drawn = m_doors.AddLit(m_homes, m_scene.Moment(), m_scene.Progress(), lookedFrom, table, drawn, kDrawCapacity);
     drawn = m_clockParts.AddDraw(m_clock.Crank(), m_clock.Share(), lookedFrom, table, drawn, kDrawCapacity);
-    if (m_endPeople == "lamp" && m_clock.Wound()) // the lamp room of the ending (docs/DESIGN.md 5.4 beat 2)
+    if (beam)
     {
-        drawn = town::AddBeam(kBeamStart + m_clock.Beam(), table, drawn, kDrawCapacity);
+        drawn = town::AddBeam(kBeamStart + m_clock.Beam(), eyeAt, table, drawn, kDrawCapacity);
     }
     if (m_boats != Boats::None)
     {

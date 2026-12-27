@@ -190,6 +190,40 @@ float SailImage(float3 p, float3 n, float3 v, float2 variance, float soft, float
     return image * lerp(WATER_SAIL_SHEEN * lit, 0.4 + 0.6 * lit, strokes);
 }
 
+// The light of the lighthouse's beam on a lying piece of the sea at p (scene/Clockwork.h BeamLight). The two lamps that reach over WATER_BEAM_REACH are the ends
+// of a line of light: each place takes it from the nearest point of the line, so the patch is one, as long as the line, along the beam's bearing. Lamps in a row
+// left a gap between their pools. The water shows other lamps as images alone. They are moving lamps, and those are the first of the batch (render/Lights.h
+// SelectLamps): six are looked at, however many burn.
+#define WATER_BEAM_REACH 500.0 // UNITS: metres
+#define WATER_BEAM_BODY 0.012  // what the body of the water gives back of it: little, or it lies on it as a brown haze; the foam shows it
+#define WATER_BEAM_FOAM 1.5
+float3 WaterBeam(float3 p)
+{
+    float4 ends[2] = {float4(0.0, 0.0, 0.0, 0.0), float4(0.0, 0.0, 0.0, 0.0)};
+    float3 tint = float3(0.0, 0.0, 0.0);
+    int found = 0;
+    const int count = min(LitLampCount(), 6);
+    [unroll(6)]
+    for (int i = 0; i < 6; ++i)
+    {
+        if (i < count && lampPos[i].w > WATER_BEAM_REACH)
+        {
+            ends[found > 0 ? 1 : 0] = lampPos[i];
+            tint = lampTint[i].xyz;
+            ++found;
+        }
+    }
+    if (found < 2)
+    {
+        return float3(0.0, 0.0, 0.0);
+    }
+    const float3 along = ends[1].xyz - ends[0].xyz;
+    const float3 lamp = ends[0].xyz + along * saturate(dot(p - ends[0].xyz, along) / max(dot(along, along), 1.0));
+    const float3 toLamp = lamp - p;
+    const float metres = length(toLamp);
+    return tint * (LampAttenuation(metres, ends[0].w) * saturate(toLamp.y / metres));
+}
+
 // The lights the water at p mirrors (reflect.hlsli WaterSpecular, DESIGN 6.6): the sun or the moon and the lit lamps,
 // each in the same microfacet lobe of the slope variance `variance` along and across the view (the sun's disc and a lamp's glass
 // widen it a little, alike on both axes), painted in GlintSteps; a lamp's image only in the strokes of the sea (seawaves.hlsli
@@ -396,8 +430,9 @@ float3 SeaShade(float3 p, float2 rest, float3 v, float3 l, float viewPixel, floa
     const float far = SeaFar(away);
     float3 colour = lerp(SeaUp(SeaBody(seaShallow.rgb, seaDeep.rgb, v.y), shore.bed, shore.depth, v.y), skyColour, fresnel) +
                     broken * WaterLights(p, n, v, l, variance, footprint, rest, foot);
-    colour = lerp(colour, seaDeep.rgb, far);
-    const float3 foamColour = (skyUp * ambient + lightColor * 0.8) * (0.95 * seaShallow.w); // a lying face's sky light
+    const float3 beam = WaterBeam(p);
+    colour = lerp(colour, seaDeep.rgb, far) + beam * WATER_BEAM_BODY;
+    const float3 foamColour = (skyUp * ambient + lightColor * 0.8 + WATER_BEAM_FOAM * beam) * (0.95 * seaShallow.w); // a lying face's sky light
     const float foam = saturate(white);
     colour = lerp(colour, foamColour, foam) + inside;
     const float3 shafts = LightShafts((p - eye) / max(away, 1.0e-4), away, pixel) * (1.0 - far);
