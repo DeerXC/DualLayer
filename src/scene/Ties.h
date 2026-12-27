@@ -4,9 +4,9 @@
 //           the place goes into the Day with the moment (Day::Move), so noon carries into the evening and the night
 //           by the one rule of Day::Where and nothing is kept here but what her hands hold.
 // Left:     a line let go of without a new place (she leaves the moment, or walks off farther than the line is long)
-//           is tied by the festival people to its first place, the tallest pole: the try that fails in 8.8. So a line is
-//           always tied somewhere, and there is no state of a line lying about. Only the night's picture knows more: the aerial's
-//           line in her hands as she leaves the evening is kept as loose (Leave), and that night has no flags on the pole.
+//           is tied by the festival people to its first place, the tallest pole: the try that fails in 8.8. In the evening
+//           the pole is bent, and nobody ties anything to it: the bunting stays where it fell (Line::fallen), in the Day as
+//           `loose`, and she can pick it up there. That night has no flags on the pole (FlagsLeft).
 // Bare:     a line whose fixed end is `-` is no rope but a thing by itself (the keg, the candles). Its places are where it can stand:
 //           taken up and put down it goes the way of a line, and with both places at one spot E changes the first for the other,
 //           once: with no word of it, a second press would undo the first.
@@ -44,8 +44,10 @@ inline constexpr float kRise = 2.6f;  ///< UNITS: metres over the feet up to whi
 inline constexpr float kAside = 0.10f;
 inline constexpr float kSlack = 3.0f; ///< UNITS: metres the line reaches past its farthest place before it slips away
 
+inline constexpr float kFloor = 0.5f; ///< UNITS: metres up or down from the feet at which a rope on the ground is still picked up
+
 inline constexpr const char* kEavesFact = "under the eaves"; ///< the same: a thing of one spot is hung there for good (Act::Hang)
-inline constexpr const char* kLoose = "loose"; ///< in place of the name of a place in the Day: untied from the aerial in the evening and tied nowhere by her
+inline constexpr const char* kLoose = "loose"; ///< the row of data/ties.tsv, and in the Day in place of the name of a place: let go of in the evening, it lies on the ground
 inline constexpr const char* kAerialFact = "the aerial's line"; ///< tools/map/island/rules.py FACTS
 
 /// What one line saves.
@@ -84,6 +86,7 @@ struct Line
     Vec3 end{};          ///< the fixed end
     std::vector<Place> places;
     bool bare = false; ///< no rope: a thing by itself
+    std::vector<Vec3> fallen; ///< its way over the ground once it was let go of in the evening, the loose end last; empty: somebody ties it again
 
     /// What it saves; nullptr: nothing, it is a bunting with flags on it.
     const tie::Kept* Saves() const
@@ -115,6 +118,12 @@ struct Line
         }
         return nullptr;
     }
+    /// It lies on the ground in `moment`.
+    bool Lies(const day::Day& day, day::Moment moment) const
+    {
+        return !fallen.empty() && day.Where(name, moment) == kLoose;
+    }
+
     /// Where the line is tied in `moment`: where the Day says, else the first place. Loose in the evening (kLoose), it is where noon left it:
     /// a line tied to the lamp at noon after that still saves the pole.
     const Place& Tied(const day::Day& day, day::Moment moment) const
@@ -130,7 +139,7 @@ enum class Act
     None,
     Untie,
     Tie,
-    TakeUp,  ///< a bare line: the thing goes into her hands
+    TakeUp,  ///< a bare line: the thing goes into her hands; a rope: from the ground, where it lies loose
     PutDown, ///< and out of them
     Change,  ///< a bare line of one spot: the one thing for the other
     Hang     ///< the same, from the open to under the eaves. WHY no way back: a second press of E would undo the first result of the game
@@ -171,6 +180,10 @@ class Ties
                 Vec3 knot{};
                 const bool bare = cells[1] == "end" && cells[2] == "-";
                 const bool placed = cells[2] != "?";
+                if (cells[1] == kLoose)
+                {
+                    return Fallen(lines, cells, number, error);
+                }
                 const std::size_t cut = cells[2].find('/');
                 if (placed && !bare && !Numbers(cells[2].substr(0, cut), knot))
                 {
@@ -268,8 +281,10 @@ class Ties
         {
             return false;
         }
-        knot = KnotIn(*place, day, moment);
-        post = place->post;
+        const Line& l = m_lines[static_cast<std::size_t>(line)];
+        const bool lies = m_held < 0 && l.Lies(day, moment);
+        knot = lies ? l.fallen.back() : KnotIn(*place, day, moment);
+        post = lies ? 0.0f : place->post;
         return true;
     }
 
@@ -342,7 +357,7 @@ class Ties
     }
 
     /// The hands are emptied without a knot of hers: the festival people tie the line where it was as this moment began
-    /// (at its first place, or where noon left it for the evening). True when there
+    /// (at its first place, or where noon left it for the evening); the bunting in the evening stays on the ground. True when there
     /// was a line in them.
     bool LetGo(day::Moment moment, day::Day& day)
     {
@@ -352,19 +367,12 @@ class Ties
             return false;
         }
         day.Unmove(held->name, moment);
-        m_held = -1;
-        return true;
-    }
-
-    /// She leaves `moment` with what is in her hands. As LetGo, but the aerial's line taken off in the evening is written down as loose: no
-    /// flags are on the pole that night (FlagsLeft). The pole is bent by then all the same.
-    void Leave(day::Moment moment, day::Day& day)
-    {
-        const Line* held = Held();
-        if (LetGo(moment, day) && moment == day::Moment::Evening && held->Tied(day, moment).Has(kAerialFact))
+        if (moment == day::Moment::Evening && !held->fallen.empty())
         {
             day.Move(held->name, moment, kLoose);
         }
+        m_held = -1;
+        return true;
     }
 
   private:
@@ -387,6 +395,18 @@ class Ties
             if (!l.placed || (m_held >= 0 && !inHand))
             {
                 continue; // the hands are full of another line
+            }
+            if (!inHand && l.Lies(day, moment))
+            {
+                const float off = Ground(l.fallen.back(), feet);
+                if (off <= kReach && off < best && std::fabs(l.fallen.back().y - feet.y) < kFloor)
+                {
+                    best = off;
+                    act = Act::TakeUp;
+                    line = static_cast<int>(i);
+                    place = &l.Tied(day, moment);
+                }
+                continue;
             }
             for (const Place& p : l.places)
             {
@@ -427,6 +447,27 @@ class Ties
             day.Move(l.name, moment, place.name);
         }
         m_held = -1;
+    }
+
+    /// The row `loose` of the last line.
+    static bool Fallen(std::vector<Line>& lines, const std::vector<std::string>& cells, int number, std::string& error)
+    {
+        if (lines.empty() || lines.back().name != cells[0] || lines.back().bare || !lines.back().fallen.empty() || !cells[3].empty() || !cells[4].empty())
+        {
+            return tsv::Fail(error, number, "loose is once in the rows of a rope, with no facts and no post");
+        }
+        std::istringstream way(cells[2]);
+        std::string point;
+        Vec3 at{};
+        while (std::getline(way, point, '/'))
+        {
+            if (!Numbers(point, at))
+            {
+                return tsv::Fail(error, number, "a rope on the ground is x y z / x y z ..");
+            }
+            lines.back().fallen.push_back(at);
+        }
+        return lines.back().fallen.size() >= 2 || tsv::Fail(error, number, "a rope on the ground has two points at least");
     }
 
     static bool Numbers(const std::string& text, Vec3& out)

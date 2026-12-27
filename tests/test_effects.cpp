@@ -132,12 +132,42 @@ void TestBunting()
     CHECK(tn::AddBunting(from, from, dl::scene::kNoon, 0.0f, out, 0, 128) == 1 && std::isfinite(out[0].yaw + out[0].tilt));
 }
 
+/// Let go of: straight down and along the ground without a gap, no flag in the ground, none across the foot of the wall.
+void TestFallen()
+{
+    static SceneObject out[128] = {};
+    const Vec3 from{-6.0f, 6.8f, -20.4f};
+    const std::vector<Vec3> way{{-5.9f, 1.0f, -20.5f}, {-5.0f, 1.0f, -21.3f}, {-3.2f, 1.0f, -21.7f}};
+    const int n = tn::AddFallen(from, way, dl::scene::kIntact, 0.7f, out, 0, 128);
+    Vec3 end = from;
+    int hung = 0;
+    int lying = 0;
+    for (int k = 0; k < n; ++k)
+    {
+        const SceneObject& o = out[k];
+        if (o.scale[0] > 0.015f && o.scale[0] < 0.02f) // the rope
+        {
+            CHECK(Same(EndOf(o, -1.0f), end));
+            end = EndOf(o, 1.0f);
+            continue;
+        }
+        const bool flat = o.scale[1] < 0.01f;
+        ++(flat ? lying : hung);
+        CHECK(flat ? o.position[1] - 0.5f * o.scale[1] >= 1.0f && o.position[1] < 1.02f : o.position[1] > 1.2f);
+        CHECK(std::hypot(o.position[0] - way.back().x, o.position[2] - way.back().z) > 0.6f); // the end to pick up is bare
+    }
+    CHECK(std::hypot(end.x - way.back().x, end.z - way.back().z) < 0.01f && end.y > 1.0f && end.y < 1.02f);
+    CHECK(hung > 9 && lying > 2);
+    CHECK(tn::AddFallen(from, way, dl::scene::kIntact, 0.0f, out, 0, 5) == 5);
+}
+
 int main()
 {
     TestSea();
     TestPerson();
     TestKnot();
     TestBunting();
+    TestFallen();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

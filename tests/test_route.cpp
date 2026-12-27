@@ -1510,6 +1510,14 @@ std::vector<Goal> Goals(int state)
             }
         }
     }
+    for (const dl::tie::Line& line : ties.All())
+    {
+        if (state == kEvening && !line.fallen.empty()) // where it lies once it was let go of
+        {
+            const Vec3 at = line.fallen.back();
+            goals.push_back({"loose " + line.name, at, {at.x, at.y + 0.1f, at.z}, at.y - dl::tie::kFloor, at.y + dl::tie::kFloor, [at, flat](const Vec3& feet) { return flat(feet, at) - dl::tie::kReach; }});
+        }
+    }
     std::ifstream doors("data/doors.tsv"); // read here for the places alone: the class asks for the table of the homes too
     for (std::string row; std::getline(doors, row);)
     {

@@ -22,6 +22,7 @@ constexpr float kOverHands = 0.09f;    // UNITS: metres from between her hands u
 constexpr float kPastHands = 0.08f;    // UNITS: metres ahead of them
 constexpr float kLetGoSeconds = 0.6f;  // UNITS: seconds from her eye out to behind her, once the moment has opened
 constexpr char kLineBack[] = "THE LINE IS TOO SHORT: BACK TO ITS PLACE"; // a row of data/text_ja.tsv
+constexpr char kLineFell[] = "THE LINE IS TOO SHORT: IT FELL"; // the same, in the evening
 constexpr char kDoorLantern[] = "door lantern"; // tools/map/island/parts/favours.py: its first box is on the stone, its last on the hook
 constexpr char kStoneBlock[] = "lintel block"; // tools/map/island/parts/q2.py: pushed under the lintel it holds the stair
 
@@ -143,7 +144,7 @@ void TownSession::PlayScene(Frame& frame)
     }
     if (held != nullptr && m_scene.Ties().Held() == nullptr && m_vain.empty()) // the way back takes it out of her hands
     {
-        SayOfLine(held->bare ? "THE BARREL STAYS WHERE IT WAS" : kLineBack);
+        SayOfLine(held->bare ? "THE BARREL STAYS WHERE IT WAS" : held->Lies(m_scene.Progress(), left) ? kLineFell : kLineBack);
     }
     const bool off = in.camera.shutterPressed && !out.go && m_scene.Camera().Raised() >= 1.0f && (m_scene.Camera().Shown() != nullptr || away);
     if (off && m_story && !m_beat.Playing() && m_beats.Find("missed") != nullptr)
@@ -313,8 +314,10 @@ void TownSession::TieLines(Frame& frame)
     m_handsBegin = Deed::None;
     if (ties.Update(feet, m_scene.Moment(), m_scene.Progress()))
     {
-        DL_LOG_INFO("Stage", "walked off with the line: it is tied to the first place again");
-        SayOfLine(kLineBack);
+        const std::vector<tie::Line>& all = ties.All();
+        const bool lies = std::any_of(all.begin(), all.end(), [&](const tie::Line& l) { return l.Lies(m_scene.Progress(), m_scene.Moment()); });
+        DL_LOG_INFO("Stage", "walked off with the line: %s", lies ? "it lies on the ground" : "it is tied to the first place again");
+        SayOfLine(lies ? kLineFell : kLineBack);
     }
     m_justTied = m_justTied && ties.Offer(feet, m_scene.Moment(), m_scene.Progress()) != tie::Act::None;
     if (m_wayBack.Sinking() || m_gpu.models.Switching())
@@ -474,6 +477,7 @@ void TownSession::ChangeLine(const Vec3& feet)
         };
         const Done done = act == tie::Act::Untie    ? Done{"untie", "a line untied"}
                           : act == tie::Act::Tie    ? Done{"tie", "a line tied"}
+                          : act == tie::Act::TakeUp && !m_scene.Ties().Held()->bare ? Done{"untie", "a line picked up"}
                           : act == tie::Act::TakeUp ? Done{"take_up", "a thing taken up"}
                           : act == tie::Act::Change ? Done{"put_down", "a thing changed for another"}
                           : act == tie::Act::Hang ? Done{"lamp_hung", "the lantern hung under the eaves"}
@@ -627,6 +631,11 @@ int TownSession::AddLines(scene::SceneObject* table, int count, const Vec3* hand
             if (line.placed && !line.bare && (moment != day::Moment::Night || line.Kept(m_scene.Progress())))
             {
                 const bool held = hand != nullptr && ties.Held() == &line && moment == m_scene.Moment();
+                if (!held && line.Lies(m_scene.Progress(), moment))
+                {
+                    count = town::AddFallen(line.end, line.fallen, 1u << scene::SceneryOf(moment).state, m_gpu.models.Time(), table, count, kDrawCapacity);
+                    continue;
+                }
                 const tie::Place& place = line.Tied(m_scene.Progress(), moment);
                 const Vec3 to = held ? *hand : ties.KnotIn(place, m_scene.Progress(), moment);
                 const unsigned states = 1u << scene::SceneryOf(moment).state;

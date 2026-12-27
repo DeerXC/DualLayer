@@ -3,6 +3,8 @@
 #   line    the line's name in the save (letters, digits, _)
 #   place   end: the end that never comes loose, its knot - for a thing that is no rope (below); any other name: a place its other end can be tied to, by that name in the save.
 #           The first place of a line is where the festival people tied it, and tie it again when it is left loose (8.8)
+#           loose: not a place to tie it to but where it lies once it was let go of in the evening (8.8): the way of the rope over the ground from under
+#           the end to its loose end, as knots split by /; she picks it up at the last. A line without this row is tied to its first place again
 #   knot    x y z in metres, the game's axes (y up); ? while the map has no place for it: the line is then not in the game
 #           x y z / x y z on the aerial: the second is the knot once the wind has bent the pole
 #   facts   the place facts of tools/map/island/rules.py FACTS that hold for a line tied there, split by a comma
@@ -17,6 +19,7 @@
 bunting_line	end	-6.0 6.8 -20.4		
 bunting_line	aerial	1.6 2.4 -21.55 / 1.350 2.375 -21.512	the aerial's line, tied down, open sky	0.10
 bunting_line	lamp_pole	4.0 2.4 -23.17	tied down, open sky	0.052
+bunting_line	loose	-5.93 1.0 -20.52 / -5.75 1.0 -20.8 / -5.35 1.0 -21.1 / -4.8 1.0 -21.3 / -4.2 1.0 -21.36 / -3.65 1.0 -21.5 / -3.2 1.0 -21.75		
 awning_rope	end	-22.83 3.87 -25.0		
 awning_rope	pole	-22.83 2.3 -25.15		0.05
 awning_rope	ring	-24.43 2.22 -24.1	tied down	0.03

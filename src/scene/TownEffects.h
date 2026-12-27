@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <vector>
 
 namespace dl::town
 {
@@ -166,17 +167,111 @@ inline int AddKnot(const Vec3& at, const Vec3& from, float post, unsigned states
     return count;
 }
 
+inline constexpr float kFlagGap = 0.45f; ///< UNITS: metres of the rope from flag to flag
+inline constexpr float kFlagBare = 0.9f; ///< UNITS: metres of its loose end that are cord alone, to tie with
+inline constexpr float kFlagColours[3][3] = {{0.78f, 0.22f, 0.20f}, {0.86f, 0.66f, 0.24f}, {0.30f, 0.46f, 0.68f}}; // art/market/hall.py FLAGS
+
+/// A straight piece of the bunting's rope from `a` to `b`.
+inline scene::SceneObject RopePiece(const Vec3& a, const Vec3& b, unsigned states)
+{
+    const float x = b.x - a.x;
+    const float y = b.y - a.y;
+    const float z = b.z - a.z;
+    const float piece = std::max(std::sqrt(x * x + y * y + z * z), 1.0e-4f);
+    scene::SceneObject rope{};
+    rope.shape = scene::ShapeKind::Cube;
+    rope.position[0] = 0.5f * (a.x + b.x);
+    rope.position[1] = 0.5f * (a.y + b.y);
+    rope.position[2] = 0.5f * (a.z + b.z);
+    rope.scale[0] = rope.scale[1] = 0.018f;
+    rope.scale[2] = piece;
+    rope.tilt = -std::asin(std::clamp(y / piece, -1.0f, 1.0f)); // a positive tilt turns +z down
+    rope.yaw = std::atan2(x, z);
+    rope.colorSrgb[0] = 0.62f;
+    rope.colorSrgb[1] = 0.54f;
+    rope.colorSrgb[2] = 0.42f;
+    rope.states = states;
+    return rope;
+}
+
+/// The same line let go of (docs/DESIGN.md 8.8): by its own weight straight down from `from`, along the wall behind it, and then over the ground
+/// by the points of `way`. On the wall its flags droop beside it and stir a little, on the ground they lie flat, to one side and the other in turn.
+/// Returns the new count.
+inline int AddFallen(const Vec3& from, const std::vector<Vec3>& way, unsigned states, float seconds, scene::SceneObject* out, int count, int capacity)
+{
+    constexpr float kHalfRope = 0.009f; // UNITS: metres
+    constexpr float kClear = 0.35f;     // UNITS: metres from the corner at the foot of the wall in which no flag is: it would be in both
+    std::vector<Vec3> points{from};
+    for (const Vec3& p : way)
+    {
+        points.push_back({p.x, p.y + kHalfRope, p.z});
+    }
+    const auto apart = [](const Vec3& a, const Vec3& b) { return std::max(std::sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y) + (b.z - a.z) * (b.z - a.z)), 1.0e-4f); };
+    float whole = 0.0f;
+    for (std::size_t i = 1; i < points.size(); ++i)
+    {
+        whole += apart(points[i - 1], points[i]);
+    }
+    float before = 0.0f; // the length of the rope up to this piece
+    int k = 0;           // the flag that comes next: they keep their places and colours from `from` on, as on the tied line
+    for (std::size_t i = 1; i < points.size() && count < capacity; ++i)
+    {
+        const Vec3 a = points[i - 1];
+        const Vec3 b = points[i];
+        const float piece = apart(a, b);
+        const bool hangs = i == 1;
+        out[count++] = RopePiece(a, b, states);
+        for (; count < capacity && kFlagGap * (static_cast<float>(k) + 0.5f) < std::min(before + piece, whole - kFlagBare); ++k)
+        {
+            const float s = kFlagGap * (static_cast<float>(k) + 0.5f) - before;
+            if (hangs ? piece - s < kClear : i == 2 && s < 0.5f * kClear)
+            {
+                continue;
+            }
+            const float t = s / piece;
+            const Vec3 at{a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t};
+            const float side = k % 2 == 0 ? 1.0f : -1.0f;
+            scene::SceneObject flag = RopePiece(a, b, states);
+            if (hangs)
+            {
+                flag.yaw = 0.5f * 3.14159265f + 0.08f * std::sin(2.6f * seconds + 1.7f * static_cast<float>(k)); // flat before the wall, which runs along x
+                flag.tilt = side * 1.05f;
+                flag.position[0] = at.x + side * 0.09f;
+                flag.position[1] = at.y - 0.10f;
+                flag.position[2] = at.z;
+                flag.scale[0] = 0.012f;
+                flag.scale[1] = 0.22f;
+                flag.scale[2] = 0.24f;
+            }
+            else
+            {
+                const float x = (b.z - a.z) / piece;
+                const float z = -(b.x - a.x) / piece;
+                flag.yaw += 0.5f * side * std::sin(1.9f * static_cast<float>(k)); // as it fell
+                flag.tilt = 0.0f;
+                flag.position[0] = at.x + side * 0.12f * x;
+                flag.position[1] = at.y - kHalfRope + 0.004f;
+                flag.position[2] = at.z + side * 0.12f * z;
+                flag.scale[0] = 0.24f;
+                flag.scale[1] = 0.006f;
+                flag.scale[2] = 0.21f;
+            }
+            std::copy(std::begin(kFlagColours[k % 3]), std::end(kFlagColours[k % 3]), flag.colorSrgb);
+            out[count++] = flag;
+        }
+        before += piece;
+    }
+    return count;
+}
+
 /// A line of bunting from `from` to `to`: a rope that sags, with a flag every kFlagGap metres that turns a little in the wind at
 /// `seconds`; drawn in the prop states `states`. Built every frame from its two ends, as `to` can be in her hand. The flags keep
-/// their places from `from` on, so none changes its colour as the line grows; the last kBare metres are cord alone, to tie with.
+/// their places from `from` on, so none changes its colour as the line grows; the last kFlagBare metres are cord alone, to tie with.
 /// `flags`: false: the bare rope. Returns the new count.
 inline int AddBunting(const Vec3& from, const Vec3& to, unsigned states, float seconds, scene::SceneObject* out, int count, int capacity,
                       bool flags = true)
 {
-    constexpr float kFlagGap = 0.45f; // UNITS: metres
-    constexpr float kBare = 0.9f;     // UNITS: metres
     constexpr float kSag = 0.07f;     // the dip in the middle, a part of the length
-    constexpr float kFlags[3][3] = {{0.78f, 0.22f, 0.20f}, {0.86f, 0.66f, 0.24f}, {0.30f, 0.46f, 0.68f}}; // art/market/hall.py FLAGS
     const float dx = to.x - from.x;
     const float dy = to.y - from.y;
     const float dz = to.z - from.z;
@@ -191,26 +286,10 @@ inline int AddBunting(const Vec3& from, const Vec3& to, unsigned states, float s
     {
         const Vec3 a = k == 0 ? from : at(k);
         const Vec3 b = at(k + 1);
-        const float x = b.x - a.x;
-        const float y = b.y - a.y;
-        const float z = b.z - a.z;
-        const float piece = std::max(std::sqrt(x * x + y * y + z * z), 1.0e-4f);
-        scene::SceneObject rope{};
-        rope.shape = scene::ShapeKind::Cube;
-        rope.position[0] = 0.5f * (a.x + b.x);
-        rope.position[1] = 0.5f * (a.y + b.y);
-        rope.position[2] = 0.5f * (a.z + b.z);
-        rope.scale[0] = rope.scale[1] = 0.018f;
-        rope.scale[2] = piece;
-        rope.tilt = -std::asin(y / piece); // a positive tilt turns +z down
-        rope.yaw = std::atan2(x, z);
-        rope.colorSrgb[0] = 0.62f;
-        rope.colorSrgb[1] = 0.54f;
-        rope.colorSrgb[2] = 0.42f;
-        rope.states = states;
+        const scene::SceneObject rope = RopePiece(a, b, states);
         out[count++] = rope;
         // a flag that comes into the bare part grows small on the way
-        const float whole = std::clamp((length - kFlagGap * (static_cast<float>(k) + 0.5f) - kBare) / 0.2f, 0.0f, 1.0f);
+        const float whole = std::clamp((length - kFlagGap * (static_cast<float>(k) + 0.5f) - kFlagBare) / 0.2f, 0.0f, 1.0f);
         if (!flags || whole <= 0.0f)
         {
             continue;
@@ -223,10 +302,7 @@ inline int AddBunting(const Vec3& from, const Vec3& to, unsigned states, float s
         flag.scale[2] = 0.22f * whole;
         flag.tilt = 0.0f;
         flag.yaw += 0.35f * std::sin(2.6f * seconds + 1.7f * static_cast<float>(k));
-        for (int c = 0; c < 3; ++c)
-        {
-            flag.colorSrgb[c] = kFlags[k % 3][c];
-        }
+        std::copy(std::begin(kFlagColours[k % 3]), std::end(kFlagColours[k % 3]), flag.colorSrgb);
         out[count++] = flag;
     }
     return count;

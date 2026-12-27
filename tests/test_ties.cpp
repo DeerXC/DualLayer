@@ -38,10 +38,12 @@ using tie::Ties;
 
 const char* kTable = "bunting_line\tend\t0 3 10\t\t\n"
                      "bunting_line\taerial\t0 1.8 0\tthe aerial's line, tied down\t\n"
-                     "bunting_line\tlamp_pole\t5 1.8 0\ttied down\t\n";
+                     "bunting_line\tlamp_pole\t5 1.8 0\ttied down\t\n"
+                     "bunting_line\tloose\t0 0 9 / -4 0 5\t\t\n";
 
 const Vec3 kAtAerial{0.5f, 0.0f, 0.5f};
 const Vec3 kAtLamp{5.5f, 0.0f, 0.0f};
+const Vec3 kAtEnd{-4.5f, 0.0f, 4.5f}; ///< where the line lies once it was let go of in the evening
 
 /// The rows of the aerial in tools/map/island/rules.py; tests/test_ledger.cpp holds the real table to the same answers.
 ledger::Table Rules()
@@ -75,6 +77,9 @@ void TestTable()
         "a\tend\t0 0 0\t\t\na\tp\t0 0 0\t\t\n",                            // one place
         "a\tend\t0 0 0\t\t\na\tp\t0 0 0\t\t\na\tp\t1 0 0\t\t\n",             // a place twice
         "a\tend\t0 0 0\t\t\na\tp\t0 0 0\t\tthick\na\tq\t0 0 0\t\t\n", // no radius
+        "a\tend\t-\t\t\na\tloose\t0 0 0 / 1 0 0\t\t\n",                 // a thing without a rope
+        "a\tend\t0 0 0\t\t\na\tloose\t0 0 0\t\t\n",                     // one point
+        "a\tend\t0 0 0\t\t\na\tloose\t0 0 0 / 1 0\t\t\n",               // two numbers
         "a b\tend\t0 0 0\t\t\n",                                         // no name
         "a\tend\t0 0 0\t\t\na\tp\t0 0 0\t\t\na\tq\t0 0 0\t\t\nb\tend\t?\t\t\nb\tp\t?\t\t\nb\tq\t?\t\t\na\tend\t0 0 0\t\t\n", // apart
     };
@@ -116,10 +121,10 @@ void TestHands()
     CHECK(t.Use(kAtLamp, Moment::Evening, same) == Act::Untie && t.Use(kAtAerial, Moment::Evening, same) == Act::Tie);
     CHECK(same.Where("bunting_line", Moment::Evening).empty());
 
-    // mended at noon, undone in the evening and let go: back where noon left it, or nothing done at noon would count again
+    // mended at noon, undone in the evening and let go: on the ground, and what was done at noon still counts
     Day mended = day;
     CHECK(t.Use(kAtLamp, Moment::Evening, mended) == Act::Untie && t.LetGo(Moment::Evening, mended));
-    CHECK(mended.Where("bunting_line", Moment::Evening) == "lamp_pole");
+    CHECK(t.All()[0].Lies(mended, Moment::Evening) && !AerialBent(t, mended, Moment::Night) && !tie::FlagsLeft(t, mended));
 
     // walked off with it: the farthest place is 11.2 m from the end
     CHECK(t.Use(kAtLamp, Moment::Noon, day) == Act::Untie);
@@ -182,7 +187,7 @@ void TestFlagsLeft()
     Day day;
     CHECK(left(day)); // never untied
     t.Use(kAtAerial, Moment::Noon, day);
-    t.Leave(Moment::Noon, day);
+    t.LetGo(Moment::Noon, day);
     CHECK(left(day) && day.Where("bunting_line", Moment::Night).empty()); // left loose at noon: somebody ties it on again
 
     Day lamp;
@@ -192,15 +197,56 @@ void TestFlagsLeft()
 
     Day carried;
     t.Use(kAtAerial, Moment::Evening, carried);
-    t.Leave(Moment::Evening, carried);
+    t.LetGo(Moment::Evening, carried);
     CHECK(!left(carried) && AerialBent(t, carried, Moment::Night) && !Saved(t, carried) && t.Held() == nullptr);
     Day back = carried; // the next time she ties it to the pole herself
-    t.Use(kAtAerial, Moment::Evening, back);
-    t.Use(kAtAerial, Moment::Evening, back);
+    CHECK(t.Use(kAtEnd, Moment::Evening, back) == Act::TakeUp && t.Use(kAtAerial, Moment::Evening, back) == Act::Tie);
     CHECK(left(back));
     t.Use(kAtAerial, Moment::Noon, carried); // and the right act at noon still counts after the vain one of the evening
     t.Use(kAtLamp, Moment::Noon, carried);
     CHECK(!left(carried) && !AerialBent(t, carried, Moment::Night) && Saved(t, carried));
+}
+
+/// Let go of in the evening the line lies on the ground, however she let go, and is there the next time too; at noon somebody ties it again (DESIGN 3.6).
+void TestLies()
+{
+    const ledger::Table rules = Rules();
+    const char* path = "test_ties_lies.tmp";
+    std::string error;
+    ScenePlay play;
+    play.Ties() = Lines();
+    play.SetRules(&rules);
+    Ties& t = play.Ties();
+    const tie::Line& line = t.All()[0];
+    const auto lies = [&] { return line.Lies(play.Progress(), Moment::Evening); };
+    play.Follow(Moment::Evening, {});
+    CHECK(!lies() && t.Offer(kAtEnd, Moment::Evening, play.Progress()) == Act::None);
+
+    // carried off: she comes back to it, and a save keeps it
+    CHECK(t.Use(kAtAerial, Moment::Evening, play.Progress()) == Act::Untie);
+    play.Follow(Moment::Night, {});
+    play.Follow(Moment::Evening, {});
+    CHECK(lies() && t.Offer(kAtAerial, Moment::Evening, play.Progress()) == Act::None && t.Offer(kAtLamp, Moment::Evening, play.Progress()) == Act::None);
+    Day kept;
+    CHECK(play.Progress().SaveFile(path) && kept.LoadFile(path, error) && line.Lies(kept, Moment::Evening));
+    std::filesystem::remove(path);
+    Vec3 knot{};
+    float post = 1.0f;
+    CHECK(t.KnotAt(kAtEnd, Moment::Evening, play.Progress(), knot, post) && knot.x == -4.0f && knot.z == 5.0f && post == 0.0f);
+
+    // picked up and walked off with: it falls again, and is tied to the lamp the time after
+    CHECK(t.Use(kAtEnd, Moment::Evening, play.Progress()) == Act::TakeUp && t.Held() == &line);
+    CHECK(t.Update({0, 0, -5}, Moment::Evening, play.Progress()) && t.Held() == nullptr && lies());
+    CHECK(t.Use(kAtEnd, Moment::Evening, play.Progress()) == Act::TakeUp && t.Use(kAtLamp, Moment::Evening, play.Progress()) == Act::Tie && !lies());
+
+    // noon: tied to the pole again, in every way of letting go, and nothing lies there in the evening
+    ScenePlay noon;
+    noon.Ties() = Lines();
+    noon.Follow(Moment::Noon, {});
+    CHECK(noon.Ties().Use(kAtAerial, Moment::Noon, noon.Progress()) == Act::Untie && noon.Ties().Update({0, 0, -5}, Moment::Noon, noon.Progress()));
+    CHECK(noon.Ties().Use(kAtAerial, Moment::Noon, noon.Progress()) == Act::Untie);
+    noon.Follow(Moment::Evening, {});
+    CHECK(noon.Ties().Offer(kAtAerial, Moment::Evening, noon.Progress()) == Act::Untie && !noon.Ties().All()[0].Lies(noon.Progress(), Moment::Evening));
 }
 
 void TestBentKnot()
@@ -561,6 +607,7 @@ int main()
     TestHands();
     TestStorm();
     TestFlagsLeft();
+    TestLies();
     TestBentKnot();
     TestKept();
     TestBare();
