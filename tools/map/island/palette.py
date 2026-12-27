@@ -29,14 +29,15 @@ ACCENT = {"A": "#FDCE7A", "B": "#F7B470"}
 # --- the colours of the kinds of ground in A (DESIGN 7.13, land.GROUND kinds), each fitted to both moments as a material is (tools/map/town/materials.py fit) and
 # written into the town file with the map of the kinds. grass_high is the grass high on the island (greyer, land.GREYER), scrub its patches (land.SCRUB).
 # Their values step evenly, so that each reads apart in B without colour (DESIGN 2, principle 11): scrub, grass, earth, paving, from dark to light (luminance after the fit, A
-# 0.32, 0.52, 0.61, 0.67; B 0.23, 0.38, 0.45, 0.50; the scrub a large step under the grass: a smaller one did not show under the light of either moment). The earth of the paths outside the town (chosen 2026-12-12) is of A's ochre hue.
+# 0.32, 0.52, 0.61, 0.67; B 0.23, 0.38, 0.45, 0.50; the scrub a large step under the grass: a smaller one did not show under the light of either moment). The earth of the paths outside the town (chosen 2026-12-12) is of A's ochre hue;
+# its share of colour is half of what is meant to be seen, for the reason given for the lanes below.
 GROUND = dict(
     grass="#84894A", grass_high="#87876A", scrub="#425A2A",
     rock="#8E877C", wall="#B0A38C", sand="#8C8075",
-    earth="#B8976E", paving="#C2A885", stair="#8F8A80", quay="#B8A485",
+    earth="#988A77", paving="#C2A885", stair="#8F8A80", quay="#B8A485",
     lane="#8F8A80",
 )
 # The sand of the lanes and the courts is nearly grey here. The light of the noon multiplies red, green and blue by 2.3, 2.1 and 2.0 and the grade pushes the colour by 1.32, while
 # red already reaches the shoulder: a sand of the ochre hue came out as orange as a roof, and a darker one more orange still. The ground beside the steps of a stair is the same
 # sand (pale stone there was a blotch round their heads). In B, whose light has no such push, both keep the colour of a paving, a step lighter than the grass.
-GROUND_B = dict(lane="#C2A885", stair="#D6C7AB")
+GROUND_B = dict(earth="#B8976E", lane="#C2A885", stair="#D6C7AB")

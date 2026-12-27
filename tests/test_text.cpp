@@ -1,7 +1,5 @@
 // test_text.cpp - the Japanese of the screen (src/core/Text.h, data/text_ja.tsv) against every line the game can show.
 // Reads data/town.dlt (python tools/dlmap.py build) and data/text_ja.tsv.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_text.cpp -o test_text
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only text
 // Why: the game keeps its lines in English and says them in Japanese when it draws them; a line with no row would be
 // shown in English among the Japanese, and a character with no glyph as a box. Both are found here, not in play.
 // What is checked:

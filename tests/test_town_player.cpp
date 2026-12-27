@@ -1,7 +1,6 @@
 // test_town_player.cpp - the camera clearance of the town (scene/TownPlayer.h): the camera sphere stops in front of
 // a wall of the state it is in, of either state during a ripple, and goes all the way where nothing or a post is in the way
-// (no window, no GPU). g++ -std=c++20 -Wall -Wextra -I src tests/test_town_player.cpp -o test_town_player
-// MSVC (Developer PowerShell): .\tests\run_tests.ps1 -Only town_player
+// (no window, no GPU).
 // Returns 1 when a check fails.
 
 #include "check.h"

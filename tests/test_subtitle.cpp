@@ -1,7 +1,5 @@
 // test_subtitle.cpp - a line of a talk on the screen without a window: the layout of the subtitle and its card
 // (src/render/Subtitle.h) and the list of the portraits (src/scene/Portraits.h, data/portraits.tsv).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_subtitle.cpp src/core/Config.cpp -o test_subtitle
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only subtitle
 // The source stays ASCII: the Japanese names and lines are read from data/ (MSVC would read them in the code page of
 // the system).
 // What is checked:

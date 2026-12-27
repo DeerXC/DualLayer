@@ -65,7 +65,8 @@ struct Pose
     Vec3 feet{};
     float yaw = 0.0f;
     std::array<Turn, JointCount> turns{};
-    float breath = 1.0f; ///< how wide the body is, times its rest
+    float rises = 1.0f;       ///< a cat's breath: how high it is, of its height at rest
+    float leans[2] = {0, 0};  ///< a cat: how far it goes to +x and to +z for each metre of height; what lies on the ground stays there
     bool spread = false; ///< a gull: the wings are out; else they are folded
     float open = 1.0f;   ///< the size of the wings that are out: 1 when they are open
     float crouch = 0.0f; ///< UNITS: metres the body of a gull is lower on its legs: the feet stay where they are
@@ -164,6 +165,10 @@ inline float Held(float t, float every, float quick, std::uint32_t seed)
 /// 0 .. 1 .. 0 between `from` and `to`, up and down within `quick`.
 inline float Span(float t, float from, float to, float quick) { return Ease((t - from) / quick) * (1.0f - Ease((t - to) / quick)); }
 
+/// UNITS: radians: where the lids of a cat are open, turned down under the cheek, and shut, as they are made (art/animals/cat.py lid).
+inline constexpr float kLidsOpen = 1.60f;
+inline constexpr float kLidsShut = 0.0f;
+
 /// How far a cat has its eyes shut: `rests` 0 open .. 1 shut, and a blink now and then: a slow one while it looks at Nagi (`heed`), as cats do
 /// to those they trust. The slowest is over within `kEvery`.
 inline float Shut(float t, std::uint32_t seed, float rests, float heed)
@@ -184,7 +189,7 @@ inline Pose Resting(const Spot& s, float t, std::uint32_t seed, float toHer, flo
     p.yaw = s.yaw;
     const bool dozes = s.does == Does::Loaf;
     const float wakes = dozes ? std::max(beside, 0.5f * heed) : 1.0f;
-    p.breath = 1.0f + (dozes ? 0.018f : 0.012f) * std::sin(6.2831853f * t / (dozes ? 3.6f : 2.8f));
+    p.rises = 1.0f + (dozes ? 0.022f : 0.014f) * std::sin(6.2831853f * t / (dozes ? 3.6f : 2.8f));
     const float every = s.does == Does::Lie ? 2.7f : 4.6f; // UNITS: seconds from one look to the next
     const float wanders = 0.75f * Held(t, every, 0.45f, seed) * wakes;
     p.turns[Head].yaw = std::lerp(wanders, toHer * wakes, heed);
@@ -202,7 +207,6 @@ inline Pose Resting(const Spot& s, float t, std::uint32_t seed, float toHer, flo
         ear.yaw = 0.30f * hears * (1.0f - 0.7f * heed);
         ear.roll = (side == 0u ? 1.0f : -1.0f) * 0.10f * std::max(hears, 0.0f); // out a little as it listens behind it
     }
-    p.turns[Body].roll = 0.012f * Held(t, 9.0f, 1.6f, seed + 3u);
     // the tail: a slow curl that runs out to its end, and now and then a flick of the last two parts
     constexpr float kFlickEvery = 5.3f;
     const float since = std::fmod(t, kFlickEvery);
@@ -236,8 +240,9 @@ inline Pose Resting(const Spot& s, float t, std::uint32_t seed, float toHer, flo
         p.turns[Head].yaw = std::lerp(p.turns[Head].yaw, 0.40f, licks);
         p.turns[Head].roll += 0.14f * licks;
         p.turns[LeftEye].yaw = p.turns[RightEye].yaw = aside * (1.0f - licks);
-        rests = 0.85f * licks;
-        p.turns[Body].pitch = 0.03f * beside * (1.0f - reach);
+        rests = licks;
+        p.leans[0] = -0.10f * std::max(licks, reach); // the weight goes over the leg that stands
+        p.leans[1] = 0.05f * beside * (1.0f - reach);
     }
     else if (dozes)
     {
@@ -248,7 +253,7 @@ inline Pose Resting(const Spot& s, float t, std::uint32_t seed, float toHer, flo
         p.turns[Head].pitch += 0.18f * sinks;
         p.turns[Head].roll += 0.10f * sinks;
         // the eyes are open at once, and grow small again while she stays
-        rests = std::lerp(0.90f + 0.10f * sinks, 0.10f + 0.65f * Span(std::fmod(t, 8.0f), 3.0f, 6.0f, 1.2f), Ease(3.0f * wakes));
+        rests = std::lerp(1.0f, 0.10f + 0.50f * Span(std::fmod(t, 8.0f), 3.0f, 6.0f, 1.2f), Ease(3.0f * wakes));
     }
     else
     {
@@ -256,7 +261,8 @@ inline Pose Resting(const Spot& s, float t, std::uint32_t seed, float toHer, flo
         p.turns[Head].roll += 0.30f * beside * Held(t, 3.1f, 0.35f, seed + 9u);
         p.turns[Leg].pitch = -0.35f * Span(std::fmod(t, 6.7f), 1.0f, 1.25f, 0.2f);
     }
-    p.turns[Lids].pitch = std::lerp(3.05f, 0.75f, Shut(t, seed, rests, heed * wakes)); // down and back in the head; up over the eye
+    p.leans[0] += 0.012f * Held(t, 9.0f, 1.6f, seed + 3u) + 0.05f * p.turns[Head].yaw; // and after the head
+    p.turns[Lids].pitch = std::lerp(kLidsOpen, kLidsShut, Shut(t, seed, rests, heed * wakes));
     return p;
 }
 

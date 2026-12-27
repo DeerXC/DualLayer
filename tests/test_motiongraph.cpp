@@ -1,6 +1,4 @@
 // test_motiongraph.cpp - tests of the table of motions (src/render/MotionGraph.h; no window, no GPU, no clips).
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_motiongraph.cpp src/render/MotionGraph.cpp -o test_motiongraph
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only motiongraph
 // What is checked: nodes, groups and edges read with their fields; the first edge whose conditions all hold is taken, in
 // the order of the file, never one into the node itself, and an edge from * leaves any node; <, >= and = compare as they
 // say; a word that is not known, a node named twice, a clock without its clip, an edge to a node that is not there are

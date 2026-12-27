@@ -66,6 +66,7 @@ void TownSession::AddStanding(day::Moment moment, const Vec3& seenFrom, std::vec
         p.reads = m_fan.Showing() && talks;
         p.headTurn = stand::HeadTurn(p.feet, p.yaw, seenFrom);
         p.greets = moment != day::Moment::Night;
+        m_gpu.cast.Clothe(p, day::MomentWord(moment), (s->negated ? "!" : "") + s->flag);
         people.push_back(p);
     }
     for (const auto& [round, now, lies, stays] : m_rounds.There(moment, m_scene.Progress()))
@@ -125,6 +126,7 @@ std::vector<cast::Placed> TownSession::PeopleNow() const
         {
             people.push_back({f.name, f.feet, f.yaw, stand::HeadTurn(f.feet, f.yaw, m_player.Feet()), true, scene::kFestival,
                               f.with == "audience" ? stand::Idle::Watch : f.with == "afloat" ? stand::Idle::Sit : stand::Idle::Stand});
+            m_gpu.cast.Clothe(people.back(), "opening", f.with);
             if (f.with == "afloat") // in the boats of the public: on the thwart, to the tune
             {
                 people.back().does = "boat";
@@ -168,6 +170,7 @@ std::vector<cast::Placed> TownSession::PeopleNow() const
             at.idle = f.idle;
             people.push_back({f.name, stand::BodyOf(at), f.yaw, turn, looks, ~0u, f.idle, false, f.with});
             people.back().does = f.does;
+            m_gpu.cast.Clothe(people.back(), "ending", f.with);
         }
     }
     Watching(people, ending);

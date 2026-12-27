@@ -1,6 +1,4 @@
 // test_words.cpp - the words on the screen (src/render/Hud.h WrapText, AddWords): no window, no GPU, no town file.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_words.cpp -o test_words
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only words
 // What is checked:
 //   1. every character is in the font; a long line is wrapped to the width, nothing is lost of it, and no rectangle
 //      leaves the screen, on a laptop screen and on a small window

@@ -1,7 +1,5 @@
 // test_sound.cpp - the sums of the sound and its list (src/sound/Mix.h, Wav.h, SoundList.h; data/sounds.tsv; no
 // window, no sound device).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_sound.cpp src/core/Config.cpp -o test_sound
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only sound
 // Why: what the ear would catch late (a dip in the middle of a crossfade, a click where a loop wraps, a file read as
 // noise, a beat playing a sound nobody listed) is caught here; the XAudio2 voices themselves are checked by the game's
 // silent --sound-test.

@@ -9,9 +9,8 @@
 //           photo entered, a talk with learn:NAME) teaches that fact, so help and the page of facts ask one record.
 //           The talks record what they teach in data/talk.tsv, the things and the photos in data/clues.tsv
 //           (scene/Clues.h). A clue that nothing teaches is one help would stay on for ever: tests/test_clues.cpp finds it.
-// Target:   the first clue, in the order of the rows, whose fact is not known and whose thread's flag is not set: the
-//           first unread clue of the earliest open thread, and of the next open one when every clue of that one is
-//           read. None when every thread is done or every clue of the open threads is read.
+// Target:   the first unread clue of the open thread whose clue she found last (Followed), of the one before it when every
+//           clue of that one is read, and with no clue of an open thread the first in the order of the rows. None when every thread is done or every clue of the open threads is read.
 // Level:    1, the vague line, until [help] exact_seconds without progress; then 2, the exact line, with the pencil
 //           circle on the map at the place (none for a clue with no place). The notebook icon shows once, as the
 //           level turns to 2 (IconNow).
@@ -148,10 +147,34 @@ class Clues
         return out;
     }
 
-    /// The clue help points at for `day`, nullptr for none. The rows of a thread stand together and the threads are in
-    /// order, so one pass down the rows finds the first unread clue of the earliest open thread that has one.
+    /// The open threads she has a clue of, the one of the newest clue first: what the player follows (DESIGN 10.1).
+    std::vector<std::string> Followed(const day::Day& day) const
+    {
+        std::vector<std::string> threads;
+        for (auto fact = day.Trail().rbegin(); fact != day.Trail().rend(); ++fact)
+        {
+            const auto c = std::find_if(m_clues.begin(), m_clues.end(), [&](const Clue& one) { return one.fact == *fact; });
+            if (c != m_clues.end() && !day.Has(c->thread) && std::find(threads.begin(), threads.end(), c->thread) == threads.end())
+            {
+                threads.push_back(c->thread);
+            }
+        }
+        return threads;
+    }
+
+    /// The clue help points at for `day`, nullptr for none.
     const Clue* Target(const day::Day& day) const
     {
+        for (const std::string& thread : Followed(day))
+        {
+            for (const Clue& c : m_clues)
+            {
+                if (c.thread == thread && !day.Knows(c.fact))
+                {
+                    return &c;
+                }
+            }
+        }
         for (const Clue& c : m_clues)
         {
             if (!day.Has(c.thread) && !day.Knows(c.fact))

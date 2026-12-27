@@ -1,5 +1,5 @@
 // CastList.h - who of the people has a model (docs/DESIGN.md 9, 12.2), from data/cast.tsv, one person as placed in a frame,
-//              and who keeps whom company, from data/company.tsv.
+//              who keeps whom company, from data/company.tsv, and who wears what where, from data/outfits.tsv.
 // Rows:    three columns split by tabs: the name of a figure as the talks, the stands and the scenes use it (suzu, crowd_a), its
 //          cooked model (.dls; its clips are the .dla beside it), and how much the face shows (quiet, open). A line that starts with # is a comment.
 // Without: a person with no row, or whose file is not there, is drawn as the coloured placeholder, so the models can come one by
@@ -67,7 +67,7 @@ inline bool Parse(const std::string& table, std::vector<Member>& out, std::strin
 /// A person in this frame.
 struct Placed
 {
-    std::string name;
+    std::string name; ///< the person: who speaks, sings and has company, whatever they wear
     Vec3 feet{};
     float yaw = 0.0f;      ///< UNITS: radians: the body
     float headTurn = 0.0f; ///< UNITS: radians: the head over it, positive to the right
@@ -92,6 +92,8 @@ struct Placed
     float boatZ = 0.0f;
     bool greets = false;   ///< a day like any other: they greet Nagi as she comes near (app/CastPlay.h), as nobody does in the storm
     bool startled = false; ///< the surge has their eyes, no longer Nagi or the singer; it shows on the face
+    Vec3 air{};             ///< UNITS: m/s: the wind where they stand (render/Breeze.h); none under a roof and in a photo
+    std::string wears = {}; ///< the row of data/cast.tsv whose model they are here (FigureAt); "": that of their name
 };
 
 /// Those the data have watching (stand::Idle::Watch) are glad, those who listen are calm.
@@ -248,6 +250,68 @@ inline const Company* CompanyOf(const std::vector<Company>& rows, const Placed& 
 {
     const auto at = std::find_if(rows.begin(), rows.end(), [&](const Company& r) { return (r.states & p.states) != 0 && (r.one == p.name || r.other == p.name); });
     return at != rows.end() ? &*at : nullptr;
+}
+
+/// Which clothes a person wears at one place.
+struct Outfit
+{
+    std::string person;
+    std::string place;  ///< night, noon, evening, opening or ending
+    std::string which;  ///< the last cell of the stand, `!` and all, or the group of the figure
+    std::string figure; ///< the row of data/cast.tsv
+};
+
+/// The rows of data/outfits.tsv, every figure one of `members`. On a fault: false, `error` names the line, and `out` is empty.
+inline bool ParseOutfits(const std::string& table, const std::vector<Member>& members, std::vector<Outfit>& out, std::string& error)
+{
+    out.clear();
+    const bool ok = tsv::EachRow(table, [&](const std::vector<std::string>& cells, int number)
+    {
+        day::Moment moment = day::Moment::Noon;
+        if (cells.size() != 4 || cells[0].empty() || (cells[1] != "opening" && cells[1] != "ending" && !day::MomentOf(cells[1], moment)))
+        {
+            return tsv::Fail(error, number, "a row is a person, a moment, opening or ending, which row there, and a figure");
+        }
+        if (std::none_of(members.begin(), members.end(), [&](const Member& m) { return m.name == cells[3]; }))
+        {
+            return tsv::Fail(error, number, cells[3] + " has no row in data/cast.tsv");
+        }
+        if (std::any_of(out.begin(), out.end(), [&](const Outfit& o) { return o.person == cells[0] && o.place == cells[1] && o.which == cells[2]; }))
+        {
+            return tsv::Fail(error, number, cells[0] + " has a row for that place already");
+        }
+        out.push_back({cells[0], cells[1], cells[2], cells[3]});
+        return true;
+    });
+    if (!ok)
+    {
+        out.clear();
+    }
+    return ok;
+}
+
+/// The figure `person` is at a place: of the row for it, else of their own name.
+inline std::string FigureAt(const std::vector<Outfit>& rows, const std::string& person, const std::string& place, const std::string& which)
+{
+    const auto at = std::find_if(rows.begin(), rows.end(), [&](const Outfit& o) { return o.person == person && o.place == place && o.which == which; });
+    return at != rows.end() ? at->figure : person;
+}
+
+/// The figures of `rows` that are not there although other clothes of the same person are; `has` tells whether a figure is. The person then
+/// goes in those everywhere, and nothing in the picture says so. Somebody with no figure at all is the placeholder, and no fault.
+template <typename Has>
+std::vector<std::string> LostClothes(const std::vector<Outfit>& rows, Has has)
+{
+    std::vector<std::string> lost;
+    for (const Outfit& o : rows)
+    {
+        const bool other = std::any_of(rows.begin(), rows.end(), [&](const Outfit& r) { return r.person == o.person && has(r.figure); });
+        if (other && !has(o.figure) && std::find(lost.begin(), lost.end(), o.figure) == lost.end())
+        {
+            lost.push_back(o.figure);
+        }
+    }
+    return lost;
 }
 
 /// Where a seat of a model was in the last frame; `used` false: it has never been shown.

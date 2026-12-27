@@ -1,6 +1,4 @@
 // test_trimesh.cpp - tests of the solid of triangles (no window, no GPU, no town file): src/scene/TriMesh.h.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_trimesh.cpp -o test_trimesh -pthread
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only trimesh
 // The grid and the boxes of TriMesh make a query fast; here every answer is compared with a search that has neither: a
 // loop over all the triangles. What is checked, on meshes of random triangles (small, large and tilted, so that many of
 // them are filed in several cells) and on a floor of shared edges:

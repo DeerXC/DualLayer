@@ -42,6 +42,7 @@ inline constexpr float kSlack = 3.0f; ///< UNITS: metres the line reaches past i
 inline constexpr float kFloor = 0.5f; ///< UNITS: metres up or down from the feet at which a rope on the ground is still picked up
 
 inline constexpr const char* kEavesFact = "under the eaves"; ///< the same: a thing of one spot is hung there for good (Act::Hang)
+inline constexpr const char* kTorn = "torn"; ///< the row of data/ties.tsv: the way over the ground of a rope that was tied and held nothing in the storm
 inline constexpr const char* kLoose = "loose"; ///< the row of data/ties.tsv, and in the Day in place of the name of a place: let go of in the evening, it lies on the ground
 inline constexpr const char* kAerialFact = "the aerial's line"; ///< tools/map/island/rules.py FACTS
 
@@ -81,6 +82,7 @@ struct Line
     std::vector<Place> places;
     bool bare = false; ///< no rope: a thing by itself
     std::vector<Vec3> fallen; ///< its way over the ground once it was let go of in the evening, the loose end last; empty: somebody ties it again
+    std::vector<Vec3> torn;   ///< the same in the night, from the place it was tied to, when what it was to save fell all the same
 
     /// What it saves; nullptr: nothing, it is a bunting with flags on it.
     const tie::Kept* Saves() const
@@ -106,6 +108,12 @@ struct Line
         }
         return nullptr;
     }
+    /// It was tied to another place than the first, and what it was to save fell all the same: the wrong side of the wind.
+    bool InVain(const day::Day& day) const
+    {
+        return !bare && Saves() != nullptr && !Kept(day) && Tied(day, day::Moment::Night).name != places.front().name;
+    }
+
     /// It lies on the ground in `moment`.
     bool Lies(const day::Day& day, day::Moment moment) const
     {
@@ -167,7 +175,7 @@ class Ties
                 Vec3 knot{};
                 const bool bare = cells[1] == "end" && cells[2] == "-";
                 const bool placed = cells[2] != "?";
-                if (cells[1] == kLoose)
+                if (cells[1] == kLoose || cells[1] == kTorn)
                 {
                     return Fallen(lines, cells, number, error);
                 }
@@ -441,10 +449,11 @@ class Ties
     /// The row `loose` of the last line.
     static bool Fallen(std::vector<Line>& lines, const std::vector<std::string>& cells, int number, std::string& error)
     {
-        if (lines.empty() || lines.back().name != cells[0] || lines.back().bare || !lines.back().fallen.empty() || !cells[3].empty() || !cells[4].empty())
+        if (lines.empty() || lines.back().name != cells[0] || lines.back().bare || !(cells[1] == kTorn ? lines.back().torn : lines.back().fallen).empty() || !cells[3].empty() || !cells[4].empty())
         {
-            return tsv::Fail(error, number, "loose is once in the rows of a rope, with no facts and no post");
+            return tsv::Fail(error, number, "loose and torn are once each in the rows of a rope, with no facts and no post");
         }
+        std::vector<Vec3>& points = cells[1] == kTorn ? lines.back().torn : lines.back().fallen;
         std::istringstream way(cells[2]);
         std::string point;
         Vec3 at{};
@@ -454,9 +463,9 @@ class Ties
             {
                 return tsv::Fail(error, number, "a rope on the ground is x y z / x y z ..");
             }
-            lines.back().fallen.push_back(at);
+            points.push_back(at);
         }
-        return lines.back().fallen.size() >= 2 || tsv::Fail(error, number, "a rope on the ground has two points at least");
+        return points.size() >= 2 || tsv::Fail(error, number, "a rope on the ground has two points at least");
     }
 
     static bool Numbers(const std::string& text, Vec3& out)

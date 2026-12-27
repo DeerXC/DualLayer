@@ -159,6 +159,7 @@
     <ClCompile Include="src\render\Lean.cpp" />
     <ClCompile Include="src\render\HandRoom.cpp" />
     <ClCompile Include="src\render\Skirt.cpp" />
+    <ClCompile Include="src\render\Sleeve.cpp" />
     <ClCompile Include="src\render\SpringBones.cpp" />
     <ClCompile Include="src\render\StateGuard.cpp" />
     <ClCompile Include="src\render\TextureCache.cpp" />
@@ -238,6 +239,7 @@
     <ClInclude Include="src\render\Lean.h" />
     <ClInclude Include="src\render\HandRoom.h" />
     <ClInclude Include="src\render\Skirt.h" />
+    <ClInclude Include="src\render\Sleeve.h" />
     <ClInclude Include="src\render\SpringBones.h" />
     <ClInclude Include="src\render\CharacterFace.h" />
     <ClInclude Include="src\render\CharacterGaze.h" />

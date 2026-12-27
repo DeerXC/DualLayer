@@ -8,7 +8,6 @@
 //   6. a walk begins no act; a person without clips plays nothing
 //   7. Nagi is greeted once as she comes near before them, to the end though she comes nearer, and again only when she has been away
 // Build and run (from the repository root):
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_castplay.cpp src/app/CastPlay.cpp src/render/SkinClip.cpp src/render/SkinModel.cpp src/render/Material.cpp src/core/Config.cpp -o test_castplay
 #include "app/CastPlay.h"
 
 #include <cmath>

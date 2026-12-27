@@ -1,6 +1,6 @@
 # The small favours (docs/DESIGN.md 8.6) and the lamp that Teru takes along (8.11), played by tools/playthrough.py from the chapter of the free
 # part: each is done in its moment, and the night after it shows what it was good for (data/beats.tsv *_saved). The ways between are puts.
-# N5: the awning's rope from the wooden pole to the iron ring
+# N5: the awning's rope from the wooden pole to the ring of the mooring post
 290 put -18.8 1 -26.2 5.2011 0.0698
 350 down MOUSERIGHT
 450 tap MOUSELEFT
@@ -8,7 +8,7 @@
 640 report noon5
 650 put -22.83 1.0 -25.9 0 0.1
 710 tap E
-900 put -23.4 1.0 -25.0 5.37 0.1
+900 put -23.1 1.0 -26.6 4.82 0.1
 940 tap E
 1430 report rope
 1440 down TAB

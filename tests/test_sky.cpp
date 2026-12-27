@@ -1,6 +1,4 @@
 // test_sky.cpp - tests of the sky of the look (docs/DESIGN.md 6.3, 6.11; no window, no GPU): shaders/sky.hlsli run as C++ and src/render/SkyMap.h.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_sky.cpp src/core/Config.cpp -o test_sky
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only sky
 // What is checked:
 //   1. the heaps of the day whole inside their cells, smooth from pixel to
 //      pixel, low in the sky, each lit on top and in shade below, the outline and the rim cut one pixel wide and the rim a few pixels
@@ -137,7 +135,7 @@ void TestSky()
             high += deep(0.6f, 1.0f) > 0.0f ? 1 : 0;
             bare = bare && deep(0.13f, 0.0f) < 0.0f;
         }
-        std::printf("sky: heaps over %.2f of the rays at 7 degrees, %.2f at 37\n", Show(low / 720.0f), Show(high / 720.0f));
+        std::printf("sky: heaps over %.2f of the rays at 7 degrees, %.2f at 37\n", Show(static_cast<float>(low) / 720.0f), Show(static_cast<float>(high) / 720.0f));
         CHECK(bare && low > 180 && low < 560 && high == 0);
         // the map keeps the shape of a small thing at any height (Mercator's): a step up the sky and one of the same angle across it are as long
         const float up = SkyHeapPlace(ray(std::sin(0.601f), 1.0f), 0.0f).y - SkyHeapPlace(ray(std::sin(0.6f), 1.0f), 0.0f).y;

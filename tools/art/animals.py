@@ -31,10 +31,10 @@ class Body:
         self.points, self.faces, self.count = [], {}, 0
 
     def add(self, mesh, weights, tones):
-        """tones: the ground colour, then those of the fields that the mesh was painted with."""
+        """tones: the ground colour, then those of the fields that the mesh was painted with; None: what is there is taken away."""
         v, n, f, tone = mesh
         for k, colour in enumerate(tones):
-            if (tone == k - 1).any():
+            if colour and (tone == k - 1).any():
                 self.faces.setdefault(colour, []).append(f[tone == k - 1] + self.count)
         self.points.append(np.hstack([v, n, weights]))
         self.count += len(v)
@@ -46,10 +46,8 @@ class Body:
 
     def sheet(self, rows, triangles, side, joint, above, below, colours):
         for ground, (v, n, f, tone) in zip((above, below), wing(rows, triangles, [field for field, _ in colours])):
-            weights = np.zeros((len(v), len(JOINTS)))
-            weights[:, JOINTS.index(joint)] = 1.0
             mirrored = np.array([side, 1.0, 1.0])
-            self.add((v * mirrored, n * mirrored, f if side > 0 else f[:, [0, 2, 1]], tone), weights, [ground] + [c for _, c in colours])
+            self.add((v * mirrored, n * mirrored, f if side > 0 else f[:, [0, 2, 1]], tone), held(len(v), joint), [ground] + [c for _, c in colours])
 
     def write(self, path):
         p = np.vstack(self.points)
@@ -86,29 +84,39 @@ class Body:
         return len(index.reshape(-1)) // 3, len(parts)
 
 
+def held(count, joint):
+    """The weights of `count` points that go with one joint."""
+    weights = np.zeros((count, len(JOINTS)))
+    weights[:, JOINTS.index(joint)] = 1.0
+    return weights
+
+
 def make_cat(name):
-    rests, ground, stripes, white, inner, nose, iris = cat.CATS[name]
-    h, joints, masses, line, whites, back = rests()
+    rests, shares, ground, stripes, white, inner, nose, iris, dark = cat.CATS[name]
+    at, joints, masses, line, whites, back = rests()
+    h = cat.Head(at, shares)
     joints.update(body=(None, (0, 0, 0)), lids=("head", tuple(cat.eye_at(h, 0.0))))
     for s, side in ((-1.0, "left"), (1.0, "right")):
         joints[side + "_eye"] = ("head", tuple(cat.eye_at(h, s)))
-        joints[side + "_ear"] = ("head", (s * .052 + h[0], .040 + h[1], -.010 + h[2]))
+        joints[side + "_ear"] = ("head", tuple(h.at + (s * .052 * h.ears[0], .040, -.010)))
     body = Body(joints)
     bands, tip = cat.rings(line)
     coat = [(any_of(*back, cat.brow(h)), stripes), (any_of(cat.muzzle(h), *whites), white)] if stripes else []
     paw = [m for m in masses if m[0] in ("leg", "paw")]  # a skin of its own that goes into the breast: joined to the other paw it would pull that along
     whole = Skin([m for m in masses if m[0] not in ("leg", "paw")] + cat.face(h))
-    body.skin(whole, 5450, ground, coat + [(cat.ears(h), inner), (cat.nose(h), nose)], 0.016)
+    body.skin(whole, 5800, ground, coat + [(cat.ears(h), inner), (cat.hole(h), None)], 0.016)
     if paw:
         body.skin(Skin(paw), 420, ground, [(any_of(*whites[1:]), white)])
-    body.skin(cat.mouth(h, whole.field), 240, cat.PUPIL if stripes else inner)
+    body.skin(cat.mouth(h, whole), 240, cat.PUPIL if stripes else inner)
+    button = cat.nose(h, whole)
+    body.add(button, held(len(button[0]), "head"), [nose])
     body.skin(Skin(cat.ways(line)), 900, ground, [(bands, stripes), (tip, stripes)] if stripes else [], 0.045)
     for s in cat.SIDES:
-        body.skin(cat.eye(h, s), 300, iris, [(cat.pupil(h, s), cat.PUPIL), (cat.gleam(h, s), cat.GLEAM)])
-        lid = cat.lid(h, s)
-        weights = np.zeros((len(lid[0]), len(JOINTS)))
-        weights[:, JOINTS.index("lids")] = 1.0
-        body.add(lid, weights, [ground, cat.PUPIL if stripes else inner])
+        body.skin(cat.eye(h, s), 460, iris, [(cat.shade(h, s), dark), (cat.pupil(h, s), cat.PUPIL), (cat.gleams(h, s), cat.GLEAM)])
+        edge = cat.lids(h, s, whole)
+        body.add(edge, held(len(edge[0]), "head"), [ground, cat.PUPIL if stripes else cat.LINE, white or ground])
+        lid = cat.lid(h, s, whole)
+        body.add(lid, held(len(lid[0]), "lids"), [ground, cat.PUPIL if stripes else cat.SLIT])
     return body
 
 

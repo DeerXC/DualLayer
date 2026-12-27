@@ -197,7 +197,8 @@ inline scene::SceneObject RopePiece(const Vec3& a, const Vec3& b, unsigned state
 /// The same line let go of (docs/DESIGN.md 8.8): by its own weight straight down from `from`, along the wall behind it, and then over the ground
 /// by the points of `way`. On the wall its flags droop beside it and stir a little, on the ground they lie flat, to one side and the other in turn.
 /// Returns the new count.
-inline int AddFallen(const Vec3& from, const std::vector<Vec3>& way, unsigned states, float seconds, scene::SceneObject* out, int count, int capacity)
+inline int AddFallen(const Vec3& from, const std::vector<Vec3>& way, unsigned states, float seconds, scene::SceneObject* out, int count, int capacity,
+                     bool flags = true)
 {
     constexpr float kHalfRope = 0.009f; // UNITS: metres
     constexpr float kClear = 0.35f;     // UNITS: metres from the corner at the foot of the wall in which no flag is: it would be in both
@@ -221,7 +222,7 @@ inline int AddFallen(const Vec3& from, const std::vector<Vec3>& way, unsigned st
         const float piece = apart(a, b);
         const bool hangs = i == 1;
         out[count++] = RopePiece(a, b, states);
-        for (; count < capacity && kFlagGap * (static_cast<float>(k) + 0.5f) < std::min(before + piece, whole - kFlagBare); ++k)
+        for (; flags && count < capacity && kFlagGap * (static_cast<float>(k) + 0.5f) < std::min(before + piece, whole - kFlagBare); ++k)
         {
             const float s = kFlagGap * (static_cast<float>(k) + 0.5f) - before;
             if (hangs ? piece - s < kClear : i == 2 && s < 0.5f * kClear)

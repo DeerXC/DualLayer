@@ -23,7 +23,7 @@ import shots
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools" / "map"))
-from island import world  # noqa: E402
+import kept  # noqa: E402
 
 
 def camera_arm(ini):
@@ -93,7 +93,7 @@ def main():
     a = ap.parse_args()
     if not shots.EXE.is_file():
         raise SystemExit("walk: no Release exe (%s): build Release first" % shots.EXE)
-    t, blds = world.build_world()
+    t, blds = kept.world()
     folder = ROOT / "build" / "art" / "refit" / ("walk_" + a.name)
     folder.mkdir(parents=True, exist_ok=True)
     places = stations(t, blds, a.every)

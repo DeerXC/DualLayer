@@ -87,7 +87,11 @@ class FishShopTest(unittest.TestCase):
         d = drawn.reshape(-1, 3)
         over_step = d[(d[:, 0] > step.x0 + 0.1) & (d[:, 1] > step.y0 + 0.1) & (d[:, 1] < step.y1 - 0.1)]
         self.assertGreater(over_step[:, 2].min() - step.z1, HEAD)
-        over_quay = d[d[:, 1] < hut.y(0.0) - 0.25]
+        u, out, high, r = spec.HUT["shop"]["post"]
+        post = np.array([hut.x(hut.HALF) + out, hut.y(0.0) + u])
+        by_post = np.abs(d[:, :2] - post).max(axis=1) < r + 0.16                      # the mooring post stands on the quay: it has a solid of its own
+        self.assertGreater(high, fish_shop.POST_RING + 0.1)
+        over_quay = d[(d[:, 1] < hut.y(0.0) - 0.25) & ~by_post]
         self.assertGreater(over_quay[:, 2].min() - spec.QUAY_Z, HEAD)
 
     def test_the_awning_of_the_storm_night_is_torn_or_tied(self):
@@ -111,6 +115,16 @@ class FishShopTest(unittest.TestCase):
         for _shape, c, size, _turn, _tilt, _colour, _glow in sum(fish_shop._torn_parts(), []):
             if d0 < c[0] < d1 and c[1] > -0.2:
                 self.assertGreater(c[2] - size[2] / 2, spec.HUT["floor"] - spec.QUAY_Z + spec.HUT["door_h"] - 0.05)
+
+    def test_the_wind_cloth_tells_the_wind_of_its_hour(self):
+        """It hangs at noon, and in the evening it is held out along the bearing that the game's wind has then; no hand uses it."""
+        cloth = fish_shop.wind_cloth_thing()
+        self.assertEqual(cloth["text"], "")
+        reach = {b[1]: np.array(b[6][8][1]) for b in cloth["boxes"][:2]}
+        self.assertLess(reach["noon"][2], -0.6)
+        out = reach["evening+festival"]
+        self.assertGreater(float(np.hypot(*out[:2])), 0.6)
+        self.assertAlmostEqual(math.degrees(math.atan2(out[0], out[1])), fish_shop.EVENING[0], delta=8.0)
 
     def test_the_ring_is_within_reach_between_the_window_and_the_door(self):
         u, w = fish_shop.RING

@@ -1,7 +1,4 @@
 // test_lean.cpp - tests of the lean into turns and changes of speed (src/render/Lean.h; no window, no GPU).
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_lean.cpp src/render/Lean.cpp src/render/SkinClip.cpp
-//       src/render/SkinModel.cpp src/render/Material.cpp src/core/Config.cpp -o test_lean
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only lean
 // What is checked: the spring comes to its target, swings past it once with a damping under 1 and not with 1, and a
 // long frame lands where the spring's own solution is. On a back built in memory (hips, spine, chest, upper chest, neck, head
 // straight up): a body standing or running straight does not lean; a steady turn to the right leans the top of the

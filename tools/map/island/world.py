@@ -10,7 +10,7 @@ from shapely.ops import unary_union
 
 from .geo import place, seeded
 from . import drawn, finds, form, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import aerial, beacon, boulders, chalk, church, cliffs, cutwalls, edges, fair, favours, fish_shop, floors, harbour, home, houses, landmarks, lighthouse, planting, procida, q2, q4, rockskin, roofs, scenes, sea_watch, seagate, terraces, tubs
+from .parts import aerial, beacon, boulders, chalk, church, cliffs, cutwalls, edges, fair, favours, fish_shop, floors, harbour, headland, home, houses, landmarks, lighthouse, lintel, planting, procida, rockskin, roofs, scenes, sea_watch, seagate, terraces, tubs
 from .solids import beacon as solid_beacon
 from .solids.rooms import entered_rooms
 
@@ -56,7 +56,7 @@ def build_world():
     T.flatten_poly(t, sbox(*L.LEVEL['hut_front']), spec.QUAY_Z, L.LEVEL['hut_ease'], keep=t['kept'])             # the quay, to the door of the lock keeper's hut
     lookout_shelves(t)
     stair_shelf(t)
-    t['hole'] = q4.cellar_holes(t)                                            # what the cellar under the mound cuts out of the ground
+    t['hole'] = headland.cellar_holes(t)                                      # what the cellar under the mound cuts out of the ground
     t['cut_walls'] = cutwalls.hold(t)                                         # the walls that hold the banks beside the ways, the ground fitted to them (DESIGN 7.13)
     t['terrace_walls'] = terraces.plan(t, blds)                               # the walls of the terraces on their steps (DESIGN 7.13), and the ground's vertices
     t['slide'] = carve.way_slide(t, terraces.slide(t, t['terrace_walls'] + t['cut_walls']))         # pulled into them, and to the edges of the ways (ground.triangles)
@@ -142,7 +142,7 @@ def wall_faces(blds, plan):
     """The outlines of everything that has a vertical face a thing can hang on: the buildings (their footprints), and each wall and each cheek of the plan of stairs and walls (a thin
     rectangle, 0.3 m thick: its two long faces are faces), the walls of the cellar under the bell stair, and the piece of the cemetery wall that holds the grave candles."""
     from shapely.geometry import Polygon
-    out = [b['poly'] for b in blds] + q4.cellar_faces() + [edges.grave_wall_plan()]
+    out = [b['poly'] for b in blds] + headland.cellar_faces() + [edges.grave_wall_plan()]
     for item in plan:
         if item[0] not in ('wall', 'cheek'):
             continue
@@ -173,7 +173,7 @@ def shared(t, blds):
     return Shared(t['paved'], t['stairm'], edges.plan_stairs_walls(t, blds), homeless=[], room_lamps=[], herbs=[], doors=[], marks=[], by_moment={k: M.Mesh() for k in ('A', 'B')})
 
 
-HERO = ('hall', 'office', 'hut', 'cottage')       # built by hand (landmarks.market_hall, harbour.office, harbour.hut, q4.cottage)
+HERO = ('hall', 'office', 'hut', 'cottage')       # built by hand (landmarks.market_hall, harbour.office, harbour.hut, headland.cottage)
 
 
 def in_a_room(blds, x, y, z):
@@ -236,7 +236,7 @@ def objects(t, blds, sh, art=None):
                 procida.lane_arch(m, a)
         else:
             procida.lane_arch(m, a)
-    q2.jambs(m, t)
+    lintel.jambs(m, t)
     with m.collider():
         church.porch(m)
     church.board(m)
@@ -268,10 +268,10 @@ def objects(t, blds, sh, art=None):
         lighthouse.lower_rooms(m)
     beacon.shoulder(m)
     with m.collider():
-        q4.cottage(m)
+        headland.cottage(m)
     home.standing(m)
     with m.collider():
-        q4.cellar(m)
+        headland.cellar(m)
     harbour.pier_and_harbour(m, skip_bollards=art_replaces('bollards'))
     with m.collider():
         harbour.sea_gate(m)

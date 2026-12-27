@@ -7,10 +7,12 @@
 #include "render/IslandLights.h"
 #include "scene/Town.h"
 
+#include <algorithm>
 #include <cmath>
 #include <map>
 #include <numeric>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -83,9 +85,51 @@ inline bool TownData::Painted(const std::string& name)
     return false;
 }
 
+/// Gives the triangles from `firstIndex` on, whose corners are the vertices from `firstVertex` on, one vertex for each set of equal corners. WHY only a
+/// boat's: a polygon with a face normal shares no corner, a round hull nearly all of them, and a vertex is 80 bytes.
+inline void Weld(BatchMesh& mesh, std::size_t firstVertex, std::size_t firstIndex)
+{
+    const std::vector<BatchVertex> all(mesh.vertices.begin() + static_cast<std::ptrdiff_t>(firstVertex), mesh.vertices.end());
+    mesh.vertices.resize(firstVertex);
+    std::unordered_map<std::string_view, std::uint32_t> known; // by the bytes of the vertex, which `all` holds still
+    known.reserve(all.size());
+    std::vector<std::uint32_t> placeOf(all.size());
+    for (std::size_t i = 0; i < all.size(); ++i)
+    {
+        const auto [at, added] = known.try_emplace({reinterpret_cast<const char*>(&all[i]), sizeof(BatchVertex)}, static_cast<std::uint32_t>(mesh.vertices.size()));
+        if (added)
+        {
+            mesh.vertices.push_back(all[i]);
+        }
+        placeOf[i] = at->second;
+    }
+    for (std::size_t k = firstIndex; k < mesh.indices.size(); ++k)
+    {
+        mesh.indices[k] = placeOf[mesh.indices[k] - firstVertex];
+    }
+}
+
+inline void TownData::AddPolygons(BatchMesh& mesh, const std::vector<const Polygon*>& list) const
+{
+    for (std::size_t i = 0; i < list.size();)
+    {
+        const bool shell = list[i]->kind == Kind::Shell;
+        const std::size_t firstVertex = mesh.vertices.size(), firstIndex = mesh.indices.size();
+        for (; i < list.size() && (list[i]->kind == Kind::Shell) == shell; ++i)
+        {
+            AddPolygon(mesh, *list[i]);
+        }
+        if (shell)
+        {
+            Weld(mesh, firstVertex, firstIndex);
+        }
+    }
+}
+
 inline BatchMesh TownData::Bake(int state) const
 {
     BatchMesh mesh;
+    std::vector<const Polygon*> own;
     std::map<std::uint8_t, std::vector<const Polygon*>> switched; // [mask]: what the night decides on, a part each
     for (const Polygon& p : polygons)
     {
@@ -99,9 +143,10 @@ inline BatchMesh TownData::Bake(int state) const
         }
         else if (InState(state, p.states))
         {
-            AddPolygon(mesh, p);
+            own.push_back(&p);
         }
     }
+    AddPolygons(mesh, own);
     int window = 0; // the glass meshes counted in the file's order, every state alike: one draw for each window
     for (const ArtMesh& m : art)
     {
@@ -117,10 +162,7 @@ inline BatchMesh TownData::Bake(int state) const
         if (state == kBase) // once, in the batch that every picture draws
         {
             mesh.parts.push_back({static_cast<std::uint32_t>(mesh.indices.size()), states});
-            for (const Polygon* p : list)
-            {
-                AddPolygon(mesh, *p);
-            }
+            AddPolygons(mesh, list);
         }
     }
     return mesh;
@@ -351,7 +393,7 @@ inline const std::vector<Vec3>& TownData::SmoothNormals() const
     m_smooth.assign(vertices.size(), Vec3{0.0f, 1.0f, 0.0f});
     struct Face
     {
-        Vec3 n;       // unit, facing up
+        Vec3 n;       // unit; of the ground, facing up
         float area2;  // twice the area
     };
     std::unordered_map<std::uint64_t, std::vector<Face>> at;
@@ -359,7 +401,7 @@ inline const std::vector<Vec3>& TownData::SmoothNormals() const
     for (std::size_t i = 0; i < polygons.size(); ++i)
     {
         const Polygon& p = polygons[i];
-        if (p.kind != Kind::Terrain)
+        if (p.kind != Kind::Terrain && p.kind != Kind::Shell)
         {
             continue;
         }
@@ -370,7 +412,7 @@ inline const std::vector<Vec3>& TownData::SmoothNormals() const
             continue;
         }
         n = {n.x / len, n.y / len, n.z / len};
-        if (n.y < 0.0f)
+        if (n.y < 0.0f && p.kind == Kind::Terrain)
         {
             n = {-n.x, -n.y, -n.z};
         }
@@ -380,14 +422,16 @@ inline const std::vector<Vec3>& TownData::SmoothNormals() const
             at[PlaceKey(vertices[p.first + static_cast<std::uint32_t>(k)])].push_back(faces[i]);
         }
     }
-    const float cosCrease = std::cos(kCreaseDegrees * 3.14159265f / 180.0f);
+    const float cosGround = std::cos(kCreaseDegrees * 3.14159265f / 180.0f);
+    const float cosShell = std::cos(kShellCrease * 3.14159265f / 180.0f);
     for (std::size_t i = 0; i < polygons.size(); ++i)
     {
         const Polygon& p = polygons[i];
-        if (p.kind != Kind::Terrain || !(faces[i].area2 > 0.0f))
+        if (!(faces[i].area2 > 0.0f))
         {
             continue;
         }
+        const float cosCrease = p.kind == Kind::Shell ? cosShell : cosGround;
         for (int k = 0; k < p.count; ++k)
         {
             const std::uint32_t vi = p.first + static_cast<std::uint32_t>(k);
@@ -564,8 +608,7 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p) const
         // a boat: no polygon takes the occlusion map, so its place there says which water lifts it
         if (at >= a.first && at - a.first < a.count)
         {
-            const bool person = m.name.rfind("cloth", 0) == 0 || m.name.rfind("plaster", 0) == 0; // or a sail: the shader asks which boat it is
-            look.uv[0] = (person ? kSitsFrom : kRidesFrom) + a.x;
+            look.uv[0] = kRidesFrom + a.x;
             look.uv[1] = a.z;
             paint = scene::Paint::None; // the paint stands still in the world: it would slide over a boat that is lifted
         }
@@ -598,6 +641,10 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p) const
         {
             AddSide(mesh, p, back, false, look);
         }
+    }
+    else if (p.kind == Kind::Shell) // its outer side; no painted grain, which a round thing has no one side for
+    {
+        AddSide(mesh, p, n, true, look, &SmoothNormals());
     }
     else // both sides: the polygons have no fixed winding
     {

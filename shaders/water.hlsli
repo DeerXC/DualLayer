@@ -410,7 +410,7 @@ float3 SeaShade(float3 p, float2 rest, float3 v, float3 l, float viewPixel, floa
     const float strength = seaParams.x * SeaShelter(metres); // the ripples, calmer in the lee of the coast
     const float2 ripples = SeaRipples(p.x, p.z, time, strength, waterGlow.z, foot);
     const float2 surge = SurgeSlope(rest.x, rest.y, seaEnergy.z);
-    const float broken = 1.0 - 0.7 * saturate(2.0 * length(surge)); // the face of the surge is broken water: lights stood in it as hard shards
+    const float mirror = SurgeMirror(rest.x, rest.y, seaEnergy.z, surge); // of the town and of its lamps
     const float2 waves = -swell.xz / swell.y + shore.coast.yz * SeaCoastSlope(metres, time, seaParams.y) + surge;
     const float2 slope = waves + ripples;
     const float3 n = normalize(float3(-slope.x, 1.0, -slope.y));
@@ -432,14 +432,14 @@ float3 SeaShade(float3 p, float2 rest, float3 v, float3 l, float viewPixel, floa
     if (town)
     {
         image = SeaTownImage(p, v, waves, strength, foot);
-        image.a *= broken; // the part of it alone: its colour is multiplied by that part below
+        image.a *= mirror; // the part of it alone: its colour is multiplied by that part below
         skyColour *= 1.0 - image.a; // that part of the mirror holds the town instead of the sky (added after the deep of the far sea)
     }
     // far out the sea is one flat deep colour to a hard horizon (6.6): sea_deep is its colour on the screen with the air before it, so
     // the fog of the land is not laid over it. The foam and the glow lie on the water and fade by rules of their own
     const float far = SeaFar(away);
     float3 colour = lerp(SeaUp(SeaBody(seaShallow.rgb, seaDeep.rgb, v.y), shore.bed, shore.depth, v.y), skyColour, fresnel) +
-                    broken * WaterLights(p, n, v, l, variance, footprint, rest, foot);
+                    mirror * WaterLights(p, n, v, l, variance, footprint, rest, foot);
     const float3 beam = WaterBeam(p);
     colour = lerp(colour, seaDeep.rgb, far) + beam * WATER_BEAM_BODY;
     const float3 foamColour = (skyUp * ambient + lightColor * 0.8 + WATER_BEAM_FOAM * beam) * (0.95 * seaShallow.w); // a lying face's sky light
@@ -463,8 +463,10 @@ float4 WaterPS(VSOut input, float3 l, float3 v, float viewPixel)
     SeaShore shore;
     shore.coast = SeaCoastAt(rest);
     const float behind = SceneDepthAt(pixel);
-    shore.depth = behind >= SSR_FAR * 0.999 ? SEA_NO_BED
-                                              : (behind - SsrLinearDepth(input.position.z)) * v.y / max(dot(-v, skyForward.xyz), 0.1);
+    const float through = (behind - SsrLinearDepth(input.position.z)) / max(dot(-v, skyForward.xyz), 0.1); // the metres of water along the view
+    // the still sea goes by the metres straight down; the surge stands up like a wall, and a level view into it has none of those: the ferry
+    // behind it showed through metres of water
+    shore.depth = behind >= SSR_FAR * 0.999 ? SEA_NO_BED : through * lerp(v.y, 1.0, saturate(surge));
     shore.depth = SurgeMurk(shore.depth, surge);
     shore.bed = sceneColour.Load(int3(pixel, 0)).rgb;
     shore.foam = 0.0;
@@ -481,6 +483,7 @@ float4 WaterPS(VSOut input, float3 l, float3 v, float viewPixel)
             const float near = crest * (1.0 - smoothstep(SEA_FOAM_NEAR, SEA_FOAM_FAR, shore.coast.w));
             const float dry = 1.0 - saturate(surge); // the line of the old coast lies under the surge
             shore.foam = max(shore.foam, dry * SEA_COAST_FOAM * AAStep(SEA_FOAM_CUT, near, max(fwidth(near), 1.0e-4)));
+            shore.foam = ShoreFroth(shore.foam, p.x, p.z, time);
         }
     }
     shore.foam = max(shore.foam, SurgeFoam(rest.x, rest.y, seaEnergy.z));

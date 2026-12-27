@@ -1,7 +1,5 @@
 // test_things.cpp - tests of the things that change (src/scene/Things.h) and of what the harbour of slice a asks of them
 // (docs/DESIGN.md 3.3, 3.6, 8.8). Reads data/town.dlt (python tools/dlmap.py build).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_things.cpp -o test_things
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only things
 // What is checked:
 //   1. the rules on things of their own: E opens in the evening only and nothing happens in the storm night; an opening
 //      into the body is refused; a take puts the paper in the hands (one thing at a time: a second take says the hands
@@ -463,7 +461,7 @@ void TestData()
 {
     const town::TownData& t = Town();
     CHECK(t.startState == dl::scene::kStateEvening); // the game starts in the evening
-    CHECK(t.things.size() == 28); // the marks of the table of finds (tools/map/island/finds.py), the stair's two, the log of the lamp room, the aerial's two,
+    CHECK(t.things.size() == 29); // the marks of the table of finds (tools/map/island/finds.py), the stair's two, the log of the lamp room, the aerial's two,
                                   // the way to the radio room and what is in it, the notice at the office's door (tools/map/island/parts/radio_room.py), the church board, the tin box, the door of the studio and what the storm left there (studio.py)
                                   // the sea watch's two (tools/map/island/parts/sea_watch.py) and the two at home (home.py), the awning (fish_shop.py), the candles and the lantern at the lighthouse door (favours.py)
     struct Want
@@ -1188,16 +1186,28 @@ void TestSheetView()
     box.centre = {3.0f, 36.0f, 8.0f};
     box.half = {0.15f, 0.004f, 0.2f};
     Vec3 eye{};
-    CHECK(town::SheetEye(box, {5.0f, 35.0f, 8.0f}, 55.0f, 1.78f, eye) && eye.y > box.centre.y + 0.5f && eye.x > box.centre.x);
+    Vec3 at{};
+    // where a point is in the picture, up from its middle, in halves of its height
+    const auto up = [&](const Vec3& p)
+    {
+        const Vec3 f{at.x - eye.x, at.y - eye.y, at.z - eye.z};
+        const float flat = std::hypot(f.x, f.z);
+        const Vec3 d{p.x - eye.x, p.y - eye.y, p.z - eye.z};
+        const float level = (d.x * f.x + d.z * f.z) / flat;
+        return (d.y * flat - level * f.y) / (level * flat + d.y * f.y) / half;
+    };
+    constexpr float kWords = -0.42f; // the words begin here, 0.71 of the height down
+    CHECK(town::SheetEye(box, {5.0f, 35.0f, 8.0f}, 55.0f, 1.78f, eye, at) && eye.y > box.centre.y + 0.5f && eye.x > box.centre.x);
+    CHECK(up({3.15f, 36.0f, 8.0f}) > kWords && up({2.85f, 36.0f, 8.0f}) < 1.0f); // the near edge over the words, the far one in the picture
     box.half = {0.75f, 0.5f, 0.002f};
     box.yaw = -1.5707963f; // its thin side along x
-    CHECK(town::SheetEye(box, {5.0f, 35.0f, 8.3f}, 55.0f, 1.78f, eye));
+    CHECK(town::SheetEye(box, {5.0f, 35.0f, 8.3f}, 55.0f, 1.78f, eye, at));
     const float d = eye.x - box.centre.x;
-    CHECK(d > 0.0f && std::fabs(eye.z - box.centre.z) < 0.001f && std::fabs(eye.y - box.centre.y) < 0.001f);
-    CHECK(0.5f <= 0.76f * d * half && 0.75f <= 0.76f * d * half * 1.78f);
-    CHECK(town::SheetEye(box, {1.0f, 35.0f, 8.3f}, 55.0f, 1.78f, eye) && eye.x < box.centre.x);
+    CHECK(d > 0.0f && std::fabs(eye.z - box.centre.z) < 0.001f && std::fabs(eye.y - at.y) < 0.001f); // straight before it: no trapezium
+    CHECK(up({3.0f, 35.5f, 8.0f}) > kWords && up({3.0f, 36.5f, 8.0f}) < 1.0f && 0.75f <= 0.81f * d * half * 1.78f);
+    CHECK(town::SheetEye(box, {1.0f, 35.0f, 8.3f}, 55.0f, 1.78f, eye, at) && eye.x < box.centre.x);
     box.half = {0.3f, 0.5f, 0.2f};
-    CHECK(!town::SheetEye(box, {5.0f, 35.0f, 8.0f}, 55.0f, 1.78f, eye)); // a stand or a crate: no sheet
+    CHECK(!town::SheetEye(box, {5.0f, 35.0f, 8.0f}, 55.0f, 1.78f, eye, at)); // a stand or a crate: no sheet
 }
 
 int main(int argc, char** argv)

@@ -2,6 +2,8 @@
 // walked along, and the eye of a film. The session does what a step asks (keys, window, files); what comes when is decided here.
 // Steps:  an input step is given once, in the frame it stands at or the first after it, before the keys are read; a report once, after
 //         the frame is drawn. The words over the picture (`overlay`) are a state of the run, so it is kept here.
+// Wait:   the clock of the script stands while the game holds her, so Frame() is the script's number, not the count of frames drawn.
+//         Rejected: every number of a script written again whenever a scene changes its length, which moved three scripts by hand.
 // Walk:   a point is passed within 0.25 m. With no point passed for 3 s she is held up, and the walk ends.
 // Film:   from the first `eye` on, the picture is the film's, and the game's own view goes on under it.
 // Plain C++, no Windows: tested without a window (tests/test_playedrun.cpp).
@@ -22,6 +24,8 @@ namespace dl::script
 class PlayedRun
 {
   public:
+    static constexpr int kWaitFrames = 1800; ///< 30 s: no scene holds her for so long
+
     void Set(std::vector<Step> steps)
     {
         *this = PlayedRun{};
@@ -39,9 +43,19 @@ class PlayedRun
         return m_frame;
     }
 
-    void NextFrame()
+    /// One frame is over. While the script waits its clock stands; false then.
+    bool NextFrame()
     {
-        ++m_frame;
+        ++(m_waiting ? m_waited : m_frame);
+        return !m_waiting;
+    }
+
+    /// Before the keys are read: `free` says that the game lets her walk, which ends a wait. False when a wait ends without it.
+    bool Look(bool free)
+    {
+        const bool late = m_waiting && !free && m_waited >= kWaitFrames;
+        m_waiting = m_waiting && !free && !late;
+        return !late;
     }
 
     /// The run goes on at `frame` in a new session (a new game from the title): what stands before it is done. Only `overlay` still
@@ -63,19 +77,21 @@ class PlayedRun
     /// they are done after the frame is drawn, and the caller passes over them here.
     const Step* NextInput()
     {
-        if (m_input == m_steps.size() || m_steps[m_input].frame > m_frame)
+        if (m_waiting || m_input == m_steps.size() || m_steps[m_input].frame > m_frame)
         {
             return nullptr;
         }
         const Step& step = m_steps[m_input++];
         Keep(step);
+        m_waiting = step.kind == Step::Kind::Wait;
+        m_waited = 0;
         return &step;
     }
 
     /// The next report that is due after the frame is drawn; null when there is none left.
     const Step* NextReport()
     {
-        while (m_report < m_steps.size() && m_steps[m_report].frame <= m_frame)
+        while (!m_waiting && m_report < m_steps.size() && m_steps[m_report].frame <= m_frame)
         {
             const Step& step = m_steps[m_report++];
             if (step.kind == Step::Kind::Report)
@@ -92,7 +108,7 @@ class PlayedRun
         std::vector<const Step*> found;
         for (const Step& step : m_steps)
         {
-            if (step.kind == Step::Kind::Picture && step.frame == m_frame)
+            if (!m_waiting && step.kind == Step::Kind::Picture && step.frame == m_frame)
             {
                 found.push_back(&step);
             }
@@ -115,7 +131,9 @@ class PlayedRun
     std::vector<Step> m_steps; ///< by frame
     std::size_t m_input = 0;   ///< the next step of NextInput
     std::size_t m_report = 0;  ///< the next step of NextReport
-    int m_frame = 0;           ///< frames run so far
+    int m_frame = 0;           ///< the script's clock: frames run so far, without those it waited
+    int m_waited = 0;          ///< frames of the present wait
+    bool m_waiting = false;
     bool m_overlay = true;
 };
 

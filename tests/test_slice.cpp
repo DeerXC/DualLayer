@@ -1,6 +1,4 @@
 // test_slice.cpp - the second street of the harbour and the market, stood on by the real body (docs/DESIGN.md 7.4, 7.5, 7.7).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_slice.cpp -o test_slice
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only slice
 // Reads data/town.dlt (python tools/dlmap.py build) and data/slice.csv (the table of finds, tools/map/island/finds.py). Checks:
 //   1. every find that is a floor (a view, a mark, a way) has a floor under it that the body stands on at that height, in each prop state its row names: a
 //      find that is only a scene may stand where a prop is, so it is not stood on;

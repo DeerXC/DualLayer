@@ -4,6 +4,10 @@
 //        buffers on the GPU; each has a pose, springs, a skirt and a face of its own.
 // Order: the clip, the head toward Nagi, the eyes, the springs, the skirt over the legs: as the traveller's (app/Gpu.cpp), without
 //        what only a body that is steered needs.
+// Clothes: a person with rows in data/outfits.tsv is another model in another place. Of the models of one person only
+//        the one that is worn is in the video memory (Models::TakeOutSkinnedModel), and two for the seconds of a ripple between two places
+//        with different clothes, when both are on the screen. The other's vertices, clips and pictures stay in the main memory, so that
+//        it is back within the frame. The face, the skin and the hair are one picture for all her clothes and stay where they are.
 // Acts:  over the loop of their idle people do small things, alone or in twos (app/CastPlay.h). Who begins something that concerns
 //        others is found here, where all of them are known, and theirs is owed to them.
 #pragma once
@@ -18,6 +22,7 @@
 #include "render/Models.h"
 #include "render/SkinModel.h"
 #include "render/Skirt.h"
+#include "render/Sleeve.h"
 #include "render/SpringBones.h"
 #include "scene/CastList.h"
 #include "scene/Talk.h"
@@ -26,6 +31,7 @@
 #include <deque>
 #include <functional>
 #include <initializer_list>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -42,6 +48,12 @@ class Cast
     /// Whether `name` is drawn as a model.
     bool Has(const std::string& name) const;
 
+    /// Gives `p` the clothes of data/outfits.tsv for row `which` of `place`; their own model where there is no row, or no such model.
+    void Clothe(cast::Placed& p, const std::string& place, const std::string& which) const;
+
+    /// The figure `name` was on the screen as when Place last had them; `name` itself before that.
+    std::string WornBy(const std::string& name) const;
+
     /// Who stands between the camera at `eye` and Nagi's head at `her` is drawn in part; `follows` false: the camera is not behind her,
     /// everybody is whole. Call it after Place.
     void ClearView(Models& models, const Vec3& eye, const Vec3& her, bool follows, float dt);
@@ -52,6 +64,13 @@ class Cast
 
     /// Where the feet of `p` are drawn: the place of the list, moved on by the steps a keyed scene has taken since. Call it after Place.
     Vec3 FeetOf(const cast::Placed& p);
+
+    /// `p` wears what the wind takes along (cast::Placed::air).
+    bool Feels(const cast::Placed& p)
+    {
+        const Actor* actor = Find(p);
+        return actor != nullptr && actor->sleeves.vertexCount > 0;
+    }
 
     /// The people of this frame that have a model take their seats, and the seats nobody took are empty. `seenFrom`: the eyes
     /// that a turned head looks at. `now`: the prop states on the screen; a seat of another moment keeps its pose.
@@ -96,6 +115,8 @@ class Cast
         std::vector<Affine> skin;
         SpringBones springs;
         Skirt skirt;
+        Sleeves sleeves;
+        std::vector<float> cloth; ///< what both draw, as one run (Models::SetSkinnedCloth)
         HeadLook look;
         CharacterGaze gaze;
         CharacterFace face;
@@ -109,15 +130,24 @@ class Cast
         float gladness = 0.0f;
         SkinModel model;
         SkirtMesh skirt; ///< no vertices: the springs swing it
+        SleeveMesh sleeves; ///< no vertices: she has no wide sleeves
         std::vector<SkinClip> clips;
         std::vector<held::Thing> things; ///< what they carry on their rounds
         int hips = -1;
         talk::Face said = talk::Face::Neutral;
+        std::string wearer = {}; ///< who has other clothes than this, "": nobody. It is then in the video memory while it is worn (Hold)
+        bool held = true;     ///< it is there now
         bool talks = false; ///< a line of theirs was on the screen in the last frame drawn
         std::array<Seat, kWorldSeats + 1> seats;
     };
 
     Actor* Find(const std::string& name);
+    Actor* Find(const cast::Placed& p)
+    {
+        return Find(p.wears.empty() ? p.name : p.wears);
+    }
+    /// The model of `actor` in the video memory, or out of it.
+    static void Hold(Models& models, Actor& actor, bool worn);
     static const SkinClip* Named(const Actor& actor, const std::string& name); ///< nullptr: there is none
     static const SkinClip* ClipFor(const Actor& actor, std::initializer_list<const char*> names);
     /// One of the people of a frame, on their seat.
@@ -154,13 +184,15 @@ class Cast
     static Holds HoldsOf(const Here& h);
     /// Where the seat is and what it plays, up to this frame; the metres they moved.
     static float Arrive(const Here& h, float dt);
-    /// The skirt and the face over the pose.
+    /// The skirt, the sleeves and the face over the pose. Wide sleeves turn the arms of it (render/Sleeve.h).
     void Dress(Models& models, const Here& h, const Affine& placed, float dt);
 
     std::deque<Actor> m_actors; ///< WHY a deque: a face and a gaze borrow from the model beside them, which must not move
     double m_ms = 0.0; ///< UNITS: milliseconds of the CPU since the last line of the log, for m_posed figures
     int m_posed = 0;
     std::vector<cast::Company> m_company;
+    std::vector<cast::Outfit> m_outfits;
+    std::map<std::string, std::string> m_worn; ///< the figure of each person with rows in m_outfits, when last on the screen
     std::vector<Here> m_here;   ///< of this frame
     std::vector<float> m_moves; ///< the sum of a face's moves, kept so that a frame allocates nothing
 };

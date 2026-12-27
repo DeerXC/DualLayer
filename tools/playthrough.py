@@ -9,7 +9,8 @@ one clock, so the run shows that the game can be finished; each part has its mar
 A part that fails takes the parts behind it along, as the save they need is not there. So each of those is played again alone, from the save that
 it expects (save_before), and only what fails there too is a fault of its own.
 Rejected: a run for each part, side by side, because no run would then go from one part into the next.
-The run is hidden, takes about 4 minutes, and is written to build/check/playthrough/.
+The parts that go on from a save of their own (SIDE) are played meanwhile, one after another.
+The run is hidden, takes 3 to 4 minutes, and is written to build/check/playthrough/.
 """
 import argparse
 import re
@@ -59,7 +60,7 @@ PARTS = [
          log=[("story: a new game", 1, None), ("the tin box is open", 1, None), ("the lantern hung under the eaves", 1, 1), ("seen in the night: lantern_saved", 1, 1),
               ("the opening: the evening she remembers", 1, 1), ("the opening is over", 1, 1)],
          reports=[("title", r"\| title"), ("box", "moment night"), ("noon1", "moment noon"), ("quay", "opening 1 festival"), ("stage", "opening 2 festival"), ("lintel", "opening 3 festival"),
-                  ("home", "opening 4 festival"), ("carried", "opening 4 festival"), ("dark", "opening 5 festival"), ("surge", "opening 5 festival"), ("fallen", "opening 6"), ("night", "moment night")]),
+                  ("home", "opening 4 festival"), ("carried", "opening 5 festival"), ("dark", "opening 5 festival"), ("surge", "opening 5 festival"), ("fallen", "opening 6"), ("night", "moment night")]),
     Part("aerial", "play_aerial", "the aerial's thread, start to end", 3020, chapter="first_thread",
          save=dict(flags="aerial names_copied remembered", facts="shelter_radio radio_noise aerial_bent bunting_tied aerial_askew kochi_noise", photos="N1 E2 N2"),
          # the photos (docs/DESIGN.md 12.1): drawn as she reads the board, and again in the night after the line was tied elsewhere at noon
@@ -87,9 +88,13 @@ FAVOURS = Part("favours", "play_favours", "the small favours and Teru's lamp, pl
                log=[("seen in the night: %s_saved" % flag, 1, 1) for flag in ("awning", "candles", "teru_light")])
 LOOSE = Part("loose", "play_loose", "the line left loose at noon, played", chapter="first_thread", save=dict(photos="N2"), never=dict(flags="aerial"),
              log=[("in vain: bunting_line_loose", 1, 1)])
+LEE = Part("lee", "play_lee", "the awning's rope on the lee side, played", chapter="free_part", save=dict(photos="N5 E2", facts="evening_wind"), never=dict(flags="awning"),
+           log=[("in vain: awning_rope_lee", 1, 1)])
+CRATE = Part("crate", "play_crate", "the crate of apples under the lintel, played", chapter="first_thread", save=dict(photos="N4"), never=dict(flags="stair"),
+             log=[("in vain: apple_crate_late", 1, 1)])
 SKIP = Part("skip", "play_skip", "the evening remembered, passed over from the pause", log=[("the opening: the evening she remembers", 1, 1), ("the opening is over", 1, 1)],
             reports=[("remembered", "opening 0"), ("quay", "opening 1 festival"), ("night", "moment night"), ("after", "moment night")])
-SIDE = [LOOSE, FAVOURS, MENUS, SKIP]
+SIDE = [LOOSE, LEE, CRATE, FAVOURS, MENUS, SKIP]
 
 
 def rows(path):
@@ -152,7 +157,7 @@ def play(folder, options, steps, save=""):
         kept.write_text(save, encoding="utf-8", newline="\n")
     began, saved = time.monotonic(), []
 
-    def look():
+    def look(_held):
         if not saved and kept.is_file():
             saved.append(time.monotonic() - began)
 
@@ -300,9 +305,12 @@ def main():
     lost = ways()
     told = [verdict("the ways of the played runs", ["a way for " + name for name in lost], "found on the map as it is")]
 
+    beside = {}
     if not asked:
         began = time.monotonic()
-        wrong, frames = whole(args.pictures)
+        with ThreadPoolExecutor(1) as pool:
+            beside = {part.name: pool.submit(alone, part) for part in SIDE}
+            wrong, frames = whole(args.pictures)
         broken = [part for part in PARTS if wrong[part.name]]
         print("   the whole game in one run: %d frames, %.0f s%s" % (frames, time.monotonic() - began, "" if not broken else ", broken in: " + broken[0].name), flush=True)
         for part in PARTS:
@@ -312,7 +320,7 @@ def main():
             told.append(verdict(broken[0].title, wrong[broken[0].name], ""))
         asked = [part.name for part in broken[1:]] + [part.name for part in SIDE]
     for name in asked:
-        wrong_alone, seconds = alone(known[name])
+        wrong_alone, seconds = beside[name].result() if name in beside else alone(known[name])
         told.append(verdict(known[name].title, wrong_alone, "alone, %.0f s" % seconds))
     if set(told) != {"OK"}:
         print("   one part again: python tools/playthrough.py --only NAME (%s)" % ", ".join(known))

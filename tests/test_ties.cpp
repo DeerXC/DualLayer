@@ -1,7 +1,5 @@
 // test_ties.cpp - tests of the line that is untied and tied again and of what the storm makes of it (no window, no GPU):
 // src/scene/Ties.h, src/scene/KnotWork.h, src/scene/LanternWork.h and their place in src/scene/ScenePlay.h.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_ties.cpp src/core/Config.cpp -o test_ties
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only ties
 // What is checked:
 //   1. the table: data/ties.tsv reads; each kind of wrong row is refused with its line number and changes nothing; a line
 //      with a knot not placed yet is not in the game
@@ -269,7 +267,7 @@ void TestKept()
     Ties t;
     std::string error;
     CHECK(t.Parse(std::string(kTable) + "awning_rope\tend\t20 3 0\t\t\nawning_rope\tpole\t20 1.8 0\t\t0.05\n"
-                                        "awning_rope\tring\t22 1.8 0\ttied down\t\n",
+                                        "awning_rope\tring\t22 1.8 0\ttied down\t\nawning_rope\ttorn\t22 0 0 / 23 0 0\t\t\n",
                   error));
     Day day;
     CHECK(!tie::Storm(t, Rules(), day, error) && error.find("the awning") != std::string::npos); // a table without it is refused
@@ -279,10 +277,18 @@ void TestKept()
     rules.results.push_back("smashes something");
     rules.rules.push_back({1, 0, 4, 2});
     CHECK(tie::Storm(t, rules, day, error) && !day.Has("awning") && !day.Has("aerial"));
+    CHECK(t.All()[1].torn.size() == 2 && t.All()[1].fallen.empty() && !t.All()[1].InVain(day)); // nobody has tied it elsewhere yet
     CHECK(t.Use({20, 0, 0}, Moment::Noon, day) == Act::Untie && t.Use({22, 0, 0}, Moment::Noon, day) == Act::Tie);
     CHECK(!t.All()[1].Kept(day));
     CHECK(tie::Storm(t, rules, day, error) && day.Has("awning") && !day.Has("aerial"));
     CHECK(t.All()[1].Kept(day) && !t.All()[0].Kept(day));
+    CHECK(!t.All()[1].InVain(day));
+    // the same knot on the side the wind blows to: the rule of the lee takes it, and the rope was tied in vain
+    ledger::Table lee = rules;
+    lee.rules.push_back({1, 1u << 2, 0, 2}); // needs `tied down`, which stands for the lee side here
+    Day vain;
+    vain.Move("awning_rope", Moment::Noon, "ring");
+    CHECK(tie::Storm(t, lee, vain, error) && !vain.Has("awning") && t.All()[1].InVain(vain));
     // with both in reach it goes to the other one, though the one it came from is nearer
     Day other;
     CHECK(t.Use({20.5f, 0, 0}, Moment::Noon, other) == Act::Untie && t.Use({20.5f, 0, 0}, Moment::Noon, other) == Act::Tie &&

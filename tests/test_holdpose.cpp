@@ -1,7 +1,4 @@
 // test_holdpose.cpp - tests of the arms round what is carried (src/render/HoldPose.h; no window, no GPU).
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_holdpose.cpp src/render/HoldPose.cpp src/render/SkinClip.cpp
-//       src/render/SkinModel.cpp src/render/Material.cpp src/core/Config.cpp -o test_holdpose
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only holdpose
 // What is checked: holding nothing leaves the pose; a keg takes both arms to the fingers in the set time and no leg; a line takes one arm
 // and passes to the other; from one thing to the next an arm goes by its own clip; a missing clip leaves the pose.
 // Returns 1 when a check fails.

@@ -14,6 +14,8 @@
 //          same at every frame rate.
 //          The links by the waist swing faster than those of the hem, so the pleat bends as it falls, and columns side by side
 //          draw level.
+//          Under a skirt that hangs over the knees the shins ask as the thighs do, and a column may be lifted as far as the ankle is from
+//          straight under the hip: the leg that is left behind in a step draws the back of it out.
 //          The drawn pleats hang on the cage (SkirtBind), and open as it widens.
 // No Windows: tests/test_skirt.cpp checks it as it is.
 #pragma once
@@ -71,6 +73,10 @@ struct SkirtMesh
     int hips = -1;
     int thighs[2] = {-1, -1};
     std::vector<float> along;             ///< per thigh: xyz of the way from the hip to the knee at rest
+    bool isLong = false;                  ///< it hangs over the knees: the shins lift it too
+    int shins[2] = {-1, -1};
+    std::vector<float> hip;               ///< per leg: xyz of the hip at rest
+    std::vector<float> ankle;             ///< and of the ankle
 };
 
 /// The skirt of `model`: its cage (SkinModel::cage) and the part the joints of the springs called `springName` move, bound to
@@ -88,6 +94,8 @@ class Skirt
     /// call, a jump in the world and numbers that are none set the skirt where the pose alone puts it, still.
     void Update(const SkirtMesh& mesh, const SkinModel& model, const std::vector<Affine>& skin, const Affine& world, float dt,
                 const SkirtSettings& settings);
+
+    float wind[3] = {0, 0, 0}; ///< UNITS: m/s, the world's axes: the air where the figure stands
 
     /// Forgets the swing: the next Update takes the pose's own shape.
     void Reset()
@@ -109,6 +117,9 @@ class Skirt
   private:
     std::vector<float> m_angle; ///< per point: the angle of the link to it now, over the one at rest
     std::vector<float> m_speed; ///< and radians a second
+    std::vector<float> m_twist; ///< per row of a long skirt under the band: radians its ring stands behind (< 0) or ahead of the hips
+    std::vector<float> m_spin;  ///< and radians a second, in the world
+    float m_lastYaw = 0.0f;     ///< the way the hips face in the world a frame ago
     std::vector<float> m_cage;
     std::vector<float> m_drawn;
     float m_lastPlace[3] = {}; ///< the waist in the world a frame ago

@@ -1,6 +1,4 @@
 // test_mesh.cpp - are the shapes of the models right? No window, no GPU: only src/render/MeshData.cpp.
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_mesh.cpp src/render/MeshData.cpp -o test_mesh
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1
 // What is checked, for the cube and for a coarse and a fine number of segments of the round shapes:
 //   1. the indices are in range, a triangle has three of them, and no triangle has no area
 //   2. every normal has length 1

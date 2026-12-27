@@ -1,0 +1,143 @@
+# Suzu in her stage dress (tools/skin/cook.py --look; docs/DESIGN.md 6.7): a marigold kimono top with wide sleeves and a red sash over a
+# long blue skirt, as a singer of the 1910s wore them. Over the same file as suzu.toml, suzu_v2.vrm; what the values mean is said in nagi.toml
+# and, for [dress], in tools/skin/dress.py. Face, eyes and hair are those of suzu.toml.
+
+[dress]
+off = ["N00_007_01_Tops", "N00_004_01_Shoes"]      # the blouse and the plimsolls; of the day's dress the skirt stays
+keep = [[0.0, 0.30, 0.125, 1.02], [0.0, 0.12, 1.22, 1.40], [0.45, 9.0, 0.0, 9.0]]
+
+[[dress.crop]]
+cloth = "N00_002_03_Tops"
+above = 1.10
+
+[[dress.take]]
+file = "crowd_k2.vrm"
+cloth = "Tops_01_CLOTH_02"
+name = "StageTop_CLOTH"
+within = [[0.0, 9.0, 1.055, 9.0], [0.2, 9.0, 0.0, 9.0]]
+
+[[dress.take]]
+file = "crowd_k2.vrm"
+cloth = "Tops_01_CLOTH_03"
+name = "StageSash_CLOTH"
+
+[[dress.take]]
+file = "crowd_h2.vrm"
+scale = 0.89
+cloth = "N00_002_01_Shoes"
+name = "StageShoes_CLOTH"
+sole = true
+
+[[dress.take]]                      # the skin in the opening of the collar
+file = "crowd_k2.vrm"
+cloth = "Body_00_SKIN"
+skin = true
+within = [[0.0, 0.12, 1.12, 1.37]]
+
+[[dress.belt]]                      # its lower edge covers the waistband of the skirt but for a finger
+cloth = "StageSash_CLOTH"
+low = 1.028
+high = 1.142
+clear = 0.007
+on = ["StageTop_CLOTH"]
+
+[[dress.bow]]
+cloth = "StageSash_CLOTH"
+at = [-0.062, 1.066]
+size = 0.080
+tail = 0.40
+wide = 0.034
+lean = 0.10
+
+[[dress.sleeve]]
+cloth = "StageTop_CLOTH"
+start = 0.20
+eases = 0.13
+over = 0.050
+drop = 0.40
+thick = [0.052, 0.012]
+deep = 0.21
+
+[[dress.paint]]
+cloth = "StageTop_CLOTH"
+size = 2048
+colour = "E3A746"
+cuffs = [[0.50, "F4E6C6"], [0.52, "D96C45"], [0.548, "3A62AE"]]
+folds = ["crowd_a_v3.vrm", "007_01_Tops_01_CLOTH_01", 0.8]
+lining = ["A8763A", 0.72]
+pattern = ["F8E3AE", 0.036, 0.50]
+drape = 0.16
+weave = 0.035
+relief = 0.12                       # no gleam: it is cotton, and the sash is the silk
+under = ["crowd_a_v3.vrm", "007_01_Tops_01_CLOTH_01", "FBF4E6"]
+
+[[dress.paint]]
+cloth = "StageSash_CLOTH"
+size = 512
+colour = "B9472F"
+line = [0.0035, "F4E6C6", 0.78]
+lower = [0.58, "2F5DB0"]
+tie = ["2F58B4", "FFF1D2"]
+wraps = [0.30, 0.58, 0.90]
+relief = 0.12
+sheen = [0.05, 0.05, 0.05]
+
+[_Hair_00_HAIR]
+emissive = [0.40, 0.27, 0.17]
+shade = [0.54, 0.46, 0.52]
+shift = -0.05
+toony = 0.90
+
+[springs.Hair]
+drag = 0.50
+stiffness = 0.70
+
+[skirt]                             # as the skirt.py says; the blue is brighter than the first draft's 2C427A, which went under in the violet of the evening's sail
+cloth = "N00_002_03_Tops"
+waist = 1.030
+pleats = 20
+columns = 48
+rows = [1.050, 1.034, 1.018, 0.990, 0.955, 0.910, 0.855, 0.790, 0.720, 0.640, 0.550, 0.460, 0.370, 0.280, 0.190]
+lap = [0.25, 0.45]
+depth = [0.004, 0.010]
+hem = [0.262, 0.222, 0.252, -0.010]
+hidden = [0.700, 1.030, 0.200]
+clear = 0.008
+colour = [70, 118, 196]
+stripe = [244, 230, 198]
+stripes = []
+under = 0.70
+crease = 1.12
+waves = [[10, 0.300, 0.030, 0.0110, [244, 230, 198]], [10, 0.255, 0.030, 0.0080, [244, 230, 198]]]
+
+[rest]                              # a face about to smile
+relaxed = 0.30
+
+[_SKIN]
+factor = [0.90, 0.86, 0.85, 1.0]
+shade = [0.86, 0.68, 0.70]
+
+[Face_00_SKIN]
+shade = [0.86, 0.68, 0.69]
+
+[EyeIris]                           # amber
+ramp = [[0.95, 0.75, 0.50], [2.60, 2.10, 1.30]]
+
+[EyeWhite]
+ramp = [[0.62, 0.64, 0.72], [0.92, 0.92, 0.95]]
+
+[EyeHighlight]
+factor = [1.05, 1.0, 0.92, 1.0]
+
+[FaceBrow]
+factor = [0.80, 0.55, 0.45, 1.0]
+shade = [0.66, 0.44, 0.36]
+
+[[cast]]
+on = "Face_00_SKIN"
+by = "_Hair_00_HAIR"
+ways = [[0.05, 0.66, 0.75]]
+far = 0.040
+soft = 0.0010
+above = 1.478
+colour = [0.74, 0.54, 0.56]

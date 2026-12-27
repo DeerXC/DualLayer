@@ -212,6 +212,16 @@ void Gpu::SwingSkirt(const PlayerMotion& m, std::vector<Affine>& turns)
     const auto start = std::chrono::steady_clock::now();
     const float feet[3] = {m.feet.x, m.feet.y, m.feet.z};
     playerSkirt.Update(playerSkirtMesh, playerSkin, playerSkinPose, PlacedAt(feet, m.yaw), m.dt, models.SkirtLook());
+    if (playerSleeveMesh.vertexCount > 0)
+    {
+        const float air[3] = {m.wind.x, m.wind.y, m.wind.z};
+        playerSleeves.MakeRoom(playerSleeveMesh, playerSkin, playerSkinPose, playerSkirt.Cage(), playerSkirtMesh.columns);
+        playerSleeves.Update(playerSleeveMesh, playerSkin, playerSkinPose, PlacedAt(feet, m.yaw), air, m.dt);
+        playerSleeves.LayHair(playerSleeveMesh, playerSkin, playerSkinPose, m.dt);
+        const std::uint32_t first = JoinCloth(playerSkirtMesh, playerSkirt, playerSleeveMesh, playerSleeves, playerCloth);
+        models.SetSkinnedCloth(playerSkinIndex, first, static_cast<std::uint32_t>(playerCloth.size() / 8), playerCloth);
+        return;
+    }
     if (playerHands.Apply(playerSkirtMesh, playerSkirt.Cage(), playerSkin, turns, m.dt)) // the skirt hangs by the legs alone
     {
         playerSkinPose = SkinMatrices(playerSkin, turns);

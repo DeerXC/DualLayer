@@ -14,7 +14,8 @@ from shapely.ops import unary_union
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import dlt  # noqa: E402
-from island import land, spec, terrain, world  # noqa: E402
+import kept  # noqa: E402
+from island import land, spec, terrain  # noqa: E402
 from island.parts import grass  # noqa: E402
 from town import tufts as rows  # noqa: E402
 
@@ -24,7 +25,7 @@ DOOR = (42.0, 14.0, 0.0, 1.0)                                                 # 
 class GrassTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.t, cls.blds = world.build_world()
+        cls.t, cls.blds = kept.world()
         cls.things = np.zeros((0, 3, 3))
         cls.g = cls.grown(cls.t)
 

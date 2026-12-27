@@ -1,7 +1,5 @@
 // test_route.cpp - the island played through by a solver (docs/DESIGN.md 3.4, 7.4, 7.10, 8.10, 8.11 and 11): what is open from the
 // start, what each act opens, and what no body can get past. Reads data/town.dlt and data/slice.csv (python tools/dlmap.py build).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_route.cpp -o test_route
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only route
 // The solver: a flood over cells of 0.5 m of one prop state. From a cell the body walks to one of its eight neighbours (a step up of at most
 // 0.45 m, any drop that lands, no slope over 53 degrees; it fits there and
 // halfway). On a tiled roof it does not stand (docs/DESIGN.md 7.4): it goes across or down from there, and such a cell counts as no place

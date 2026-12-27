@@ -67,8 +67,8 @@ CHURCH_DOOR = (3.0, 5.0, 3.4)        # the door of the church in its east wall: 
 CHURCH_LEAF = dict(thick=0.06, off=0.02, low=0.02, short=0.05)      # its two leaves, open into the nave: how thick, how far inside the reveal, over the floor and under the lintel
 # The pews (parts/scenes.py pews): rows across the nave that face the altar, on both sides of an aisle on the door's line; `rows` the x of each row,
 # `aisle` its y from, to, `clear` from a pew's end to the wall, `deep` a seat front to back, `seat` and `back` their tops over the floor (a
-# nave of 14 m by 7 m with six short benches read as an empty hall)
-PEWS = dict(rows=(-50.1, -48.7, -47.3, -45.9, -44.5, -43.1), aisle=(3.2, 4.8), clear=0.25, deep=0.5, seat=0.45, back=1.1)
+# nave of 14 m by 7 m with six short benches read as an empty hall; a back of 1.1 hid who sits up to the eyes)
+PEWS = dict(rows=(-50.1, -48.7, -47.3, -45.9, -44.5, -43.1), aisle=(3.2, 4.8), clear=0.25, deep=0.5, seat=0.45, back=0.86)
 # its windows (houses.church_walls; art/church/nave.py and parts/church.py nave_panes), heights over its floor: the rose over the door (the height of its middle, its radius, its segments); two lights in the front
 # `off` m to each side of the door, from `z` to `z`; on the sides lights every `every` m at the least (but no fewer than `least`), their glass from `z` to `z`
 CHURCH_WINDOWS = dict(rose=(6.2, 1.1, 12), front=dict(off=2.6, half=0.25, z=(2.2, 5.4)), side=dict(every=2.6, least=2, half=0.3, z=(2.3, 6.4)),
@@ -207,7 +207,7 @@ NETS = dict(pole_every=1.5, pole_over=0.35, strip=0.32, sag=0.12, float_every=0.
                                                                      # cork each float_every metres on it
 GANGWAY = dict(a=(44.9, -30.7), b=(47.4, -33.9), width=1.6)          # A: the fair's timber gangway from the east end of the quay (on its coping) to the mole; gone in B,
                                                                     # where the mole is reached over the rocks of the east cove (harbour.gangway)
-FAIR_BOATS = [(11.4, -30.2), (11.4, -35.6)]           # A: the fair's boats moored along the east side of the pier, bow to the sea (drawn, not stood on); the west side looks at the stage
+FAIR_BOATS = [(11.62, -30.2), (11.62, -36.3)]         # A: the fair's boats moored along the east side of the pier, bow to the sea (drawn, not stood on); the west side looks at the stage
 ORCHARD = [dict(x0=35.6, x1=44.0, y0=-8.4, y1=-4.4, top=7.7), dict(x0=35.6, x1=44.0, y0=-4.4, y1=-0.4, top=9.4), dict(x0=35.6, x1=44.0, y0=-0.4, y1=2.6, top=11.1)]
 
 HALL_UPPER = dict(floor=16.0, wall=3.2, door=(14.4, 15.6), stair=(15.0, 2.8, 5.2),     # the upper hall: a floor 7.7 m over the square, a loggia on the square, a door and an outside stair on the hall lane
@@ -237,7 +237,7 @@ STALL = dict(s=5.7, depth=1.2, jamb=0.72, foot=1.9, lintel_bottom=2.9, lintel_to
              houses=(5.7, 11.7), west_d=3.5, east_d=2.4,       # the two houses along the stair, from s to s (a stair that climbs under the houses), their depths,
              house_gap=0.3)                    # how far from the stair's edge they stand
 
-# the mason's handcart with its stack of stone (parts/q2.py; DESIGN 8.10): its half size (along, across, up); the bed's height and thickness, the wheels' width
+# the mason's handcart with its stack of stone (parts/lintel.py; DESIGN 8.10): its half size (along, across, up); the bed's height and thickness, the wheels' width
 # across and their place along, the height of the handle and how far it leans back, the height of the rope round the stones; the stones from the foot up: (along, across, high,
 # turn in radians, tone); what the mason sets on them when the cart is home: his last stone (along, across, turn), to the foot of `cap` (long, across, thick), the plate driven in under the lintel, as
 # deep as the lintel, so that its front edge is seen in the lintel's own face; `new`: the tone of these two, fresh cut, a step paler than the old stones. UNITS: metres over the paving
@@ -247,7 +247,7 @@ CART['last_high'] = STALL['lintel_bottom'] - STALL['paved'] - CART['cap'][2] - C
 # the same cart in the storm night when nobody has pushed it: the fall of the portal threw it on its side, away from the way for a body. (along, across) are from the middle of the cart that stood there,
 # across toward the house. `half`: the box round what lies there; `foot`: where the soles of its wheels are; `lie`: the two stones that lie by the bed, each (along, across, its middle over the tread,
 # turn, roll); `loose`: the third stone, which rolled down toward the square, (along, across, turn), and `wheel`: the wheel that came off and leans on it, (along, across, turn, roll): these two lie on the
-# tread at their own place, a step lower than the cart (q2.tread_top). UNITS: metres, radians
+# tread at their own place, a step lower than the cart (lintel.tread_top). UNITS: metres, radians
 THROWN = dict(half=(0.42, 0.36, 0.55), foot=-0.34, lie=((0.12, 0.33, 0.26, 0.25, 0.0), (0.20, 0.27, 0.752, -0.35, 0.0)),
               loose=(-0.84, -0.02, 0.60), wheel=(-1.03, 0.26, 0.60, 1.22))
 # the heap of the fallen portal (art/close/slide.py), in the frame of the portal. `half`, `middle`: the box that closes the way, half its size along, across and up, and its middle over the ground; `floor`: the drawn paving over the ground; `wide` between the jambs; `wall`: how far across the walls beside the
@@ -309,8 +309,8 @@ LIGHT_TOP = LIGHT['floor'] + LIGHT['top']               # the floor of the lamp 
 # `paved`: the flags of the court in rings round the shaft: from, to (degrees), where the first ring begins, how wide a ring is, how long its stones, the strip of earth and grass left at the
 # foot of the wall; `mouth`: where the road comes in (from, to, how far out): its earth goes on to the door, no flag lies on the slope; `oil`, `rope`: the keeper's cans and his coil of rope at the foot of the shaft (degrees, metres from the axis).
 # `stair`: down round the west side on arches, `r` its outer face, `inner` the inner side of its parapet, `bed` how far it goes into the shaft; the flight goes from `top` down to `foot` (degrees), the landing on to `end`; its floor
-# goes on `over` degrees level into the court, over the edge of the ground's cells there;
-# `low` over the floor; `steps` risers; `parapet`: the head of its wall and of its coping, `sill` how much lower they are on the landing, where she looks at the sea; `wide`: how much farther out the end of the landing goes (degrees, metres). `walk`: the middle and the width of the way on it (ways.py `beaconstair`).
+# goes on `over` degrees level into the court, over the edge of the ground's cells there, and its flags on to the azimuth `flags`, where the road comes in;
+# `low` over the floor; `steps` risers; `parapet`: the head of its wall and of its coping, `end_wall`: how thick the wall at the end of the landing is; `sill` how much lower they are on the landing, where she looks at the sea; `wide`: how much farther out the end of the landing goes (degrees, metres). `walk`: the middle and the width of the way on it (ways.py `beaconstair`).
 # `arches`: (degrees, half a width) under the landing and the flight; `crown`: how far the stones over an arch keep under the walk, and the depth of its ring.
 # `feet`: (from, to, in degrees, the height its foot stands at) of each pier; a foot is `steps` of `high`, each `wider` than the one over it.
 # `rock`: the shoulder of rock that bears the piers: (degrees, its foot, the radius there, the height it leans out from, its radius and its height at the top). It leans out over the
@@ -324,9 +324,9 @@ LIGHT_TOP = LIGHT['floor'] + LIGHT['top']               # the floor of the lamp 
 # `plinth`: the plain course at the foot of the shaft: its two parts beside the door (from, to), how far out, how high
 BEACON = dict(court=((318.0, 6.2), (340.0, 6.2), (344.0, 5.0), (373.5, 5.0), (375.0, 7.2), (398.0, 7.4), (410.0, 7.3), (420.0, 6.9), (430.0, 6.45), (444.0, 6.0)), walls=((318.0, 340.0, -9.0), (375.0, 444.0, -5.5)),
               wall=dict(thick=0.36, high=0.75, cap=0.12), bench=(27.0, 54.0, 0.56, 0.47),
-              paved=dict(turn=(321.0, 442.0), inner=4.30, mouth=(338.0, 382.0, 7.6), rows=0.62, long=(0.5, 0.85), strip=0.42, colours=((0.74, 0.69, 0.61), (0.70, 0.65, 0.58), (0.78, 0.73, 0.65))),
+              paved=dict(turn=(338.0, 442.0), inner=4.30, mouth=(338.0, 382.0, 7.6), rows=0.62, long=(0.5, 0.85), strip=0.42, colours=((0.74, 0.69, 0.61), (0.70, 0.65, 0.58), (0.78, 0.73, 0.65))),
               oil=((57.5, 4.62), (61.5, 4.66)), rope=(68.0, 4.80),
-              stair=dict(r=5.95, inner=5.72, bed=4.0, top=318.0, foot=226.0, end=174.0, over=8.0, low=-5.1, steps=30, parapet=(0.93, 1.07), sill=0.12, wide=((174.0, 0.35), (182.0, 0.35), (192.0, 0.0))), walk=(5.13, 1.1),
+              stair=dict(r=5.95, inner=5.72, bed=4.0, top=318.0, foot=226.0, end=174.0, end_wall=0.30, over=8.0, flags=338.0, low=-5.1, steps=30, parapet=(0.93, 1.07), sill=0.12, wide=((174.0, 0.35), (182.0, 0.35), (192.0, 0.0))), walk=(5.13, 1.1),
               arches=((211.0, 1.24), (241.33, 1.20), (272.0, 1.20), (302.67, 1.20)), crown=(0.12, 0.28),
               feet=((174.0, 199.06, -12.0), (222.94, 229.77, -12.0), (252.89, 260.44, -11.4), (283.56, 291.11, -9.7), (314.23, 318.0, -8.0)), foot=dict(steps=3, high=0.35, wider=0.08),
               rock=((166.0, -14.9, 5.6, -10.5, 6.0, -5.3), (176.0, -15.4, 6.0, -10.5, 6.55, -7.0), (185.0, -16.2, 5.6, -11.3, 6.45, -8.8), (191.0, -17.0, 5.20, -12.7, 6.20, -12.0),
@@ -532,14 +532,14 @@ SUZU_BAG = dict(on='form2', end=0.35, size=(0.34, 0.17, 0.20), canvas=(0.62, 0.7
 # `rail`: the lanterns along the inner boat (from s to s, how many). `line`: the lanterns from the peak to the first of the `posts` on the quay (x, y, height), (how many, sag), and from post to post.
 # `benches` on the quay (x, y of the middle, the way they look in degrees from east), `bench`: how long, how deep, the height of the seat, the thickness of its board (its under edge at the ends is the grip of two hands), how far
 # its legs stand from the ends; `board`: who sings and when (x, y, the way it looks); `tools`: the box on the floor (s, n); `cable`: from the quay to the lamps behind the sail (s, n, z over the floor or the quay);
-# `ladder`: at the first post: its foot (x, y), its height on the post; `crowd`: who stands on the quay while she sings: the rows (m behind the edge), from x to x, m apart, the gap at the gangway (x to x), how far they keep from the people of data/opening.tsv who watch.
+# `ladder`: at the first post: its foot (x, y), its height on the post.
 # `singer`: her feet (s, n) and `listener`: 2.5 m from her on the floor; `players`: feet (s, n), the way they look (degrees from n toward s), the seat; `lamps`: (s, n, z, range, strength, the states it is dark in)
 STAGE = dict(c=(-2.2, -32.5), turn=40.0, deck=1.42, plank=0.05, floor=(-2.9, 2.9, -1.7, 1.2, 13),
              boats=((0.0, -3.35, 9.4, 2.9, 2.3, 0.75, (0.93, 0.88, 0.76), (0.18, 0.34, 0.28)), (0.0, 0.0, 9.0, 2.9, 2.3, 0.85, (0.70, 0.24, 0.18), (0.88, 0.82, 0.70))),
              gangway=((6.2, -0.25), 2.75, 0.95), mast=(-1.75, -3.35, 8.7, 0.12), yard=((-3.9, -2.95, 5.3), (3.9, -2.95, 9.3)), foot=((-3.55, -1.95, 1.86), (3.75, -2.0, 1.72)), belly=0.74, half=(3.0, 5.7, 0.12), down=(2.15, 2.45, 0.21, 0.35),
              pool=(0.51, 0.74, 0.46, 0.80, 0.40), shade=(0.24, 0.022), rail=(-4.0, 4.0, 10), line=(11, 0.7), posts=((-9.5, -26.9, 3.5), (-16.2, -27.3, 3.3)), between=(7, 0.32),
              benches=((-1.2, -26.0, 256.0), (2.4, -25.7, 240.0), (-4.2, -24.9, 262.0)), bench=(2.0, 0.34, 0.40, 0.04, 0.16), board=(-3.7, -26.75, 35.0), tools=(2.45, 0.75),
-             cable=((8.0, -1.6), (5.7, -0.95), (2.9, -0.95), (2.2, -1.45), (0.1, -1.5)), ladder=((-8.75, -26.35), 2.9), crowd=((0.55, 1.35), -14.0, 5.6, 0.85, (-7.1, -5.1), 2.3),
+             cable=((8.0, -1.6), (5.7, -0.95), (2.9, -0.95), (2.2, -1.45), (0.1, -1.5)), ladder=((-8.75, -26.35), 2.9),
              singer=(-0.35, -0.55), listener=(2.15, -0.45), players=((-2.25, -0.45, 14.0, 'guitar'), (-1.55, -1.0, 10.0, 'drum'), (1.35, -1.15, -14.0, 'accordion')),
              lamps=((0.05, -1.35, 2.75, 15.0, 15.0, ('noon', 'evening', 'storm')), (-0.1, 1.6, 2.7, 7.0, 5.0, ('noon', 'evening', 'storm'))))
 # the cloth of the sail: sewn of `cloths` widths, a `seam` (a share of the yard) between two; bands `reef` m wide at these parts of its height; the `patches` (u, w, half their size along both); what of the light
@@ -556,16 +556,18 @@ STAGE_PUBLIC = dict(high=0.40, wide=0.27, apart=0.58, feet=0.45, thwarts=(-1.45,
                            ((0.8, -32.3), 0.0, 5.0, 2.1, 1.85, 0.45, (0.86, 0.58, 0.24), (0.46, 0.26, 0.17), 1.0), ((0.7, -29.9), 22.5, 4.6, 2.0, 1.85, 0.40, (0.24, 0.42, 0.60), (0.90, 0.86, 0.76), 1.0)))
 # what the storm night has left of it, in the words of WRECK (axes of the island; `size`: length, beam, depth, the bow's rise; `look`: strake, bottom, inside): the outer boat thrown with her bow against the mole, her mast up, the
 # `yard` hanging by its peak into the water (its way, degrees from east; how long; what is left of the cloth: from, to along it, how long it falls); the inner one full of water, her stern down; a boat of the public capsized
-# east of the pier, one thrown on the quay behind the bollards, solid; the `raft`: a piece of the floor, adrift (x, y, turn), the lengths of its planks; loose `boards` (x, y, height, long, turn); fallen `lanterns` on the quay
+# east of the pier, one thrown on the quay behind the bollards, solid, lying as its weight settles it (the pose in which its middle is lowest), open to who walks the quay; the `raft`: a piece of the floor, adrift (x, y, the height of the sea in the game, turn), the lengths of its planks; loose `boards` (x, y, height, long, turn); `crates` washed under the bow of the thrown one (x, y, turn, size, kind as parts/fair.py has them) and the `nets` that fell out of it, packed where its round side leaves the paving (x, y, turn, half length, half width and height, seed); fallen `lanterns` on the quay
 # (x, y, turn, the share of their height they are pressed to). The line of the ending's view over the boats that came home, by x 0, y -30, stays free, and so do their berths.
 STAGE_STORM = dict(sail=dict(at=(-1.0, -38.2, 0.05), heading=255.0, heel=-17.0, trim=12.0, size=(9.4, 2.9, 2.3, 0.75), look=((0.93, 0.88, 0.76), (0.18, 0.34, 0.28), (0.52, 0.42, 0.31)), mast=(1.0, 8.4, 0.12)),
-                   yard=dict(way=28.0, long=8.75, low=-0.35, rags=((0.03, 0.12, 2.6), (0.18, 0.23, 1.7), (0.32, 0.93, 4.4))),
+                   yard=dict(way=28.0, long=8.75, low=-0.85, rags=((0.03, 0.12, 2.6), (0.18, 0.23, 1.7), (0.32, 0.93, 4.4))),
                    sunk=dict(at=(-10.0, -38.6, -0.55), heading=-28.0, heel=-19.0, trim=14.0, size=(9.0, 2.9, 2.3, 0.85), look=((0.70, 0.24, 0.18), (0.88, 0.82, 0.70), (0.50, 0.40, 0.30))),
                    capsized=dict(at=(15.0, -33.4, 0.42), heading=76.0, heel=164.0, trim=3.0, size=(5.4, 2.2, 1.85, 0.40), look=((0.94, 0.80, 0.46), (0.42, 0.24, 0.16), (0.52, 0.42, 0.31))),
-                   thrown=dict(at=(-10.4, -25.0, 2.02), heading=8.0, heel=-52.0, trim=0.0, size=(4.8, 2.15, 1.85, 0.45), look=((0.16, 0.40, 0.42), (0.88, 0.82, 0.68), (0.52, 0.42, 0.31))),
-                   raft=(4.6, -37.6, 24.0, (2.6, 2.2, 2.9, 1.8, 2.4, 1.5)), boards=((2.6, -35.4, 0.06, 1.9, -12.0), (7.0, -36.6, 0.06, 1.2, 70.0), (-5.6, -36.6, 0.06, 2.3, 35.0), (3.0, -40.0, 0.06, 1.4, -48.0), (-6.4, -25.3, 1.03, 1.8, 14.0), (-13.9, -25.9, 1.03, 1.3, 62.0)),
+                   thrown=dict(at=(-10.4, -24.6, 2.03), heading=-12.0, heel=79.0, trim=1.0, size=(4.8, 2.15, 1.85, 0.45), look=((0.16, 0.40, 0.42), (0.88, 0.82, 0.68), (0.52, 0.42, 0.31))),
+                   raft=(4.6, -37.6, -0.2, 24.0, (2.6, 2.2, 2.9, 1.8, 2.4, 1.5)), boards=((2.6, -35.4, -0.17, 1.9, -12.0), (7.0, -36.6, -0.17, 1.2, 70.0), (-5.6, -36.6, -0.17, 2.3, 35.0), (3.0, -40.0, -0.17, 1.4, -48.0), (-6.4, -25.3, 1.03, 1.8, 14.0), (-13.9, -25.9, 1.03, 1.3, 62.0)),
+                   crates=((-9.0, -25.0, 24.0, (0.62, 0.44, 0.37), 'plank'), (-8.45, -24.75, -17.0, (0.58, 0.42, 0.66), 'slat')),
+                   nets=((-9.75, -25.2, -20.0, (0.85, 0.62, 0.42), 11), (-11.5, -25.72, -8.0, (1.0, 0.42, 0.24), 4), (-9.7, -24.15, 12.0, (0.75, 0.45, 0.40), 7)),
                    lanterns=((-8.9, -26.0, 35.0, 0.75), (-5.4, -25.9, -50.0, 0.3), (-13.6, -24.9, 10.0, 0.6)))
-BOAT = dict(length=5.0, beam=1.8, depth=0.9, mast=3.6)   # the fishing boats of the basin (island/parts/boats.py)
+BOAT = dict(length=5.0, beam=1.8, depth=0.9, bow=0.34, mast=3.6)   # the fishing boats of the basin (island/parts/boats.py)
 # the berths of the storm night in which the harbour heard the warning (parts/harbour.py berthed): the boats of that number, called back, lie along the quay: where (x, metres from
 # the line of the face to the middle of the boat) and the bollards that hold its stern and its bow (x). The other boats keep their places (harbour.BOAT_SPOTS)
 BERTHS = {7: (-16.4, 4.4, -20.0, -13.5), 0: (-10.0, 4.4, -13.5, -7.0), 1: (-3.4, 4.8, -7.0, -0.5), 2: (3.0, 5.0, -0.5, 6.0)}
@@ -573,12 +575,12 @@ BERTHS = {7: (-16.4, 4.4, -20.0, -13.5), 0: (-10.0, 4.4, -13.5, -7.0), 1: (-3.4,
 # far over the coping it runs and how far from the edge its bend begins
 ROPE = dict(r=0.014, sag=0.055, slack=0.07, round=0.185, high=(0.34, 0.27), over=0.05, bend=0.3)
 # the wrecked boat of the night of a broken aerial (parts/wreck.py, DESIGN 8.8), sunk before the quay, the gunwale of the stern under the sea, which fills it: `scale` times spec.BOAT, its waterline's middle `at`, the bow's
-# `heading`, the `heel` (toward the quay) and the `trim` of the bow (degrees); the panels of its `hole` (station from the stern, side) and the `ends` of the planks in it, two to a face of the hull from the bilge up, with the teeth of their `splinter`, and the tops of its `ribs`;
+# `heading`, the `heel` (toward the quay) and the `trim` of the bow (degrees); its `hole` (the side, the stations of fleet.YARD it goes from and to, how many strakes from the gunwale down are broken) and the `ends` of the planks in it, one pair to a strake (shares of the hole, from aft, from ahead), with the teeth of their `splinter`, and the tops of its `ribs`;
 # the `mast` in the boat's own frame, the break and the fallen top, and the `fibres` at the break; the `sail` on the mast (`from` .. `to` a share of it), `wide` to the side, `sand` the height it lies at, under the sea (-0.2), the columns `torn` open (column, from this row down)
-WRECK = dict(at=(-10.0, -32.6, -0.25), heading=200.0, heel=14.0, trim=15.0, scale=1.35, strake=(0.93, 0.90, 0.82), bottom=(0.80, 0.70, 0.56), inside=(0.74, 0.66, 0.54),
-             hole=((7, -1.0), (8, -1.0)), ends=((0.12, 0.28), (0.32, 0.14), (0.06, 0.22), (0.20, 0.08)), splinter=(0.02, 0.05, 0.0, 0.035, 0.01), ribs=(0.90, 0.72, 0.84),
+WRECK = dict(at=(-10.0, -32.6, -0.25), heading=200.0, heel=14.0, trim=15.0, scale=1.35, look=dict(hull=(0.93, 0.90, 0.82), sheer=(0.24, 0.47, 0.50), inside=(0.62, 0.66, 0.60)),
+             hole=(-1, 9, 12, 5), ends=((0.20, 0.08), (0.06, 0.22), (0.32, 0.14), (0.10, 0.30), (0.24, 0.12)), splinter=(0.02, 0.05, 0.0, 0.035, 0.01), ribs=(0.90, 0.72, 0.84),
              mast=((1.18, 0.0, 3.6), (-0.04, -1.64, 2.43)), fibres=((0.05, -0.03, 0.18), (-0.04, -0.05, 0.12), (0.02, 0.05, 0.09)),
-             sail={'from': 0.05, 'to': 0.97, 'wide': 2.4, 'fall': 3.4, 'fold': 0.2, 'sand': -0.45, 'cells': (14, 4), 'torn': ((1, 3), (4, 2), (5, 1), (7, 3), (9, 2), (12, 2)), 'colour': (0.88, 0.85, 0.78)},
+             sail={'from': 0.05, 'to': 0.97, 'wide': 2.4, 'fall': 4.0, 'fold': 0.16, 'sand': -1.1, 'cells': (14, 4), 'torn': ((1, 3), (4, 2), (5, 1), (7, 3), (9, 2), (12, 2)), 'colour': (0.88, 0.85, 0.78)},
              seed=71)
 WATER_Z = 0.0                      # the water of the harbour (town/__init__.py sea(); the game's sea plane lies 0.2 m under it)
 SQUARE_Z = 8.3
@@ -638,10 +640,10 @@ MOLE_LANTERNS = dict(x=(-25.0, 52.0), span=7.2, pole=2.4, sag=0.35)
 # --- the day ferry (parts/ferry.py; DESIGN 5.1), at noon only: coming alongside the outer side of the mole, its bow turned a little toward it. `c` the middle of its
 # waterline, `heading` in degrees from east toward north; between it and the mole stay more than the 4.4 m of the pier's end, so nobody boards it. UNITS: metres over
 # the water, u from its middle toward the bow
-DAY_FERRY = dict(c=(18.0, -54.3), heading=9.5, length=22.0, beam=5.6, draught=1.0, boot=0.45, deck=1.35, bulwark=0.75, sheer=0.6, stripe=0.42, rake=1.9,
-                 white=(0.98, 0.97, 0.92), accent=(0.16, 0.62, 0.64), roof=0.12,
+DAY_FERRY = dict(c=(18.0, -54.3), heading=9.5, length=22.0, beam=5.6, draught=1.0, boot=0.12, deck=1.35, bulwark=0.75, sheer=0.6, stripe=0.42, rake=1.9,
+                 roof=0.12,                                                            # (her colours and how she is fitted out: fleet.FERRY)
                  saloon=dict(u=(-6.4, 4.4), half=1.95, h=2.25, windows=9, aft=-9.0), wheelhouse=dict(u=(1.0, 3.9), half=1.45, h=2.1),
-                 funnel=(-1.4, 0.62, 2.3), mast=2.4,                                   # the funnel: its u, its radius, its height
+                 funnel=(-1.4, 0.62, 2.85), mast=2.7,                                   # the funnel: its u, its radius, its height
                  benches=(-3.6, -5.0, -6.4, -7.8), fenders=(-7.5, -3.5, 0.5, 4.0),
                  # the sheets under the water behind the stern that its foam breaks on, from forward aft, each row (u, how wide, the height at the middle); `edge` the height of the outer side, `deep` how far it falls from there, `fall` metres further out
                  wash=dict(edge=-0.8, deep=-4.0, fall=1.5,
@@ -728,7 +730,9 @@ HUT = dict(c=(SEA_GATE_X, -23.0), w=5.0, d=4.4, floor=1.6, wall=0.4, wall_h=3.0,
            # (its height at the wall and at its front), the bench of ice under the window (v, v, out from, to, high: it stops the body, and ends short of the steps, since a body
            # goes up them from the quay side), and the wooden fish that hangs over the
            # water side of the corner (its middle out from the south wall and over the quay, its length)
-           shop=dict(awning=(-0.2, 3.2, 3.5, 2.9, 1.7), scallop=0.24, bench=(0.05, 0.70, 0.10, 0.56, 0.78), sign=(1.25, 2.9, 1.7)))
+           # ... `post`: the old mooring post toward the water that the rope can go to as well (v, out, high, radius); `staff` on it: how high, and its wind cloth (long, wide)
+           shop=dict(awning=(-0.2, 3.2, 3.5, 2.9, 1.7), scallop=0.24, bench=(0.05, 0.70, 0.10, 0.56, 0.78), sign=(1.25, 2.9, 1.7),
+                     post=(-1.3, 0.3, 1.15, 0.11), staff=(2.45, 0.85, 0.16)))
 GATE_STAND = (-23.4, -27.2)                              # where a body stands to look at the sea gate, on the west quay
 GATE_Y = (-39.6, -30.6)                                  # the two piers of the sea gate (centres)
 # The sea gate (solids/gate.py), shut: two square stone piers, the portcullis down between them, a counterweight on each pier's harbour face (+x). pier: half side, foot, top; cap: proud of the pier,

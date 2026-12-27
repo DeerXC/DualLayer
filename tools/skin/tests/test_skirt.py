@@ -2,11 +2,14 @@
 
     python -m unittest discover -s tools/skin/tests
 """
+import dataclasses
+import io
 import pathlib
 import sys
 import unittest
 
 import numpy as np
+from PIL import Image
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import cook  # noqa: E402
@@ -57,6 +60,15 @@ class Skirt(unittest.TestCase):
         faces = uv[:, 0] * CUT.pleats % 1 < 0.7                # the faces, without the ways back
         self.assertGreater(np.sum(n * p * (1, 0, 1), 1)[faces].mean(), 0.05)
         self.assertTrue(((uv >= 0) & (uv <= 1)).all())
+
+    def test_a_line_of_waves_runs_on_over_the_pleats(self):
+        cut = dataclasses.replace(CUT, stripes=(), colour=(0, 0, 0), waves=((CUT.pleats // 2, 0.80, 0.03, 0.006, (255, 255, 255)),))
+        light = np.asarray(Image.open(io.BytesIO(skirt.picture(cut))).convert("L")) > 60
+        up = cut.rows[0] - (np.arange(skirt.TALL) + 0.5) / skirt.TALL * (cut.rows[0] - cut.rows[-1])
+        self.assertTrue(light.any(0).all())                                      # no gap anywhere round
+        high = up[light.any(1)]
+        self.assertAlmostEqual(high.min(), 0.794, delta=0.002)
+        self.assertAlmostEqual(high.max(), 0.836, delta=0.002)
 
     def test_faces_and_folds_are_cut_the_same_way(self):
         p, n, uv, tri = skirt.faces(CUT, self.grid)

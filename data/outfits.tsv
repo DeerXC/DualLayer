@@ -1,0 +1,15 @@
+# outfits.tsv - which clothes a person wears where (docs/DESIGN.md 6.7); read by src/scene/CastList.h. One tab between the columns:
+#   person  who has more than one set of clothes
+#   place   night, noon or evening for a row of data/stands.tsv; opening for a figure of data/opening.tsv, ending for one of data/ending.tsv
+#   which   the row there: the last cell of the stand (its flag, empty as there) or the group of the figure
+#   figure  the row of data/cast.tsv whose model is worn
+# One row a place: to change what is worn somewhere, change the last cell. A place without a row is the model of the person's own name.
+# A photo shows the stand of its moment, and the portrait of a talk is of the clothes worn there (data/portraits/FIGURE/).
+suzu	opening	stage	suzu_stage
+suzu	night	sora	suzu_stage
+suzu	night	sea_watch	suzu_stage
+suzu	noon		suzu
+suzu	evening		suzu_stage
+suzu	evening	sea_watch	suzu_stage
+suzu	ending	voice	suzu_stage
+suzu	ending	song	suzu_stage

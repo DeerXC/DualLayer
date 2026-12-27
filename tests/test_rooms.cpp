@@ -1,7 +1,5 @@
 // test_rooms.cpp - the follow camera in the rooms of the town (docs/DESIGN.md 3.7, scene/TownPlayer.h): while she stands under
 // a ceiling, the camera does not leave the room through a wall.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_rooms.cpp -o test_rooms
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only rooms
 // Reads data/town.dlt (python tools/dlmap.py build). Method: from a place in each room the floor is filled, in steps of
 // half a metre, as far as a ceiling hangs over it and a body fits; on every place the camera is asked for 16 yaws, three
 // pitches and the start and the farthest distance of the wheel. A view has left the room when the camera is off the filled

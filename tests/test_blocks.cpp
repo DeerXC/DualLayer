@@ -1,6 +1,4 @@
 // test_blocks.cpp - tests of the pictures packed in blocks (src/render/BlockColour.h): no window, no GPU.
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_blocks.cpp src/render/BlockColour.cpp -o test_blocks
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only blocks
 // What is checked: a reader of the format, written here from its description and not from the code that writes, gives the pixels back: one colour to
 // within one step, a slope from one colour to another to within three, an opaque block opaque to the bit; the error that is told is the error that is there;
 // a picture whose sides are no multiple of 4 has a block for the rest. The next mip of a black and white check is the grey of half the light (188, or one step less), of

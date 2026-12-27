@@ -5,7 +5,9 @@
 
 #include "render/Material.h"
 #include "render/MeshData.h"
+#include "render/OutlineHull.h"
 #include "render/ShadowMath.h"
+#include "render/ShadowShape.h"
 #include "render/SkinModel.h"
 #include "render/SlimThings.h"
 #include "render/StaticBatch.h"
@@ -18,6 +20,7 @@
 
 #include <array>
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 namespace dl
@@ -91,6 +94,7 @@ struct GpuMesh
     Microsoft::WRL::ComPtr<ID3D11Buffer> shapeVertices; ///< the same triangles by place alone (render/StaticBatch.h ShapeOf)
     Microsoft::WRL::ComPtr<ID3D11Buffer> shapeIndices;
     std::vector<BatchCell> cells; ///< the squares of the ground and their ranges (render/StaticBatch.h)
+    std::vector<BatchCell> casts; ///< the same without the back sides of its polygons, for the shadow map (BacksLast)
     std::vector<SlimThing> slim;  ///< its posts, beams and rails (render/SlimThings.h)
 };
 
@@ -183,12 +187,23 @@ struct GpuMaterial
     std::array<ID3D11ShaderResourceView*, kToonSlots> toonTextures{}; // BORROWED as baseColor; by ToonSlot
 };
 
+/// What is worked out from a skinned model for its buffers: kept of one that is put away (Models::PutAwaySkinnedModel), as it takes longer
+/// than the upload.
+struct SkinnedShape
+{
+    std::vector<HullWay> ways;
+    ShadowShape shadow;
+};
+
 /// A skinned model as drawn: its buffers, its draws (material numbers of m_materials), where it stands, its pose.
 struct GpuSkinned
 {
     Microsoft::WRL::ComPtr<ID3D11Buffer> vertexBuffer;
     Microsoft::WRL::ComPtr<ID3D11Buffer> hullBuffer; ///< the ways of the outline (render/OutlineHull.h), a vertex each
     Microsoft::WRL::ComPtr<ID3D11Buffer> indexBuffer;
+    std::shared_ptr<const SkinnedShape> shape; ///< null: it was never put away
+    int first = -1;             ///< the one that AddSkinnedModel made, its own number or that of the one it is a copy of
+    std::vector<int> materials; ///< its numbers in m_materials, in the order of the model's
     std::vector<SkinPart> parts;
     Microsoft::WRL::ComPtr<ID3D11Buffer> shadowIndexBuffer; ///< the coarser triangles of the shadow pass (render/ShadowShape.h)
     std::vector<SkinPart> shadowParts;                      ///< part by part as `parts`

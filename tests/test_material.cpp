@@ -1,9 +1,6 @@
 // test_material.cpp - tests of the pure rules of textures and materials (no window, no GPU): the key of a file in the
 // texture cache and the length of a chain of mipmaps (src/render/TextureKey.h), a material read from an ini section
 // (src/render/Material.h).
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_material.cpp src/render/Material.cpp src/core/Config.cpp
-//       -o test_material
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only material
 // What is checked: one file written in two ways (case, slashes, a leading "./") has one key, and two files have two;
 // two files of the same bytes have one mark; a full chain of mipmaps goes down to 1 x 1 on the long side, for squares, for long pictures and for sides that are
 // not powers of two. A material: every key read; missing keys keep the defaults (white, opaque, 0.5, one side); a

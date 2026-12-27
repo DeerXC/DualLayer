@@ -1,8 +1,5 @@
 // test_gaze.cpp - tests of a character's eyes turned toward a target (render/CharacterGaze.h; no window, no GPU), on a
 // head built in code: a root, a head 1.5 m up, two eyes in front of it.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_gaze.cpp src/render/SkinClip.cpp src/render/SkinModel.cpp src/render/Material.cpp
-//       src/core/Config.cpp -o test_gaze
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only gaze
 // What is checked:
 //   1. the range map: an angle scaled to its output, held at its input's end, the sign kept; an input of 0 all of it
 //   2. a target straight ahead: no turn; to the right: the right eye turns outward by its outer map, the left inward

@@ -874,6 +874,9 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - No spikes of ground between a flight and the lane beside it, 2026-12-27: `tools/map/island/carve.py` drop_shoulders.
 - The hall arch's tablet on its pier, seen from the head of the stair, 2026-12-27: `finds.py`.
 - The glass of the lamps is dark at noon, 2026-12-27: `render/IslandLights.h` kLightsDay.
+- The public of the stage is the twelve people with a face alone; the still figures and the shader that ducked them are gone, 2026-12-27: DESIGN 8.9.
+- The stair, flags and copings outside the lighthouse laid stone by stone, 2026-12-27: DESIGN 6.12, `parts/beacon_steps.py`.
+- The roads: what is left of an old paving in broken beds in place of strewn flags, the earth no longer burnt to orange by the noon, fewer and more varied pebbles, 2026-12-27: DESIGN 7.13, `land.ROAD_FLAGS`.
 - The rock beside the ways split into leaves with ledges and broken edges, 2026-12-27: DESIGN 7.13, `parts/rockskin.py` leaves.
 - The portraits beside a line in the light of the hour, 2026-12-27: DESIGN 3.11, `render/Subtitle.h` PortraitLight.
 - The darkroom's figures with a dark side, its walls and table red, 2026-12-27: DESIGN 5.2, `shaders/character_pass.hlsli` RED_SHADE.
@@ -893,23 +896,48 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The way from the lighthouse to the church: a handcart of oil, drying fish, a game half played, the keeper's oilskin, book and lamp in his court; what was lost there in the storm (2026-12-27, DESIGN 6.5, `data/left.tsv`).
 - The hair and the jacket of the student feel a start, a stop, a turn and the breeze (2026-12-27, `src/render/SpringBones.h`, `tools/skin/hang.py`, DESIGN 6.7).
 - One list of sources for the logic tests, read by both compilers; the hosted Linux run had failed since the morning (2026-12-27, `tools/run_tests.py`).
+- The costs of a frame measured again with the stairs in, and what was measured and not done, 2026-12-27 (DESIGN 11).
 - Those in the boats and the singer see the surge come: they point, grip and duck, the song breaks off as she looks round, over the boats to the open sea (2026-12-27, DESIGN 5.1 and 8.9, `data/beats.tsv`).
 - Three of the town greet Nagi as she comes near, each in a way of their own (2026-12-27, DESIGN 6.5, `src/app/CastPlay.h`).
 - Gulls over the drying fish, the pot and the paper windmills of the evening are heard from their places (2026-12-27, DESIGN 10.8, `data/sources.tsv`).
+- The parts of the map named by what they hold: `lintel.py` and `headland.py` in place of `q2.py` and `q4.py`, 2026-12-27 (`docs/ARCHITECTURE.md`, the table of the map).
+- The game begins at 23:30, in the picture of the title with its lights out, then on the lighthouse gallery; the evening of the storm is remembered after the first photo (2026-12-27, DESIGN 5.1, `src/app/TownSessionOpening.cpp`).
+- Nagi's aim and the notebook's help follow the thread whose clue was found last; the lines take no order for granted (2026-12-27, DESIGN 10.1, `src/scene/Help.h` Followed).
+- What is only seen is noted after a look of 1.2 s from near, never by nearness alone (2026-12-28, DESIGN 4, `src/scene/Clues.h` Looks).
+- A photo of the evening that a mended thread has changed is noted once and dotted in the album (2026-12-28, DESIGN 3.3, `data/changed.tsv`).
+- The crate of apples under the lintel is seen crushed on the first return, and is played by `tests/play_crate.txt` (2026-12-28, DESIGN 8.10).
+- The fish shop's awning takes two photos: two rings to tie it to, and a wind cloth that shows in the evening which one holds; a rope on the lee side is seen slack in the night (2026-12-28, DESIGN 8.6, `tests/play_lee.txt`).
+- The student of the crossing has a name, Haya, and is the one who shelters in the church; the captain has sailed before the wave (2026-12-28, DESIGN 1.3, 9).
+- A played script may wait until the game lets her walk (2026-12-28, `src/app/Script.h`).
 - The still people in the public's boats duck as the surge nears, a boat at a time (2026-12-27, DESIGN 8.9, `shaders/surge.hlsli`).
+- The surge of the opening is a wall of water: the ferry behind it no longer shows through, its foam hangs in threads in place of bars, and the flooded quay costs 5.8 ms, 2026-12-27 (DESIGN 5.1, `shaders/surge.hlsli`).
 - Pennants up the climb behind the market hall, a rest on its landing, and the traces of the flight from the lighthouse to the square (2026-12-27, DESIGN 6.5, `data/left.tsv`).
+- Suzu has a stage dress, which she wears from the opening on; who wears what where is a table (2026-12-27, DESIGN 6.7, `data/outfits.tsv`).
+- Wide sleeves that hang from the arms, with the hands and the long hair kept out of the cloth, and a skirt to the shin that lies on the calves (2026-12-27, ARCHITECTURE, Wide sleeves).
+- In her stage dress Suzu holds her hands before her, where they are seen (2026-12-27, DESIGN 6.7, `data/motion/suzu_stage.toml`).
+- Suzu's stage dress has arrow feathers, a blue band with a bow, and moves in the wind (2026-12-27, DESIGN 6.7, `tools/skin/dress.py`, `src/render/Breeze.h`).
+- The water right behind the front of the surge no longer mirrors the boats as clear shapes, 2026-12-27 (`shaders/surge.hlsli` SurgeMirror).
+- The shadow map draws each polygon of the town once, 21 of 100 triangles less, 2026-12-27 (docs/ARCHITECTURE.md, Squares of the batch).
 - Cats and gulls answer Nagi before she is on them (2026-12-27, DESIGN 6.5, `src/scene/Animals.h`).
 - Two small acts for each loop of the town's people that had none (2026-12-27, DESIGN 3.11, `data/motion/`).
 - What was left before the doors of the names in the storm night (2026-12-27, DESIGN 6.5, `data/left.tsv`).
 - The cats and gulls made anew as one skin over masses measured on photographs (2026-12-27, DESIGN 6.5, `art/animals`, `tools/art/animals.py`).
+- The full check in 6 minutes in place of 13: the island is built once and kept for every map test and table, no step runs on the slow cores alone, what only compiles waits for nothing, memory is measured (2026-12-27; ARCHITECTURE, The full check; `tools/map/kept.py`, `tools/steps.py`).
 - A gate of the fair over the stair to the upper hall, seen from both ends of its lane (2026-12-27, DESIGN 6.5, `data/left_things.tsv`).
 - Rods and cords of the carried and the left things show their outside; their back was drawn (2026-12-27, `src/render/HeldThings.h`).
 - Three cats with a way to rest and a habit of each, the shares of a kitten, and eyes that look, blink and doze (2026-12-27, DESIGN 6.5, `art/animals/cat.py`, `src/scene/Animals.h`).
 - The keg of bait and carrying things taken out; two favours are left (2026-12-27, DESIGN 8.6).
-- The game begins on the lighthouse gallery at 23:30; the evening of the storm is remembered after the first photo (2026-12-27, DESIGN 5.1, `src/app/TownSessionOpening.cpp`).
 - The things the story shows from close by made anew with round edges and real writing: the note and the supper, the tin box, the log papers, the notice, the bag, the plaque (2026-12-27, DESIGN 6.14, `art/close`).
 - The paper lanterns that the storm threw on the quay have hoops, caps and a dent; they were plain grey solids (2026-12-27, `island/parts/stage.py`).
 - Who is saved and who listens in the church stand and sit each in an act of their own, nobody hidden behind another (2026-12-27, DESIGN 3.11, `data/stands.tsv`, `data/ending.tsv`).
+- The leaves beside the camera fade from 2.6 m while it follows the traveller, and never hide her legs; the set views keep theirs (2026-12-27, DESIGN 6.13).
+- The twelve fishing boats laid plank by plank in three kinds, with names, loads and colours of their own; the wreck and the lost hulls of the storm night built alike (2026-12-27, DESIGN 6.5 and 8.8, `parts/boats.py`, `fleet.py`).
+- The ferry カモメ丸 rebuilt as a wooden coaster, by day and at 19:30 (2026-12-27, DESIGN 5.1, `parts/ferry.py`).
+- A kind of polygon for boats, drawn from outside alone, lit round and welded: version 35 of the town file (2026-12-27, ARCHITECTURE, `src/scene/TownBake.h`).
+- The cats have almond eyes, a muzzle that stands out and a small nose, and each a face of its own shares (2026-12-27, DESIGN 6.5, `art/animals/cat.py`).
+- A sheet or a plaque that is read lies in the part of the picture over the words (2026-12-27, DESIGN 6.14, `scene/SheetView.h`).
+- The backs of the pews are 0.86 m high in place of 1.1, and who sits in the church is seen from behind (2026-12-27, `spec.PEWS`).
+- The foam round the wrecks and along the quays of the storm night is torn into froth, no plates with hard edges (2026-12-28, ARCHITECTURE, Waves of the sea; `ShoreFroth`).
 
 ## m1-models (done, 2026-11-17)
 

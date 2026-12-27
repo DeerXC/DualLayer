@@ -1,6 +1,4 @@
 // test_homes.cpp - the houses of the people on the list of names (src/scene/Homes.h, data/homes.tsv), without a window.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_homes.cpp -o test_homes
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only homes
 // What is checked: wrong tables are refused with the row named, and the rows before stay; a knock and the windows in each moment,
 // before and after the flag; in the shipped rows everyone is on the list and among the people, a house has one flag, everyone on
 // the list but Suzu, Haze and Sora has one home, and each line is there once and shorter than 24 characters.

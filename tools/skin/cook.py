@@ -8,7 +8,7 @@ Use:    python tools/skin/cook.py <character.vrm|.glb> <out.dls> [--scale S] [--
         writes out.dls and one texture per embedded image beside it (<stem>_<n>.png or .jpg); the file names the
         textures by their path from the project root, the folder the game runs in. --tights: the tights' mask
         (tools/skin/tights.py) goes on the body's material as one more texture (docs/DESIGN.md 6.7). --look: colours over the file's own;
-        --tuck: the body drawn in under that cloth; --skirt: the pleated skirt and its cage in place of VRoid's (skirt.py); --camera: the camera on its strap (carry.py).
+        with a [dress] in it, clothes of other files are put on the figure (dress.py); --tuck: the body drawn in under that cloth; --skirt: the pleated skirt and its cage in place of VRoid's (skirt.py); --camera: the camera on its strap (carry.py).
 Reads:  every skinned mesh: POSITION, NORMAL, TEXCOORD_0, JOINTS_0, WEIGHTS_0, the indices, its material and its morph
         targets; every skin: its joints and inverse bind matrices; the nodes above the joints; the materials (base
         colour texture and factor, alpha mode and cutoff, two sides, normal map, emission) with their MToon part
@@ -124,6 +124,7 @@ import cast  # noqa: E402
 import faceshade  # noqa: E402
 import glb  # noqa: E402
 import collar  # noqa: E402
+import dress  # noqa: E402
 import kin  # noqa: E402
 import legs  # noqa: E402
 import loose  # noqa: E402
@@ -1031,7 +1032,7 @@ def apply_look(materials, path):
     name, the later table over the earlier one; returns what is no material's: [rest] (rest_face), [springs] (set_springs), [ears] (flatten_ears) and the [[cast]] (cast.py). A table that names no material or a key it does not know is an error.
     The PAINTS are kept beside the material's values."""
     tables = look_tables(path)
-    for key in ("skirt", "part", "collar", "kin", "cap", "legs", "loose", "wear", "dye", "take_in", "camera", "face_shade", "hang"):            # cook_file's own
+    for key in ("skirt", "part", "collar", "kin", "cap", "legs", "loose", "wear", "dye", "take_in", "camera", "face_shade", "hang", "dress"):            # cook_file's own
         tables.pop(key, None)
     whole = {key: tables.pop(key, empty) for key, empty in (("rest", {}), ("cast", []), ("springs", {}), ("ears", {}))}
     for part, keys in tables.items():
@@ -1305,6 +1306,15 @@ def cook_file(source, out, scale=1.0, tights=None, camera=False, look=None, tuck
             parting.sew(cooked, **p)
         if "kin" in tables:                                           # the other faces lie beside the source
             kin.mix(cooked, [(cook(pathlib.Path(source).with_name(name), scale)[0], share) for name, share in tables["kin"]["faces"]])
+        if "dress" in tables:
+            read = {}
+
+            def beside(name, size=1.0):
+                if (name, size) not in read:
+                    read[name, size] = cook(pathlib.Path(source).with_name(name), size)
+                return read[name, size]
+            for line in dress.add(cooked, images, tables["dress"], beside):
+                print("cook: %s" % line)
         if "girth" in tables.get("legs", {}):                                          # before the skirt and the tuck, which are fitted to the body
             print("cook: %d vertices of the legs moved" % legs.shape(cooked, tables["legs"]["girth"]))
         if "bare" in tables.get("legs", {}):

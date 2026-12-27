@@ -305,26 +305,31 @@ void TownSession::ShowPhoto()
     }
 }
 
-void TownSession::LearnClues()
+void TownSession::LearnClues(float dt)
 {
     if (m_opening || !m_ending.empty())
     {
         return; // the clues are of the night after
     }
     const Vec3 feet = m_player.Feet();
-    const auto close = [&](const std::string& name)
+    const Vec3 eye = m_camera.Position();
+    const Vec3 view = m_camera.Forward();
+    const auto looked = [&](const std::string& name)
     {
         for (std::size_t i = 0; i < m_town.things.size(); ++i)
         {
             if (m_town.things[i].name == name && !m_things.Open(i) && m_things.HasBoxIn(i, m_gpu.models.Target().state))
             {
                 const Vec3 at = m_things.HandleOf(i);
-                return std::hypot(feet.x - at.x, feet.z - at.z) < clue::kCloseMetres && std::fabs(feet.y + 1.0f - at.y) < 3.0f;
+                const bool close = std::hypot(feet.x - at.x, feet.z - at.z) < clue::kCloseMetres && std::fabs(feet.y + 1.0f - at.y) < 3.0f;
+                const Vec3 to{at.x - eye.x, 0.0f, at.z - eye.z}; // on the ground: a mast is seen whether she looks at its foot or its top
+                const float away = std::hypot(to.x, to.z) * std::hypot(view.x, view.z);
+                return m_looks.Held(name, close && to.x * view.x + to.z * view.z > std::cos(clue::kLookTurn) * away, dt);
             }
         }
-        return false;
+        return m_looks.Held(name, false, dt);
     };
-    for (const std::string& fact : m_clues.Learn(m_scene.Progress(), m_scene.Moment(), m_readNow, close))
+    for (const std::string& fact : m_clues.Learn(m_scene.Progress(), m_scene.Moment(), m_readNow, looked))
     {
         DL_LOG_INFO("Stage", "a clue: %s", fact.c_str());
     }
@@ -359,10 +364,12 @@ void TownSession::DrawLine(const std::string& who, talk::Face face, const std::s
     }
     m_cardLast = now;
     std::string picture = card != nullptr && !card->file.empty() ? "data/portraits/" + card->file : std::string();
-    if (who == "nagi" && !picture.empty())
+    if (!picture.empty())
     {
-        // another figure of her than the default one ([player] skin) has portraits of its own in the folder of its name
-        const std::string own = "data/portraits/" + std::filesystem::path(m_gpu.travellerWanted).stem().string() + "/" + card->file;
+        // another figure of the traveller than the default one ([player] skin), and other clothes than those of the row of the
+        // person's name (data/outfits.tsv), have portraits of their own in the folder of the figure's name
+        const std::string figure = who == "nagi" ? std::filesystem::path(m_gpu.travellerWanted).stem().string() : m_gpu.cast.WornBy(who);
+        const std::string own = "data/portraits/" + figure + "/" + card->file;
         picture = std::filesystem::exists(own) ? own : picture;
     }
     subtitle::Draw(*m_hud, layout, who, face, alpha, picture,

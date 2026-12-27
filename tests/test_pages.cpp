@@ -1,8 +1,6 @@
 // test_pages.cpp - the pages of Nagi's notebook without a window: what each page holds for a Day
 // (src/scene/NotebookPages.h, data/lost.tsv, data/facts.tsv) and their layout on the screen
 // (src/render/NotebookPage.h).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_pages.cpp src/core/Config.cpp -o test_pages
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only pages
 // The source stays ASCII: the Japanese names are read from data/, and a Japanese back is written in UTF-8 bytes.
 // What is checked:
 //   1. the lost: rows checked (faults refused with the line); the real list: 20 people, the counts and flags of
@@ -291,6 +289,28 @@ void TestAlbum()
     CHECK(entered == 2 && album[2].entered && album[9].entered);
     CHECK(album[0].label == "at noon" && album[2].label == "the hall\xE3\x83\xBB" "at noon" && album[9].label == "in the evening"); // the place of one entered
     CHECK(album[0].back == "back one" && album[9].back == "back four" && album[1].back.empty());
+}
+
+/// A photo that a mended thread changes: told once, and dotted until she has been in it again.
+void TestChanges()
+{
+    Pages p;
+    std::string error;
+    CHECK(!p.ParseChanges("E9\taerial\ta line\n", error) && !p.ParseChanges("E2\taerial\n", error));
+    CHECK(p.ParseChanges("E2\taerial\tstraight\nE1\tsea_watch\tempty\n", error));
+    dl::day::Day day;
+    CHECK(p.ChangedNow(day).empty());
+    day.Set("aerial");
+    CHECK(p.ChangedNow(day) == std::vector<std::string>{"straight"} && p.ChangedNow(day).empty());
+    CHECK(p.Album(day)[7].label == "\xE3\x83\xBB" "in the evening" && p.Album(day)[6].label == "in the evening");
+    p.Looked("E2");
+    CHECK(p.Album(day)[7].label == "in the evening");
+    day.Set("sea_watch");
+    p.Settle(day, {"sea_watch"}); // left before the night was seen
+    CHECK(p.ChangedNow(day) == std::vector<std::string>{"empty"});
+
+    std::string text;
+    CHECK(dl::tsv::ReadFile("data/changed.tsv", text, error) && p.ParseChanges(text, error));
 }
 
 /// `n` hiragana A (UTF-8 bytes): of one width in the dots and in the smooth letters.
@@ -941,6 +961,7 @@ int main()
     TestKnows();
     TestQuestions(talks);
     InBothFaces([&] { TestAlbum(); });
+    TestChanges();
     InBothFaces([&] { TestLayout(pages); });
     InBothFaces([&] { TestListFits(pages); });
     TestFlowHidden();

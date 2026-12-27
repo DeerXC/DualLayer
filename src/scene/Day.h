@@ -190,7 +190,10 @@ class Day
         {
             return false;
         }
-        m_facts.insert(name);
+        if (m_facts.insert(name).second)
+        {
+            m_trail.push_back(name);
+        }
         return true;
     }
 
@@ -299,6 +302,12 @@ class Day
         return m_facts;
     }
 
+    /// The known facts in the order she learned them, the newest last (help::Clues::Followed).
+    const std::vector<std::string>& Trail() const
+    {
+        return m_trail;
+    }
+
     /// What a picture of `moment` can show of this Day, as a text: the flags, and the moves of that moment and the earlier ones
     /// (Where). Equal texts, equal pictures (scene/PhotoQueue.h StateKey).
     std::string Seen(Moment moment) const
@@ -343,7 +352,7 @@ class Day
         out << "[day]\n";
         out << "version = " << kVersion << "\n";
         out << "flags =" << Joined(m_flags) << "\n";
-        out << "facts =" << Joined(m_facts) << "\n";
+        out << "facts =" << Joined(m_trail) << "\n"; // in the order learned; an older save has them by name
         out << "talked =";
         for (const auto& t : m_talked)
         {
@@ -499,7 +508,8 @@ class Day
         return keys;
     }
 
-    static std::string Joined(const std::set<std::string>& names)
+    template <typename Names>
+    static std::string Joined(const Names& names)
     {
         std::string out;
         for (const std::string& n : names)
@@ -540,6 +550,7 @@ class Day
 
     std::set<std::string> m_flags;
     std::set<std::string> m_facts;
+    std::vector<std::string> m_trail; ///< m_facts in the order learned
     std::set<std::string> m_unseen; ///< of m_flags
     std::set<std::pair<std::string, Moment>> m_talked;
     std::set<std::string> m_entered;

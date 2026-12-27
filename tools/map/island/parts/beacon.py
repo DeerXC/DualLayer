@@ -76,26 +76,24 @@ def stair_feet():
 
 
 def oil_stair(mesh):
-    """The stair: the slope the body walks with the treads drawn on it, the parapet, the face with its arches, the piers and their stepped feet, the wall at the end of the landing."""
+    """The stair: the slope the body walks (the stones drawn over it are parts/beacon_steps.py), the parapet, the face with its arches, the piers and their stepped feet, the wall at the end of the landing."""
     s = B['stair']
     top, end, foot, r, inner, bed = s['top'], s['end'], s['foot'], s['r'], s['inner'], s['bed']
     out, within = S.outer, lambda d: S.outer(d) - (r - inner)                         # the outer face, the inner face of the parapet
     head, cap = (lambda d: line(d) + S.parapet_tops(d)[0]), (lambda d: line(d) + S.parapet_tops(d)[1])
     line, extra = S.line, [foot, *S.edges(), *(row[0] for row in s['wide'])]
+    wide = math.degrees(S.END_WALL / r)
     walk = lambda d: ((within(d) + 0.02, line(d)), (bed, line(d)))
     with mesh.part('stone'):
         with mesh.collider():
-            for a, b in zip(S.cuts(foot, top), S.cuts(foot, top)[1:]):
+            for a, b in zip(S.cuts(end, top, [foot]), S.cuts(end, top, [foot])[1:]):
                 p, q = [S.tower_at(*pt[:1], a, pt[1]) for pt in walk(a)], [S.tower_at(*pt[:1], b, pt[1]) for pt in walk(b)]
                 mesh.quad(p[0], q[0], q[1], p[1], PALE, 0, 0.8)
-        for a, b in zip(S.cuts(end, foot), S.cuts(end, foot)[1:]):
-            p, q = [S.tower_at(*pt[:1], a, pt[1]) for pt in walk(a)], [S.tower_at(*pt[:1], b, pt[1]) for pt in walk(b)]
-            mesh.quad(p[0], q[0], q[1], p[1], PALE, 0, 0.8)
-        swept(mesh, bar_section(bed, r, S.FLOOR - 0.6, S.FLOOR), top, top + s['over'], PALE)
-        swept(mesh, bar_section(lambda d: within(d) - 0.05, lambda d: out(d) + 0.07, head, cap), end, top, PALE, extra)                # the coping
+            swept(mesh, bar_section(bed, r, S.FLOOR - 0.6, S.FLOOR), top, top + s['over'], PALE)
+            swept(mesh, bar_section(lambda d: within(d) - 0.05, lambda d: out(d) + 0.07, head, cap), end, top, PALE, extra)            # the coping
+            swept(mesh, bar_section(bed, out, head, cap), end, end + wide, PALE)
         swept(mesh, bar_section(lambda d: out(d) - 0.02, lambda d: out(d) + 0.05, lambda d: line(d) - 0.14, lambda d: line(d) + 0.05), end, top, PALE, extra)                  # a band at the walk's height
-        wide = math.degrees(0.30 / r)
-        swept(mesh, bar_section(bed, out, s_low(S.LOW), cap), end, end + wide, PALE)                                                      # the wall at the end of the landing
+        swept(mesh, bar_section(bed, out, s_low(S.LOW), head), end, end + wide, PALE)                                                      # the wall at the end of the landing
         for a, w, spring in S.stair_arches():                                                                                                   # the rings of the arches, drawn
             arch_ring(mesh, a, w, spring)
     with mesh.part('masonry'):
@@ -117,13 +115,6 @@ def oil_stair(mesh):
                 mesh.quad(*(q if back else q[::-1]), tone(STONE, 1.0 if d in (end, top) else 0.7), 0, 0.8)
             for f0, f1, rad, z0, z1 in S.foot_steps((a, b, z)):
                 swept(mesh, bar_section(bed, rad, z0, z1), f0, f1, tone(STONE, 0.95))
-    with mesh.part('stone', False):                                                                                                       # the treads over the slope, each with its riser
-        rise = -s['low'] / s['steps']
-        for a, b, z in S.oil_treads():
-            p, q, u, v = S.tower_at(bed, a, z), S.tower_at(inner, a, z), S.tower_at(inner, b, z), S.tower_at(bed, b, z)
-            mesh.quad(p, q, u, v, PALE, 0, 0.8)
-            down = lambda c: (c[0], c[1], c[2] - rise)
-            mesh.quad(down(p), down(q), q, p, tone(PALE, 0.85), 0, 0.8)
 
 
 def s_low(z):
@@ -165,7 +156,8 @@ def court_walls(mesh):
         with mesh.part('masonry'):
             swept(mesh, out(W['thick'], 0.0, foot, W['high']), a, b, STONE, extra)
         with mesh.part('stone'):
-            swept(mesh, out(W['thick'] + 0.05, 0.08, W['high'], W['high'] + W['cap']), a, b, PALE, extra)
+            with mesh.collider():                                             # the slabs on it are drawn by parts/beacon_steps.py
+                swept(mesh, out(W['thick'] + 0.05, 0.08, W['high'], W['high'] + W['cap']), a, b, PALE, extra)
             for d in (a + 2.0, b - 2.0):
                 w = math.degrees(0.27 / edge(d))
                 swept(mesh, bar_section(edge(d) - W['thick'] - 0.09, edge(d) + 0.09, F - 0.3, F + 1.05), d - w, d + w, PALE)

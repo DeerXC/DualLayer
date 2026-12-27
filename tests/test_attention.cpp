@@ -1,7 +1,4 @@
 // test_attention.cpp - tests of the head's look and the life of a still body (src/render/Attention.h; no window).
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_attention.cpp src/render/Attention.cpp src/render/Lean.cpp
-//       src/render/SkinClip.cpp src/render/SkinModel.cpp src/render/Material.cpp src/core/Config.cpp -o test_attention
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only attention
 // What is checked: LookAngles turns right for a point on the right and up for one above, holds the head's reach and
 // gives nothing for a point behind; on a back built in memory the head eases toward a point (part of the way after
 // one time constant, there after several), its nose then points at it, the neck takes its share, and with no point it

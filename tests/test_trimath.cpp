@@ -1,6 +1,4 @@
 // test_trimath.cpp - tests of the maths of a ball against a triangle (no window, no GPU): src/scene/TriMath.h.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_trimath.cpp -o test_trimath
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only trimath
 // What is checked: the vector operations; the closest point of a triangle to a point in each of the seven regions (over
 // the face, past each of the three edges, beyond each of the three corners), and on a long series of points: it lies in
 // the triangle, and no point of a fine sampling of the triangle is closer to the point.

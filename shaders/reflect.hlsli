@@ -101,6 +101,26 @@ float ShoreFoam(float depth, float wobble, float t, float width)
     return saturate((edge * 0.75f + band * lines * 0.7f) * broken);
 }
 
+// The foam near the shore in broken water (the storm night: ShoreFoam and the crests near the coast), torn into froth: bubbles in three sizes that drift and turn over, and what is thin of the
+// foam keeps only the densest of them, so a sheet ends in crumbs and not in a cut. WHY: the floor of the swamped boat lies level just under the
+// water, all of it as near to the surface as a shore, and the foam lay on it in white plates with the outline of its planks.
+#define FROTH_WHOLE 0.8f // the part of the water that the thickest foam covers
+#define FROTH_VEIL 0.22f // ... and what of the thickest stays between the bubbles: a thin one has none, or its cut edge would show
+float ShoreFroth(float foam, float x, float z, float t)
+{
+    if (foam <= 0.02f)
+    {
+        return 0.0f;
+    }
+    const float bentX = x + 0.35f * CloudNoise(1.7f * x + 0.11f * t, 1.7f * z); // a slow swirl, or the cells of the noise show
+    const float bentZ = z + 0.35f * CloudNoise(1.7f * x + 9.2f, 1.7f * z - 0.13f * t);
+    const float froth = 0.40f * CloudNoise(4.3f * bentX + 0.20f * t, 4.3f * bentZ) + 0.35f * CloudNoise(11.0f * bentX - 0.18f * t, 11.0f * bentZ + 0.10f * t) +
+                        0.25f * CloudNoise(27.0f * bentX, 27.0f * bentZ + 0.20f * t);
+    const float much = saturate(foam);
+    const float cut = lerp(0.70f, 0.24f, much);
+    return max(FROTH_WHOLE * smoothstep(cut, cut + 0.22f, froth) * lerp(0.5f, 1.0f, much), FROTH_VEIL * much * much * much * much);
+}
+
 // ---- The light the water mirrors (DESIGN 6.6): one microfacet model for the sun, the moon and the lamps. The surface is taken as
 // many small facets whose slopes spread round the drawn normal with a variance on each of two axes, `variance` x along the view and y
 // across it (seawaves.hlsli SeaSlopeVariance: the waves a pixel cannot draw, the capillary waves, the size of the light's disc). A

@@ -13,12 +13,26 @@ import numpy as np  # noqa: E402
 from shapely.geometry import LineString, MultiPoint, Point, Polygon  # noqa: E402
 from shapely.ops import unary_union  # noqa: E402
 
+import kept  # noqa: E402
 from island import land, lots, spec, terrain, world  # noqa: E402
 from island.geo import spline  # noqa: E402
 from island.mesh import COLLIDER, Mesh  # noqa: E402
-from island.parts import aerial, blocks, boats, church, edges, favours, ferry, goods, harbour, home, lighthouse, looks, pieces as close, q2, radio_room, scenes, sea_watch, stage, stalls, studio, wreck  # noqa: E402
+from island.parts import aerial, blocks, boats, church, edges, favours, ferry, goods, harbour, home, lighthouse, lintel, looks, pieces as close, radio_room, scenes, sea_watch, stage, stalls, studio, wreck  # noqa: E402
 from island.solids import church as CH, cottage, office, parts  # noqa: E402
 from island.solids.parts import Face  # noqa: E402
+
+
+def public_seats():
+    """The places in the public's boats: (boat, feet x, y, z, the way they look in radians from east): two on a thwart, facing the bow."""
+    out = []
+    for k in range(len(spec.STAGE_PUBLIC["boats"])):
+        (x, y), way, (_long, _beam, depth, _bow) = stage.public_place(k)
+        ca, sa = math.cos(way), math.sin(way)
+        for u in spec.STAGE_PUBLIC["thwarts"]:
+            for v in (0.5 * spec.STAGE_PUBLIC["apart"], -0.5 * spec.STAGE_PUBLIC["apart"]):
+                a = u + spec.STAGE_PUBLIC["feet"]
+                out.append((k, x + a * ca - v * sa, y + a * sa + v * ca, stage.FLOOR * depth, way))
+    return out
 
 
 class FaceTest(unittest.TestCase):
@@ -254,7 +268,7 @@ class BerthTest(unittest.TestCase):
         b, t = spec.BOAT, np.linspace(-1.0, 1.0, 11)
         half = np.array([boats.hull_section(s, b["beam"], b["depth"])[0] for s in t])
         q = np.linspace(-1.0, 1.0, 7)[1:-1]                             # the stern bulges aft between its corners
-        u = np.concatenate([np.concatenate([t, t[::-1]]) * b["length"] / 2, -b["length"] * (0.5 + boats.STERN * (1.0 - q * q))])
+        u = np.concatenate([np.concatenate([t, t[::-1]]) * b["length"] / 2, [-b["length"] / 2 - boats.stern(e) for e in q]])
         v = np.concatenate([half, -half[::-1], q * half[0]])
         return Polygon(np.stack([x + u * math.cos(way) - v * math.sin(way), y + u * math.sin(way) + v * math.cos(way)], axis=1))
 
@@ -306,14 +320,14 @@ SEA = -0.2      # the sea of the game under the water of the harbour (town/__ini
 class WreckTest(unittest.TestCase):
     def test_it_lies_in_the_water_off_the_stone(self):
         """The sea runs in over the gunwale of the stern and leaves that of the bow a metre and more over it; the hull is clear of the quay and the bed."""
-        t, _ = world.build_world()
+        t, _ = kept.world()
         m = Mesh()
         wreck.boat(m)
         V, _c, _e, _k, _s, _r, solid = m.arrays()
         hull = V[solid == COLLIDER].reshape(-1, 3)
         self.assertLess(hull[:, 2].min(), -0.8)
         for s in (1, -1):
-            edge = [wreck.turned([wreck.side(wreck.station(i), 1.0, s)])[0][2] for i in range(boats.STATIONS + 1)]
+            edge = [wreck.turned([wreck.HULL.side(t, 0, s)])[0][2] for t in wreck.HULL.t]
             self.assertLess(edge[0], SEA)
             self.assertGreater(edge[-1], SEA + 1.0)
         self.assertGreater(hull[:, 2].max(), 1.0)
@@ -333,7 +347,7 @@ class BenchTest(unittest.TestCase):
         return [MultiPoint(b[:, :2]).convex_hull for b in V[solid == COLLIDER].reshape(-1, 36, 3)]
 
     def test_every_bench_stops_a_body_and_leaves_its_overlook_free(self):
-        t, _blds = world.build_world()
+        t, _blds = kept.world()
         found = self.bodies(lambda m: edges.benches(m, t))
         self.assertEqual(len(found), sum(1 for i in t['overlooks'] if i != 'o2'))                    # (o2 is on a roof, away from the ground)
         for o in t['overlooks'].values():
@@ -351,7 +365,7 @@ class NightBenchTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.t, cls.blds = world.build_world()
+        cls.t, cls.blds = kept.world()
         sh = world.shared(cls.t, cls.blds)
         world.objects(cls.t, cls.blds, sh)
         cls.finds = {f.id: f for f in cls.t["finds"]}
@@ -428,10 +442,16 @@ class StageTest(unittest.TestCase):
                 self.assertFalse(hull.intersects(Polygon([(6, -34), (12, -34), (12, -29), (6, -29)])))
                 self.assertTrue(all(y < terrain.quay_face(x) - harbour.coping_front() - 0.1 for x, y in hull.exterior.coords))
 
+    @staticmethod
+    def watchers(*groups):
+        """The figures of data/opening.tsv of these groups: (name, x, y)."""
+        rows = (line.split("\t") for line in (Path(__file__).resolve().parents[3] / "data" / "opening.tsv").read_text(encoding="utf-8").splitlines())
+        return [(row[1], *(float(v) for v in row[2].split()[::2])) for row in rows if row[0] == "figure" and row[4] in groups]
+
     def test_the_audience_stands_on_the_quay(self):
         """The people of data/opening.tsv who watch stand on the quay behind its edge, a step from each other, off the gangway and out of the benches; seven, and with those afloat twelve, no two of one face."""
-        feet = stage.in_the_opening("audience")
-        names = [line.split("\t")[1] for line in stage.OPENING.read_text(encoding="utf-8").splitlines() if line.endswith(("\taudience", "\tafloat"))]
+        feet = [place[1:] for place in self.watchers("audience")]
+        names = [name for name, _x, _y in self.watchers("audience", "afloat")]
         self.assertEqual((len(feet), len(names), len(set(names))), (7, 12, 12))
         a, b, wide = stage.boarding()
         way = LineString([a[:2], b[:2]]).buffer(0.5 * wide)
@@ -467,14 +487,14 @@ class StageTest(unittest.TestCase):
             self.assertLessEqual(abs(turns[-1]), 25.0)
             self.assertGreaterEqual(0.33 * boat[2] - 0.31 - p["thwarts"][-1] - 0.5 * p["wide"], 0.6)
         self.assertEqual(len({round(t) for t in turns}), len(turns))
-        self.assertTrue(all(hulls[k].contains(Point(x, y)) for k, x, y, _z, _way in stage.public_seats()))
+        self.assertTrue(all(hulls[k].contains(Point(x, y)) for k, x, y, _z, _way in public_seats()))
 
     def test_the_models_afloat_have_seats(self):
-        """Those of data/opening.tsv who sit in the public's boats are on seats, one each, so that no still figure is made in their place."""
-        hips = [(x - spec.STAGE_PUBLIC["feet"] * math.cos(w), y - spec.STAGE_PUBLIC["feet"] * math.sin(w)) for _boat, x, y, _z, w in stage.public_seats()]
-        taken = [min(range(len(hips)), key=lambda i: math.dist(place, hips[i])) for place in stage.in_the_opening("afloat")]
+        """Those of data/opening.tsv who sit in the public's boats are on seats, one each."""
+        hips = [(x - spec.STAGE_PUBLIC["feet"] * math.cos(w), y - spec.STAGE_PUBLIC["feet"] * math.sin(w)) for _boat, x, y, _z, w in public_seats()]
+        taken = [min(range(len(hips)), key=lambda i: math.dist(place, hips[i])) for place in [place[1:] for place in self.watchers("afloat")]]
         self.assertEqual(len(set(taken)), 5)
-        self.assertTrue(all(math.dist(place, hips[i]) < 0.05 for place, i in zip(stage.in_the_opening("afloat"), taken)))
+        self.assertTrue(all(math.dist(place, hips[i]) < 0.05 for place, i in zip([place[1:] for place in self.watchers("afloat")], taken)))
 
     def test_it_is_walked_up_by_its_gangway(self):
         """From the coping onto the floor on a slope that is walked, clear of the bollards."""
@@ -655,7 +675,7 @@ class NightThingsTest(unittest.TestCase):
 
     def test_no_wall_of_the_cemetery_in_the_nave(self):
         """The line of the cemetery's east wall runs through the church, and no piece of it stands there."""
-        t, _blds = world.build_world()
+        t, _blds = kept.world()
         mesh = Mesh()
         edges.cemetery(mesh, t['Hc'], np.random.default_rng(1), t)
         at = np.array(mesh.V).reshape(-1, 3)
@@ -890,10 +910,10 @@ class ThrownCartTest(unittest.TestCase):
     def test_what_lies_loose_touches_the_tread_under_it(self):
         """In the storm night every wheel and stone of the cart nobody pushed lies within 1 cm of the tread at its own place, or of the stone it fell on, and no corner
         of the stone on the stair is in a higher tread."""
-        t, blds = world.build_world()
+        t, blds = kept.world()
         plan = world.shared(t, blds).plan
-        treads = q2.stall_treads(t, plan)
-        cart = next(th for th in q2.stall_things(t, plan) if th["name"] == "lintel block")
+        treads = lintel.stall_treads(t, plan)
+        cart = next(th for th in lintel.stall_things(t, plan) if th["name"] == "lintel block")
         across, wide, _along = spec.CART["wheel"]
         size_of = {shape: (across, across, wide) for shape, _c in close.close_meshes()["cart wheel"]}
         for k, stone in enumerate(spec.CART["stones"]):
@@ -908,22 +928,22 @@ class ThrownCartTest(unittest.TestCase):
                     size = size_of[shape]
                     seen.add((size, u, v))
                     x, y = centre[0] + u * math.cos(ang) - v * math.sin(ang), centre[1] + u * math.sin(ang) + v * math.cos(ang)
-                    high = q2.half_height(size, roll)
+                    high = lintel.half_height(size, roll)
                     pieces.append(((x, y), size, ang + turn, centre[2] + w - high, centre[2] + w + high))
         self.assertEqual(len(pieces), 5)
         for (x, y), _size, _turn, foot, _top in pieces:
-            under = [q2.tread_top(treads, x, y, "a piece")] + [top for at, _s, _t, low, top in pieces if low < foot - 0.2 and math.dist(at, (x, y)) < 0.3]
+            under = [lintel.tread_top(treads, x, y, "a piece")] + [top for at, _s, _t, low, top in pieces if low < foot - 0.2 and math.dist(at, (x, y)) < 0.3]
             self.assertLess(abs(foot - max(under)), 0.01, (x, y))
         (x, y), (long, broad, _high), turn, foot, _top = pieces[3]          # the stone that rolled down the stair
         for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
             u, v = 0.5 * a * long, 0.5 * b * broad
-            corner = q2.tread_top(treads, x + u * math.cos(turn) - v * math.sin(turn), y + u * math.sin(turn) + v * math.cos(turn), "a corner")
+            corner = lintel.tread_top(treads, x + u * math.cos(turn) - v * math.sin(turn), y + u * math.sin(turn) + v * math.cos(turn), "a corner")
             self.assertLess(corner, foot + 0.01)
 
     def test_a_part_beside_the_stair_is_named(self):
-        t, blds = world.build_world()
+        t, blds = kept.world()
         with self.assertRaisesRegex(SystemExit, "the loose stone"):
-            q2.tread_top(q2.stall_treads(t, world.shared(t, blds).plan), 0.0, 0.0, "the loose stone")
+            lintel.tread_top(lintel.stall_treads(t, world.shared(t, blds).plan), 0.0, 0.0, "the loose stone")
 
 
 class Recorded(Mesh):
@@ -970,7 +990,7 @@ class StopTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.t, cls.blds = world.build_world()
+        cls.t, cls.blds = kept.world()
         sh = world.shared(cls.t, cls.blds)
         made = []
 
@@ -1029,7 +1049,7 @@ class StopTest(unittest.TestCase):
 
     def test_no_thing_that_is_opened_or_pushed_is_a_step(self):
         """The same of the boxes of the things that are solid (src/scene/Things.h IsSolid): but what is left of the lintel and a crate after the storm is walked over."""
-        town_things = [favours.candles_thing(), favours.lantern_thing()] + q2.stall_things(self.t, self.plan)
+        town_things = [favours.candles_thing(), favours.lantern_thing()] + lintel.stall_things(self.t, self.plan)
         for thing in town_things:
             for _state, moment, kind, (x, y, z), (hx, hy, hz), *rest in thing["boxes"]:
                 if hz <= 0.08 or (thing["name"] == "lintel block" and moment == "B"):
@@ -1061,7 +1081,7 @@ class RoomTest(unittest.TestCase):
     def test_a_lamp_in_a_room_is_told_from_one_outside(self):
         """The plan's rooms: the office on both floors, the lock keeper's hut, the darkroom, the nave and the keeper's room of the lighthouse; outside, a lamp of the quay, the stage, the arcade
         under the market hall and the lanterns beside the door of the church."""
-        _t, blds = world.build_world()
+        _t, blds = kept.world()
         O = spec.OFFICE
         inside = [office.room_lamp("ground_room"), (O["radio"]["light"][0], O["y0"] + O["radio"]["light"][1], office.SILL_Z + O["radio"]["light"][2]), (1.1, -12.4, 7.8),
                   (*spec.HUT["c"], spec.QUAY_Z + 2.0), studio.safelight()[:3], (*spec.CHURCH["c"], spec.CHURCH_FLOOR + 3.0), (spec.LIGHTHOUSE[0] + 1.0, spec.LIGHTHOUSE[1] + 0.5, spec.LIGHT["floor"] + spec.LIGHT["room"][0] + 2.7)]
@@ -1073,7 +1093,7 @@ class RoomTest(unittest.TestCase):
 
     def test_the_lights_of_the_shrines_and_the_suppers(self):
         """Each by its name in the table of finds: the suppers are laid in rooms, but for the table on the open roof of the corner house; the shrines are out of doors."""
-        t, blds = world.build_world()
+        t, blds = kept.world()
         sh = world.shared(t, blds)
         world.objects(t, blds, sh)
         at = {key: place for kind, key, *place in sh.marks if kind == "prop"}

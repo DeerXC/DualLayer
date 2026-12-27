@@ -181,15 +181,9 @@ void Models::SetSkinnedShown(int index, Shown shown)
     }
 }
 
-int Models::AddSkinnedModel(const SkinModel& model, const char* name)
+// Its buffers, the coarser triangles of its shadow and the face at rest.
+bool Models::MakeSkinnedBuffers(GpuSkinned& added, const SkinModel& model, const SkinnedShape& shape, const char* name)
 {
-    if (!m_device || model.vertices.empty() || model.indices.empty() ||
-        model.joints.size() > static_cast<std::size_t>(kMaxJoints))
-    {
-        DL_LOG_ERROR("Models", "the skinned model %s is empty or has too many joints", name);
-        return -1;
-    }
-    GpuSkinned added;
     D3D11_BUFFER_DESC desc{};
     desc.Usage = D3D11_USAGE_IMMUTABLE;
     desc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
@@ -199,9 +193,8 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
     HRESULT hr = m_device->CreateBuffer(&desc, &initial, &added.vertexBuffer);
     if (SUCCEEDED(hr))
     {
-        const std::vector<HullWay> ways = OutlineWays(model);
-        desc.ByteWidth = static_cast<UINT>(ways.size() * sizeof(HullWay));
-        initial.pSysMem = ways.data();
+        desc.ByteWidth = static_cast<UINT>(shape.ways.size() * sizeof(HullWay));
+        initial.pSysMem = shape.ways.data();
         hr = m_device->CreateBuffer(&desc, &initial, &added.hullBuffer);
     }
     if (SUCCEEDED(hr))
@@ -211,7 +204,8 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
         initial.pSysMem = model.indices.data();
         hr = m_device->CreateBuffer(&desc, &initial, &added.indexBuffer);
     }
-    const ShadowShape shadow = MakeShadowShape(model);
+    const ShadowShape& shadow = shape.shadow;
+    added.shadowParts = shadow.parts;
     if (SUCCEEDED(hr) && !shadow.indices.empty())
     {
         desc.ByteWidth = static_cast<UINT>(shadow.indices.size() * sizeof(std::uint32_t));
@@ -221,47 +215,35 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
     if (FAILED(hr))
     {
         DL_LOG_ERROR("Models", "the buffers of the skinned model %s failed (0x%08X)", name, static_cast<unsigned>(hr));
-        return -1;
+        return false;
     }
     SetDebugName(added.vertexBuffer.Get(), name);
     SetDebugName(added.indexBuffer.Get(), name);
-    if (!MakeMoves(added, model.vertices.size(), name))
-    {
-        return -1;
-    }
-    // its materials join the list of all materials; its parts keep their number there. An MToon material also reads
-    // its toon textures (the normal map, the outline's width mask and the tights' mask as numbers, the others as
-    // colours); one that is missing or fails is a white texel, and its path is dropped so that the constants say
-    // "none" (MakeToonConstants)
-    DL_LOG_INFO("Models", "%s: %zu triangles, %zu in its shadow", name, model.indices.size() / 3, shadow.indices.size() / 3);
+    return MakeMoves(added, model.vertices.size(), name);
+}
+
+// The pictures of its materials. An MToon material also reads its toon textures (the normal map, the outline's width mask and the
+// tights' mask as numbers, the others as colours); one that is missing or fails is a white texel, and its path is dropped so that the
+// constants say "none" (MakeToonConstants).
+void Models::GetSkinnedPictures(const SkinModel& model, const std::vector<int>& materials, const char* name)
+{
     const auto bareOf = [this](const std::string& path) -> ID3D11ShaderResourceView*
     {
         const std::string bare = BarePath(path);
         std::error_code unread; // most pictures have none, which is no fault: asked for here, not by a failed read
         return !bare.empty() && std::filesystem::exists(bare, unread) ? m_textures.Get(bare) : nullptr;
     };
-    const char* const legs[4] = {"leftUpperLeg", "leftLowerLeg", "rightUpperLeg", "rightLowerLeg"};
-    for (std::size_t k = 0; k < 4; ++k)
-    {
-        added.legs[k] = FindJoint(model, legs[k]);
-    }
-    if (added.legs[1] >= 0)
-    {
-        // the joint's place at rest: the inverse bind matrix sends it to the origin (its turn is a rotation, so its transpose undoes it)
-        const Affine& bind = model.joints[static_cast<std::size_t>(added.legs[1])].inverseBind;
-        added.kneeHeight = -(bind.m[3][0] * bind.m[1][0] + bind.m[3][1] * bind.m[1][1] + bind.m[3][2] * bind.m[1][2]);
-    }
-    std::vector<int> number;
     for (std::size_t m = 0; m < model.materials.size(); ++m)
     {
-        const int index = AddMaterial(model.materials[m]);
-        number.push_back(index);
-        m_materials[static_cast<std::size_t>(index)].bareColor = bareOf(model.materials[m].baseColorTexture);
+        GpuMaterial& gpu = m_materials[static_cast<std::size_t>(materials[m])];
+        const std::string& colour = model.materials[m].baseColorTexture;
+        gpu.baseColor = colour.empty() ? nullptr : m_textures.Get(colour);
+        gpu.baseColor = gpu.baseColor != nullptr ? gpu.baseColor : m_textures.White();
+        gpu.bareColor = bareOf(colour);
         if (m >= model.toons.size() || !model.toons[m].mtoon)
         {
             continue;
         }
-        GpuMaterial& gpu = m_materials[static_cast<std::size_t>(index)];
         gpu.toon = true;
         gpu.toonValues = model.toons[m];
         gpu.bareShade = bareOf(model.toons[m].shadeTexture); // VRoid's cloth names one picture for the lit and the shaded side
@@ -292,17 +274,146 @@ int Models::AddSkinnedModel(const SkinModel& model, const char* name)
             gpu.toonTextures[k] = view;
         }
     }
+}
+
+int Models::AddSkinnedModel(const SkinModel& model, const char* name)
+{
+    if (!m_device || model.vertices.empty() || model.indices.empty() ||
+        model.joints.size() > static_cast<std::size_t>(kMaxJoints))
+    {
+        DL_LOG_ERROR("Models", "the skinned model %s is empty or has too many joints", name);
+        return -1;
+    }
+    GpuSkinned added;
+    if (!MakeSkinnedBuffers(added, model, {OutlineWays(model), MakeShadowShape(model)}, name))
+    {
+        return -1;
+    }
+    DL_LOG_INFO("Models", "%s: %zu triangles", name, model.indices.size() / 3);
+    const char* const legs[4] = {"leftUpperLeg", "leftLowerLeg", "rightUpperLeg", "rightLowerLeg"};
+    for (std::size_t k = 0; k < 4; ++k)
+    {
+        added.legs[k] = FindJoint(model, legs[k]);
+    }
+    if (added.legs[1] >= 0)
+    {
+        // the joint's place at rest: the inverse bind matrix sends it to the origin (its turn is a rotation, so its transpose undoes it)
+        const Affine& bind = model.joints[static_cast<std::size_t>(added.legs[1])].inverseBind;
+        added.kneeHeight = -(bind.m[3][0] * bind.m[1][0] + bind.m[3][1] * bind.m[1][1] + bind.m[3][2] * bind.m[1][2]);
+    }
+    // its materials join the list of all materials; its parts keep their number there
+    for (const Material& material : model.materials)
+    {
+        added.materials.push_back(AddMaterial(material));
+    }
+    GetSkinnedPictures(model, added.materials, name);
     for (SkinPart part : model.parts)
     {
-        part.material = number[static_cast<std::size_t>(part.material)]; // the reader checked the range
+        part.material = added.materials[static_cast<std::size_t>(part.material)]; // the reader checked the range
         added.parts.push_back(part);
         added.allToon = added.allToon && m_materials[static_cast<std::size_t>(part.material)].toon;
     }
-    added.shadowParts = shadow.parts;
     added.skin.assign(model.joints.size(), Affine{}); // at rest
     added.face = model.face;
+    added.first = static_cast<int>(m_skinnedModels.size());
     m_skinnedModels.push_back(std::move(added));
     return static_cast<int>(m_skinnedModels.size()) - 1;
+}
+
+void Models::PutAwaySkinnedModel(int index, const SkinModel& model)
+{
+    if (index < 0 || index >= static_cast<int>(m_skinnedModels.size()) || !m_skinnedModels[static_cast<std::size_t>(index)].vertexBuffer)
+    {
+        return;
+    }
+    if (std::shared_ptr<const SkinnedShape>& shape = m_skinnedModels[static_cast<std::size_t>(index)].shape; !shape)
+    {
+        shape = std::make_shared<const SkinnedShape>(OutlineWays(model), MakeShadowShape(model));
+    }
+    for (GpuSkinned& seat : m_skinnedModels)
+    {
+        if (seat.first == index)
+        {
+            seat.vertexBuffer.Reset();
+            seat.hullBuffer.Reset();
+            seat.indexBuffer.Reset();
+            seat.shadowIndexBuffer.Reset();
+            seat.moves.Reset();
+            seat.cloth.Reset();
+            seat.movesView.Reset();
+            seat.clothView.Reset();
+            seat.clothCount = 0;
+            seat.clothChanged = false;
+        }
+    }
+    const auto viewsOf = [](GpuMaterial& gpu)
+    {
+        std::vector<ID3D11ShaderResourceView**> views{&gpu.baseColor, &gpu.bareColor, &gpu.bareShade};
+        for (ID3D11ShaderResourceView*& toon : gpu.toonTextures)
+        {
+            views.push_back(&toon);
+        }
+        return views;
+    };
+    std::vector<ID3D11ShaderResourceView*> let;
+    for (const int number : m_skinnedModels[static_cast<std::size_t>(index)].materials)
+    {
+        for (ID3D11ShaderResourceView** view : viewsOf(m_materials[static_cast<std::size_t>(number)]))
+        {
+            let.push_back(*view);
+            *view = nullptr;
+        }
+    }
+    std::sort(let.begin(), let.end());
+    let.erase(std::unique(let.begin(), let.end()), let.end());
+    for (GpuMaterial& gpu : m_materials) // the eyes and the skin of one are those of others too
+    {
+        for (ID3D11ShaderResourceView** view : viewsOf(gpu))
+        {
+            std::erase(let, *view);
+        }
+    }
+    std::size_t bytes = 0;
+    for (ID3D11ShaderResourceView* view : let)
+    {
+        bytes += m_textures.PutAway(view);
+    }
+    DL_LOG_INFO("Models", "skinned model %d put away: %.1f MB of pictures", index, static_cast<double>(bytes) / (1024.0 * 1024.0));
+}
+
+bool Models::TakeOutSkinnedModel(int index, const SkinModel& model)
+{
+    if (index < 0 || index >= static_cast<int>(m_skinnedModels.size()))
+    {
+        return false;
+    }
+    GpuSkinned& first = m_skinnedModels[static_cast<std::size_t>(index)];
+    if (first.vertexBuffer || !first.shape)
+    {
+        return first.vertexBuffer != nullptr;
+    }
+    constexpr const char* kName = "Models.Skinned.TakenOut";
+    bool made = MakeSkinnedBuffers(first, model, *first.shape, kName);
+    for (GpuSkinned& copy : m_skinnedModels)
+    {
+        if (made && copy.first == index)
+        {
+            copy.vertexBuffer = first.vertexBuffer;
+            copy.hullBuffer = first.hullBuffer;
+            copy.indexBuffer = first.indexBuffer;
+            copy.shadowIndexBuffer = first.shadowIndexBuffer;
+            made = copy.moves != nullptr || MakeMoves(copy, model.vertices.size(), kName);
+            copy.movesChanged = !copy.pendingMoves.empty(); // the face it had
+        }
+    }
+    if (!made)
+    {
+        PutAwaySkinnedModel(index, model);
+        first.vertexBuffer.Reset(); // when not even that was made, nothing was there to put away
+        return false;
+    }
+    GetSkinnedPictures(model, first.materials, kName);
+    return true;
 }
 
 void Models::HideSkinnedPart(int index, int part)
@@ -342,6 +453,10 @@ void Models::SetSkinnedMoves(int index, const std::vector<float>& moves)
         return;
     }
     GpuSkinned& model = m_skinnedModels[static_cast<std::size_t>(index)];
+    if (!model.moves)
+    {
+        return; // put away
+    }
     D3D11_BUFFER_DESC desc{};
     model.moves->GetDesc(&desc);
     if (moves.size() * sizeof(float) != desc.ByteWidth)
@@ -692,7 +807,7 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
     for (GpuSkinned& model : m_skinnedModels)
     {
         const bool lifted = model.rides && m_surge > 0.0f; // by metres, in the vertex shader: its position does not say where it is
-        if ((model.states & picture.stateBit) == 0 || (model.shown == Shown::InPhotos) != m_inPhoto ||
+        if (!model.vertexBuffer || (model.states & picture.stateBit) == 0 || (model.shown == Shown::InPhotos) != m_inPhoto ||
             (!lifted && FigureOutside(frustum, model.position.x, model.position.y, model.position.z)))
         {
             continue;

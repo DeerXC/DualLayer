@@ -1,0 +1,16 @@
+# The try of docs/DESIGN.md 8.10 that fails: the crate of apples pushed under the lintel at noon, crushed in the night. Played by
+# tools/playthrough.py from the chapter of the first thread, beside the one run.
+790 put 27.6 8.3 -9.2 0.1396 0.419
+850 down MOUSERIGHT
+950 tap MOUSELEFT
+960 up MOUSERIGHT
+1140 report noon4
+1150 put 28.73 10.2 -5.88 0.19 -0.1
+1240 tap E
+1280 down W
+1460 up W
+1480 report pushed
+1500 down TAB
+1570 up TAB
+2100 report crushed
+2160 close

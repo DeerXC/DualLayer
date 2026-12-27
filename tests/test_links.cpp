@@ -1,6 +1,4 @@
 // test_links.cpp - tests of the ways that are not walked (no window, no GPU): src/scene/Links.h.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_links.cpp -o test_links
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only links
 // What is checked:
 //   1. the table: a link both ways and one way, one without a place, and the faults that are refused with their line
 //   2. the offer: near the end, on its floor and turned to it; not on arriving

@@ -44,12 +44,17 @@ foreach ($made in $exe, (Join-Path $root "data\town.dlt"), (Join-Path $root "dat
 & python (Join-Path $root "tools\sound\make.py") --if-missing
 if ($LASTEXITCODE -ne 0) { Write-Host "[FAIL] the sounds are not made: python tools/sound/make.py"; exit 1 }
 
-# the models that are cooked: the player's, and of the table of the people those that are there (the others are drawn as placeholders)
+# the models that are cooked: the player's, and of the table of the people those of all, or of none (they are drawn as placeholders then)
 $cast = @(Get-Content (Join-Path $root "data\cast.tsv") -Encoding UTF8 | Where-Object { $_ -match "^[^#].*\t(build/\w+/\w+)\.dls" } | ForEach-Object { $Matches[1] })
 $traveller = (Select-String -Path (Join-Path $root "config\default.ini") -Pattern "^skin = (build/\w+/\w+)\.dls").Matches[0].Groups[1].Value # [player] skin
 $own = @(@($traveller, $Trial) | Where-Object { $_ })
 $absent = @($own | Where-Object { -not (Test-Path (Join-Path $root "$_.dls")) })
 if ($absent.Count -gt 0) { Write-Host "[FAIL] not cooked: $absent"; exit 1 }
+# WHY some and not all is a fault: the one left out is a placeholder, or goes in other clothes, and the game played below runs without a word
+$others = @($cast | Sort-Object -Unique | Where-Object { $own -notcontains $_ })
+$there = @($others | Where-Object { Test-Path (Join-Path $root "$_.dls") })
+$short = @($others | ForEach-Object { "$_.dls", "$_.dla" } | Where-Object { -not (Test-Path (Join-Path $root $_)) })
+if ($there.Count -gt 0 -and $short.Count -gt 0) { Write-Host "[FAIL] some of the people are cooked and these are not: $short"; exit 1 }
 $models = @($own + $cast | Sort-Object -Unique | Where-Object { Test-Path (Join-Path $root "$_.dls") })
 # WHY the pictures are read out of a model: it names each one by its path, and the cook chooses the names. A pattern of
 # names here leaves the pictures of another cook behind, and the character is drawn without them.

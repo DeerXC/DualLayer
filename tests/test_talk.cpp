@@ -1,6 +1,4 @@
 // test_talk.cpp - what the people say (src/scene/Talk.h; data/people.tsv, data/talk.tsv; no window, no GPU).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_talk.cpp src/core/Config.cpp -o test_talk
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only talk
 // Why: a talk is data the author edits; a name that is no one, a flag that nothing sets or a character with no glyph
 // would show only in play, as a talk never said or a box on the screen. They are found here.
 // What is checked:

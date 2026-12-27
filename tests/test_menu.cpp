@@ -1,7 +1,5 @@
 // test_menu.cpp - the title menu and the pause menu without a window: the machine (src/scene/Menu.h) and its layout
 // (src/render/MenuScreen.h).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_menu.cpp src/core/Config.cpp -o test_menu
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only menu
 // What is checked:
 //   1. the title without a save, with a damaged save and with a save written by Day::SaveFile: continue offered only
 //      when the save loads, the cursor passing over it otherwise

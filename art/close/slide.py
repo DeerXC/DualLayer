@@ -4,7 +4,7 @@ A stone is a convex body, the space behind a set of planes: a dressed block with
 rough beside the flat skin, and it is lighter, as the inside of a weathered stone is.
 The heap is laid stone after stone on a map of heights: a stone in many turns and places is let down until it touches, and stays only where its middle lies over the ground between the points it touches;
 of those places the lowest and closest is taken. So no stone is in another and none hangs.
-UNITS: metres; the frame of the portal: a along the stair, up it, b across to the left, h over the floor of the portal (island/parts/q2.py portal_frame)."""
+UNITS: metres; the frame of the portal: a along the stair, up it, b across to the left, h over the floor of the portal (island/parts/lintel.py portal_frame)."""
 import functools
 import pathlib
 import sys

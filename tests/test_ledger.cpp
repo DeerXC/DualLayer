@@ -1,7 +1,5 @@
 // test_ledger.cpp - tests of the rules of the day (no window, no GPU): src/scene/Ledger.h on the table of
 // docs/DESIGN.md 3.14 as the town file holds it (tools/map/island/rules.py, cooked by python tools/dlmap.py build).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_ledger.cpp src/core/Config.cpp -o test_ledger
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only ledger
 // What is checked:
 //   1. the table read from data/town.dlt has no problem, and names every thing, fact and result used below
 //   2. each rule of 3.14 fires, or leaves the thing as it was, on the facts the design gives: wind (8.6 the awning,
@@ -97,9 +95,10 @@ void TestWind()
     CHECK(Apply(t, Thing("a light thing"), open | tied) == kAsItWas);
     CHECK(Apply(t, Thing("the bunting line"), open) == Result("blown away"));
     CHECK(Apply(t, Thing("the bunting line"), open | tied) == kAsItWas);
-    // 8.6: the awning on its wooden pole smashes the window; tied to the iron ring it stays
+    // 8.6: the awning on its wooden pole smashes the window; tied it stays, but not where the wind blows to
     CHECK(Apply(t, Thing("the awning"), open) == Result("smashes something"));
     CHECK(Apply(t, Thing("the awning"), open | tied) == kAsItWas);
+    CHECK(Apply(t, Thing("the awning"), tied | Fact("on the lee side")) == Result("smashes something"));
 }
 
 void TestRadio()

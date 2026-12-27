@@ -1,6 +1,4 @@
 // test_player.cpp - tests of the walking body (no window, no GPU): src/scene/Player.h on small rooms made here.
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_player.cpp -o test_player
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only player
 // Header-only: there is no .cpp to add to the project. What is checked:
 //   1. standing: the body rests on the floor (feet at the top of the floor, eye at the eye height) and a fall ends
 //      there

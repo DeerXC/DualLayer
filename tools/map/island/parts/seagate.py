@@ -248,7 +248,7 @@ def rungs(heap, y, inn):
         bar(heap, from_axis(x - 0.2, face - inn * 0.17, z), from_axis(x + 0.2, face - inn * 0.17, z), 0.014, 'iron', 1.1, 5)
 
 
-def winch(heap, y, inn):
+def gate_winch(heap, y, inn):
     """The winch at the foot of the quay's pier, on its landward side: two cheeks of iron bolted to the stone, between them the drum with its wheel, over it the shaft of the small wheel with the crank. Its
     rope runs up the pier, over the edge of the cap to the axle, and from there to the axle of the mole's pier, so both sides of the grille rise as one."""
     k, z = W['winch'], W['wheel']['z']
@@ -415,7 +415,7 @@ def seagate_of():
     y, inn = ends()[1]
     staff(heap, y, inn)
     rungs(heap, y, inn)
-    winch(heap, y, inn)
+    gate_winch(heap, y, inn)
     wing_stones(heap, rng)
     tris, normals, dims, family, tone = heap.arrays()
     return tris, normals, shade.own_shade(tris, normals, W['shade']) * dims, family, tone

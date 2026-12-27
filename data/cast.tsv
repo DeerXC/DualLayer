@@ -12,10 +12,12 @@ nagi	build/skin/player.dls	quiet
 sora	build/skin/sora.dls	open
 teru	build/cast/teru.dls	quiet
 suzu	build/cast/suzu.dls	quiet
+# her stage dress; where she wears it is data/outfits.tsv
+suzu_stage	build/cast/suzu_stage.dls	quiet
 kochi	build/cast/kochi.dls	quiet	relaxed	0.9
 gou	build/cast/gou.dls	quiet	relaxed	0.8
 captain	build/cast/captain.dls	quiet
-# the four people of the shelter; the same four flee up the stair and stand in its stead where only one is seen
+# four of the crowd: by day in the town, in the church once the sea watch is done, and as walkers in the ending
 crowd_a	build/cast/crowd_a.dls	quiet	relaxed	0.85
 crowd_b	build/cast/crowd_b.dls	quiet	happy	0.35
 crowd_c	build/cast/crowd_c.dls	quiet	relaxed	1
@@ -34,7 +36,7 @@ walker_a	build/cast/crowd_a.dls	quiet
 walker_b	build/cast/crowd_b.dls	quiet
 walker_c	build/cast/crowd_c.dls	quiet
 walker_d	build/cast/crowd_d.dls	quiet
-shelter	build/cast/crowd_d.dls	quiet
+shelter	build/cast/crowd_b.dls	quiet
 # the four of the boats (data/lost.tsv), who are seen once they live
 aji	build/cast/crowd_h.dls	quiet
 sawa	build/cast/crowd_e.dls	quiet

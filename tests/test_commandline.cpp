@@ -1,6 +1,4 @@
 // test_commandline.cpp - the options of a run and the lists of shots (src/app/CommandLine.h), read without a window.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_commandline.cpp src/app/CommandLine.cpp src/core/Config.cpp src/core/Log.cpp -o test_commandline
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only commandline
 // What is checked: a run without an option is the plain game at the size of the config; each kind of option lands in its field; an option without its
 // value, or with a wrong one, changes nothing; the first --adapter and the first test count; --start with and without the pitch; --shot with and
 // without a frame; the lines of a list: a moment, a ripple, the lights and the sail, notes, and lines that cannot be read; --log.

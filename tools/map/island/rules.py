@@ -30,6 +30,7 @@ FACTS = (                 # at most 8 (src/scene/Ledger.h kMaxFacts)
     'bearing a load',     # 3.6
     "the aerial's line",  # 12.1: something hangs on the aerial (3.14 radio)
     'tied down',          # 3.14 wind: "not tied down"; 3.6 tie
+    'on the lee side',    # 8.6: tied where the wind blows to: the rope goes slack
 )
 
 RESULTS = (
@@ -51,6 +52,7 @@ RULES = (
     ('a light thing', (), ('tied down',), 'blown away'),
     ('the bunting line', (), ('tied down',), 'blown away'),
     ('the awning', (), ('tied down',), 'smashes something'),
+    ('the awning', ('on the lee side',), (), 'smashes something'),
     # Radio (3.14; 8.8): the aerial with something hanging on it, or straight
     ('the aerial', ("the aerial's line",), (), 'noise'),
     ('the aerial', (), (), 'received'),

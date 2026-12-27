@@ -1,6 +1,4 @@
 // test_wayback.cpp - tests of when and where the body is brought back (no window, no GPU): src/scene/WayBack.h.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_wayback.cpp -o test_wayback
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only wayback
 // What is checked: water takes the body for a while and then brings it back once; a fall out of the town and the player's key do so
 // at once, and the key is no fall; a body that hangs still in the air comes back after a second, one that falls does not; the safe
 // place follows only a body that has stood long enough, on the ground, where the town says so, and is not asked for before.

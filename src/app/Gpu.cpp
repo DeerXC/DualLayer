@@ -282,6 +282,13 @@ void Gpu::LoadTraveller(const Config& config)
     {
         DL_LOG_INFO("Gpu", "traveller's skirt stays on springs: %s", skirtError.c_str());
     }
+    playerSleeves.Reset();
+    if (!BuildSleeves(playerSkin, playerSleeveMesh, skirtError))
+    {
+        playerSleeveMesh = SleeveMesh{};
+    }
+    RemoveSprings(playerSkin, "SleeveLeft"); // they only tell where the sleeves are
+    RemoveSprings(playerSkin, "SleeveRight");
     RemoveSprings(playerSkin, "Bust"); // the body has no swing of its own; what follows it is hair and cloth
     models.PreparePictures({&playerSkin});
     playerSkinIndex = models.AddSkinnedModel(playerSkin, "Models.Skinned.Traveller");

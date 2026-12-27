@@ -10,13 +10,12 @@
     python tools/dlmap.py shot [NAME ...]     pictures of the island from named places (a study with the software renderer, not the game; `shot list` names them)
     python tools/dlmap.py export-area NAME [X0 Y0 X1 Y1] the blockout of an area of the island as glTF (build/art/NAME_blockout.glb), to model over in Blender (docs/ARCHITECTURE.md, Hand-made art)
     python tools/dlmap.py lint                code that nothing reads (dead functions, unused imports and locals, dead branches)
-    python tools/dlmap.py clean               forgets the pictures kept in build/dlmap
+    python tools/dlmap.py clean               forgets the pictures and the island kept in build/dlmap
 
 The town is built from the files of tools/map (the island) and the .glb and .png of art/; data/town.source holds the hash it was built from. Exit code 0
 when everything passed, 1 when a check failed, 2 when the command is wrong.
 """
 import argparse
-import hashlib
 import os
 import subprocess
 import sys
@@ -25,48 +24,13 @@ import time
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(TOOLS)
 MAP = os.path.join(TOOLS, "map")
-CACHE = os.path.join(REPO, "build", "dlmap")
-TOWN_FILE = os.path.join(REPO, "data", "town.dlt")
 MOVED_DIR = os.path.join(REPO, "build", "moved")   # the snapshots of the last two builds of data/town.dlt (moved.py)
-TOWN_SOURCE = os.path.join(REPO, "data", "town.source")     # the hash of the plan that data/town.dlt was built from (one line beside it)
-# Neither file is in git: the town is built from the plan (it is to the plan what an exe is to the source). A fresh clone runs
-# `python tools/dlmap.py build` once (tools/check.ps1 does it when the town is missing or older than the plan).
-TOWN_DIRS = ("", "island", os.path.join("island", "parts"), os.path.join("island", "solids"), "town")      # the folders of the tool whose files decide what the town is
-LINTED = [os.path.join(MAP, d) for d in TOWN_DIRS] + [os.path.join(MAP, "preview"), os.path.join(MAP, "plan"), os.path.join(TOOLS, "dlmap.py"), os.path.join(TOOLS, "shots.py")]   # shots.py reads the views of the spec
 sys.path.insert(0, MAP)
 
 import lint as lint_  # noqa: E402
+from kept import CACHE, TOWN_DIRS, TOWN_FILE, TOWN_SOURCE, source_hash, stale  # noqa: E402
 
-OPENING = os.path.join(REPO, "data", "opening.tsv")
-NOT_THE_TOWN = ("lint.py", "checks.py", "sense.py", "area.py", "moved.py")   # files of the tool that do not change what the town is (the preview folder is not hashed at all)
-
-
-def source_hash():
-    """A hash of the files that decide what the town is (a change of one is a new town). Line ends are made LF first, so that a checkout on Windows and one on Linux give the same
-    hash."""
-    h = hashlib.sha1()
-    for folder in TOWN_DIRS:
-        for name in sorted(f for f in os.listdir(os.path.join(MAP, folder)) if f.endswith(".py") and f not in NOT_THE_TOWN):
-            h.update((folder.replace(os.sep, "/") + "/" + name).encode())
-            h.update(open(os.path.join(MAP, folder, name), "rb").read().replace(b"\r\n", b"\n"))
-    with open(OPENING, encoding="utf-8") as f:                   # the still crowd before the stage leaves free the places of the people who move (island/parts/stage.py in_the_opening)
-        h.update("".join(line.rstrip() + "\n" for line in f if line.rstrip().endswith(("\tafloat", "\taudience"))).encode())
-    art = os.path.join(REPO, "art")                              # the hand-made art the town cooks (spec.ART): the .glb and occlusion map of each piece, binary
-    for top, dirs, files in sorted(os.walk(art)) if os.path.isdir(art) else ():
-        dirs.sort()
-        for name in sorted(f for f in files if f.endswith((".glb", ".png"))):
-            h.update(os.path.relpath(os.path.join(top, name), art).replace(os.sep, "/").encode())
-            h.update(open(os.path.join(top, name), "rb").read())
-    h.update(open(os.path.join(REPO, "data", "close.dlc"), "rb").read())       # the town names its meshes by their place in it (island/parts/pieces.py)
-    return h.hexdigest()[:12]
-
-
-def stale():
-    """True when data/town.dlt is missing, or was not built from the plan as it is now."""
-    if not (os.path.isfile(TOWN_FILE) and os.path.isfile(TOWN_SOURCE)):
-        return True
-    return open(TOWN_SOURCE, encoding="utf-8").read().strip() != source_hash()
-
+LINTED = [os.path.join(MAP, d) for d in TOWN_DIRS] + [os.path.join(MAP, "preview"), os.path.join(MAP, "plan"), os.path.join(TOOLS, "dlmap.py"), os.path.join(TOOLS, "shots.py")]   # shots.py reads the views of the spec
 
 # ------------------------------------------------------------------------------------------------------------------------------------- the commands
 def cmd_lint(args):
@@ -86,10 +50,10 @@ def cmd_clean(args):
 
 
 def _island():
-    from island import world
+    import kept
     t0 = time.time()
-    t, blds = world.build_world()
-    print("island built: %d ways, %d buildings (%.1f s)" % (len(t["ways"]), len(blds), time.time() - t0))
+    t, blds = kept.world()
+    print("the island: %d ways, %d buildings (%.1f s)" % (len(t["ways"]), len(blds), time.time() - t0))
     return t, blds
 
 
@@ -140,6 +104,8 @@ def build_town(args):
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     size = town.write(path)
     summary = dlt.read(path)
+    if summary["lamps"] != len(town.lamps):                     # the count of the lamps, kept apart from the rules read after them
+        raise dlt.DltError("%d lamps read back of %d" % (summary["lamps"], len(town.lamps)))
     if path == TOWN_FILE:
         from town import homes_tsv, slice_csv
         slice_csv.write(os.path.join(os.path.dirname(path), "slice.csv"), town.finds)
@@ -159,6 +125,8 @@ def build_town(args):
 
 def cmd_build(args):
     if args.if_stale and not stale():
+        import kept
+        kept.world()                                            # built again only where it is not kept (`clean`, another library): the tests after this read it side by side
         print("data/town.dlt is built from the plan as it is")
         return 0
     build_town(args)
@@ -321,7 +289,7 @@ def main(argv=None):
     p.add_argument("--out", help="write the file here instead")
     p.set_defaults(fn=cmd_export_area)
     sub.add_parser("lint", help="code that nothing reads").set_defaults(fn=cmd_lint)
-    sub.add_parser("clean", help="forget the pictures kept in build/dlmap").set_defaults(fn=cmd_clean)
+    sub.add_parser("clean", help="forget the pictures and the island kept in build/dlmap").set_defaults(fn=cmd_clean)
     args = ap.parse_args(argv)
     return args.fn(args)
 

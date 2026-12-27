@@ -1,6 +1,4 @@
 // test_beatplaces.cpp - where the opening and the ending happen (src/scene/BeatPlaces.h; data/opening.tsv, data/ending.tsv; no window, no GPU).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_beatplaces.cpp src/core/Config.cpp -o test_beatplaces
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only beatplaces
 // Why: data/beats.tsv names places, shots and stands, data/opening.tsv gives them their metres. A name written differently in the
 // two would hold the opening for ever at a place nobody can reach, and show only in play.
 // What is checked: each kind of row read; each fault refused with its line, nothing kept; a place of several rows, its radius and
@@ -101,6 +99,16 @@ void TestData()
     CheckNames(beats, "opening", places, "data/opening.tsv");
     CheckNames(beats, "finale", end, "data/ending.tsv");
     CheckNames(beats, "ending", end, "data/ending.tsv");
+    // a scene between them takes its shots from either table; two are worked out from the thing they show
+    for (const dl::beats::Sequence& s : beats.Sequences())
+    {
+        for (const Step& step : s.steps)
+        {
+            const bool known = step.act != Act::Shot || step.arg == "tin_close" || step.arg == "church_light" ||
+                               places.FindShot(step.arg) != nullptr || end.FindShot(step.arg) != nullptr;
+            CHECK(known);
+        }
+    }
     CHECK(end.FindPlace("studio_door") != nullptr);
     // the place that an aim names is a shot of the table of the ending
     dl::aim::Aims aims;

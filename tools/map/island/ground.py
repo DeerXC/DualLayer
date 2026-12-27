@@ -368,10 +368,13 @@ def under_flights(V, treads, deep):
     a, b = np.array([p for p, _q, _foot in edges]), np.array([q for _p, q, _foot in edges])
     foot = np.array([f for _p, _q, f in edges])
     long = np.linalg.norm((b - a)[:, :2], axis=1)
-    band = shapely.intersection(shapely.linestrings(np.stack([a[:, :2], b[:, :2]], 1)), outline.boundary.buffer(0.012))        # the stretches of each edge on the rim: the back of a step wider than
+    lines, rim = shapely.linestrings(np.stack([a[:, :2], b[:, :2]], 1)), outline.boundary.buffer(0.012)
+    shapely.prepare(rim)
+    near = np.flatnonzero(shapely.intersects(rim, lines))                                    # (asked first: it is quick, and to cut the others would give nothing)
+    band = shapely.intersection(lines[near], rim)                                           # the stretches of each edge on the rim: the back of a step wider than
     pieces, of = shapely.get_parts(band, return_index=True)                                 # the next lies half inside, and left out whole it was a hole in the bank
     line = shapely.length(pieces) > 1e-9
-    pieces, of = pieces[line], of[line]
+    pieces, of = pieces[line], near[of[line]]
     ends = shapely.get_coordinates(pieces).reshape(-1, 2, 2)
     share = np.linalg.norm(ends - a[of, None, :2], axis=2) / long[of, None]
     whole = shapely.length(pieces) > long[of] - 1e-6

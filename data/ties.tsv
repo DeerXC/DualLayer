@@ -13,6 +13,8 @@
 # The two poles stand on the quay by the harbour office. Their numbers are those of the models (tools/map/island/).
 # The line awning_rope holds the fish shop's awning (8.6; src/scene/Ties.h kKept): a bare rope, without flags. Its first place is the wooden pole,
 # which holds nothing, so it has no fact.
+# The ring on the wall is on the lee side of the storm: the rope is slack there and the awning falls. The post stands toward the water, where the wind comes from.
+# The row `torn`, for a rope of a favour: where it lies in the night when it held nothing, from the place it was tied to; it is written for the ring
 # door_candles (8.6) is no rope: the candles before the church and the
 # lamps under glass are one spot (spec.DOOR_CANDLES), so E there changes the one for the other. door_lantern (10.6) is one spot too:
 # E is at its stone in the open, and the lantern ends under the hood of the lighthouse door (spec.DOOR_LANTERN) and stays there.
@@ -22,7 +24,9 @@ bunting_line	lamp_pole	4.0 2.4 -23.17	tied down, open sky	0.052
 bunting_line	loose	-5.93 1.0 -20.52 / -5.75 1.0 -20.8 / -5.35 1.0 -21.1 / -4.8 1.0 -21.3 / -4.2 1.0 -21.36 / -3.65 1.0 -21.5 / -3.2 1.0 -21.75		
 awning_rope	end	-22.83 3.87 -25.0		
 awning_rope	pole	-22.83 2.3 -25.15		0.05
-awning_rope	ring	-24.43 2.22 -24.1	tied down	0.03
+awning_rope	ring	-24.43 2.22 -24.1	tied down, on the lee side	0.03
+awning_rope	post	-24.02 1.93 -26.5	tied down	0.12
+awning_rope	torn	-24.35 1.0 -24.12 / -24.0 1.0 -24.45 / -23.55 1.0 -24.35 / -23.2 1.0 -24.75 / -22.75 1.0 -24.7 / -22.4 1.05 -24.85		
 door_candles	end	-		
 door_candles	candles	-35.55 24.85 3.6	open sky	1.8
 door_candles	lamps	-35.55 24.85 3.6	open sky	1.8

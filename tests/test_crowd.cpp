@@ -1,6 +1,4 @@
 // test_crowd.cpp - the people as bodies (src/scene/Crowd.h), without a window.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_crowd.cpp -o test_crowd
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only crowd
 // What is checked: she stops at a person and slides past one she meets off the middle; one on another floor is none; between two who
 // stand close she is held, never put into one; whoever appears around her lets her go every way but nearer; in an alley without room
 // he gives way after kYield and is a body again once she is past; in the open he never does.

@@ -14,7 +14,7 @@
 //            the dark inside with it.
 // Shadow:    a card stands off the mass it belongs to, so its own neighbours would shade it in specks. The point that is looked up in the shadow map is moved PLANT_CLEAR
 //            metres out of the crown and toward the light: past the leaves round it, not past the next mass, the next tree or a wall.
-// Near:      between PLANT_WHOLE and PLANT_NEAR from the eye a plant fades, so a crown the camera backs into never fills the picture: the core first, then on the cards the cut of the
+// Near:      between PLANT_WHOLE and PLANT_NEAR from the eye (FOLLOW_WHOLE and FOLLOW_NEAR behind the walking traveller) a plant fades, so a crown the camera backs into never fills the picture: the core first, then on the cards the cut of the
 //            alpha rises and the leaves shrink away; the wood and the core have no alpha, so PSPlantNear gives their share of the pixel's samples, with a pattern over the pixels between
 //            the few steps that four samples have. It is a shader of its own: with alpha-to-coverage on, the depth test comes after the shading. The shadow does not fade.
 //            The core goes farther off than the leaves, by the way they stand before it, or it would show bare. The boughs in the crown go with the core; the trunk
@@ -40,7 +40,12 @@ Texture2D leafPicture : register(t21); // rgb: the value of a leaf, near 1; a: l
 #define WOOD_WHOLE 0.7
 #define OPEN_EDGE 0.4     // UNITS: metres: the wood and the core go over this way into the crown
 #define CORE_NEAR 2.0     // the same two for the core and the boughs
-#define CORE_WHOLE 2.5    // KEEP IN SYNC: render/Plants.h kPlantWhole
+#define CORE_WHOLE 2.5
+#define FOLLOW_NEAR 1.4   // the same four while the camera follows the traveller from 3 m behind (config [camera] view_distance): the leaves beside the path would cover
+#define FOLLOW_WHOLE 2.6  // half of the picture. A set view keeps its leaves as it was composed
+#define FOLLOW_CORE_NEAR 2.8
+#define FOLLOW_CORE_WHOLE 3.4 // KEEP IN SYNC: render/Plants.h kPlantWhole
+#define LEGS_DOWN 0.8     // UNITS: metres: the second hole stands this much under the first
 #define PLANT_CLEAR 0.55 // UNITS: metres
 #define CORE_VALUE 0.85  // the core is seen between the leaves: a step under them, never a hole
 #define LEAF_THROUGH 0.16 // the part of the sun that comes through the leaves, whichever way they face: a crown has no black side
@@ -201,16 +206,29 @@ float4 PSPlant(VSPlantOut input) : SV_Target
     return float4(PlantShade(input, input.tone, ndlWidth), gradeMoment.x);
 }
 
-// How much of a plant between the eye and the traveller is left (seethrough.hlsli); in a view that does not follow them all of it.
+// How much of a plant between the eye and the traveller is left (seethrough.hlsli); in a view that does not follow them all of it. The hole of the
+// town begins at the waist, for a table may hide her legs; leaves may not, so a second one stands under it, down to the shins.
 float PlantLeft(float3 p)
 {
-    return seaEnergy.w > 0.0 ? 1.0 - SeeThrough(p, normalize(eye - p), eye, contact.xyz) : 1.0;
+    if (seaEnergy.w <= 0.0)
+    {
+        return 1.0;
+    }
+    const float3 toEye = normalize(eye - p);
+    return 1.0 - max(SeeThrough(p, toEye, eye, contact.xyz), SeeThrough(p, toEye, eye, contact.xyz - float3(0.0, LEGS_DOWN, 0.0)));
 }
 
-// How much of a plant is drawn at a pixel: 0 at the eye, 1 from PLANT_WHOLE on.
+// Whether the camera follows the traveller (Models::SeesThrough): 1, or 0 in a set view.
+float Follows()
+{
+    return seaEnergy.w > 0.0 ? 1.0 : 0.0;
+}
+
+// How much of a plant is drawn at a pixel: 0 at the eye, 1 from PLANT_WHOLE on (FOLLOW_WHOLE while the camera follows her).
 float PlantNear(float3 p)
 {
-    return smoothstep(PLANT_NEAR, PLANT_WHOLE, distance(p, eye)) * PlantLeft(p);
+    const float follows = Follows();
+    return smoothstep(lerp(PLANT_NEAR, FOLLOW_NEAR, follows), lerp(PLANT_WHOLE, FOLLOW_WHOLE, follows), distance(p, eye)) * PlantLeft(p);
 }
 
 // The wood and the core of the plants beside the eye, or between it and the traveller.
@@ -219,7 +237,7 @@ float4 PSPlantNear(VSPlantOut input) : SV_Target
     const float ndlWidth = fwidth(dot(normalize(input.worldNormal), normalize(toLight)));
     const float pattern = PixelNoise(input.position.xy);
     const float metres = distance(input.worldPosition, eye);
-    const float whole = lerp(smoothstep(WOOD_NEAR, WOOD_WHOLE, metres), smoothstep(CORE_NEAR, CORE_WHOLE, metres), input.bough);
+    const float whole = lerp(smoothstep(WOOD_NEAR, WOOD_WHOLE, metres), smoothstep(lerp(CORE_NEAR, FOLLOW_CORE_NEAR, Follows()), lerp(CORE_WHOLE, FOLLOW_CORE_WHOLE, Follows()), metres), input.bough);
     const float covered = saturate(whole * (1.0 - input.open) * PlantLeft(input.worldPosition) * 1.25 - 0.25 * pattern);
     clip(covered - 0.01);
     return float4(PlantShade(input, input.tone, ndlWidth), covered);

@@ -16,7 +16,7 @@
 namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 34;
+inline constexpr std::uint32_t kVersion = 35;
 /// The occlusion map of the art meshes (tools/map/dlt.py ART_MAP), written beside the town file by the map tool.
 inline constexpr char kArtMap[] = "data/town_ao.dds";
 /// The leaves on the cards of the plants (art/plants/leaves.py draws it; docs/DESIGN.md 6.13).
@@ -31,6 +31,7 @@ enum class Kind : std::uint8_t
     Water = 3,
     Collider = 4, ///< solid, never drawn (version 12)
     Footing = 5,  ///< a tread of a stair, where a foot stands: neither drawn nor solid (version 33)
+    Shell = 6,    ///< a triangle of a closed thing that is seen from its outer side alone and lit round: a boat; drawn, not solid (version 35)
 };
 
 struct Material

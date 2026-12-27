@@ -7,6 +7,7 @@
 #include "scene/Tsv.h"
 
 #include <algorithm>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -15,6 +16,8 @@ namespace dl::clue
 {
 
 constexpr float kCloseMetres = 4.0f; ///< UNITS: metres on the ground at which a thing is seen for what it is. TUNE: 2 .. 6
+constexpr float kLookTurn = 0.44f;   ///< UNITS: radians to either side of the view's middle in which a thing is looked at. TUNE: 0.3 .. 0.6
+constexpr float kLookSeconds = 1.2f; ///< the look it takes before the notebook has it. TUNE: 0.8 .. 2
 
 enum class By
 {
@@ -31,6 +34,23 @@ struct Clue
     std::string until; ///< a flag from which it is no longer there to be seen; empty: always
     std::optional<day::Moment> moment; ///< the only moment that shows it; none: any
     std::string after; ///< a flag or a known fact from which on it is seen; empty: from the start
+};
+
+/// How long she has looked at each thing without looking away.
+/// WHY: by nearness alone the notebook wrote down a thing that stood behind her, or told it before the player had seen it.
+class Looks
+{
+  public:
+    /// Called once a frame for a thing; true from kLookSeconds of one look on.
+    bool Held(const std::string& thing, bool seen, float dt)
+    {
+        float& seconds = m_seconds[thing];
+        seconds = seen ? seconds + dt : 0.0f;
+        return seconds >= kLookSeconds;
+    }
+
+  private:
+    std::map<std::string, float> m_seconds;
 };
 
 class Clues
@@ -61,7 +81,7 @@ class Clues
     }
 
     /// What `day` learns by now, in the moment `now`, as it is written into it: from the thing `read` in this frame (empty: none), from the
-    /// photos entered, and from the things that `isNear` (a name to a bool) says she is close to. Gives back the new facts.
+    /// photos entered, and from the things that `isNear` (a name to a bool) says she has looked at from near. Gives back the new facts.
     template <typename NearFn>
     std::vector<std::string> Learn(day::Day& day, day::Moment now, const std::string& read, NearFn isNear) const
     {

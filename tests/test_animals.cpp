@@ -165,7 +165,7 @@ void TestWays()
         {
             cat.Update(1.0f / 60.0f, her);
             const Pose now = cat.Now();
-            seen.shut += (3.05f - now.turns[Lids].pitch) / 2.30f / 360.0f;
+            seen.shut += (kLidsOpen - now.turns[Lids].pitch) / (kLidsOpen - kLidsShut) / 360.0f;
             seen.paw = std::min(seen.paw, now.turns[Leg].pitch);
         }
         Fastest(cat, her, 60.0f, seen.moves, seen.turns);
@@ -223,7 +223,7 @@ void TestBodies()
             CHECK(p.firstIndex == at);
             at += p.indexCount;
         }
-        CHECK(at == m.indices.size() && m.parts.size() <= 10 && m.indices.size() / 3 < 9000);
+        CHECK(at == m.indices.size() && m.parts.size() <= 10 && m.indices.size() / 3 < 10000);
         std::printf("  %s: %zu triangles, %zu draws\n", b.name.c_str(), m.indices.size() / 3, m.parts.size());
         // every triangle's front is the side its normals face (clockwise, left-handed: the cross of two edges points out)
         int wrong = 0;
@@ -251,6 +251,49 @@ void TestBodies()
         CHECK(RestOf(m, Head).y > 0.15f && std::fabs(skin[Head].m[3][1]) < 1e-5f && std::fabs(skin[Tail4].m[3][0]) < 1e-5f && skin[LeftOuter].m[0][0] == 0.0f);
     }
 }
+
+/// What of a cat lies on the ground stays there: the points of its body near the floor, frame by frame, alone and with Nagi beside it.
+/// The lifted foreleg and the tail are left out; they are meant to move.
+void TestPaws()
+{
+    std::string error;
+    BodyModel b;
+    constexpr std::pair<const char*, Does> kCats[] = {{"cat_red", Does::Sit}, {"cat_black", Does::Loaf}, {"cat_grey", Does::Lie}};
+    for (const auto& [name, does] : kCats)
+    {
+        CHECK(ReadBody(name, b, error));
+        std::vector<const SkinnedVertex*> down;
+        for (const SkinnedVertex& v : b.model.vertices)
+        {
+            if (v.position[1] < 0.012f && v.joints[0] == Body && v.weights[0] == 255)
+            {
+                down.push_back(&v);
+            }
+        }
+        CHECK(down.size() > 20);
+        for (const Vec3& her : {Vec3{1000, 0, 0}, Vec3{0.4f, 0, 1.0f}})
+        {
+            Animal cat;
+            cat.spot = {name, day::Moment::Noon, does, {0, 0, 0}, 0.0f, {}};
+            cat.seed = 3;
+            float slides = 0.0f; // UNITS: metres from where it lies at rest
+            float sinks = 0.0f;
+            for (int i = 0; i < 60 * 40; ++i)
+            {
+                cat.Update(1.0f / 60.0f, her);
+                const Affine m = MatricesOf(b.model, cat.Now())[Body];
+                for (const SkinnedVertex* v : down)
+                {
+                    const auto axis = [&m, v](int k) { return v->position[0] * m.m[0][k] + v->position[1] * m.m[1][k] + v->position[2] * m.m[2][k] + m.m[3][k]; };
+                    slides = std::max(slides, std::hypot(axis(0) - v->position[0], axis(2) - v->position[2]));
+                    sinks = std::max(sinks, std::fabs(axis(1) - v->position[1]));
+                }
+            }
+            std::printf("  %s: on the ground it slides %.1f mm, rises or sinks %.1f mm\n", name, 1000.0 * static_cast<double>(slides), 1000.0 * static_cast<double>(sinks));
+            CHECK(slides < 0.0016f && sinks < 0.0005f);
+        }
+    }
+}
 } // namespace
 
 int main()
@@ -260,6 +303,7 @@ int main()
     TestFlight();
     TestCat();
     TestWays();
+    TestPaws();
     TestWary();
     TestBodies();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);

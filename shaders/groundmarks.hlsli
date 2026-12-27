@@ -12,9 +12,9 @@
 #define EARTH_DUST 0.34f        // UNITS: metres: the size of the marks in it ...
 #define EARTH_DUST_TONE 0.045f
 #define EARTH_STONES 0.17f      // UNITS: metres: a square of the plan that holds at most one stone
-#define EARTH_STONE_SHARE 0.55f // the share of the squares with a stone in the middle of a drift
-#define EARTH_RIM 0.12f         // UNITS: metres: the width of the damp rim beside the grass ...
-#define EARTH_RIM_TONE 0.14f    // ... and how much darker it is at the grass
+#define EARTH_STONE_SHARE 0.40f // the share of the squares with a stone in the middle of a drift
+#define EARTH_RIM 0.24f         // UNITS: metres: the width of the damp rim beside the grass ...
+#define EARTH_RIM_TONE 0.20f    // ... and how much darker it is at the grass
 
 struct GroundMark
 {
@@ -53,7 +53,7 @@ GroundMark EarthMarks(float x, float z, float inside, float pixel)
         if (chance < EARTH_STONE_SHARE * drift)
         {
             const float own = PaintHash(cu + 157.0f * cv + 9000.0f);
-            const float size = 0.11f + 0.13f * own;                         // parts of a square; the shade reaches 0.08 further, and all of it stays in the square
+            const float size = 0.06f + 0.18f * own * own;                   // parts of a square, few of them large; the shade reaches 0.08 further, and all of it stays in the square
             const float u = x / EARTH_STONES - cu - 0.4f - 0.2f * frac(own * 7.3f);
             const float v = z / EARTH_STONES - cv - 0.4f - 0.2f * frac(own * 13.7f);
             const float turn = 6.2832f * frac(own * 29.3f);

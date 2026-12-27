@@ -26,7 +26,9 @@ AT_WORK = 1.0        # UNITS: s of processor time that count as a sign of life: 
 SLEPT = 10           # UNITS: s between two looks: the computer was asleep, and that time counts for no limit
 TOO_SLOW = 75        # the exit code of a program of programs (tests/run_tests.ps1, playthrough.py) when all that is wrong with it had no time to end. WHY 75:
                      # a test gives 1 or 2, abort() 3, a crash a number far above
-LOW = 0x4000         # BELOW_NORMAL_PRIORITY_CLASS: the compiler and the game go first
+FIRST = 0x8000        # ABOVE_NORMAL_PRIORITY_CLASS: for a step that the others wait for, among some sixty compilers.
+                     # WHY none is below normal: on a processor with fast and slow cores Windows then keeps it on the slow ones even when nothing else is at work,
+                     # and it takes twice as long (Core i5-14600KF, six builds of the island side by side: 20 s, below normal 41 s)
 
 # The Python for a step. WHY not sys.executable in a virtual environment: that is a small program that starts the real one, and the Python of the
 # Microsoft Store is then started by Windows itself, outside the job: its work looks like a hang and it outlives its step. So the real one is started
@@ -52,6 +54,7 @@ class Run:
     pid: int = 0
     at: float = 0.0         # UNITS: s, when it began, as the dates of files
     seconds: float = 0.0
+    memory: float = 0.0     # UNITS: GB, the most that all its processes held at once
     stopped: str = ""       # why it was stopped: "stood still" or "too slow"; empty: it ended by itself
 
 
@@ -70,6 +73,18 @@ class Job:
         used = (ctypes.c_int64 * 6)()                       # JOBOBJECT_BASIC_ACCOUNTING_INFORMATION begins with the user and the kernel time, 100 ns each
         kernel.QueryInformationJobObject(self.handle, 1, used, ctypes.sizeof(used), None)
         return (used[0] + used[1]) / 1e7
+
+    def most_memory(self):
+        """UNITS: GB, the most that all its processes have held at once."""
+        limits = (ctypes.c_uint64 * 18)()                   # JOBOBJECT_EXTENDED_LIMIT_INFORMATION again: PeakJobMemoryUsed is its last word
+        kernel.QueryInformationJobObject(self.handle, 9, limits, ctypes.sizeof(limits), None)
+        return limits[17] / 2 ** 30
+
+    def memory(self):
+        """UNITS: GB that all its processes hold now."""
+        used = (ctypes.c_uint64 * 2)()                      # JOBOBJECT_MEMORY_USAGE_INFORMATION: JobMemory and its peak
+        kernel.QueryInformationJobObject(self.handle, 28, used, ctypes.sizeof(used), None)
+        return used[0] / 2 ** 30
 
     def end(self):
         kernel.TerminateJobObject(self.handle, 1)
@@ -96,13 +111,13 @@ def size_of(path):
         return -1
 
 
-def watched(command, out, frames=(), still=STILL, limit=LIMIT, low=False, look=None):
+def watched(command, out, frames=(), still=STILL, limit=LIMIT, first=False, look=None, env=()):
     """Runs `command` in the root of the repository, what it prints into the file `out`. `frames`: the files of a run of the game that grow while its
-    frames come, its only sign of life. `look` is called ten times a second."""
+    frames come, its only sign of life. `look` is called ten times a second with the GB that the program holds. `env`: variables of its own."""
     options = dict(QUIET)
-    if low:
-        options["creationflags"] |= LOW
-    env = dict(os.environ,
+    if first:
+        options["creationflags"] |= FIRST
+    env = dict(os.environ, **dict(env),
                PYTHONUNBUFFERED="1",                        # Python keeps what it prints to a file for itself, and it would come late or never
                _MSPDBSRV_ENDPOINT_="check%d" % time.monotonic_ns())     # the compilers of two builds share a server for the .pdb, which ends with the first one
     began = seen = moved = time.monotonic()
@@ -125,9 +140,10 @@ def watched(command, out, frames=(), still=STILL, limit=LIMIT, low=False, look=N
                     run.stopped = "stood still" if now - moved > still else "too slow"
                     break
                 if look:
-                    look()
+                    look(job.memory())
                 time.sleep(0.1)
         finally:
+            run.memory = job.most_memory()
             job.end()
     run.code, run.seconds = program.returncode, time.monotonic() - began
     return run
@@ -149,8 +165,9 @@ class MemoryStatus(ctypes.Structure):
 
 
 def free_memory():
-    """UNITS: GB of memory that nothing uses."""
+    """UNITS: GB of memory that a program can still have. WHY the less of two: a program is refused when the page file has no room for what it asks for, even while
+    memory is free (docs/ARCHITECTURE.md, The full check)."""
     status = MemoryStatus()
     status.length = ctypes.sizeof(status)
     kernel.GlobalMemoryStatusEx(ctypes.byref(status))
-    return status.free / 2 ** 30
+    return min(status.free, status.free_page) / 2 ** 30

@@ -1,9 +1,5 @@
 // test_skirt.cpp - tests of the skirt that follows the legs (render/Skirt.h; no window, no GPU), on a model built in code:
 // hips, two thighs as tubes with a knee under each, and a flared skirt of 8 rings of 16 columns with its cage.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_skirt.cpp src/render/Skirt.cpp src/render/HandRoom.cpp
-//       src/render/FootIk.cpp src/render/SkinModel.cpp
-//       src/render/Material.cpp src/core/Config.cpp -o test_skirt
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only skirt
 // What is checked:
 //   1. the build: the skirt's run, the cage, the waistband and the body under it are found; a model without the springs,
 //      without a cage or without knees is refused; RemoveSprings takes only the skirt's
@@ -15,7 +11,8 @@
 //   5. the same after a second at 30, 60 and 144 frames a second
 //   6. started into a walk, the hem lags behind; at an even speed it hangs as standing, but for the air, which holds the front in
 //      and the back a little out; a hand that hangs inside it is moved out, and back when the skirt is gone
-//   7. a jump of the figure and numbers that are none set the skirt where the pose puts it
+//   7. a skirt over the knees: a shin drawn up behind lifts its back and does not stand out of it; a short one lets it go by
+//   8. a jump of the figure and numbers that are none set the skirt where the pose puts it
 // Returns 1 when a check fails.
 #include "check.h"
 #include "render/HandRoom.h"
@@ -471,6 +468,16 @@ void TestAir()
     const float back = Hangs(mesh, skirt.Cage(), 12) - Hangs(mesh, mesh.rest, 12);
     CHECK(front <= 0.1f);
     CHECK(back > 3.0f && back < 20.0f);
+
+    // a wind from behind on one who stands lifts the hem before her; the same wind on one who goes along with it as fast does nothing
+    dl::Skirt blown;
+    blown.wind[2] = 6.0f;
+    for (int f = 0; f < 240; ++f)
+    {
+        blown.Update(mesh, model, skin, dl::Affine{}, kDt, dl::SkirtSettings{});
+    }
+    CHECK(Hangs(mesh, blown.Cage(), 4) - Hangs(mesh, mesh.rest, 4) > 1.0f);
+    CHECK(Hangs(mesh, blown.Cage(), 12) - Hangs(mesh, mesh.rest, 12) <= 0.1f);
 }
 
 // An arm that hangs with its hand inside the skirt is turned out until the hand has its room, and comes back after; one
@@ -535,6 +542,103 @@ void TestHands()
     CHECK(std::fabs(dl::PoseGlobals(model, turns)[first + 1].m[3][0] - places[1][0]) < 1.0e-3f);
 }
 
+/// The figure with feet, tubes for shins and the skirt let down to a hand over the ankles.
+dl::SkinModel Long()
+{
+    dl::SkinModel model = Figure();
+    for (int side = 0; side < 2; ++side)
+    {
+        const int knee = side == 0 ? kLeftKnee : kRightKnee;
+        dl::SkinJoint foot = model.joints[static_cast<std::size_t>(knee)];
+        foot.name = side == 0 ? "leftFoot" : "rightFoot";
+        foot.parent = knee;
+        foot.localBind = At(0.0f, -0.42f, 0.0f);
+        foot.inverseBind = At(side == 0 ? -0.075f : 0.075f, -0.08f, 0.0f);
+        model.joints.push_back(foot);
+        for (int i = 0; i < 16 * 16; ++i)
+        {
+            const float a = 2.0f * kPi * static_cast<float>(i % 16) / 16.0f;
+            model.vertices.push_back(Vertex((side == 0 ? 0.075f : -0.075f) + 0.05f * std::cos(a), 0.5f - 0.026f * static_cast<float>(i / 16), 0.05f * std::sin(a), std::cos(a), std::sin(a), knee));
+        }
+    }
+    const std::uint32_t from = static_cast<std::uint32_t>(model.indices.size());
+    for (std::uint32_t v = static_cast<std::uint32_t>(model.vertices.size()) - 2 * 16 * 16; v + 2 < model.vertices.size(); v += 2)
+    {
+        model.indices.insert(model.indices.end(), {v, v + 1, v + 2}); // some part draws them all
+    }
+    model.indices.push_back(static_cast<std::uint32_t>(model.vertices.size()) - 1);
+    model.indices.resize(model.indices.size() + 2, model.indices.back());
+    model.parts.push_back({0, from, static_cast<std::uint32_t>(model.indices.size()) - from});
+    for (std::size_t i = 2 * 18 * 16; i < model.cage.firstVertex + kRings * kColumns; ++i)
+    {
+        float& y = model.vertices[i].position[1];
+        y = 1.0f - (1.0f - y) * 0.82f / 0.35f; // the hem from 0.65 down to 0.18
+    }
+    return model;
+}
+
+void TestLong()
+{
+    CHECK(!Mesh(Figure()).isLong);
+    const dl::SkinModel model = Long();
+    const dl::SkirtMesh mesh = Mesh(model);
+    CHECK(mesh.isLong && mesh.shins[0] == kLeftKnee && mesh.shins[1] == kRightKnee);
+    CHECK(mesh.body.size() == 2 * 18 * 16 + 2 * 15 * 16); // all but the lowest ring, which is by the ankle
+    // the left leg behind in a step: the thigh 0.2 radians back, the shin 0.6 more
+    std::vector<dl::Affine> skin = Raised(model, -0.2f);
+    const dl::Affine thigh = skin[kLeftThigh];
+    skin = Raised(model, -0.6f);
+    dl::Affine shin = skin[kLeftThigh]; // about the hip: brought to turn about the knee
+    shin.m[3][1] = 0.5f - 0.5f * shin.m[1][1];
+    shin.m[3][2] = -0.5f * shin.m[1][2];
+    skin.assign(model.joints.size(), dl::Affine{});
+    skin[kLeftThigh] = thigh;
+    skin[kLeftKnee] = skin[kJoints] = dl::Compose(shin, thigh);
+    dl::Skirt still;
+    still.Update(mesh, model, std::vector<dl::Affine>(model.joints.size()), dl::Affine{}, kDt, dl::SkirtSettings{});
+    dl::Skirt skirt;
+    skirt.Update(mesh, model, skin, dl::Affine{}, kDt, dl::SkirtSettings{});
+    CHECK(Hangs(mesh, skirt.Cage(), 13) > Hangs(mesh, still.Cage(), 13) + 3.0f); // behind her left
+    CHECK(std::fabs(Hangs(mesh, skirt.Cage(), 4) - Hangs(mesh, still.Cage(), 4)) < 6.0f);
+    // the back of the shin, over the hem, is ahead of the cloth behind it
+    float most = -1.0f;
+    for (const std::uint32_t v : mesh.body)
+    {
+        float p[3];
+        dl::SkinPoint(model.vertices[v], skin, p);
+        const std::size_t c = static_cast<std::size_t>(std::lround((std::atan2(p[2], p[0]) / (2.0f * kPi) + 1.0f) * kColumns)) % kColumns;
+        for (std::size_t r = 1; r < kRings && model.vertices[v].joints[0] == kLeftKnee; ++r)
+        {
+            const float* a = &skirt.Cage()[3 * ((r - 1) * kColumns + c)];
+            const float* b = &skirt.Cage()[3 * (r * kColumns + c)];
+            if (p[1] <= a[1] && p[1] > b[1] && p[2] < -0.05f)
+            {
+                const float t = (a[1] - p[1]) / (a[1] - b[1]);
+                most = std::max(most, std::hypot(p[0], p[2]) - std::hypot(a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t));
+            }
+        }
+    }
+    CHECK(most > -1.0f && most < 0.025f); // sixteen columns lie flat between them, and the leg goes out between two
+
+    // a turn on the spot: the hem stands behind the hips on the way, is thrown out a little, and comes to rest where it hung
+    const std::vector<dl::Affine> rest(model.joints.size());
+    const float up[3] = {0.0f, 1.0f, 0.0f};
+    dl::Skirt turned;
+    float behind = 0.0f;
+    float out = 0.0f;
+    for (int f = 0; f < 240; ++f)
+    {
+        turned.Update(mesh, model, rest, dl::RotationAxis(up, 3.0f * kDt * static_cast<float>(std::min(f, 30))), kDt, dl::SkirtSettings{});
+        const std::size_t hem = (kRings - 1) * kColumns + 4; // straight ahead
+        const float* at = &turned.Cage()[3 * hem];
+        behind = std::min(behind, std::atan2(at[0], at[2]) - std::atan2(mesh.rest[3 * hem], mesh.rest[3 * hem + 2]));
+        out = std::max(out, Hangs(mesh, turned.Cage(), 4) - Hangs(mesh, still.Cage(), 4));
+    }
+    CHECK(behind < -0.08f && behind > -0.31f);
+    CHECK(out > 1.0f && out < 9.0f);
+    CHECK(Apart(turned.Cage(), still.Cage()) < 0.003f);
+}
+
 void TestResets()
 {
     const dl::SkinModel model = Figure();
@@ -569,6 +673,7 @@ int main()
     TestTurn();
     TestAir();
     TestHands();
+    TestLong();
     TestResets();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

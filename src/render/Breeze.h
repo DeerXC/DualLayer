@@ -24,4 +24,14 @@ inline Vec3 Breeze(float strength, float bearing, float seconds)
     return {along * std::sin(way) + across * std::cos(way), 0.0f, along * std::cos(way) - across * std::sin(way)};
 }
 
+/// The same as it comes to somebody in wide clothes: no stronger than kOnClothes. WHY: the whole storm laid a sleeve over her hands, and
+/// she stood there without them.
+inline Vec3 OnClothes(const Vec3& wind)
+{
+    constexpr float kOnClothes = 8.0f; // UNITS: m/s. TUNE: 6 .. 9; at 13 a hand of three was covered
+    const float speed = std::hypot(wind.x, wind.z);
+    const float share = speed > kOnClothes ? kOnClothes / speed : 1.0f;
+    return {wind.x * share, 0.0f, wind.z * share};
+}
+
 } // namespace dl
