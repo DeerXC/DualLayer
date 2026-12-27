@@ -1302,6 +1302,22 @@ void TestSurge()
                 static_cast<double>(lifted), static_cast<double>(thrown), static_cast<double>(leaned));
     CHECK(lifted > SURGE_RISE && lifted < dl::kRideHigh - 0.3f && thrown < 0.35f);
     CHECK(leaned > 0.2f && leaned <= SURGE_LEAN + 1.0e-4f);
+    // the still people of the public's four boats duck before the water is at their boat; nobody in any other, the stage among them
+    CHECK(SURGE_SITS_FROM == dl::kSitsFrom);
+    int ducks = 0;
+    for (const dl::town::Afloat& boat : ShippedTown()->afloat)
+    {
+        CHECK(SurgeDuck(boat.x, boat.z, 0.0f) == 0.0f && SurgeDuck(boat.x, boat.z, 0.6f) == 0.0f); // no sooner than the first of the five sees it (data/beats.tsv)
+        float at = 0.0f;
+        while (at < 8.0f && SurgeHeight(boat.x, boat.z, at) == 0.0f)
+        {
+            at += 1.0f / 60.0f;
+        }
+        const float bent = SurgeDuck(boat.x, boat.z, at);
+        CHECK(bent == 0.0f || std::fabs(bent - SURGE_DUCK) < 1.0e-4f);
+        ducks += bent > 0.0f ? 1 : 0;
+    }
+    CHECK(ducks == 4);
     // the everyday swell: the boats at their moorings heave and roll a little, under 9 degrees also in the storm; the five of the stage
     // and its public (tools/map/island/spec.py STAGE, STAGE_PUBLIC), on which people stand and sit, never move
     int still = 0;

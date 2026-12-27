@@ -564,7 +564,8 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p) const
         // a boat: no polygon takes the occlusion map, so its place there says which water lifts it
         if (at >= a.first && at - a.first < a.count)
         {
-            look.uv[0] = kRidesFrom + a.x;
+            const bool person = m.name.rfind("cloth", 0) == 0 || m.name.rfind("plaster", 0) == 0; // or a sail: the shader asks which boat it is
+            look.uv[0] = (person ? kSitsFrom : kRidesFrom) + a.x;
             look.uv[1] = a.z;
             paint = scene::Paint::None; // the paint stands still in the world: it would slide over a boat that is lifted
         }

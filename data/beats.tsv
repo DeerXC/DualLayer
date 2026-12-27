@@ -99,10 +99,10 @@ opening	5		sound	surge
 opening	5		props	water=surge			
 # seen over those in the boats: the sea rises behind her. They see it first; the song breaks off in the word as she looks round (docs/DESIGN.md 5.1)
 opening	5	time:0.6	props	afloat=brace			
-opening	5	time:0.5	props	stage=brace			
+opening	5	time:0.3	props	stage=brace			
 opening	5	time:0.6	silence	song_quay			
 # the water takes the stage under the black between two pictures (scene/FramedShot.h kBlink): the lights, the stage and who was there go out of sight
-opening	5	time:0.75	shot	quay_from_market			
+opening	5	time:0.95	shot	quay_from_market			
 opening	5	time:0.3	props	light=night			
 opening	5		props	stage=broken			
 opening	5		props	audience=gone			

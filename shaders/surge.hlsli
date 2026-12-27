@@ -39,6 +39,13 @@
 #define SURGE_TIED 0.2f
 // KEEP IN SYNC: kRidesFrom in src/render/StaticBatch.h: the vertex of a boat has x of its middle and this in uv.x
 #define SURGE_RIDES_FROM -1000.0f
+// KEEP IN SYNC: kSitsFrom there: the same for the still people in a boat
+#define SURGE_SITS_FROM -2000.0f
+#define SURGE_STAGE_OWN 3.0f    // ... and within this of its middle is the stage itself
+#define SURGE_SEAT 0.72f        // the hips of those who sit in the boats of the public, over the sea's level
+#define SURGE_DUCK 0.75f        // how far they bend, radians. TUNE: 0.5 .. 0.9
+#define SURGE_DUCK_FROM 10.0f   // ... from the front this far before their boat ...
+#define SURGE_DUCK_TO 4.0f      // ... to this far: two thirds of a second
 #define SURGE_MIDDLE 6.0f  // x of the middle of the quay ...
 #define SURGE_WIDE 46.0f   // ... to where the bank is whole on both sides, and it is gone SURGE_FADE farther
 #define SURGE_FADE 34.0f
@@ -133,6 +140,20 @@ float3 SwellRide(float x, float z, float t, float3 sea)
     const float south = SeaMove(x, z - SURGE_HULL, t, sea.x, sea.y, sea.z, 0.0f).y;
     const float lean = SURGE_ROLLS / (2.0f * SURGE_HULL);
     return free * float3(0.25f * (east + west + north + south), lean * (east - west), lean * (north - south));
+}
+
+// How far the still people of a boat whose middle floats at (x, z) are bent over their hips as the front comes, in radians: those in the
+// boats of the public (tools/map/island/parts/stage.py person) duck, a boat at a time; nobody sits in the others.
+// WHY: they sat upright, the hands in the lap, while the wave threw them up.
+float SurgeDuck(float x, float z, float t)
+{
+    const float2 stage = float2(x - SURGE_STAGE_X, z - SURGE_STAGE_Z);
+    const float apart = length(stage);
+    if (t <= 0.0f || apart < SURGE_STAGE_OWN || apart > SURGE_STAGE_REACH)
+    {
+        return 0.0f;
+    }
+    return SURGE_DUCK * smoothstep(-SURGE_DUCK_FROM, -SURGE_DUCK_TO, SurgeBehind(x, z, t));
 }
 
 // The foam of the surge, how much of it covers the water (0 .. 1, never whole: the shape of the wave stays seen through it): on the lip
