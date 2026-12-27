@@ -776,8 +776,8 @@ void Sleeves::Dress(const SleeveMesh& mesh, const SkinModel& model, const std::v
                 normal = turned * ((1.0f - b.free) / sum) + normal * b.free;
             }
         }
-        // round an arm that lies on the body the bag is pressed flat on that side
-        const float in = Inside(p, 0.5f * kLeast) * b.free;
+        // round an arm that lies on the body the bag is pressed flat on that side, wholly from where half of it is the sheet's
+        const float in = Inside(p, 0.5f * kLeast) * std::min(2.0f * b.free, 1.0f);
         p = p + Unit({p[0], 0.0f, p[2]}, {}) * in;
         normal = Unit(normal);
         const float v[8] = {p[0], p[1], p[2], 1.0f, normal[0], normal[1], normal[2], 0.0f};
