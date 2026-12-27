@@ -10,6 +10,7 @@ import numpy as np
 
 from .. import spec
 from . import goods as G
+from .beacon import COPPER
 from .blocks import Frame, tone
 from .fish_shop import stick
 from .looks import CUBE, CYLINDER, SPHERE
@@ -163,9 +164,19 @@ def lantern_place(mesh):
     hx, hy = spec.LIGHTHOUSE[0] + D["hood_at"][0], spec.LIGHTHOUSE[1]
     with mesh.part("stone"):
         mesh.box((hx, hy, z), tuple(2 * s for s in slab), 0.0, tone(STONE, 0.8))
-    with mesh.part("stone", False):
+    x0, x1, y0, y1, foot, head = hx - slab[0], hx + slab[0] + 0.04, hy - slab[1] - 0.04, hy + slab[1] + 0.04, z + slab[2], z + slab[2] + D["rise"]
+    with mesh.part("roof", False):                                                 # a lean-to of copper on the slab, as the lantern's roof, with standing seams
+        mesh.quad((x0, y0, head), (x1, y0, foot + 0.05), (x1, y1, foot + 0.05), (x0, y1, head), COPPER, 0, 0.7)
+        mesh.quad((x1, y0, foot - 0.06), (x1, y1, foot - 0.06), (x1, y1, foot + 0.05), (x1, y0, foot + 0.05), tone(COPPER, 0.8), 0, 0.7)
+        mesh.quad((x0, y0, foot - 0.06), (x1, y0, foot - 0.06), (x1, y0, foot + 0.05), (x0, y0, head), tone(COPPER, 0.8), 0, 0.7)
+        mesh.quad((x1, y1, foot - 0.06), (x0, y1, foot - 0.06), (x0, y1, head), (x1, y1, foot + 0.05), tone(COPPER, 0.8), 0, 0.7)
+        for k in range(7):
+            y = y0 + (y1 - y0) * k / 6
+            mesh.tube((x0, y, head + 0.01), (x1, y, foot + 0.06), 0.025, 0.025, tone(COPPER, 0.9), n=5)
+    with mesh.part("stone", False):                                                # and two brackets of three stones, each shorter than the one over it
         for side in (-1, 1):
-            mesh.box((hx - 0.1, hy + 0.7 * side * slab[1], z - 0.12), (0.8, 0.08, 0.12), 0.0, tone(STONE, 0.7))
+            for k, (far, low) in enumerate(((0.92, 0.17), (0.66, 0.17), (0.40, 0.17))):
+                mesh.box((x0 + 0.5 * far, hy + 0.85 * side * slab[1], z - slab[2] - (k + 0.5) * low), (far, 0.20, low), 0.0, tone(STONE, 1.0 - 0.05 * k))
     u, v, up = D["hook"]
     back, r = u - 0.06, 0.011                                                      # the drop to the hook is nearer the wall than the ring
     wall, arm = spec.LIGHTHOUSE[0] + spec.LIGHT["r0"] - 0.40, up + D["arm"]        # wall: 0.1 in it, as beside the door it turns away

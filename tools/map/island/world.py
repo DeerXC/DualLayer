@@ -262,7 +262,7 @@ def objects(t, blds, sh, art=None):
     fair.fair_things(m)
     with m.collider():
         landmarks.market_hall(m, np.random.default_rng(4), t)
-    lighthouse.shell(m); lighthouse.shaft_openings(m); lighthouse.lamp_room(m); beacon.outside(m)      # the lighthouse is drawn here outside; its rooms are art (art/summit)
+    lighthouse.shell(m); lighthouse.shaft_openings(m); lighthouse.shaft_accents(m); lighthouse.lamp_room(m); beacon.outside(m)      # the lighthouse is drawn here outside; its rooms are art (art/summit)
     with m.collider():
         lighthouse.lower_rooms(m)
     beacon.shoulder(m)

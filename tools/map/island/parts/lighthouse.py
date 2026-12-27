@@ -111,6 +111,37 @@ def shaft_openings(mesh):
                 mesh.quad(on(*q, 0.0), on(*r, 0.0), on(*r, 0.09), on(*q, 0.09), STONE, 0, 0.8)
 
 
+def shaft_accents(mesh):
+    """What breaks the plain lime of the shaft, drawn on it: two string courses of dressed stone, and a few ragged places where the lime has come off the stones under it (spec.BEACON `bands`, `bare`)."""
+    f = spec.LIGHT['floor']
+    def patch(a, b, z0, z1, out, col):
+        """A stone in the round wall between two angles and two heights, its face `out` of it, with its edges."""
+        def at(d, z, q):
+            return beacon.S.tower_at(radius(z) + q, d, f + z)
+        n = max(1, round((b - a) / 5.0))
+        turn = [a + (b - a) * k / n for k in range(n + 1)]
+        for p, q in zip(turn, turn[1:]):
+            mesh.quad(at(p, z0, out), at(q, z0, out), at(q, z1, out), at(p, z1, out), col, 0, 0.7)
+            mesh.quad(at(p, z1, out), at(q, z1, out), at(q, z1, -0.02), at(p, z1, -0.02), col, 0, 0.7)
+            mesh.quad(at(q, z0, out), at(p, z0, out), at(p, z0, -0.02), at(q, z0, -0.02), col, 0, 0.7)
+        if b - a < 359.0:
+            mesh.quad(at(a, z0, -0.02), at(a, z0, out), at(a, z1, out), at(a, z1, -0.02), col, 0, 0.7)
+            mesh.quad(at(b, z0, out), at(b, z0, -0.02), at(b, z1, -0.02), at(b, z1, out), col, 0, 0.7)
+    rng = np.random.default_rng(41)
+    with mesh.part('stone', False):
+        for foot, high, out in spec.BEACON['bands']:
+            patch(0.0, 360.0, foot, foot + 0.6 * high, 0.6 * out, STONE)
+            patch(0.0, 360.0, foot + 0.6 * high, foot + high, out, tone(STONE, 1.05))
+        for deg, half, foot, rows in spec.BEACON['bare']:
+            for k in range(rows):
+                reach = half * math.sqrt(max(0.1, 1.0 - ((k + 0.5) / rows * 2 - 1) ** 2))              # an oval of stones, each course ending where it likes
+                d, end = deg - reach * rng.uniform(0.7, 1.1), deg + reach * rng.uniform(0.7, 1.1)
+                while d < end:
+                    wide = rng.uniform(5.0, 9.0)
+                    patch(d, d + wide - 0.35, foot + 0.36 * k, foot + 0.36 * k + 0.335, 0.03, tone(STONE, rng.choice((0.86, 0.94, 1.0))))
+                    d += wide
+
+
 def strips(r, holes=(), cuts=None):
     """A round floor of radius `r` round the axis as strips that run east and west, each four corners (east, north) counter-clockwise from above. `holes`: the openings in it (x0, x1, y0, y1),
     each inside the round; a strip ends at a hole and goes on behind it. `cuts`: where one strip ends and the next

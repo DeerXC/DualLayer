@@ -329,6 +329,8 @@ LIGHT_TOP = LIGHT['floor'] + LIGHT['top']               # the floor of the lamp 
 # `skirt`: the highest ground against the shaft where the stair is not (degrees, height); `reach`: how far out the ground is held under it; `store`: the shut door of the oil store on the
 # landing (degrees, half a width, how high its head springs)
 # `portal`: the stone arch round the door: half its opening, the height it springs from, the depth of its ring, how far it stands out of the wall, the bars of the fanlight;
+# `bands`: the string courses on the shaft (foot, how high, how far out); `bare`: where the lime is off its stones (degrees, half a width in degrees, the foot, how many courses), clear of the windows and the bands;
+# `rubble`: the loose stones at the feet of the piers (degrees, metres from the axis, their size)
 # `plinth`: the plain course at the foot of the shaft: its two parts beside the door (from, to), how far out, how high
 BEACON = dict(court=((318.0, 6.2), (340.0, 6.2), (344.0, 5.0), (375.0, 5.0), (398.0, 7.4), (410.0, 7.3), (420.0, 6.9), (430.0, 6.45), (444.0, 6.0)), walls=((318.0, 340.0, -9.0), (398.0, 444.0, -5.5)),
               wall=dict(thick=0.36, high=0.75, cap=0.12), bench=(27.0, 54.0, 0.56, 0.47),
@@ -339,8 +341,12 @@ BEACON = dict(court=((318.0, 6.2), (340.0, 6.2), (344.0, 5.0), (375.0, 5.0), (39
                     (197.0, -17.4, 5.20, -12.9, 6.35, -12.0), (211.0, -18.1, 5.15, -13.4, 5.90, -11.7), (226.0, -19.1, 5.15, -14.0, 6.35, -12.0), (241.0, -20.0, 5.25, -14.6, 5.90, -11.1),
                     (256.5, -21.1, 5.85, -15.4, 6.35, -11.4), (268.0, -21.8, 6.28, -18.0, 6.05, -9.5), (276.0, -21.9, 7.08, -20.6, 6.20, -9.4), (284.0, -22.5, 7.75, -21.3, 6.50, -9.4),
                     (292.0, -23.0, 8.50, -21.5, 6.90, -8.4), (300.0, -23.4, 9.30, -21.0, 7.50, -7.7), (304.0, -23.8, 10.0, -22.5, 7.90, -7.7), (309.0, -24.3, 10.6, -22.8, 9.30, -7.7)),
-              skirt=((84.0, 0.0), (100.0, -1.4), (134.0, -4.4), (176.0, -5.8), (194.0, -10.0)), reach=9.0, plinth=((12.0, 84.0), (320.0, 348.0), 0.14, 0.36), store=(215.0, 0.50, 1.62),
-              portal=dict(half=0.73, spring=2.4, ring=0.34, out=0.20, rays=5), windows=((260.0, 0.36, 15.75, 16.45), (160.0, 0.36, 15.75, 16.45), (260.0, 0.37, 6.6, 7.5), (215.0, 0.37, 5.0, 5.9), (22.0, 0.37, 6.6, 7.5)))
+              skirt=((84.0, 0.0), (100.0, -1.4), (134.0, -4.4), (176.0, -5.8), (194.0, -10.0)), reach=9.0, plinth=((14.0, 84.0), (320.0, 346.0), 0.14, 0.70), store=(215.0, 0.50, 1.62),
+              portal=dict(half=0.73, spring=2.4, ring=0.34, out=0.20, rays=5), windows=((260.0, 0.36, 15.75, 16.45), (160.0, 0.36, 15.75, 16.45), (260.0, 0.37, 6.6, 7.5), (215.0, 0.37, 5.0, 5.9), (22.0, 0.37, 6.6, 7.5)),
+              bands=((4.10, 0.24, 0.09), (12.60, 0.24, 0.09)),
+              bare=((308.0, 14.0, 1.3, 5), (62.0, 12.0, 4.8, 5), (290.0, 13.0, 8.2, 6), (190.0, 13.0, 9.4, 5), (118.0, 14.0, 5.6, 6), (232.0, 11.0, 13.6, 4), (20.0, 12.0, 13.4, 4)),
+              rubble=((203.0, 5.30, 0.62), (207.5, 5.62, 0.36), (219.0, 5.25, 0.50), (233.0, 5.60, 0.44), (236.5, 5.20, 0.70), (249.0, 5.55, 0.52), (263.5, 5.35, 0.66), (267.5, 5.70, 0.38), (280.0, 5.40, 0.48),
+                      (294.5, 5.65, 0.60), (299.0, 5.95, 0.40), (311.0, 5.75, 0.55)))
 # the lantern over the lamp room: the glass on its place (radius), the low iron parapet, the head of its two doors, the ceiling; the copper roof as (share of its foot's radius `eave`, share of
 # it over its foot); the ring of small arches that bears the gallery: how many, the radius of its face, half an opening, heights over the lamp room's floor (the corbels' foot, the spring, the top)
 LANTERN = dict(r=2.35, sill=0.8, door=2.4, head=5.05, eave=2.59,
@@ -576,7 +582,7 @@ CHALK = dict(at=(('cat', 'hut', -24.4, -21.65, 1.17, False), ('lighthouse', 'ana
 # as her fingers come down along the lantern when they let go and went 0.02 into its lid. UNITS: metres
 # arm: how far over the ring the iron arm goes to the wall, clear of her fist
 # solid: the half width of what stops the body at the stone and at the lantern: her body (0.35) then stands as near as the clips reach (0.41 from the hook, 0.43 from the lantern on its stone)
-DOOR_LANTERN = dict(wide=0.2, tall=0.4, at=(1.15, 15.75), r=0.17, high=0.46, hood=(0.55, 1.2, 0.06), hood_at=(4.5, 3.66), hook=(0.40, 15.0, 1.49), arm=0.17, stand=(0.83, 14.92), solid=0.05)
+DOOR_LANTERN = dict(wide=0.2, tall=0.4, at=(1.15, 15.75), r=0.17, high=0.46, hood=(0.55, 1.2, 0.06), hood_at=(4.5, 3.66), rise=0.42, hook=(0.40, 15.0, 1.49), arm=0.17, stand=(0.83, 14.92), solid=0.05)
 # the candles before the porch of the church, one of the favours (parts/favours.py): where the two blocks with a dish stand under the open sky, their half width and height; and
 # where the lamps under glass wait, in the porch beside its front piers
 DOOR_CANDLES = dict(at=((-35.55, 2.0), (-35.55, 5.2)), half=0.2, high=0.42, lamps=((-36.85, 2.4), (-36.85, 5.2)))

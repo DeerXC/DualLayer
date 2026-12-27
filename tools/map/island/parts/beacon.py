@@ -287,7 +287,7 @@ def outside(mesh):
 
 
 def shoulder(mesh):
-    """The rock that bears the piers, one plain body in large faces that stands for the crag until its art is made: from beside the road up to the seats of the feet (spec.BEACON `rock`)."""""
+    """The rock that bears the piers, one plain body in large faces: from beside the road up to the seats of the feet (spec.BEACON `rock`)."""
     rows = [[S.tower_at(r, d, S.FLOOR + z) for r, z in ((r0, z0), (r0, z1), (r1, 0.6 * z2 + 0.4 * z1), (r1 - 0.12, z2), (B['stair']['bed'], z2))]
             for d, z0, r0, z1, r1, z2 in B['rock']]
     with mesh.part('rock'):
@@ -302,3 +302,14 @@ def shoulder(mesh):
             face = face[::-1] if back else face
             for k in range(1, len(face) - 1):
                 mesh.tri(face[0], face[k], face[k + 1], ROCK, 0, 0.9)
+    rows, rng = B['rock'], np.random.default_rng(23)
+    with mesh.part('rock', False):                                            # loose stones on the ledge between the piers, half sunk
+        for d, r, size in B['rubble']:
+            x, y, z = S.tower_at(r, d, S.FLOOR + float(np.interp(d, [row[0] for row in rows], [row[5] for row in rows])))
+            foot = [(x + size * q * math.cos(t), y + size * q * math.sin(t)) for t, q in ((2 * math.pi * (k + rng.uniform(-0.25, 0.25)) / 5, rng.uniform(0.45, 0.62)) for k in range(5))]
+            high = size * rng.uniform(0.45, 0.7)
+            head = [(x + 0.62 * (u - x), y + 0.62 * (v - y), z + high * rng.uniform(0.85, 1.1)) for u, v in foot]
+            for k in range(5):
+                j = (k + 1) % 5
+                mesh.quad((*foot[k], z - 0.1), (*foot[j], z - 0.1), head[j], head[k], tone(ROCK, L.ROCKSKIN['tones'][k % 3]), 0, 0.9)
+                mesh.tri(head[k], head[j], (x, y, z + high), tone(ROCK, 1.05), 0, 0.9)
