@@ -286,7 +286,8 @@ PLANTS = dict(
           ('pine', -28.9, 0.6, 0.72, 'pit', 0),
           # one large tree in each court (DESIGN 7.2)
           ('pine', 37.0, 8.6, 1.2, 'seat', 0), ('pine', -10.2, -6.2, 1.0, 'seat', 0), ('pine', -31.85, -13.8, 1.25, 'seat', 0), ('pine', -18.3, 38.2, 1.12, 'seat', 0),
-          ('pine', 13.0, 35.2, 1.12, 'seat', 0)),
+          ('pine', 13.0, 35.2, 1.12, 'seat', 0),
+          ('shrub', -2.75, 18.75, 0.42, 'pot', 0)),      # the lighthouse's court, past the bench
     # metres. A pot: its radius at the rim and its height; a planter: long, wide and high, with plants at `at` along it; a pit: the side of its kerb and its height; a seat: a pit whose kerb is wide and high enough to sit on
     holders=dict(pot=dict(r=0.33, h=0.5, at=(0.0,)), planter=dict(long=1.5, wide=0.5, h=0.42, at=(-0.48, 0.0, 0.48)), pit=dict(side=1.3, kerb=0.14, h=0.12, at=(0.0,)), seat=dict(side=1.3, kerb=0.32, h=0.45, at=(0.0,)),
                  soil=0.06),       # the earth lies this far under the rim
@@ -333,7 +334,7 @@ FLOWERS = dict(
     borders=dict(every=0.55, wander=0.22, gap=0.15, size=(0.85, 1.35), way=0.12, find=1.0, house=0.12, steep=52.0,
                  lines=(dict(name='churchrock', line=((-32.4, 12.3), (-30.6, 11.2), (-29.2, 9.9), (-27.7, 8.6), (-26.6, 7.6)), kinds=(('spires', 0), ('carpet', 0), ('spires', 1), ('carpet', 1))),
                         dict(name='churchroad', line=((-26.5, 0.4), (-26.2, 1.8), (-25.7, 2.7), (-24.6, 2.9)), kinds=(('carpet', 0), ('spires', 0), ('carpet', 1))),
-                        dict(name='lighthouse', size=(1.0, 1.55), line=((1.9, 15.6), (2.4, 15.25), (3.6, 15.9), (4.8, 16.9), (5.8, 18.1), (6.0, 19.6)), kinds=(('spires', 0), ('carpet', 1), ('spires', 1), ('carpet', 0))),
+                        dict(name='lighthouse', size=(0.6, 0.95), line=((2.25, 16.35), (1.95, 17.3), (1.35, 18.3), (0.55, 19.05), (-0.4, 19.6)), kinds=(('spires', 0), ('carpet', 1), ('spires', 1), ('carpet', 0))),
                         dict(name='stallbank', size=(0.7, 1.25), line=((29.6, -8.8), (30.2, -7.0), (30.7, -5.6), (31.0, -4.6)), kinds=(('carpet', 0), ('spires', 0), ('carpet', 1), ('carpet', 0))),
                         dict(name='stallmid', size=(0.9, 1.4), line=((31.4, -8.9), (31.7, -7.4), (32.0, -5.6)), kinds=(('carpet', 1), ('carpet', 0), ('carpet', 0))),
                         dict(name='stallwall', size=(0.75, 1.35), line=((33.0, -9.0), (32.9, -6.6), (32.9, -4.6)), kinds=(('spires', 1), ('carpet', 1), ('spires', 0), ('carpet', 0))))),

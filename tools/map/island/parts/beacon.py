@@ -9,6 +9,7 @@ import numpy as np
 from .. import land as L, spec
 from ..mesh import P
 from ..solids import beacon as S
+from . import goods
 from .blocks import tone
 
 STONE = (0.76, 0.67, 0.54)    # the masonry of the stair and the court
@@ -284,6 +285,22 @@ def outside(mesh):
     court_walls(mesh)
     gallery_ring(mesh)
     portal(mesh)
+    keepers_things(mesh)
+
+
+def keepers_things(mesh):
+    """What the keeper leaves by the wall of the court (spec.BEACON `oil`, `rope`): two cans of oil and a coil of rope, heavy enough for a night of wind. Drawn only."""
+    for k, (deg, r) in enumerate(B['oil']):
+        x, y, z = S.tower_at(r, deg, S.FLOOR + 0.015)
+        w, high, tin = 0.15 - 0.02 * k, 0.40 - 0.08 * k, (TEAL, (0.62, 0.36, 0.22))[k]
+        with mesh.part('iron', False):
+            mesh.cyl((x, y), w, w, z, z + high, tin, n=12)
+            mesh.cyl((x, y), w + 0.008, w + 0.008, z + 0.8 * high, z + 0.8 * high + 0.03, tone(tin, 0.75), n=12)
+            mesh.cyl((x, y), w, 0.045, z + high, z + high + 0.10, tone(tin, 0.9), n=12)
+            mesh.cyl((x, y), 0.045, 0.045, z + high + 0.10, z + high + 0.15, P['dark'], n=8)
+            mesh.tube((x - 0.10, y, z + high + 0.07), (x, y, z + high + 0.21), 0.012, 0.012, P['dark'], n=5)
+            mesh.tube((x, y, z + high + 0.21), (x + 0.10, y, z + high + 0.07), 0.012, 0.012, P['dark'], n=5)
+    goods.coil(goods.At(mesh, S.tower_at(B['rope'][1], B['rope'][0], S.FLOOR + 0.015)), 0.34, 3, 0.026)
 
 
 def shoulder(mesh):

@@ -45,6 +45,7 @@ def build_world():
     outside = ~contains_xy(pad, T.GX, T.GY)                                  # past the wall the ground is only cut down to the floor, never filled: the wall is the edge
     t['Hc'][:] = np.where(outside, np.minimum(t['Hc'], before), t['Hc'])
     under_the_shaft(t)
+    t['paved'] |= contains_xy(Polygon(solid_beacon.court_plan()), T.GX, T.GY)      # laid with flags (parts/floors.py)
     court = spec.HALL_UPPER['stair']                                          # the court before the door of the upper hall, level with its floor
     side = L.LEVEL['court_side']
     T.flatten_poly(t, sbox(court[0] - side, spec.HALL['c'][1] + spec.HALL['d'] / 2, court[0] + side, court[2] - L.LEVEL['court_short']), spec.HALL_UPPER['floor'],

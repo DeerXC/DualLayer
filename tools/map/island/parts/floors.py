@@ -8,8 +8,9 @@ import shapely
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
-from .. import land as L, terrain as T
+from .. import land as L, spec, terrain as T
 from ..geo import seeded
+from ..solids import beacon
 from . import tubs
 
 # the places in a triangle where the ground under it is read: shares of its three corners
@@ -58,13 +59,40 @@ def ring_stones(centre, seat, rng):
     return out
 
 
+def court_of_the_light():
+    """(stones, grass) of the court before the lighthouse's door: flags in rings round the shaft (spec.BEACON `paved`), no joint of a ring over one of the ring within it but by chance, and at the
+    foot of the wall a strip that is left to the grass."""
+    F, S, Q = L.FLAGGED, spec.BEACON, spec.BEACON['paved']
+    rng = seeded('court floor', 'lighthouse')
+    (a, b), high = Q['turn'], spec.LIGHT['floor']
+    ring = lambda r0, r1, d0, d1: Polygon([beacon.tower_at(r, d, 0.0)[:2] for r, turn in ((r0, np.linspace(d0, d1, 5)), (r1, np.linspace(d1, d0, 5))) for d in turn])
+    edge = Polygon(beacon.court_plan()).buffer(-S['wall']['thick'], join_style='mitre')
+    room = edge.buffer(-Q['strip'], join_style='mitre').union(ring(0.0, Q['mouth'][2], *Q['mouth'][:2]))      # and out to where the road begins to fall, where no wall stands
+    stones, r = [], Q['inner']
+    while r < max(far for _deg, far in S['court']):
+        d = a
+        while d < b - 1.0:
+            end = d + math.degrees(rng.uniform(*Q['long']) / (r + Q['rows'] / 2))
+            end = b if b - end < math.degrees(0.5 * Q['long'][0] / r) else end
+            q = ring(r, r + Q['rows'], d, end).buffer(-F['joint'] / 2).intersection(room)
+            q = max(shapely.get_parts(q), key=lambda p: p.area, default=q)
+            q = q.buffer(-F['worn'], join_style='mitre').buffer(F['worn'], quad_segs=1)
+            colour = Q['colours'][rng.integers(len(Q['colours']))]
+            if q.geom_type == 'Polygon' and q.area >= F['least']:
+                stones.append((q.simplify(0.01), colour, high, *Q['mouth'][3:]))
+            d = end
+        r += Q['rows']
+    walled = unary_union([ring(0.0, 9.0, d0, d1) for d0, d1, _foot in S['walls']])
+    return stones, [edge.difference(room).intersection(walled)]
+
+
 def lay_floors(t, blds):
-    """(stones, grass): the stones of the floors, each a Polygon with its colour and the height of its court, and the strips of grass as one shape. A stone laid later is cut by those laid before it, the
+    """(stones, grass): the stones of the floors, each a Polygon with its colour, the height of its court, and how far under it and how tilted the stone may lie, and the strips of grass as one shape. A stone laid later is cut by those laid before it, the
     ways first and the ring after them; what is left smaller than `least` m², or lies less than `inside` of itself in the court, is not laid."""
     F = L.FLAGGED
     houses = [b['poly'] for b in blds]
     flights = unary_union([LineString(w['p']).buffer(w['w'] / 2 + 0.36, cap_style='flat') for w in t['ways'] if w['kind'] == 'stair'])    # the flights with their cheeks
-    stones, grass = [], []
+    stones, grass = court_of_the_light()
     for name, floor in L.COURT_FLOORS.items():
         court = Polygon(L.COURTS[name]['at'])
         rng = seeded('court floor', name)
@@ -82,7 +110,7 @@ def lay_floors(t, blds):
             if q.geom_type != 'Polygon' or q.area < F['least'] or q.intersection(court).area < F['inside'] * q.area:
                 continue
             taken = taken.union(q.buffer(F['joint']))
-            stones.append((q.simplify(0.01), colour, L.COURTS[name]['z']))
+            stones.append((q.simplify(0.01), colour, L.COURTS[name]['z'], F['level'], F['tilt']))
         kept = unary_union([LineString(line).buffer(F['wide'] / 2 + 0.1) for line in floor['ways']])
         beside = [h.buffer(F['grass'] + 0.12) for h in houses if h.distance(court) < 0.5]        # past the plinth, all round the house
         grass.append(unary_union(beside).difference(unary_union(houses + [kept, flights, taken])))
@@ -103,7 +131,7 @@ def flags(t):
     down to its lane. Laid are only the stones on the level of the court, and none that lies by itself (`company`)."""
     F, H = L.FLAGGED, t['Hc']
     out = []
-    for q, colour, level in t['floors'][0]:
+    for q, colour, level, under, tilt in t['floors'][0]:
         q = shapely.geometry.polygon.orient(q)
         pts = np.array(q.exterior.coords)[:-1]
         tris = np.array([np.array(p.exterior.coords)[:3] for p in shapely.get_parts(shapely.constrained_delaunay_triangles(q))])
@@ -114,10 +142,10 @@ def flags(t):
         lift = max(float((ground - stone).max()), 0.0) + F['over']
         if (stone + lift - ground).max() > F['proud']:                           # a bump or a ledge under it: no stone
             continue
-        if np.abs(corners - level).max() > F['level']:                           # where the ground leaves the level for a lane or a bank the floor ends
+        if np.abs(corners - level).max() > under:                           # where the ground leaves the level for a lane or a bank the floor ends
             continue
         fall = np.linalg.lstsq(np.c_[tris.reshape(-1, 2), np.ones(3 * len(tris))], corners.ravel(), rcond=None)[0][:2]
-        if math.hypot(*fall) > F['tilt']:                                        # and where it begins to fall: tilted stones there lay like shards
+        if math.hypot(*fall) > tilt:                                        # and where it begins to fall: tilted stones there lay like shards
             continue
         high = lambda p: (*p, float(T.surface(H, p[:1], p[1:])[0]) + lift)
         out.append(('flag', [high(p) for p in pts], 1.0, colour, [[high(p) for p in tri] for tri in tris]))

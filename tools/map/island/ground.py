@@ -18,6 +18,7 @@ from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
 from . import carve, land as L, terrain as T
+from .solids import beacon
 
 SQUARE_PAVED = box(*L.PAVED['square'])                     # the market square, paved
 CHURCH_PAVED = L.PAVED['church']                           # the church square, paved: centre, radius
@@ -109,6 +110,7 @@ def kinds(t):
         paint(box(*at), 'lane')
     for c in L.COURTS.values():                 # beaten sand between the flags, up to the treads: the stone round the head of a stair lay in a court as a pale blotch
         paint(Polygon(c['at']), 'lane')
+    paint(Polygon(beacon.court_plan()), 'lane')
     if 'floors' in t:                                # the strips of grass at the houses of the courts
         paint(t['floors'][1], 'grass')
     if 'cliffs' in t:                                # the faces of the cliffs are drawn by this map (town): rock all over, whatever lies at their top
