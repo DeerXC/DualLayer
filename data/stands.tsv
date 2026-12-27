@@ -4,7 +4,8 @@
 #   moment  night, noon or evening
 #   stand   the feet: x y z in metres, the game's axes (y up); ? while the map has no place: the person is then not there
 #   yaw     degrees, 0 north, 90 east, as in data/photos.tsv; ? with the place
-#   idle    what they do: stand, talk, sit, crouch, watch (glad, the eyes on Suzu as she sings) or listen (the same, calm). The feet of one who sits are before the seat: the hips are 0.45 m behind them
+#   idle    what they do: stand, talk, sit, crouch, watch (glad, the eyes on Suzu as she sings) or listen (the same, calm). The feet of one who sits are before the seat: the hips are 0.45 m behind them. With `:NAME`: a loop of their own,
+#           [loop.NAME] of the keys of their model, in place of the one of the idle; who stands lets go of it for a word with Nagi
 #   when    empty: always; or the flag of a thread or a favour (scene/Day.h Threads), with ! before it for "not set"
 # The first row of a person and a moment whose `when` holds is used: the night after the aerial has other people than the night before.
 # the calm of the ending, on the square before the church (5.5): the flag sora is set as the finale ends.
@@ -30,19 +31,19 @@ suzu	evening	-35.0 24.6 1.0	180	stand	sea_watch
 suzu	evening	-2.40 1.42 -33.12	26	stand	
 suzu	night	-51.1 24.42 4.4	90	stand	sea_watch
 # where Suzu sings, the people go (8.9): the places of the finale's song (data/ending.tsv), between the pews
-crowd_a	night	-48 24.42 6.6	270	stand	sea_watch
-crowd_b	night	-46.6 24.42 2.8	270	stand	sea_watch
-crowd_c	night	-45.2 24.42 2.9	270	stand	sea_watch
-crowd_d	night	-48 24.42 2.7	270	stand	sea_watch
+crowd_a	night	-48 24.42 6.6	270	stand:hear	sea_watch
+crowd_b	night	-46.56 24.42 2.8	270	sit:hear	sea_watch
+crowd_c	night	-45.2 24.42 2.9	270	stand:hear	sea_watch
+crowd_d	night	-47.96 24.42 2.7	270	sit:hear	sea_watch
 gou	noon	28.55 9.92 -3.7	270	stand	
 gou	evening	28.55 9.92 -3.7	200	stand	
-gou	night	-43.2 24.42 3.4	270	stand	stair
+gou	night	-43.2 24.42 3.4	270	stand:hear	stair
 # the four of the boats: one of them on the quay before they sail, and all of them there once the radio has called them back
 aji	noon	-6.2 1 -26.3	60	stand	
-aji	night	-7.0 1 -26.0	68	stand	aerial
-sawa	night	-8.2 1 -26.5	80	talk	aerial
-buri	night	-8.0 1 -25.1	130	stand	aerial
-masu	night	-6.4 1 -27.0	20	stand	aerial
+aji	night	-7.0 1 -26.0	68	stand:saved	aerial
+sawa	night	-8.2 1 -26.5	80	stand:saved	aerial
+buri	night	-8.0 1 -25.1	130	stand:saved	aerial
+masu	night	-6.4 1 -27.0	20	stand:saved	aerial
 # the crowd (8.7, 9): the same people in every moment, as a face met twice is noticed. At noon the woman sells fruit on the market square and the old
 # woman buys, the student stands where the three ways cross, the man on the quay. In the evening ten wait before the stage and two look at the sea in the
 # west of the quay; where Suzu sings at the church, eight of them are there

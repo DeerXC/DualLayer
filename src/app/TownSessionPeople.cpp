@@ -55,12 +55,14 @@ void TownSession::AddStanding(day::Moment moment, const Vec3& seenFrom, std::vec
     {
         cast::Placed p{s->person, stand::BodyOf(*s), s->yaw, 0.0f, true, 1u << scene::SceneryOf(moment).state, s->idle};
         const bool low = s->idle == stand::Idle::Sit || s->idle == stand::Idle::Crouch;
-        if (!low && s->person == m_talk.With() && moment == m_scene.Moment())
+        const bool talks = s->person == m_talk.With() && moment == m_scene.Moment();
+        p.does = low || !talks ? s->does : std::string{}; // who stands lets go of it for a word with her
+        if (!low && talks)
         {
             const float toHer = std::atan2(seenFrom.x - p.feet.x, seenFrom.z - p.feet.z);
             p.yaw += m_talkView.Between() * std::remainder(toHer - p.yaw, 6.2831853f); // who stands turns to her while they talk
         }
-        p.reads = m_fan.Showing() && s->person == m_talk.With() && moment == m_scene.Moment();
+        p.reads = m_fan.Showing() && talks;
         p.headTurn = stand::HeadTurn(p.feet, p.yaw, seenFrom);
         people.push_back(p);
     }
@@ -87,7 +89,7 @@ void TownSession::MeetRounds()
     {
         if (stays)
         {
-            m_met.push_back({round->person, round->moment, true, now.feet, now.yaw, stand::Idle::Stand, round->flag, round->negated});
+            m_met.push_back({round->person, round->moment, true, now.feet, now.yaw, stand::Idle::Stand, "", round->flag, round->negated});
         }
     }
 }

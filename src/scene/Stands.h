@@ -39,6 +39,7 @@ struct Stand
     Vec3 feet{};
     float yaw = 0.0f; ///< UNITS: radians
     Idle idle = Idle::Stand;
+    std::string does; ///< a loop of their own in place of that of the idle; "": none
     std::string flag; ///< "": always
     bool negated = false;
 };
@@ -152,12 +153,18 @@ class Stands
             s.placed = true;
         }
         const char* idles[] = {"stand", "talk", "sit", "crouch", "watch", "listen"};
-        const auto* idle = std::find(std::begin(idles), std::end(idles), cells[4]);
+        const std::size_t colon = cells[4].find(':');
+        const auto* idle = std::find(std::begin(idles), std::end(idles), cells[4].substr(0, colon));
         if (idle == std::end(idles))
         {
             return tsv::Fail(error, number, "an idle is stand, talk, sit, crouch, watch or listen");
         }
         s.idle = static_cast<Idle>(idle - std::begin(idles));
+        s.does = colon == std::string::npos ? "" : cells[4].substr(colon + 1);
+        if (colon != std::string::npos && s.does.empty())
+        {
+            return tsv::Fail(error, number, "after the colon of an idle: a loop of their own");
+        }
         s.negated = !cells[5].empty() && cells[5][0] == '!';
         s.flag = cells[5].substr(s.negated ? 1 : 0);
         const std::vector<std::string>& flags = day::Threads();

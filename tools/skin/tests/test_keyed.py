@@ -257,7 +257,7 @@ class Motion(OnTheFigure):
         for person in ("teru", "suzu", "kochi", "gou"):
             file = ROOT / "data/motion" / (person + ".toml")
             motion, keys = keyed.read_motion(file), tomllib.loads(file.read_text(encoding="utf-8"))
-            wanted = {n for idle in idles[person] for n in (idle, {"stand": "talk", "sit": "sit_talk"}[idle])}
+            wanted = {n for idle in idles[person] for n in (*idle.split(":"), {"stand": "talk", "sit": "sit_talk"}[idle.split(":")[0]])}
             acts = {n for n in motion if re.fullmatch("(%s)_([0-9]|ask|answer)" % "|".join(sorted(wanted)), n)}
             self.assertEqual(set(motion) - acts - scenes, wanted, person)
             for name, clip, _ in keyed.cook_motion(self.rig, motion):
@@ -271,6 +271,16 @@ class Motion(OnTheFigure):
                     feet.append([self.place(g, s + "Toes") + [clip["side"][f], 0, 0] for s in ("left", "right")])
                 rolls = "feet" in keys.get("move", {}).get(name, {})          # up on the ball, which the joint of the toes goes round
                 self.assertLess(np.ptp(feet, axis=0).max(), 0.012 if rolls else 0.002, person + " " + name)
+
+    def test_a_loop_of_their_own(self):
+        """A stand with `:NAME` in data/stands.tsv: the keys of the model that data/cast.tsv gives them have that loop."""
+        rows = lambda name: [line.split("\t") for line in (ROOT / "data" / name).read_text(encoding="utf-8").splitlines()
+                             if line and not line.startswith("#")]
+        models = {row[0]: pathlib.PurePosixPath(row[1]).stem for row in rows("cast.tsv")}
+        own = [(row[0], row[4].split(":")[1]) for row in rows("stands.tsv") if ":" in row[4]]
+        self.assertGreater(len(own), 0)
+        for person, loop in own:
+            self.assertIn(loop, keyed.read_motion(ROOT / "data/motion" / (models[person] + ".toml")), person)
 
     def test_a_leg_in_the_air_is_settled(self):
         t = np.linspace(0.0, 1.0, 40)

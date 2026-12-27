@@ -735,6 +735,8 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The evening has layers: a dusk-blue sea, a golden horizon, ground that keeps its warm hue under violet walls (2026-12-27, DESIGN 6.4, 6.6, `[light.evening]`).
 - Bare earth has trodden patches, small stones and a damp rim beside the grass; the flags of the roads sit in it (2026-12-27, DESIGN 7.13, `shaders/groundmarks.hlsli`).
 - The student on trial: a jacket cut as pieces and checked in ten poses, her portraits, and one name that changes the figure everywhere; the earlier figure stays the default (2026-12-27, DESIGN 6.7, `tools/skin/jacket_cut.py`, `jacket_fit.py`).
+- Those who live after a rescue each move in their own way: the four of the boats on the quay, and in the church two sit and three stand; the hands that tie a line reach its knot (2026-12-27, `data/stands.tsv` idle `stand:NAME`, `data/motion/`).
+- The package takes the traveller from the config, and `-Trial` adds a second figure with a start file of its own (2026-12-27, `tools/package.ps1`).
 - The rock breaks along shared beds and eight joint directions into few large blocks, with its small cracks painted (2026-12-27, DESIGN 7.13, `parts/rockskin.py`, `shaders/rockface.hlsli`).
 - The bare bank from the market up to the hall lane, which could be climbed off any way, is rock now; the played opening takes the ways (2026-12-27, `tests/play_opening.txt`).
 - Rock fills the cliffs right under a house or a road (2026-12-27, DESIGN 7.13, `parts/rockskin.py` Clearance).
