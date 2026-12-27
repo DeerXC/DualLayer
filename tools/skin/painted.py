@@ -188,7 +188,7 @@ def plaster(cooked, images, colour, pad, edge):
 
 
 def beard(cooked, images, colour, share):
-    """Short and full: from the sideburns down, soft at its edge, over the lip as well; the mouth is left bare."""
+    """Short and full: from the sideburns down and over the lip as well, ending in single hairs; the mouth is left bare."""
     f = Features(cooked)
     high, mouth = f.high, f.mouth
 
@@ -197,9 +197,12 @@ def beard(cooked, images, colour, share):
         round_ = np.arctan2(place[:, 0], z + 0.02)
         grain = 0.5 * np.sin(round_ * 61 + y * 310) + 0.5 * np.sin(round_ * 97 - y * 230 + 1)
         edge = mouth - 0.040 * high + (x / (0.36 * high)) ** 2 * 0.20 * high + np.clip(0.02 * high - z, 0, None) * 2.2   # up before the ear
-        cheeks = smooth((edge - y) / (0.090 * high) + 0.45)
+        hairs = np.mean([np.sin(round_ * turn + y * lean) for turn, lean in ((71, 40), (127, -90), (211, 60), (337, -150))], 0)
+        edge = edge - 0.014 * high + 0.012 * high * hairs         # it ends in hairs, at no two places alike
+        cheeks = smooth((edge - y) / (0.038 * high) + 0.45)
         over = mouth + 0.062 * high - x * x / high
-        lip = smooth((over - y) / (0.022 * high) + 0.5) * smooth((0.235 * high - x) / (0.05 * high)) * (y > mouth - 0.06 * high)
+        lip = smooth((over - y) / (0.022 * high) + 0.5) * smooth((0.228 * high + 0.008 * high * hairs - x) / (0.022 * high))
+        lip = lip * (y > mouth - 0.06 * high)
         bare = smooth((1 - np.hypot(x / (0.105 * high), (y - mouth + 0.028 * high) / (0.020 * high))) * 2.0 + 0.5)
         ear = np.where(y > mouth + 0.04 * high, smooth((z + 0.115 * high) / (0.04 * high)), 1)
         return flat(len(place), colour) * (1 + 0.10 * grain[:, None]), np.maximum(cheeks, lip) * (1 - bare) * share * ear * (z > -0.05)
