@@ -76,7 +76,7 @@ The rule: two-beat katakana, half of one word, one theme per group.
 | Gou | カサゴ (scorpionfish, which lives in cracks in the rock) | A man who works with stone |
 | Katsu | カツオ (bonito, which spends its life on the open sea) | A life back and forth over the sea |
 
-The other islanders, 18 of the 20 names of the list among them, all have fish names cut short (アジ, タイ, ハモ, ...).
+The other islanders, 18 of the 21 names of the list among them, all have fish names cut short (アジ, タイ, ハモ, ...).
 The people of the crowd are those of the list, one face and one name: the name stands over what they say, as Nagi grew up among them. Each has one small matter (an apple for a grandmother without teeth, clogs on the wrong feet, a chair with three legs), said in the evening and ended in the night once they are saved (`data/talk.tsv`), so a name on the board has a face before it is read. In the memory one name is called aloud before the stage.
 Rejected: introductions, a longer talk for each, and portraits beside the names of the list, which would do the remembering for the player.
 The game never states the sentence: it is written in the mother's hand on the back of the old photo of the family of four on the studio wall (5.2).
@@ -377,7 +377,7 @@ For the program it is a table: each name belongs to a flag.
 |---|---|---|
 | The fishing boats | 4 | aerial |
 | Watching the sea on the quay | 9, and Suzu | sea watch |
-| The stair (people fleeing up from the lower town after the surge) | 3 | stair |
+| The stair (Gou at his prop, and three fleeing up from the lower town after the surge) | 4 | stair |
 | Favours | 2 | the awning, the candles |
 | Sora | 1 | the finale |
 
@@ -436,7 +436,7 @@ Rejected (2026-12-27):
 | Disaster | How |
 |---|---|
 | The surge floods the quay | a bank of water 2.6 m over the sea runs in with three crests and foam (`Models::SetSurge`, the seconds since it began; at the quay's edge after 3.4 s of its own time, which runs at 0.55 until the cut to the quay, so that the wave is seen for 2 s longer; then one paper lantern of the stage comes up on the flood, still burning); the harbour's boats ride it, and who is aboard with them: the singer on her stage and the five in the boats of the public (`TownData::BoatAt`, `RideWithBoat` in `shaders/character_pass.hlsli`: the turn and the lift of the boat's own vertices, so neither slides on the other). It covers the people, who are gone as it does: the captain on the pier's foot at 2.3 s, the people of the festival at 3.8 s. Its water is as murky along the view as it is downwards, so the wave hides the ferry behind it, and the foam hangs from its lip in threads that narrow to a point (`SurgeFoam`). The ground it covers is drawn without its light (`SurgeHides`): the flooded quay costs 5.8 ms of the 6, 6.1 before. The stage is the broken one from the stair's fall on, with the rest of the storm's props |
-| The stair collapses | the collapsed version swaps in (the night needs it anyway), with dust particles and rubble; the people who came up from the lower town are on the flight above the prop, past it as it breaks, and gone with the blink |
+| The stair collapses | the collapsed version swaps in (the night needs it anyway), with dust particles and rubble; the people who came up from the lower town are on the flight above the prop, past it as it breaks, Gou is at the prop, and all four are gone with the blink |
 | The lighthouse goes dark | its light is turned off (`town::AddLantern`); behind the title, and in the memory until beat 6, it burns |
 | A boat strikes the reef | four far boat lights go out one after the other (`town::AddBoatLights(out, ...)` in `scene/Lamps.h`, moved from 0 to 1); sound only, and the boat is not animated. The view looks out to sea from the horn on. The wreck before the quay (8.8) is not shown before the crash |
 
@@ -516,7 +516,7 @@ About 5 minutes.
 From the lighthouse to the square before the church, with everyone saved there.
 Each main character says one line (Suzu: 「聴いてくれた？」); the others are there and silent.
 Rejected: one of the crowd met on the way, on the bench that the storm has carried off, because everyone saved stands together here.
-Rejected: one line for everyone, because 20 names already weigh enough through the board and the notebook, and it saves about 2 days.
+Rejected: one line for everyone, because 21 names already weigh enough through the board and the notebook, and it saves about 2 days.
 Back on the gallery she takes the last photo (5.4, beat 5).
 
 ## 6. Art direction
@@ -950,7 +950,7 @@ Rejected: a sketch page in the notebook, because it costs 1.5 days.
 | A favour (8.6) | 3 |
 | A person's words (the crowd of twelve, a line or two in each moment, changing with the moment and the flags) | about 45 |
 | Sora's chalk drawings (in dead ends and corners: a cat, the lighthouse, a camera, Mum, ...; the last near the studio, answering the drawings on her room's wall) | 5 |
-| A second way up (the stall stair, after the stair thread; no shorter than the west steps, its worth is the three people) | 1 |
+| A second way up (the stall stair, after the stair thread; no shorter than the west steps, its worth is the four people) | 1 |
 
 A dead end always gives something: a chalk drawing, a view or a person who speaks.
 The chalk drawings outside (`parts/chalk.py`): a cat beside the door of the fish shop, the lighthouse in the lane over the market, a camera on the church's south wall, Mum on the bell tower's north side, and beside the studio a small figure at a red door. Their words are the author's; nothing reads them yet.
@@ -1370,12 +1370,12 @@ The stage floats before the quay, west of the pier: two workboats side by side, 
 
 | Part | Content |
 |---|---|
-| The night | the stall stair has collapsed, the rubble up to its vault, a broken timber prop beside it. One of the two ways from the market up the hill is gone, and three people with it |
+| The night | the stall stair has collapsed, the rubble up to its vault, a broken timber prop beside it. One of the two ways from the market up the hill is gone, and four people with it: Gou, who held the prop to the last, and the three who fled up |
 | Clues | night: the broken prop. Night: the arch of the market hall stands on stone pillars and has not fallen (the rule in plain view). N4: the lintel's crack and the prop. Gou at noon: 「ひびが入っててな。祭りが終わるまでは木でもたせる」. Gou's handcart on the stair's landing, with a block of stone on it |
 | The act | at noon or in the evening, push the handcart with the block under the lintel |
 | First try that fails | propping it with a crate of apples: in the night the crate is crushed, apples roll everywhere, and the stair fell anyway (load: timber breaks). The first return shows it, and Nagi says what she sees: 「りんごの箱が、つぶれてる。……木じゃ、もたないんだ」, half of the answer that the arch of the hall completes |
 | How it is seen | while she holds the cart the view is from beside her (as at a knot, 3.7); as it slides into its place the view goes back behind her under a short black, in which the mason lays the last stone, where the stone, the beam and its crack are in one picture; the keys go on by the view beneath it. Rejected: the camera itself turned aside, because the thing goes where the keys point and would leave its line |
-| Result in the night | the stair stands, and the three people who were on it are alive; the first return shows it, then Gou in the church, who says so (before, the picture was of an empty stair); as a way it saves nothing (5.1) |
+| Result in the night | the stair stands, and the four people who were at it are alive; the first return shows it, then Gou in the church, who says so (before, the picture was of an empty stair); as a way it saves nothing (5.1) |
 
 The portal and what is pushed are `island/parts/lintel.py`, their sizes `spec.py` STALL, CART, SLIDE and CRUSHED.
 The cart waits on the landing with three stones, clearly lower than the lintel, so that only the timber is seen to hold it. Under the lintel the mason sets one more stone and a plate, which close the stack to it: a single block left two metres of air over it, and nothing showed why the stair would stand.

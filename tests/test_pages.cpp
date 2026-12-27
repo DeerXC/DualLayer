@@ -4,7 +4,7 @@
 // The source stays ASCII: the Japanese names are read from data/, and a Japanese back is written in UTF-8 bytes.
 // What is checked:
 //   1. the lost: rows checked (faults refused with the line); the real list: 20 people, the counts and flags of
-//      DESIGN 4 (4 aerial, 10 sea watch with Suzu, 3 stair, 1 awning, 1 candles, 1 Sora), in six groups
+//      DESIGN 4 (4 aerial, 10 sea watch with Suzu, 4 stair, 1 awning, 1 candles, 1 Sora), in six groups
 //   2. the facts: rows checked; every fact a talk teaches has a row (Unwritten), in the real data and in a made one;
 //      every clue's fact of data/help.tsv has a row
 //   3. the list for a Day: headings and names in the file's order; a saved name Fading the first time the list is
@@ -116,8 +116,8 @@ void TestLost(const dl::talk::Talks& talks)
         std::printf("  %s\n", error.c_str());
         return;
     }
-    CHECK(p.LostRows().size() == 20);
-    const std::map<std::string, int> wanted = {{"aerial", 4}, {"sea_watch", 10}, {"stair", 3},
+    CHECK(p.LostRows().size() == 21);
+    const std::map<std::string, int> wanted = {{"aerial", 4}, {"sea_watch", 10}, {"stair", 4},
                                                {"awning", 1}, {"candles", 1},    {"sora", 1}};
     std::map<std::string, int> counted;
     for (const dl::pages::Lost& l : p.LostRows())
@@ -187,28 +187,28 @@ void TestList(const Pages& loaded)
     p.Settle(day);
     CHECK(p.List(day).empty() && p.Current().list.empty());
     day.Set(dl::pages::kCopied);
-    CHECK(Count(p.List(day), Ink::Fading) == 3);
+    CHECK(Count(p.List(day), Ink::Fading) == 4);
     day.Clear("stair");
     std::vector<dl::pages::ListLine> list = p.List(day);
-    CHECK(list.size() == 26 && list[0].heading && list[0].text == "the boats" && !list[1].heading);
-    CHECK(Count(list, Ink::Lost) == 20);
+    CHECK(list.size() == 27 && list[0].heading && list[0].text == "the boats" && !list[1].heading);
+    CHECK(Count(list, Ink::Lost) == 21);
     CHECK(p.Last() == Page::List);
     // the aerial done: the four of the boats fade the first time the list is shown, and are gone after
     day.Set("aerial");
     p.Show(Page::Album, day); // another page: the fade is still to come
     CHECK(Count(p.List(day), Ink::Fading) == 4);
     p.Show(Page::List, day);
-    CHECK(Count(p.Current().list, Ink::Fading) == 4 && Count(p.Current().list, Ink::Lost) == 16);
+    CHECK(Count(p.Current().list, Ink::Fading) == 4 && Count(p.Current().list, Ink::Lost) == 17);
     CHECK(Count(p.List(day), Ink::Fading) == 0 && Count(p.List(day), Ink::Saved) == 4);
     p.Show(Page::List, day);
     CHECK(Count(p.Current().list, Ink::Saved) == 4 && Count(p.Current().list, Ink::Fading) == 0);
-    // the stair done: only its three fade
+    // the stair done: only its four fade
     day.Set("stair");
     p.Show(Page::Knows, day);
     p.Show(Page::List, day);
-    CHECK(Count(p.Current().list, Ink::Fading) == 3 && Count(p.Current().list, Ink::Saved) == 4);
+    CHECK(Count(p.Current().list, Ink::Fading) == 4 && Count(p.Current().list, Ink::Saved) == 4);
     // a saved name keeps its place
-    CHECK(p.Current().list.size() == 26);
+    CHECK(p.Current().list.size() == 27);
     // a flag that saves no one changes nothing
     day.Set("something_else");
     CHECK(Count(p.List(day), Ink::Fading) == 0);
@@ -421,7 +421,7 @@ void TestLayout(const Pages& loaded)
         CHECK(dl::subtitle::DotSize(list.lineScale) == h / 360.0f);
         CheckFrame(list, w, h);
         // the whole list on its page
-        CHECK(list.hidden == 0 && list.rows.size() == 26);
+        CHECK(list.hidden == 0 && list.rows.size() == 27);
         CheckRows(list);
         CHECK(HeadingsLead(list, p.Current()));
         CHECK(list.listScale > list.lineScale);
@@ -646,7 +646,7 @@ void TestListFits(const Pages& loaded)
                         const float right = row.box.x + OverlayBatch::TextWidth(row.text.c_str(), l.listScale) + 0.45f * letter;
                         clear = clear && (right < photo.x - 0.5f * photo.w - lean || row.box.y + 1.1f * letter < photo.y - 0.5f * photo.h - lean);
                     }
-                    clear = clear && photo.x + 0.5f * photo.w + lean < w && photo.y + 0.5f * photo.h + lean < h && photo.h > 0.35f * h;
+                    clear = clear && photo.x + 0.5f * photo.w + lean < w && photo.y + 0.5f * photo.h + lean < h && photo.h > 0.3f * h; // at 720 and 2160 rows a third: larger letters, read all through the game, before a larger photo
                 }
             }
         }

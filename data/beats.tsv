@@ -110,6 +110,7 @@ opening	6	time:1.4	sound	stair_collapse
 opening	6		fade_out	0.1			
 opening	6	time:0.15	props	stair=collapsed			
 opening	6		props	stair_crowd=gone			
+opening	6		props	mason=gone			
 opening	6		fade_in	0.5			
 opening	6	time:1.6	props	boat_lights=on			
 opening	6		shot	lighthouse_dark			

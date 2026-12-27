@@ -38,9 +38,9 @@ figure	crowd_j	2.85 0.24 -32.59	270	afloat
 figure	crowd_b	2.85 0.24 -32.01	270	afloat
 figure	crowd_d	3.80 0.24 -32.01	270	afloat
 
-# 3: the propped stair with Gou
+# 3: the propped stair with Gou, who is still at his prop as it breaks (6) and gone with the blink
 shot	stair_lintel	26 10.4 -8	28.4 11.9 -3.6	0.3 3.7 0.3
-figure	gou	28.55 9.92 -3.7	250	crowd
+figure	gou	28.55 9.92 -3.7	250	mason
 
 # 4: the cottage on the summit, the box on the child's bed
 stand	home	4.7 34.8 7.9	252 -17	

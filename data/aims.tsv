@@ -19,9 +19,9 @@ haze	-	!stair sea_watch !candles candles_open	教会のハゼさんも。……�
 hira_tie	-	!stair sea_watch !awning awning_broken evening_wind	魚屋のヒラさんも。……日よけさえ、倒れなければ	夕方の布は、海から丘へなびいてた。……綱で引くなら、どっちだろう
 hira_wind	-	!stair sea_watch !awning awning_broken awning_pole	魚屋のヒラさんも。……日よけさえ、倒れなければ	結べる所は、ふたつ。……嵐の風は、どっちから来るんだろう。夕方なら、もう吹いてる
 hira	-	!stair sea_watch !awning awning_broken	魚屋のヒラさんも。……日よけさえ、倒れなければ	あの日よけ、昼は木の棒一本で立ってた
-arch	stair	!stair stone_arch names_copied	同じ嵐で、あの石の柱は残った。……階段の三人も、助けられる	木じゃ、だめだった。……石なら
+arch	stair	!stair stone_arch names_copied	同じ嵐で、あの石の柱は残った。……ゴウさんたちも、助けられる	木じゃ、だめだった。……石なら
 quay	sea_watch	!sea_watch names_copied	スズを、助けたい。……岸壁で、歌わせたくない	祭りの支度は、いつも市場の広間。……二階へは、裏の路地から		hall_upper
-stair	stair	!stair names_copied	階段の三人を、助けたい	崩れた階段のそばに、折れた柱が残ってた
+stair	stair	!stair names_copied	階段のゴウさんたちを、助けたい	崩れた階段のそばに、折れた柱が残ってた
 # the place once it was picked from the photos (scene/Where.h): until then nobody names it
 last_place	-	!sora sora_place	夕方の、あの扉へ。……ソラが、待ってる	夕方の写真は、西の岸壁から撮ってた
 last_wind	-	!sora !awning awning_pole	あとは、ソラと……魚屋のヒラさん	結べる所は、ふたつ。……嵐の風は、どっちから来るんだろう。夕方なら、もう吹いてる

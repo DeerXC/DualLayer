@@ -161,7 +161,7 @@ where.ask	nagi	night	!flag:sora		nagi		……ソラは、どこにいる？
 where.N1	nagi	night	photo:N1		nagi		灯台は、もう見た。……誰も、いなかった
 where.N2	nagi	night	photo:N2		nagi		港務所には、コチさんがずっといた。……ソラなら、気づいてる
 where.N3	nagi	night	photo:N3		nagi		広間に残ってたのは、スズの鞄だけだった
-where.N4	nagi	night	photo:N4		nagi		石段で見つかったのは、三人。……ソラは、いなかった
+where.N4	nagi	night	photo:N4		nagi		石段で見つかったのは、四人。……ソラは、いなかった
 where.N5	nagi	night	photo:N5		nagi		魚屋には、ヒラさんしかいなかった
 where.N6	nagi	night	photo:N6		nagi		教会にいたなら、誰かが見てる
 where.E1	nagi	night	photo:E1		nagi		舞台なら、スズが気づいてる

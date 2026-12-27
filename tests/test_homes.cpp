@@ -147,7 +147,7 @@ void TestData()
     }
     for (const auto& [person, flag] : flags)
     {
-        const bool without = person == "suzu" || person == "haze" || person == "sora";
+        const bool without = person == "suzu" || person == "haze" || person == "gou" || person == "sora";
         CHECK(homes[person] == (without ? 0 : 1));
     }
     const Day none;
