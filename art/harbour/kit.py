@@ -428,32 +428,77 @@ def plank_doors(b, M, mat, u0, u1, v, z0, z1, rng, width=0.16):
 
 
 # ---------------------------------------------------------------------------------------------------- the quay
+def turned(b, mat, x, y, profile, n=24):
+    """A turned body about the vertical at (x, y): bands between the (radius, height) of `profile`, from the foot up. A None in it is an edge: the bands on both sides of it share no points, so
+    that a smoothed material (Builder.objects smooth) is round about the axis and keeps the edge."""
+    bm = b.bm(mat)
+    runs = [[]]
+    for p in profile:
+        if p is None:
+            runs.append([runs[-1][-1]])
+        else:
+            runs[-1].append(p)
+    for run in runs:
+        rings = [[bm.verts.new((x + r * math.cos(2 * math.pi * i / n), y + r * math.sin(2 * math.pi * i / n), z)) for i in range(n)] for r, z in run]
+        for low, high in zip(rings, rings[1:]):
+            for i in range(n):
+                bm.faces.new((low[i], low[(i + 1) % n], high[(i + 1) % n], high[i]))
+
+
+def rope_ring(b, mat, x, y, z, r, thick, n=20, sides=6, gain=0.0):
+    """One turn of a rope lying flat, `gain` higher at its end than at its start."""
+    bm = b.bm(mat)
+    rings = []
+    for i in range(n + 1):
+        a = 2 * math.pi * i / n
+        rings.append([bm.verts.new((x + (r + thick * math.cos(c)) * math.cos(a), y + (r + thick * math.cos(c)) * math.sin(a), z + gain * i / n + thick * math.sin(c)))
+                      for c in (2 * math.pi * k / sides for k in range(sides))])
+    for p, q in zip(rings, rings[1:]):
+        for k in range(sides):
+            bm.faces.new((p[k], q[k], q[(k + 1) % sides], p[(k + 1) % sides]))
+
+
+def rope_along(b, mat, pts, thick, sides=6):
+    """A rope through the points as one skin: a tube for each pair showed its ends as teeth where the line bends."""
+    bm = b.bm(mat)
+    rings = []
+    for i, p in enumerate(pts):
+        d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        side = d.cross(Vector((0, 0, 1))).normalized()
+        up = side.cross(d)
+        rings.append([bm.verts.new(p + side * (thick * math.cos(c)) + up * (thick * math.sin(c))) for c in (2 * math.pi * k / sides for k in range(sides))])
+    for p, q in zip(rings, rings[1:]):
+        for k in range(sides):
+            bm.faces.new((p[k], p[(k + 1) % sides], q[(k + 1) % sides], q[k]))
+    bm.faces.new(rings[-1])
+
+
 def bollard(b, M, x, y, z, rope=None, rng=None):
-    """A cast-iron bollard: a plate let into the stone, a body narrowing to a waist and a flared head with a rim; `rope` (an angle in radians) a mooring line
+    """A cast-iron bollard: a plate let into the stone with four bolts, a body narrowing to a waist and a flared head with a worn, domed top; `rope` (an angle in radians) a mooring line
     leaving it toward the water, with a few turns round the waist."""
-    b.tube(M["iron"], (x, y, z - 0.02), (x, y, z + 0.04), 0.27, n=12)
-    b.tube(M["iron"], (x, y, z + 0.04), (x, y, z + 0.36), 0.20, n=14, r2=0.15)
-    b.tube(M["iron"], (x, y, z + 0.36), (x, y, z + 0.47), 0.15, n=14, r2=0.25)
-    b.tube(M["iron"], (x, y, z + 0.47), (x, y, z + 0.55), 0.26, n=14)
-    b.tube(M["iron_grey"], (x, y, z + 0.55), (x, y, z + 0.57), 0.2, n=14)
+    turned(b, M["iron"], x, y, [(r, z + h) if r else None for r, h in
+                                ((0.29, -0.02), (0.29, 0.035), (0, 0), (0.275, 0.05), (0, 0), (0.215, 0.05), (0.19, 0.09), (0.165, 0.18), (0.155, 0.28), (0.165, 0.35), (0.20, 0.41), (0.245, 0.45),
+                                 (0, 0), (0.262, 0.465), (0.262, 0.52), (0, 0), (0.24, 0.548))])
+    turned(b, M["iron_grey"], x, y, [(0.24, z + 0.548), (0.17, z + 0.572), (0.09, z + 0.583), (0.001, z + 0.587)])
+    for k in range(4):
+        a = math.pi / 4 + math.pi / 2 * k
+        b.tube(M["iron"], (x + 0.25 * math.cos(a), y + 0.25 * math.sin(a), z + 0.03), (x + 0.25 * math.cos(a), y + 0.25 * math.sin(a), z + 0.065), 0.02, n=6)
     if rope is not None:
         for k in range(3):                                                                                  # turns round the waist
-            b.tube(M["rope"], (x - 0.17, y, z + 0.30 + 0.05 * k), (x + 0.17, y, z + 0.32 + 0.05 * k), 0.025, n=5)
-            b.tube(M["rope"], (x, y - 0.17, z + 0.31 + 0.05 * k), (x, y + 0.17, z + 0.33 + 0.05 * k), 0.025, n=5)
+            rope_ring(b, M["rope"], x, y, z + 0.17 + 0.05 * k, 0.185, 0.026, gain=0.05)
         d = Vector((math.cos(rope), math.sin(rope), 0.0))
-        pts = [Vector((x, y, z + 0.33)) + d * (0.2 + 1.4 * t) + Vector((0, 0, -0.9 * t * t)) for t in (k / 6 for k in range(7))]
-        for a, c in zip(pts, pts[1:]):
-            b.tube(M["rope"], a, c, 0.028, n=5)
+        pts = [Vector((x, y, z + 0.33)) + d * (0.2 + 1.4 * t) + Vector((0, 0, -0.9 * t * t)) for t in (k / 9 for k in range(10))]
+        rope_along(b, M["rope"], pts, 0.028)
 
 
-def coil(b, M, x, y, z, r=0.32, turns=4):
-    """A coil of rope lying on the stone: rings a little smaller and higher each turn."""
+def coil(b, M, x, y, z, r=0.36, turns=5):
+    """A coil of rope laid down on the stone, a flat spiral with a second layer on its outer turns, and its loose end."""
     for k in range(turns):
-        rr = r - k * 0.045
-        n = 14
-        pts = [Vector((x + rr * math.cos(2 * math.pi * i / n), y + rr * math.sin(2 * math.pi * i / n), z + 0.03 + 0.04 * k)) for i in range(n + 1)]
-        for a, c in zip(pts, pts[1:]):
-            b.tube(M["rope"], a, c, 0.03, n=5)
+        rope_ring(b, M["rope"], x + 0.008 * (k % 2), y - 0.006 * (k % 3), z + 0.028, r - 0.057 * k, 0.028)
+    for k in range(2):
+        rope_ring(b, M["rope"], x - 0.012, y + 0.01 * k, z + 0.076, r - 0.03 - 0.057 * k, 0.028)
+    pts = [Vector((x + r * math.cos(a) + 0.25 * t, y - r * math.sin(a) - 0.12 * t * t, z + 0.028)) for t, a in ((k / 9, 0.5 * k / 9) for k in range(10))]
+    rope_along(b, M["rope"], pts, 0.028)
 
 
 def quay_lamp(b, M, x, y, z, height):
