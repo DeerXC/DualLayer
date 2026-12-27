@@ -268,10 +268,12 @@ void TownSession::BuildDrawTable(const Frame& frame)
     {
         m_movingLamps.push_back(LighthouseLamp());
     }
+    const Vec3 lookedFrom = m_camera.Position();
+    const float eyeAt[3] = {lookedFrom.x, lookedFrom.y, lookedFrom.z};
     const bool beam = m_endPeople == "lamp" && m_clock.Wound(); // the lamp room of the ending (docs/DESIGN.md 5.4 beat 2)
     if (beam)
     {
-        town::BeamLight(kBeamStart + m_clock.Beam(), m_movingLamps);
+        town::BeamLight(kBeamStart + m_clock.Beam(), eyeAt, m_movingLamps);
     }
     LightDoorLantern();
     for (int i = 0; i < 4 && m_mastLamps >= 0.0f; ++i)
@@ -289,9 +291,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
     }
     m_gpu.models.SetMovingLamps(m_movingLamps);
     const LightingSettings& light = m_gpu.models.Lighting();
-    const Vec3 lookedFrom = m_camera.Position();
-    const float eyeAt[3] = {lookedFrom.x, lookedFrom.y, lookedFrom.z};
-    drawn = town::AddLantern(lantern, eyeAt, table, drawn, kDrawCapacity);
+    drawn = town::AddLantern(lantern, eyeAt, table, drawn, kDrawCapacity, beam);
     if (fathers)
     {
         drawn = town::AddGroundLamp(fathersLamp, table, drawn, kDrawCapacity);
@@ -300,7 +300,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
     drawn = m_clockParts.AddDraw(m_clock.Crank(), m_clock.Share(), lookedFrom, table, drawn, kDrawCapacity);
     if (beam)
     {
-        drawn = town::AddBeam(kBeamStart + m_clock.Beam(), eyeAt, table, drawn, kDrawCapacity);
+        drawn = town::AddBeam(kBeamStart + m_clock.Beam(), eyeAt, m_gpu.models.Time(), table, drawn, kDrawCapacity);
     }
     if (m_boats != Boats::None)
     {

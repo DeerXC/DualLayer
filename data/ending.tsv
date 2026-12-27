@@ -40,7 +40,7 @@ figure	teru	-5.56 58.4 12.91	10	lamp
 stand	crank	-5.6 58.4 14.2	90 0	
 figure	sora	-6.2 58.4 14	80	lamp
 # ... and the beam, once the weight is up: from the air behind the lighthouse, over the town to the harbour and the sea
-shot	beam_sea	6 66 40	-9 52 -20	0 14 0
+shot	beam_sea	8 74 48	-8 50 -14	0 14 0
 
 # the gallery before the first photo: her place in it, and her eyes 20 degrees over its view (data/beats.tsv gallery)
 stand	first_photo	-2.14 58.4 11.34	155 -20	

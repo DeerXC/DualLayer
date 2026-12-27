@@ -378,15 +378,47 @@ inline bool LanternBurns(bool told, const scene::Scenery& shown)
     return told || shown.state == scene::kStateEvening;
 }
 
+/// The glow of the lantern in the rain of the ending, seen from the air near it: a white heart, a warm yellow round it and a dark orange far out, each wider and
+/// weaker, so that it has no rim. WHY not the one ball of the other moments (AddLantern): it is made for an eye 75 m
+/// away on the quay and covers the sky behind it; from 30 m it was a flat orange disc. `out` has room for kStormGlows. Returns the new count.
+inline constexpr int kStormGlows = 3;
+inline int StormGlow(scene::SceneObject* out, int count)
+{
+    struct Layer
+    {
+        float across, core, green, blue, glow; // UNITS: metres, metres, sRGB, sRGB, strength
+    };
+    constexpr Layer kLayers[] = {{4.0f, 0.5f, 0.96f, 0.86f, 1.5f}, {11.0f, 0.7f, 0.80f, 0.42f, 0.9f}, {34.0f, 1.0f, 0.70f, 0.38f, 0.34f}}; // TUNE
+    scene::SceneObject o{};
+    o.shape = scene::ShapeKind::Sphere;
+    o.checker = scene::kMatHalo;
+    o.shininess = kNeverOut;
+    o.colorSrgb[0] = 1.0f;
+    o.position[0] = kLanternAt.x;
+    o.position[1] = kLanternAt.y;
+    o.position[2] = kLanternAt.z;
+    for (const Layer& layer : kLayers)
+    {
+        o.scale[0] = o.scale[1] = o.scale[2] = layer.across;
+        o.colorSrgb[1] = layer.green;
+        o.colorSrgb[2] = layer.blue;
+        o.shineStrength = layer.core;
+        o.glow = layer.glow;
+        out[count++] = o;
+    }
+    return count;
+}
+
 /// The lantern of the lighthouse, lit or dark: while `lit`, a band of light round each band of the lens, in every prop state; else nothing
 /// is added, and the drawn lens is dark glass. From the town, far below, the parapet hides the lens: an `eye` outside sees the panes
 /// over the parapet full of light, and the glow in the air. The caller says it every frame. Returns the new count.
 /// WHY objects and no lamp of the shader: in the storm no lamp of the town burns
 /// (docs/DESIGN.md 6.11); what is seen from the town is the light itself. WHY no mask of the town file: the lamp goes out in the
 /// middle of the storm state (DESIGN 5.1 beat 6).
-inline int AddLantern(bool lit, const float eye[3], scene::SceneObject* out, int count, int capacity)
+/// `storm`: in the rain of the ending the glow in the air is that of StormGlow in place of the one ball.
+inline int AddLantern(bool lit, const float eye[3], scene::SceneObject* out, int count, int capacity, bool storm = false)
 {
-    if (!lit || out == nullptr || count < 0 || count + kLanternBands + 2 > capacity)
+    if (!lit || out == nullptr || count < 0 || count + kLanternBands + 1 + (storm ? kStormGlows : 1) > capacity)
     {
         return count;
     }
@@ -415,6 +447,10 @@ inline int AddLantern(bool lit, const float eye[3], scene::SceneObject* out, int
     o.scale[1] = kLanternPane[1];
     o.glow = 1.0f;
     out[count++] = o;
+    if (storm)
+    {
+        return StormGlow(out, count);
+    }
     o.shape = scene::ShapeKind::Sphere;
     o.position[1] = kLanternAt.y;
     o.scale[0] = o.scale[1] = o.scale[2] = kLanternHalo;

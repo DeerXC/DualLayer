@@ -190,16 +190,20 @@ float SailImage(float3 p, float3 n, float3 v, float2 variance, float soft, float
     return image * lerp(WATER_SAIL_SHEEN * lit, 0.4 + 0.6 * lit, strokes);
 }
 
-// The light of the lighthouse's beam on a lying piece of the sea at p (scene/Clockwork.h BeamLight). The two lamps that reach over WATER_BEAM_REACH are the ends
-// of a line of light: each place takes it from the nearest point of the line, so the patch is one, as long as the line, along the beam's bearing. Lamps in a row
-// left a gap between their pools. The water shows other lamps as images alone. They are moving lamps, and those are the first of the batch (render/Lights.h
-// SelectLamps): six are looked at, however many burn.
+// The light of the lighthouse's beam on a lying piece of the sea at p (scene/Clockwork.h BeamLight): a cone. The two lamps that reach over WATER_BEAM_REACH are
+// marks on its middle, the farther one twice as far from the lens as the nearer, so the lens is found from them. The sea is lit where the cone comes down on it,
+// a long streak in line with the drawn beam, and a little under the way there. Marks and no constants of its own: the water costs nothing more while no beam is
+// lit. They are moving lamps, and those are the first of the batch (render/Lights.h SelectLamps): six are looked at, however many burn.
 #define WATER_BEAM_REACH 500.0 // UNITS: metres
-#define WATER_BEAM_BODY 0.012  // what the body of the water gives back of it: little, or it lies on it as a brown haze; the foam shows it
+#define WATER_BEAM_LIGHT 30.0  // in the middle of the cone, before the air takes its part
+#define WATER_BEAM_OPENS 0.075 // half its width for each metre from the lens. KEEP IN SYNC by eye: scene/Clockwork.h kBeamOpens
+#define WATER_BEAM_SPILL 0.07  // of it, on the sea right under the beam, however high it passes: the rain throws it down. TUNE
+#define WATER_BEAM_AIR 500.0   // UNITS: metres
+#define WATER_BEAM_BODY 0.010  // what the body of the water gives back of it: a soft pool, no more, or it hangs on it as an orange mist; the foam glints
 #define WATER_BEAM_FOAM 1.5
 float3 WaterBeam(float3 p)
 {
-    float4 ends[2] = {float4(0.0, 0.0, 0.0, 0.0), float4(0.0, 0.0, 0.0, 0.0)};
+    float4 marks[2] = {float4(0.0, 0.0, 0.0, 0.0), float4(0.0, 0.0, 0.0, 0.0)};
     float3 tint = float3(0.0, 0.0, 0.0);
     int found = 0;
     const int count = min(LitLampCount(), 6);
@@ -208,7 +212,7 @@ float3 WaterBeam(float3 p)
     {
         if (i < count && lampPos[i].w > WATER_BEAM_REACH)
         {
-            ends[found > 0 ? 1 : 0] = lampPos[i];
+            marks[found > 0 ? 1 : 0] = lampPos[i];
             tint = lampTint[i].xyz;
             ++found;
         }
@@ -217,11 +221,17 @@ float3 WaterBeam(float3 p)
     {
         return float3(0.0, 0.0, 0.0);
     }
-    const float3 along = ends[1].xyz - ends[0].xyz;
-    const float3 lamp = ends[0].xyz + along * saturate(dot(p - ends[0].xyz, along) / max(dot(along, along), 1.0));
-    const float3 toLamp = lamp - p;
-    const float metres = length(toLamp);
-    return tint * (LampAttenuation(metres, ends[0].w) * saturate(toLamp.y / metres));
+    const bool first = marks[0].y > marks[1].y; // the beam goes down: the nearer mark is the higher one
+    const float3 nearer = first ? marks[0].xyz : marks[1].xyz;
+    const float3 between = (first ? marks[1].xyz : marks[0].xyz) - nearer;
+    const float3 fromLens = p - (nearer - between);
+    const float3 along = normalize(between);
+    const float ahead = max(dot(fromLens, along), 0.0);
+    const float halfWide = 1.0 + WATER_BEAM_OPENS * ahead;
+    const float off = length(fromLens - along * ahead) / halfWide;
+    const float beside = abs(fromLens.x * along.z - fromLens.z * along.x) / (3.0 * halfWide);
+    const float cone = exp(-off * off) + WATER_BEAM_SPILL * exp(-beside * beside);
+    return tint / max(max(tint.r, tint.g), 1.0e-4) * (WATER_BEAM_LIGHT * cone * exp(-ahead / WATER_BEAM_AIR) * saturate(ahead - 1.0));
 }
 
 // The lights the water at p mirrors (reflect.hlsli WaterSpecular, DESIGN 6.6): the sun or the moon and the lit lamps,

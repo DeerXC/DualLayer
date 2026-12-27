@@ -1023,6 +1023,13 @@ void TestLantern()
     CHECK(tn::AddLantern(true, quay, table, 3, 32) == 5 + tn::kLanternBands);
     CHECK(table[3 + tn::kLanternBands + 1].checker == dl::scene::kMatHaloOver);
     CHECK(tn::AddLantern(true, quay, table, 3, 4 + tn::kLanternBands) == 3);
+    // in the storm of the ending: layers, each wider and weaker than the one before, and nothing that covers the sky
+    CHECK(tn::AddLantern(true, quay, table, 3, 32, true) == 4 + tn::kLanternBands + tn::kStormGlows);
+    CHECK(tn::AddLantern(true, quay, table, 3, 5 + tn::kLanternBands, true) == 3);
+    for (int k = 4 + tn::kLanternBands; k < 4 + tn::kLanternBands + tn::kStormGlows; ++k)
+    {
+        CHECK(table[k].checker == dl::scene::kMatHalo);
+    }
 
     // the drawn lens: the glass of the art round the axis of the tower at the height of each band, inside the light and close under it
     const tn::TownData& t = Town();

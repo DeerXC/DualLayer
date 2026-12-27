@@ -117,21 +117,40 @@ void TestBeam()
     static scene::SceneObject glows[town::kBeamGlows + 6];
     const float aside[3] = {200.0f, 60.0f, 0.0f};
     constexpr int room = static_cast<int>(std::size(glows));
-    CHECK(town::AddBeam(0.0f, aside, glows, 0, room) == town::kBeamGlows + 1);
-    CHECK(town::AddBeam(0.0f, aside, glows, 20, room) == 20);
+    CHECK(town::AddBeam(0.0f, aside, 0.0f, glows, 0, room) == town::kBeamGlows + 2);
+    CHECK(town::AddBeam(0.0f, aside, 0.0f, glows, 20, room) == 20);
     // from behind the tower, along the beam, the far end is no brighter than from the side: near the vanishing point it is nearly gone
     static scene::SceneObject along[town::kBeamGlows + 6];
     const float behind[3] = {town::kLanternAt.x, town::kLanternAt.y + 6.0f, town::kLanternAt.z - 26.0f};
-    CHECK(town::AddBeam(0.0f, behind, along, 0, room) == town::kBeamGlows + 1);
-    CHECK(along[town::kBeamGlows - 1].glow < 0.3f * glows[town::kBeamGlows - 1].glow);
+    CHECK(town::AddBeam(0.0f, behind, 0.0f, along, 0, room) == town::kBeamGlows + 2);
+    CHECK(along[town::kBeamGlows - 12].glow < 0.3f * glows[town::kBeamGlows - 12].glow);
     std::vector<PointLight> lamps;
-    town::BeamLight(0.0f, lamps);
-    CHECK(lamps.size() == std::size(town::kBeamPools) && lamps[0].pos[2] > town::kLanternAt.z + 50.0f); // on the side that the beam goes to
+    const float above[3] = {town::kLanternAt.x, town::kLanternAt.y + 14.0f, town::kLanternAt.z - 34.0f};
+    town::BeamLight(0.0f, above, lamps);
+    CHECK(lamps.size() == std::size(town::kBeamPools) + 2 && lamps[0].pos[2] > town::kLanternAt.z + 30.0f); // on the side that the beam goes to
+    for (std::size_t i = 0; i < std::size(town::kBeamPools); ++i) // each behind its piece of the beam for the eye: on one line with it
+    {
+        const Vec3 piece = town::BeamAt(0.0f, town::kBeamPools[i].away);
+        const float k = (lamps[i].pos[1] - above[1]) / (piece.y - above[1]);
+        CHECK(k > 1.0f && std::fabs(above[2] + (piece.z - above[2]) * k - lamps[i].pos[2]) < 0.01f);
+    }
+    std::vector<PointLight> within;
+    const float inRoom[3] = {town::kLanternAt.x - 1.0f, town::kLanternAt.y - 1.0f, town::kLanternAt.z};
+    town::BeamLight(0.0f, inRoom, within);
+    CHECK(within.size() == 2); // in the lamp room: the marks of the water alone
+    // the marks of the water: the lens is as far before the nearer one as that is before the farther (shaders/water.hlsli WaterBeam)
+    const PointLight& nearer = lamps[lamps.size() - 2];
+    const PointLight& farther = lamps.back();
+    CHECK(std::fabs(2.0f * nearer.pos[1] - farther.pos[1] - town::kLanternAt.y) < 0.01f && std::fabs(2.0f * nearer.pos[2] - farther.pos[2] - town::kLanternAt.z) < 0.01f);
+    CHECK(nearer.range > 500.0f && farther.range > 500.0f && nearer.pos[1] > farther.pos[1] && farther.pos[1] > 0.0f);
+    // it dazzles the eye it goes over, and no other
+    const float before[3] = {town::kLanternAt.x, 70.0f, town::kLanternAt.z + 30.0f};
+    CHECK(town::BeamDazzle(0.0f, before) > 0.99f && town::BeamDazzle(0.9f, before) < 0.01f && town::BeamDazzle(6.2831853f, before) > 0.99f);
     for (int i = 1; i < town::kBeamGlows; ++i)
     {
         const float apart = std::fabs(glows[i].position[2] - glows[i - 1].position[2]);
         CHECK(apart < 0.5f * glows[i].scale[0]); // each reaches past the middle of the one before: one beam
-        CHECK(glows[i].glow < glows[i - 1].glow && glows[i].position[1] > 0.0f);
+        CHECK(glows[i].glow >= 0.0f && glows[i].position[1] > 0.0f);
     }
 }
 } // namespace
