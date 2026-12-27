@@ -27,5 +27,5 @@ door_candles	end	-
 door_candles	candles	-35.55 24.85 3.6	open sky	1.8
 door_candles	lamps	-35.55 24.85 3.6	open sky	1.8
 door_lantern	end	-		
-door_lantern	yard	1.45 40.9 12.5	open sky	0.17
-door_lantern	eaves	1.45 40.9 12.5	under the eaves	0.17
+door_lantern	yard	1.15 40.9 15.75	open sky	0.17
+door_lantern	eaves	1.15 40.9 15.75	under the eaves	0.17

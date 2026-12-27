@@ -333,7 +333,7 @@ FLOWERS = dict(
     borders=dict(every=0.55, wander=0.22, gap=0.15, size=(0.85, 1.35), way=0.12, find=1.0, house=0.12, steep=52.0,
                  lines=(dict(name='churchrock', line=((-32.4, 12.3), (-30.6, 11.2), (-29.2, 9.9), (-27.7, 8.6), (-26.6, 7.6)), kinds=(('spires', 0), ('carpet', 0), ('spires', 1), ('carpet', 1))),
                         dict(name='churchroad', line=((-26.5, 0.4), (-26.2, 1.8), (-25.7, 2.7), (-24.6, 2.9)), kinds=(('carpet', 0), ('spires', 0), ('carpet', 1))),
-                        dict(name='lighthouse', size=(1.0, 1.55), line=((1.5, 15.3), (2.4, 15.25), (3.6, 15.9), (4.8, 16.9), (5.8, 18.1), (6.0, 19.6)), kinds=(('spires', 0), ('carpet', 1), ('spires', 1), ('carpet', 0))),
+                        dict(name='lighthouse', size=(1.0, 1.55), line=((1.9, 15.6), (2.4, 15.25), (3.6, 15.9), (4.8, 16.9), (5.8, 18.1), (6.0, 19.6)), kinds=(('spires', 0), ('carpet', 1), ('spires', 1), ('carpet', 0))),
                         dict(name='stallbank', size=(0.7, 1.25), line=((29.6, -8.8), (30.2, -7.0), (30.7, -5.6), (31.0, -4.6)), kinds=(('carpet', 0), ('spires', 0), ('carpet', 1), ('carpet', 0))),
                         dict(name='stallmid', size=(0.9, 1.4), line=((31.4, -8.9), (31.7, -7.4), (32.0, -5.6)), kinds=(('carpet', 1), ('carpet', 0), ('carpet', 0))),
                         dict(name='stallwall', size=(0.75, 1.35), line=((33.0, -9.0), (32.9, -6.6), (32.9, -4.6)), kinds=(('spires', 1), ('carpet', 1), ('spires', 0), ('carpet', 0))))),
