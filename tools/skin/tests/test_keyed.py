@@ -281,7 +281,15 @@ class Motion(OnTheFigure):
         own = [(row[0], row[4].split(":")[1]) for row in rows("stands.tsv") if ":" in row[4]]
         self.assertGreater(len(own), 0)
         for person, loop in own:
-            self.assertIn(loop, keyed.read_motion(ROOT / "data/motion" / (models[person] + ".toml")), person)
+            self.assertIn(loop, self.motions_of(models[person]), person)
+
+    def motions_of(self, model):
+        """The names of a model's motions: in its look, when tools/skin/person.py put it together out of the motions of others."""
+        look = ROOT / "data/character" / (model + ".toml")
+        own = tomllib.loads(look.read_text(encoding="utf-8")).get("motion") if look.is_file() else None
+        if own:
+            return {name for _, names in own["clips"] for name in names.split(",")}
+        return set(keyed.read_motion(ROOT / "data/motion" / (model + ".toml")))
 
     def test_a_leg_in_the_air_is_settled(self):
         t = np.linspace(0.0, 1.0, 40)
