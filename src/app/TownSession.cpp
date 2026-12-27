@@ -466,6 +466,7 @@ void TownSession::WalkAndUse(const Frame& frame)
         return;
     }
     const bool sinking = m_wayBack.Sinking();
+    ShowShove(frame.dt);
     if (Shoving(frame, sinking))
     {
         return; // the hands are on a thing to push: the body goes with it, it does not walk
@@ -523,6 +524,38 @@ void TownSession::WalkAndUse(const Frame& frame)
         }
         m_readNow = read;
         LookAtSheet(read);
+    }
+}
+
+/// From behind her the thing she pushes is hidden by herself: the deed that saves three people was not to be seen.
+void TownSession::ShowShove(float dt)
+{
+    constexpr float kLong = 20.0f; // UNITS: seconds: until she lets go
+    constexpr float kStands = 1.8f; // UNITS: seconds more once it stands
+    constexpr float kOver = 1.1f; // UNITS: metres over what is looked at: over the low walls of a landing
+    const bool holds = m_shove.Holding();
+    if (holds && m_shoveShown <= 0.0f && !m_shot.Active())
+    {
+        const Vec3 feet = m_player.SolidFeet();
+        const Vec3 axis = m_shove.Axis();
+        const Vec3 at{feet.x + 1.1f * axis.x, feet.y + 1.2f, feet.z + 1.1f * axis.z}; // UNITS: metres: the middle of its way
+        m_shoveShown = ShowHands(at, feet, 3.4f, kOver, kLong) ? kStands : 0.0f;
+        return;
+    }
+    if (m_shoveShown > 0.0f && !holds)
+    {
+        if (m_shoveShown >= kStands && m_wordsLeft > 0.0f) // it stands: seen again from where it stands
+        {
+            const Vec3 feet = m_player.SolidFeet();
+            const Vec3 axis{std::sin(m_avatarYaw), 0.0f, std::cos(m_avatarYaw)};
+            ShowHands({feet.x + axis.x, feet.y + 1.3f, feet.z + axis.z}, feet, 3.4f, kOver, kLong);
+        }
+        m_shoveShown = m_words.empty() || m_wordsLeft <= 0.0f ? 0.0f : m_shoveShown - dt; // let go of before it stands: nothing to look at
+        if (m_shoveShown <= 0.0f)
+        {
+            m_shoveShown = 0.0f;
+            m_shot.Release();
+        }
     }
 }
 

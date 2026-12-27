@@ -346,7 +346,8 @@ prompt::Shown TownSession::KeyPrompt(const Frame& frame, bool lineShown) const
     }
     now.walk = m_opening && !m_walkTold && active && told;
     now.notebook = m_offerBookLeft > 0.0f && active && told;
-    return prompt::OnScreen(ChoosePrompt(m_town, m_things, m_player, m_gpu.models.Target().state, active, offerMap, m_shove.Holding(), m_moveTold), now);
+    const bool looks = m_shoveShown > 0.0f && !m_shove.Holding(); // at what she has just set in its place: nothing else is offered yet
+    return prompt::OnScreen(ChoosePrompt(m_town, m_things, m_player, m_gpu.models.Target().state, active && !looks, offerMap, m_shove.Holding(), m_moveTold), now);
 }
 
 bool TownSession::LineShown() const

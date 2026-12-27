@@ -241,6 +241,11 @@ class TownSession
     bool m_knotShot = false;  ///< the shot that is on is that of the work at a knot: let go of as the hands are done
     float m_knotYaw = 0.0f;  ///< UNITS: radians: its heading, kept by the view behind her once the line is tied
     void ShowKnot(const Vec3& knot, const Vec3& feet);
+    /// The view of what she does with her hands `at` a place, from beside her: `out` metres off and `up` over it, for `hold` seconds at the most.
+    /// false: no place for the eye there. The keys go on by the view beneath it.
+    bool ShowHands(const Vec3& at, const Vec3& feet, float out, float up, float hold);
+    void ShowShove(float dt); ///< the block or the crate from beside her while she holds it, and for a moment once it stands
+    float m_shoveShown = 0.0f; ///< UNITS: seconds the view of the pushed thing stays; 0: it is not on
     /// E at the lantern of the lighthouse door: she takes it off its stone and hangs it on its hook (scene/LanternWork.h).
     void BeginLantern(const Vec3& feet);
     /// The lantern from her fist, on its way there, or swinging out on its hook; false: it is still at one of its places.

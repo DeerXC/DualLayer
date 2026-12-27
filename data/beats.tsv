@@ -317,10 +317,15 @@ stair_saved	12	time:1	shot	stair_night
 stair_saved	12	time:0.8	line		nagi	smile	階段が……立ってる
 stair_saved	12	time:3	shot	gou_night			
 stair_saved	12	time:0.8	line		gou	smile	三人とも、上がってきたよ。……石にして、よかった
-awning_saved	12	time:2	shot	awning_night			
-candles_saved	12	time:2	shot	candles_night			
-barrel_saved	12	time:2	shot	keg_night			
-teru_light_saved	12	time:2	shot	teru_night			
+# the favours: one line each, or the picture says nothing (drafts, 2026-12-27)
+awning_saved	12	time:1	shot	awning_night			
+awning_saved	12	time:0.8	line		nagi	smile	日よけが、もってる。……ヒラさん、無事だ
+candles_saved	12	time:1	shot	candles_night			
+candles_saved	12	time:0.8	line		nagi	smile	灯りが、消えてない。……入口が、見える
+barrel_saved	12	time:1	shot	keg_night			
+barrel_saved	12	time:0.8	line		nagi	smile	樽が、流されてない。……よかった
+teru_light_saved	12	time:1	shot	teru_night			
+teru_light_saved	12	time:0.8	line		teru	sorrow	ソラ……！　この灯りが、見えるか
 
 # The studio's door in the evening before the three threads are done: the right door, too early. Draft (2026-12-25)
 studio_shut	13		line		nagi	sorrow	……鍵が、かかってる。今は、みんなが先
