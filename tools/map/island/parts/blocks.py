@@ -186,8 +186,3 @@ def stop(mesh, x, y, z, long, deep, ang=0.0, soil=None):
 def emit_furniture(mesh, b, col):
     """A block of furniture of island/solids as a collider: one that a body could step on is raised to spec.BLOCK."""
     emit_block(mesh, b if b.z1 - b.z0 > spec.STEP + 0.01 else b._replace(z1=b.z0 + spec.BLOCK), col)
-
-
-def centre_half(b):
-    """The centre and the half extents of a block of island/solids, as the boxes of a thing are given."""
-    return (0.5 * (b.x0 + b.x1), 0.5 * (b.y0 + b.y1), 0.5 * (b.z0 + b.z1)), (0.5 * (b.x1 - b.x0), 0.5 * (b.y1 - b.y0), 0.5 * (b.z1 - b.z0))

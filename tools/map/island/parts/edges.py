@@ -14,6 +14,7 @@ from ..mesh import P
 from . import flights, floors, goods as G, roofs
 from .blocks import tone
 from .boulders import stone as broken_stone
+from .fair import crate_stack
 
 def grave_wall_plan():
     """The outline in plan of the piece of wall that holds the grave candles (spec.GRAVE_WALL), a face for the props to hang on."""
@@ -68,10 +69,11 @@ def north_landing(mesh):
 
 
 def shed_extras(mesh):
-    """A coil of rope and a crate on the shed roof."""
+    """A coil of rope and one of the fair's crates on the shed roof."""
     with mesh.part('wood', False):
         mesh.cyl((26.5, -17.2), 0.4, 0.4, spec.SHEDROOF_Z, spec.SHEDROOF_Z + 0.25, (0.55, 0.45, 0.30), n=10)
-        mesh.box((38.6, -16.4, spec.SHEDROOF_Z + 0.35), (0.9, 0.9, 0.7), 0.3, (0.7, 0.58, 0.38))
+    c = spec.ROOF_CRATE
+    crate_stack(mesh, c['at'], c['turn'], c['size'], spec.SHEDROOF_Z, spec.SHEDROOF_Z + c['high'], seeded('roof crate', *c['at']))
 
 
 def benches(mesh, t):

@@ -4,7 +4,8 @@ The order of the draws from the generator is part of the look: a change that mov
 """
 import math
 import numpy as np
-from shapely.geometry import MultiPoint
+from shapely.geometry import LineString, MultiPoint, Point
+from shapely.ops import unary_union
 
 from .. import land, terrain as T
 from ..geo import frame, seeded
@@ -192,10 +193,16 @@ def plinth_line(H, b, zbot, door=None, level=False):
     return segs
 
 
-def plinth(mesh, H, b, zbot, door=None, level=False, stone_face=True):
+def ways_walled(t):
+    """The ground of the ways with the walls beside them, in plan: a foot of rubble that came through such a wall stood in the way as loose slabs and splinters (plinth `ways`)."""
+    return unary_union([LineString(np.asarray(w['p'])[:, :2]).buffer(w['w'] / 2 + land.RUBBLE['clear'], cap_style='flat') for w in t['ways']])
+
+
+def plinth(mesh, H, b, zbot, door=None, level=False, stone_face=True, ways=None):
     """Draws the plinth of plinth_line in dry stone: a face, the ledge from its top back to the wall and a cheek where the top steps (at the door); and where the
     ground lies more than `deep` under the floor, a foot of rubble in front of it (`foot`, `rubble`), large stones under
-    the small ones of the plinth. `stone_face`: False leaves the stone of the plinth to the art, the foot stays. Drawn things (not stood on): the wall behind them is solid already."""
+    the small ones of the plinth. `stone_face`: False leaves the stone of the plinth to the art, the foot stays. Drawn things (not stood on): the wall behind them is solid already. `ways`: the ground
+    of the ways, where no stone of the foot is drawn."""
     p = land.PLINTH
     stone = spec.PLAIN['base']['colour']
     ledge = tone(stone, p['ledge'])
@@ -211,13 +218,16 @@ def plinth(mesh, H, b, zbot, door=None, level=False, stone_face=True):
                 mesh.quad((*f1, lo), (*w1, lo), (*w1, hi), (*f1, hi), stone, 0, 0.7)
     tops, faces = foot(H, b, zbot)
     r = land.RUBBLE
+
+    def clear(points):
+        return ways is None or not any(ways.contains(Point(q[:2])) for q in points)
     with mesh.part('stone', False):
-        for q in tops:
+        for q in filter(clear, tops):
             mesh.quad(*q, r['colours'][1], 0, 0.9)
-        for q in faces:
+        for q in filter(clear, faces):
             mesh.quad(*q, tone(r['colours'][0], r['core']), 0, 0.6)
         for quads, colour in rubble(H, b):
-            for q in quads:
+            for q in quads if clear(quads[0]) else ():
                 mesh.quad(*q, colour, 0, 0.9)
 
 

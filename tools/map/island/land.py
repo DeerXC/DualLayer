@@ -31,7 +31,7 @@ STONES = dict(slab=('stone', (0.70, 0.67, 0.61)), slab_b=('stone', (0.62, 0.61, 
               rough=('stone', (0.67, 0.61, 0.52)), rough_b=('stone', (0.61, 0.56, 0.49)), plank=('wood', (0.58, 0.47, 0.36)), timber=('wood', (0.44, 0.34, 0.26)),
               quay=('stone', (0.80, 0.73, 0.60)), quay_b=('stone', (0.72, 0.66, 0.56)), quay_edge=('stone', (0.74, 0.68, 0.58)), deck=('wood', (0.56, 0.44, 0.33)), rope=('wood', (0.66, 0.56, 0.40)), quay_face=('stone', (0.70, 0.63, 0.53)), quay_face_b=('stone', (0.62, 0.55, 0.48)),
               quay_wet=('stone', (0.36, 0.38, 0.29)), seaweed=('foliage', (0.24, 0.33, 0.16)), iron=('iron', (0.20, 0.20, 0.21)), rust=('stone', (0.55, 0.38, 0.27)), tar=('wood', (0.25, 0.20, 0.17)),
-              rubber=('iron', (0.14, 0.14, 0.15)))
+              rubber=('iron', (0.14, 0.14, 0.15)), enamel=('trim', (0.90, 0.87, 0.80)), painted=('iron', (0.33, 0.46, 0.43)))
 # UNITS: metres: the open side of a step that stands `least` or more over the ground, as laid stones (parts/flights.py laid_up): `course` high, split in two where longer than `long` or by the chance `split`, none
 # thinner than `sliver`. Bare, these sides stood beside the coursed walls as a row of blank boards
 STEP_SIDE = dict(least=0.42, course=0.24, long=0.75, split=0.4, sliver=0.1, joint=0.014, relief=(0.010, 0.026), chamfer=0.016, rough=0.006, tones=(0.82, 0.9, 0.96, 1.02))
@@ -502,8 +502,8 @@ UNDER_HOUSE = dict(front=1.2, rim=0.75, sill=0.6, hump=0.3)
 PLINTH = dict(height=0.6, rise=0.6, slack=0.15, out=0.12, step=0.5, door=0.7, deep=2.5, rock_out=0.35, rock_batter=0.08, rock_max=1.0,
               ledge=1.12)
 # the rubble of the foot of a house over a drop (houses.rubble): courses `high` m high of stones `long` m long, their corners drawn by up to `drawn` m, `joint` m between two of them, standing `proud` m out of the
-# dark core, their edges worn over `worn` m, the stones of the top course up to `over` m higher or lower than it
-RUBBLE = dict(high=(0.4, 0.6), long=(0.4, 0.7), drawn=0.05, joint=0.03, proud=(0.05, 0.14), worn=0.05, over=(-0.08, 0.22), colours=((0.80, 0.76, 0.68), (0.76, 0.72, 0.64), (0.72, 0.68, 0.60)), core=0.5)
+# dark core, their edges worn over `worn` m, the stones of the top course up to `over` m higher or lower than it; none within `clear` m of the edge of a way, where its wall stands
+RUBBLE = dict(high=(0.4, 0.6), long=(0.4, 0.7), drawn=0.05, joint=0.03, proud=(0.05, 0.14), worn=0.05, over=(-0.08, 0.22), clear=0.32, colours=((0.80, 0.76, 0.68), (0.76, 0.72, 0.64), (0.72, 0.68, 0.60)), core=0.5)
 # where a lane crosses a flight that climbs on through it: beside the flight the lane falls to the treads over `ease` m (carve.ease_crossings)
 CROSSING = [dict(flight='seastair', lane='lowlane', ease=1.5)]
 # where a way passes a house closer than that margin, the cut dug a slot between the way's edge and the wall, metres under the way; ground within `way` m of the edge

@@ -20,28 +20,6 @@ PAPER = (0.90, 0.86, 0.74)
 INK = (0.16, 0.14, 0.16)
 
 
-def crate(h):
-    """A shipping crate of planks, its twelve edges battened in darker wood and a brace across the face that turns to the square (the body of apple_crate). The
-    whole look lies inside the box (it is solid and pushed)."""
-    hu, hv, hw = h
-    t = 0.07                                                            # half the thickness of a batten
-    out = [(CUBE, (0.0, 0.0, 0.0), (2 * hu - 0.06, 2 * hv - 0.06, 2 * hw - 0.06), 0.0, 0.0, WOOD, 0.0)]
-    dark = tone(WOOD, 0.62)
-    for su in (-1, 1):                                                  # the four upright edges
-        for sv in (-1, 1):
-            out.append((CUBE, (su * (hu - t), sv * (hv - t), 0.0), (2 * t, 2 * t, 2 * hw), 0.0, 0.0, dark, 0.0))
-    for sw in (-1, 1):                                                  # the edges of the top and the foot
-        for s in (-1, 1):
-            out.append((CUBE, (0.0, s * (hv - t), sw * (hw - t)), (2 * hu - 4 * t, 2 * t, 2 * t), 0.0, 0.0, dark, 0.0))
-            if s < 0 or sw > 0:                                         # the foot of +u is not drawn: it is turned to the fill or the stair going up
-                out.append((CUBE, (s * (hu - t), 0.0, sw * (hw - t)), (2 * t, 2 * hv - 4 * t, 2 * t), 0.0, 0.0, dark, 0.0))
-    brace = ((2 * hv - 4 * t) ** 2 + (2 * hw - 4 * t) ** 2) ** 0.5
-    out.append((CUBE, (t - hu, 0.0, 0.0), (2 * t * 0.9, brace, 2 * t), 0.0, 0.785, dark, 0.0))      # a brace from corner to corner on the face of -u (a turn round u: the tilt)
-    return out
-
-
-# ---------------------------------------------------------------------------------------------------- drawings in cells (letters, a mason's mark)
-
 def cells(rows, cell, colour, glow=0.0, plane='wall', depth=0.006, at=0.0, centre=(0.0, 0.0)):
     """The '#' of `rows` (top row first) as parts: each run of a row is a strip, and a strip repeated in the rows under it grows into one rectangle (a ladder's rail is one part,
     not ten). plane 'wall': the drawing stands in the plane of u and w, `at` out along v; 'top': it lies in the plane of u and v, `at` up along w, its top row toward +v."""
@@ -122,64 +100,13 @@ def book_stand(h):
 
 
 def stub(h):
-    """The stub of the timber prop: a wet, dark post broken off, its top split, crumbs of wood round its foot."""
-    base = -h[2]
-    wet = (0.30, 0.22, 0.15)
-    out = [(CUBE, (0.0, 0.0, base + 0.22), (0.18, 0.18, 0.44), 0.1, 0.0, wet, 0.0),
-           (CUBE, (0.04, 0.03, base + 0.50), (0.08, 0.10, 0.14), 0.3, 0.0, tone(wet, 0.85), 0.0),
-           (CUBE, (-0.05, -0.03, base + 0.47), (0.07, 0.09, 0.08), -0.2, 0.0, tone(wet, 0.85), 0.0)]
-    for k, (du, dv) in enumerate(((0.2, 0.1), (-0.18, 0.15), (0.12, -0.2), (-0.22, -0.12), (0.26, -0.05))):
-        out.append((CUBE, (du, dv, base + 0.02), (0.06, 0.04, 0.04), 0.7 * k, 0.0, tone(wet, 1.1), 0.0))
-    return out
-
-
-# ---------------------------------------------------------------------------------------------------- the iron of the sea gate (parts/harbour.py gate_iron: the looks stay inside the blocks)
-
-IRON = (0.22, 0.21, 0.21)
-
-
-def portcullis(h):
-    """The portcullis of the sea gate: upright bars and three bands across."""
-    hu, hv, hw = h
-    out = []
-    n = max(2, int(2 * hv / 0.45))
-    for k in range(n + 1):
-        v = -hv + 0.06 + (2 * hv - 0.12) * k / n
-        out.append((CYLINDER, (0.0, v, 0.0), (min(0.12, 2 * hu), min(0.12, 2 * hu), 2 * hw), 0.0, 0.0, IRON, 0.0))
-    for w in ((-0.75, 0.0, 0.75) if hw > 0.8 else (0.0,)):
-        out.append((CUBE, (0.0, 0.0, w * hw), (2 * hu, 2 * hv, 0.12), 0.0, 0.0, tone(IRON, 0.85), 0.0))
-    return out
-
-
-def weight(h):
-    """A counterweight of the sea gate: a cast iron block, a band round its top and an eye for the chain."""
-    hu, hv, hw = h
-    return [(CUBE, (0.0, 0.0, -0.06), (2 * hu, 2 * hv, 2 * hw - 0.12), 0.0, 0.0, IRON, 0.0),
-            (CUBE, (0.0, 0.0, hw - 0.1), (2 * hu + 0.04, 2 * hv + 0.04, 0.14), 0.0, 0.0, tone(IRON, 0.8), 0.0),
-            (CYLINDER, (0.0, 0.0, hw - 0.01), (0.1, 0.1, 0.06), 0.0, 0.0, tone(IRON, 0.8), 0.0)]
-
-
-def chain(h):
-    """A chain of the sea gate: links along its length, each turned a quarter from the last."""
-    hu, hv, hw = h
-    n = max(1, min(30, int(2 * hw / 0.12)))      # at most 30 links (a look has at most 32 parts, dlt.MAX_PARTS): a long chain has longer links
-    return [(CUBE, (0.0, 0.0, -hw + (k + 0.5) * 2 * hw / n), (0.05 if k % 2 else 0.015, 0.015 if k % 2 else 0.05, 2 * hw / n * 0.95), 0.0, 0.0, IRON, 0.0)
-            for k in range(n)]
+    """The stub of the timber prop (art/close/slide.py prop_stub)."""
+    return pieces.close_look('prop stub', (0.0, 0.0, -h[2]))
 
 
 # ---------------------------------------------------------------------------------------------------- the market and the bell (solid boxes: inside)
 
-def apple_crate(h):
-    """A crate of the fair, its top row of apples showing over the boards."""
-    hu, hv, hw = h
-    lower = (hu, hv, hw - 0.04)
-    out = [(c[0], (c[1][0], c[1][1], c[1][2] - 0.04), *c[2:]) for c in crate(lower)]
-    for k, (du, dv) in enumerate(((-0.5, -0.5), (0.5, -0.5), (-0.5, 0.5), (0.5, 0.5))):
-        out.append((SPHERE, (du * hu * 0.9, dv * hv * 0.9, hw - 0.04), (0.08, 0.08, 0.08), 0.0, 0.0, (0.72, 0.16, 0.12), 0.0))
-    return out
-
-
-LOOKS = {'plaque': plaque, 'book stand': book_stand, 'stub': stub, 'portcullis': portcullis, 'weight': weight, 'chain': chain,
+LOOKS = {'plaque': plaque, 'book stand': book_stand, 'stub': stub,
          'cap stone': cap_stone}
 
 WALL_REACH = 2.5                      # metres from the place of a mark to the wall it is on

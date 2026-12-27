@@ -32,9 +32,9 @@ def count():
     return sum(map(len, close_meshes().values()))
 
 
-def close_look(name, at=(0.0, 0.0, 0.0), yaw=0.0, glow=0.0):
-    """The thing `name` of the file as parts of a look, its middle at `at` in the frame of the box, turned by yaw (radians)."""
-    return [(shape, tuple(map(float, at)), (1.0, 1.0, 1.0), yaw, 0.0, colour, glow) for shape, colour in close_meshes()[name]]
+def close_look(name, at=(0.0, 0.0, 0.0), yaw=0.0, glow=0.0, tilt=0.0):
+    """The thing `name` of the file as parts of a look, its middle at `at` in the frame of the box, turned by yaw, after a tilt round its own x (radians)."""
+    return [(shape, tuple(map(float, at)), (1.0, 1.0, 1.0), yaw, tilt, colour, glow) for shape, colour in close_meshes()[name]]
 
 
 def beside(box, turn, at):

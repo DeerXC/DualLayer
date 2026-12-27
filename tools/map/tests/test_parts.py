@@ -17,7 +17,7 @@ import kept  # noqa: E402
 from island import land, lots, spec, terrain, world  # noqa: E402
 from island.geo import spline  # noqa: E402
 from island.mesh import COLLIDER, Mesh  # noqa: E402
-from island.parts import aerial, blocks, boats, church, edges, favours, ferry, goods, harbour, home, lighthouse, lintel, looks, radio_room, scenes, sea_watch, stage, stalls, studio, wreck  # noqa: E402
+from island.parts import aerial, blocks, boats, church, edges, favours, ferry, goods, harbour, home, lighthouse, lintel, looks, pieces as close, radio_room, scenes, sea_watch, stage, stalls, studio, wreck  # noqa: E402
 from island.solids import church as CH, cottage, office, parts  # noqa: E402
 from island.solids.parts import Face  # noqa: E402
 
@@ -954,12 +954,19 @@ class ThrownCartTest(unittest.TestCase):
         plan = world.shared(t, blds).plan
         treads = lintel.stall_treads(t, plan)
         cart = next(th for th in lintel.stall_things(t, plan) if th["name"] == "lintel block")
+        across, wide, _along = spec.CART["wheel"]
+        size_of = {shape: (across, across, wide) for shape, _c in close.close_meshes()["cart wheel"]}
+        for k, stone in enumerate(spec.CART["stones"]):
+            size_of.update({shape: (*stone[:2], stone[2] - spec.CART["joint"]) for shape, _c in close.close_meshes()["thrown stone %d" % (k + 1)]})
         pieces = []                                                         # (middle, size, turn, foot, top) of each, in the island's axes
         for state, moment, mat, centre, _half, ang, look in cart["boxes"]:
             if (state, moment, mat) != (0, "B", "block"):
                 continue
-            for shape, (u, v, w), size, turn, roll, _colour, _glow in look:
-                if shape == looks.CYLINDER or min(size) > 0.3:              # a wheel, or a stone: the rest is the frame of the cart
+            seen = set()
+            for shape, (u, v, w), _size, turn, roll, _colour, _glow in look:
+                if shape in size_of and (size_of[shape], u, v) not in seen: # a wheel, or a stone, a part for each of its colours: the rest is the frame of the cart
+                    size = size_of[shape]
+                    seen.add((size, u, v))
                     x, y = centre[0] + u * math.cos(ang) - v * math.sin(ang), centre[1] + u * math.sin(ang) + v * math.cos(ang)
                     high = lintel.half_height(size, roll)
                     pieces.append(((x, y), size, ang + turn, centre[2] + w - high, centre[2] + w + high))
@@ -967,7 +974,7 @@ class ThrownCartTest(unittest.TestCase):
         for (x, y), _size, _turn, foot, _top in pieces:
             under = [lintel.tread_top(treads, x, y, "a piece")] + [top for at, _s, _t, low, top in pieces if low < foot - 0.2 and math.dist(at, (x, y)) < 0.3]
             self.assertLess(abs(foot - max(under)), 0.01, (x, y))
-        (x, y), (long, broad, _high), turn, foot, _top = min((p for p in pieces if p[1][2] > 0.3), key=lambda p: p[3])     # the stone that rolled down the stair
+        (x, y), (long, broad, _high), turn, foot, _top = pieces[3]          # the stone that rolled down the stair
         for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
             u, v = 0.5 * a * long, 0.5 * b * broad
             corner = lintel.tread_top(treads, x + u * math.cos(turn) - v * math.sin(turn), y + u * math.sin(turn) + v * math.cos(turn), "a corner")
@@ -1017,7 +1024,7 @@ class StopTest(unittest.TestCase):
     """Goods and furniture stop a body (docs/DESIGN.md 7.4)."""
     # what may be walked on though it is no higher than a step: the makers (of parts/, the block of solids/, or the holder of a plant)
     WALKED = {"tread", "stair", "step", "hall_stair", "emit_stairs_walls", "pit",                                # treads, the cheeks of stairs, low walls, kerbs
-              "floor", "under door", "orchard", "shell", "quay_stone", "pier_and_harbour", "north_landing", "batter", "stone_pile",     # floors, copings, a heap of stones
+              "floor", "under door", "wing", "orchard", "shell", "quay_stone", "pier_and_harbour", "north_landing", "batter", "stone_pile",     # floors, copings, a heap of stones
               "house", "cemetery", "lintel", "east pier",                                      # walls: their foot goes into rising ground
               "cellar", "cupboard"}                                                            # what stands in a room under or beside higher ground outside
 

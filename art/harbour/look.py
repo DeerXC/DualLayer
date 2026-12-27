@@ -19,7 +19,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "map"))   # island.spec, island.solids (last: tools/map has a plan of its own)
 import kit                  # noqa: E402  (the folder of this script is only on the path from here)
 import plan                 # noqa: E402
-import gate                 # noqa: E402
 import hut                  # noqa: E402
 import loft                 # noqa: E402
 import office               # noqa: E402
@@ -459,7 +458,7 @@ def build_quay(M):
 
 # The pieces of the slice: tools/art/export.py writes each into a file of its own with its own occlusion map, and bakes only those it is asked for
 # (--only), so a change to one building bakes that building. Every piece stands in the scene while one is baked: they occlude each other.
-PIECES = ("row", "studio", "lanes", "quay", "second", "office", "gate", "hut", "loft")
+PIECES = ("row", "studio", "lanes", "quay", "second", "office", "hut", "loft")
 
 
 def build_art():
@@ -478,7 +477,6 @@ def build_art():
     piece("quay", lambda: build_quay(M))
     piece("second", lambda: second.build(M, REVEAL, WIN_W))
     piece("office", lambda: office.build(second.materials(M), REVEAL, FRAME))
-    piece("gate", lambda: gate.build(M))
     piece("hut", lambda: hut.build(second.materials(M), REVEAL, FRAME))
     piece("loft", lambda: loft.build(M))
 

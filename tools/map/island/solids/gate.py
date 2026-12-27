@@ -1,9 +1,8 @@
-"""The sea gate's solids (DESIGN 8.8; spec.SEA_GATE), the gate shut: two square stone piers with their caps, the iron truss between the caps, the portcullis
-down across the opening and the two counterweights that would pull it up, with their chains.
+"""The sea gate's solids (DESIGN 8.8; spec.SEA_GATE), the gate shut: two square stone piers with their caps, the girders between the caps, the portcullis
+down across the opening, the two counterweights that pull it up, the stones between the quay's pier and the quay, and the rail before the winch.
 
-parts/harbour.py emits the piers and the truss as colliders (sea_gate) and draws the portcullis, the weights and the chains (gate_iron); art/harbour/gate.py
-draws on the same blocks. The opening runs along y between the piers (spec.GATE_Y); "in" is toward the harbour (+x), where the weights hang, so that the
-player on the quay sees what lifts the gate.
+parts/harbour.py emits them as colliders (sea_gate); parts/seagate.py draws its stones and iron on the same numbers. The opening runs along y between the piers
+(spec.GATE_Y); "in" is toward the harbour (+x), where the weights hang, so that the player on the quay sees what lifts the gate.
 """
 from .. import spec
 from . import Block
@@ -14,25 +13,22 @@ Y0, Y1 = spec.GATE_Y
 
 
 def piers():
-    """Each pier from under the water to its top, a wider batter at its foot, and its cap."""
+    """Each pier from under the water to its top, wider below the line of the quay, and its cap."""
     p, c = G["pier"], G["cap"]
-    h, o = p["half"], c["over"]
+    h, o, w = p["half"], c["over"], p["half"] + spec.GATE_WORK["stone"]["foot_out"]
     out = []
     for y in (Y0, Y1):
         out += [Block("stone", "pier", X - h, X + h, y - h, y + h, p["base"], p["top"]),
-                Block("stone", "batter", X - h - 0.1, X + h + 0.1, y - h - 0.1, y + h + 0.1, p["base"], p["base"] + p["batter"]),
+                Block("stone", "foot", X - w, X + w, y - w, y + w, p["base"], spec.GATE_WORK["stone"]["foot"]),
                 Block("stone", "cap", X - h - o, X + h + o, y - h - o, y + h + o, p["top"], p["top"] + c["t"])]
     return out
 
 
-def truss():
-    """The truss from cap to cap: its two chords on each side of the opening's line, top and bottom (the posts and braces are only drawn)."""
-    t, h = G["truss"], G["pier"]["half"]
-    out = []
-    for dx in (-t["x"], t["x"]):
-        for z in t["z"]:
-            out.append(Block("iron", "chord", X + dx - t["chord"] / 2, X + dx + t["chord"] / 2, Y0 + h, Y1 - h, z - t["chord"] / 2, z + t["chord"] / 2))
-    return out
+def girders():
+    """The two girders from cap to cap, one on each side of the grille's way up."""
+    k, h = spec.GATE_WORK["girder"], G["pier"]["half"]
+    z = G["pier"]["top"] + G["cap"]["t"]
+    return [Block("iron", "girder", X + s * k["x"] - 0.1, X + s * k["x"] + 0.1, Y0 + h, Y1 - h, z, z + k["end"]) for s in (-1, 1)]
 
 
 def portcullis_down():
@@ -41,22 +37,41 @@ def portcullis_down():
     return Block("iron", "portcullis", X - q["half"], X + q["half"], Y0 + h + q["gap"], Y1 - h - q["gap"], q["z"][0], q["z"][1])
 
 
+def axle_y(y, inn):
+    """Where the axle of a pier lies: the chain that falls from its large wheel holds the grille 0.4 m inside its edge."""
+    return y + inn * (G["pier"]["half"] + G["portcullis"]["gap"] + 0.4 - spec.GATE_WORK["wheel"]["lift"]["r"])
+
+
 def weights():
-    """The two counterweights, one on each pier's harbour face, high while the gate is down."""
-    w, h = G["weight"], G["pier"]["half"]
-    x0 = X + h + 0.05
-    return [Block("iron", "weight", x0, x0 + 2 * w["half"][1], y - w["half"][0], y + w["half"][0], w["top"] - 2 * w["half"][2], w["top"]) for y in (Y0, Y1)]
+    """The two counterweights, each before its pier's harbour face under the far side of its small wheel, high while the gate is down."""
+    w = G["weight"]
+    x, r = weight_x(), spec.GATE_WORK["wheel"]["weight"]
+    return [Block("iron", "weight", x - w["half"][1], x + w["half"][1], y - w["half"][0], y + w["half"][0], w["top"] - 2 * w["half"][2], w["top"])
+            for y in (axle_y(Y0, 1) - r, axle_y(Y1, -1) + r)]
 
 
-def chains():
-    """The chains: from each pulley on the truss down to the portcullis, and from each pier's cap down to its weight."""
-    p = G["pulley"]
-    t = 0.03
-    mid = 0.5 * (Y0 + Y1)
-    top = portcullis_down().z1
-    out = [Block("iron", "chain", X - t, X + t, mid + s * p["y"] - t, mid + s * p["y"] + t, top, p["z"]) for s in (-1, 1)]
-    cap = G["pier"]["top"] + G["cap"]["t"]
-    for b in weights():
-        xc = 0.5 * (b.x0 + b.x1)
-        out.append(Block("iron", "chain", xc - t, xc + t, 0.5 * (b.y0 + b.y1) - t, 0.5 * (b.y0 + b.y1) + t, b.z1, cap))
-    return out
+def weight_x():
+    """The middle of a counterweight and of the wheel its chain runs over."""
+    return X + G["pier"]["half"] + 0.05 + G["weight"]["half"][1]
+
+
+def wing_floor():
+    """(x0, x1, y0, y1) of the stones between the quay's pier and the end of the quay."""
+    return spec.GATE_WORK["wing"]["floor"]
+
+
+def wing():
+    """These stones as blocks, level with the coping of the quay."""
+    top = spec.QUAY_Z + spec.QUAY_STONE["lip"]
+    return [Block("stone", "wing", x0, x1, y0, y1, spec.QUAY_STONE["foot"], top) for x0, x1, y0, y1 in wing_floor()]
+
+
+def winch_rail():
+    """The rail as blocks, one for each length."""
+    t = 0.05
+    return [Block("iron", "rail", min(a[0], b[0]) - t, max(a[0], b[0]) + t, min(a[1], b[1]) - t, max(a[1], b[1]) + t, spec.QUAY_Z, spec.QUAY_Z + spec.GATE_WORK["wing"]["rail"]) for a, b in rail_lines()]
+
+
+def rail_lines():
+    """The rail before the winch and the hole of the gate: ((x, y), (x, y)) of each length."""
+    return spec.GATE_WORK["wing"]["lines"]

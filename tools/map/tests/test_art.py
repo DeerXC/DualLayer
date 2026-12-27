@@ -210,7 +210,7 @@ class ArtTest(unittest.TestCase):
                 self.assertAlmostEqual(a[key], b[key], delta=0.002, msg=(way, key))
             self.assertTrue(np.allclose(a["eaves"], b["eaves"], atol=0.002), (way, b["eaves"]))
             self.assertEqual(a["sides"], b["sides"], way)
-        self.assertEqual(piece["pieces"], ("office", "gate", "hut", "loft"))
+        self.assertEqual(piece["pieces"], ("office", "hut", "loft"))
         self.assertEqual(P.LOFT, spec.LOFT)
         lane = spec.PROCIDA["lane_arch"]
         self.assertEqual((P.ARCH_DEPTH, P.ARCH_OVERLAP), (lane["depth"], lane["overlap"]))

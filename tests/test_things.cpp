@@ -1020,10 +1020,9 @@ void TestLooks()
         CHECK(written);
     }
     CHECK(beyond == 0);
-    CHECK(!dl::ReadClosePieces("data/animals.tsv", pieces, error) && pieces.empty() && !error.empty()); // another file is refused
-    // the crate of apples is solid and pushed: what is seen of it is what stops the body (a part tilted round x reaches
-    // out by its turned height and depth)
-    int outside = 0;
+    // the crate of apples is solid and pushed: what is seen of its mesh stays inside what stops the body (5 mm for the nails), but for the
+    // apples, which are heaped a little over its rim
+    int outside = 0, seen = 0;
     for (const town::ThingDef& d : t.things)
     {
         if (d.name != "apple crate")
@@ -1034,17 +1033,23 @@ void TestLooks()
         {
             for (const town::ThingPart& p : b.parts)
             {
-                const float c = std::fabs(std::cos(p.tilt));
-                const float s = std::fabs(std::sin(p.tilt));
-                const float ex = 0.5f * p.size.x;
-                const float ey = 0.5f * (c * p.size.y + s * p.size.z);
-                const float ez = 0.5f * (s * p.size.y + c * p.size.z);
-                outside += (std::fabs(p.at.x) + ex > b.half.x + 1e-3f || std::fabs(p.at.y) + ey > b.half.y + 1e-3f ||
-                            std::fabs(p.at.z) + ez > b.half.z + 1e-3f) ? 1 : 0;
+                if (p.shape < town::kFirstPiece)
+                {
+                    continue; // the slats that lie about after the storm are only drawn
+                }
+                CHECK(p.yaw == 0.0f && p.tilt == 0.0f);
+                for (const dl::MeshVertex& v : pieces[p.shape - town::kFirstPiece].vertices)
+                {
+                    ++seen;
+                    outside += (std::fabs(p.at.x + v.position[0]) > b.half.x + 0.005f || std::fabs(p.at.z + v.position[2]) > b.half.z + 0.005f ||
+                                p.at.y + v.position[1] < -b.half.y - 1e-3f || p.at.y + v.position[1] > b.half.y + 0.06f) ? 1 : 0;
+                }
             }
         }
     }
+    CHECK(seen > 0);
     CHECK(outside == 0);
+    CHECK(!dl::ReadClosePieces("data/animals.tsv", pieces, error) && pieces.empty() && !error.empty()); // another file is refused
     // what the things put in the table of what is drawn one by one, from beside any of them: looks only near the eye,
     // so the things keep to half the table (app/TownSession.h kDrawCapacity, 1024) and the figure, the sea and the
     // halos after them always find room (played: the looks of the whole island filled it at the pier end); in each night, and

@@ -9,7 +9,7 @@ the portal to its vault. What is made, and what is played (the things of the tow
     apple crate    the first plan: push a crate of the fair's apples under it: in the night its slats lie before the fill, the apples round them, and the fill stays
 
 The lintel and the prop stand in the states before the storm, so they are a mesh of those states (town of_the_night). The town file has no mask for the night of a stair that was held
-up, so what that night shows, the fill or the lintel, is the look of a thing's box. All sizes are those of spec (STALL, CART, FALL, CRUSHED) and the heights of 7.4: the fill is a wall,
+up, so what that night shows, the fill or the lintel, is the look of a thing's box. All sizes are those of spec (STALL, CART, SLIDE, CRUSHED) and the heights of 7.4: the fill is a wall,
 the slats a step.
 """
 import math
@@ -19,17 +19,15 @@ from shapely.geometry import Point, Polygon
 
 from .. import spec, terrain as T
 from ..mesh import P
-from . import looks
+from . import looks, pieces
 from . import flights
 from .blocks import tone
-from .looks import CUBE, CYLINDER, SPHERE
+from .looks import CUBE, SPHERE
 
 STONE = tuple(np.array(P['stone']) * 0.88)
 TIMBER = tone(P['wood'], 0.8)
 CRACK = (0.10, 0.085, 0.08)
 LINTEL = (0.80, 0.755, 0.675)                   # the lintel's dressed stone
-# the colours of the pieces of the fill (spec.FALL), darker than the stone on the cart, which stands before it
-RUBBLE = dict(earth=(0.27, 0.235, 0.21), tread=tone(P['stone'], 0.78), block=tone(P['stone'], 0.60), lintel=tone(STONE, 0.56), beam=TIMBER, crack=CRACK)
 
 
 def portal_frame(t):
@@ -152,31 +150,31 @@ def cart_look(half, home=False):
     hu, hv, hw = half
     bed, thick = C['bed']
     across, wide, along = C['wheel']
-    wood, iron = tone(P['wood'], 1.05), (0.24, 0.22, 0.22)
+    wood = tone(P['wood'], 1.05)
 
     def up(h):
         return h + lift - hw
     out = [(CUBE, (0.0, 0.0, up(bed - 0.5 * thick)), (2 * hu, 2 * hv - 2 * wide - 0.02, thick), 0.0, 0.0, wood, 0.0)]
     shaft = C['handle'] - bed
     for sg in (-1, 1):
-        out.append((CYLINDER, (along, sg * (hv - 0.5 * wide), up(0.5 * across)), (across, across, wide), 0.0, 0.5 * math.pi, iron, 0.0))
+        out += pieces.close_look('cart wheel', (along, sg * (hv - 0.5 * wide), up(0.5 * across)), tilt=0.5 * math.pi)
         out.append((CUBE, (-hu + 0.03 + 0.5 * C['lean'], sg * (hv - 0.10), up(0.5 * (bed + C['handle']))), (0.05, 0.05, math.hypot(shaft, C['lean'])), 0.5 * math.pi, math.atan2(C['lean'], shaft), wood, 0.0))
         out.append((CUBE, (-hu + 0.03 + C['lean'], sg * (hv - 0.10), up(0.5 * (bed - thick))), (0.05, 0.05, bed - thick), 0.0, 0.0, tone(wood, 0.75), 0.0))
     out.append((CUBE, (-hu + 0.03, 0.0, up(C['handle'])), (0.05, 2 * hv - 0.06, 0.05), 0.0, 0.0, tone(wood, 0.75), 0.0))
 
-    def stone(foot, long, broad, high, turn, light):
-        return (CUBE, (hu - 0.5 * long - 0.02, 0.0, up(foot + 0.5 * high)), (long, broad, high - 0.012), turn, 0.0, tone(P['stone'], light), 0.0)
+    def stone(which, foot, long, high, turn):
+        return pieces.close_look('cart stone %s' % which, (hu - 0.5 * long - 0.02, 0.0, up(foot + 0.5 * high)), turn)
 
     foot = bed
-    for long, broad, high, turn, light in C['stones']:
-        out.append(stone(foot, long, broad, high, turn, light))
+    for k, (long, _broad, high, turn, _light) in enumerate(C['stones']):
+        out += stone(k + 1, foot, long, high, turn)
         foot += high
     out.append((CUBE, (0.04, 0.0, up(C['rope'])), (0.56, 0.52, 0.045), 0.0, 0.0, (0.52, 0.42, 0.28), 0.0))
     if home:
         long, broad, thick = C['cap']
         under = spec.STALL['lintel_bottom'] - spec.STALL['paved']                     # the foot of the lintel, over the paving
-        slong, sbroad, turn = C['last']
-        out.append(stone(foot, slong, sbroad, under - thick - foot, turn, C['new']))
+        slong, _sbroad, turn = C['last']
+        out += stone('last', foot, slong, C['last_high'], turn)
         out.append((CUBE, (-spec.STALL['under'], 0.0, up(under - 0.5 * thick)), (long, broad, thick), 0.0, 0.0, tone(P['stone'], C['new']), 0.0))
     return out
 
@@ -188,21 +186,21 @@ def thrown_look(half, tread):
     hu, hv, _hw = C['half']
     bed, thick = C['bed']
     across, wide, along = C['wheel']
-    wood, iron = tone(P['wood'], 1.05), (0.24, 0.22, 0.22)
+    wood = tone(P['wood'], 1.05)
     foot = thrown['foot']
     back = -hu + 0.03                                                             # the end of the handle, along the cart
 
     def up(h):
         return h + tread - half[2]
     out = [(CUBE, (0.0, foot + bed - 0.5 * thick, up(hv)), (2 * hu, thick, 2 * hv - 2 * wide - 0.02), 0.0, 0.0, wood, 0.0),
-           (CYLINDER, (along, foot + 0.5 * across, up(0.5 * wide)), (across, across, wide), 0.0, 0.0, iron, 0.0),
+           *pieces.close_look('cart wheel', (along, foot + 0.5 * across, up(0.5 * wide))),
            (CUBE, (back, foot + C['handle'], up(hv)), (0.05, 0.05, 2 * hv - 0.06), 0.0, 0.0, tone(wood, 0.75), 0.0)]
     shaft = C['handle'] - bed
     for h in (0.10, 2 * hv - 0.10):
         out.append((CUBE, (back + 0.5 * C['lean'], foot + 0.5 * (bed + C['handle']), up(h)), (math.hypot(shaft, C['lean']), 0.05, 0.05), math.atan2(shaft, -C['lean']), 0.0, wood, 0.0))
         out.append((CUBE, (back + C['lean'], foot + 0.5 * (bed - thick), up(h)), (0.05, bed - thick, 0.05), 0.0, 0.0, tone(wood, 0.75), 0.0))
-    for (long, broad, high, _turn, light), (a, b, h, turn, roll) in zip(C['stones'], thrown['lie']):
-        out.append((CUBE, (a, b, up(h)), (long, broad, high - 0.012), turn, roll, tone(P['stone'], light), 0.0))
+    for k, (a, b, h, turn, roll) in enumerate(thrown['lie']):
+        out += pieces.close_look('thrown stone %d' % (k + 1), (a, b, up(h)), turn, tilt=roll)
     return out
 
 
@@ -212,39 +210,30 @@ def thrown_boxes(f, along, ang, z, treads):
     C, thrown, b0 = spec.CART, spec.THROWN, spec.STALL['cart_b']
     half = thrown['half']
     cart = at(f, along, b0, z + half[2] + 0.01)
-    long, broad, high, _turn, light = C['stones'][2]
+    long, broad, high, _turn, _light = C['stones'][2]
     a, b, turn = thrown['loose']
     stone = at(f, along + a, b0 + b, 0.0)
-    middle = tread_top(treads, *stone[:2], 'the loose stone') + 0.5 * high
+    middle = tread_top(treads, *stone[:2], 'the loose stone') + 0.5 * (high - C['joint'])
     wa, wb, wturn, wroll = thrown['wheel']
     disc = (C['wheel'][0], C['wheel'][0], C['wheel'][1])
     rim = tread_top(treads, *at(f, along + wa, b0 + wb, 0.0)[:2], 'the loose wheel') + half_height(disc, wroll)      # the height of the wheel's middle
     c, s = math.cos(turn), math.sin(turn)
     du, dv = wa - a, wb - b                                                       # from the stone to the wheel, turned into the stone's frame
-    look = [(CUBE, (0.0, 0.0, 0.0), (long, broad, high), 0.0, 0.0, tone(P['stone'], light), 0.0),
-            (CYLINDER, (du * c + dv * s, dv * c - du * s, rim - middle), disc, wturn - turn, wroll, (0.24, 0.22, 0.22), 0.0)]
+    look = pieces.close_look('thrown stone 3') + pieces.close_look('cart wheel', (du * c + dv * s, dv * c - du * s, rim - middle), wturn - turn, tilt=wroll)
     return [(0, 'B', 'block', cart, half, ang, thrown_look(half, tread_top(treads, *cart[:2], 'the box') - (cart[2] - half[2]))),
             (0, 'B', 'block', (*stone[:2], middle), (0.5 * long, 0.5 * broad, 0.5 * high), ang + turn, look)]
 
 
 def fill_boxes(f, ang):
-    """What fell, as the two boxes that close the portal, toward the square and toward the lane: broken steps and stones, the pieces of the lintel and of the prop, on a core of dark earth
-    that shuts what shows between them. Each piece is of the look of the box its middle is in (a look has 32 parts at most)."""
-    F = spec.FALL
+    """What fell, as the two boxes that close the portal, toward the square and toward the lane; each is drawn as its half of the heap (art/close/slide.py)."""
+    F = spec.SLIDE
     (hu, hv, hw), z = F['half'], f[3] + F['middle']
-    out = []
-    for sg in (-1, 1):
-        mid = 0.5 * sg * hu
-        look = [(CUBE, (a - mid, b, h - F['middle']), size, turn, roll, tone(RUBBLE[kind], 1.0 if kind in ('earth', 'crack') else (0.90, 1.0, 1.08)[k % 3]), 0.0)
-                for k, (kind, a, b, h, *size, turn, roll) in enumerate(F['pieces']) if (a < 0) == (sg < 0)]
-        out.append((0, 'B', 'rubble', at(f, mid, 0.0, z), (0.5 * hu, hv, hw), ang, look))
-    return out
+    return [(0, 'B', 'rubble', at(f, 0.5 * sg * hu, 0.0, z), (0.5 * hu, hv, hw), ang, pieces.close_look(name)) for sg, name in ((-1, 'slide square'), (1, 'slide lane'))]
 
 
 def crate_look(half):
-    """The crate of apples on the paving: the ground that carries its box is under that."""
-    lift = 0.5 * spec.STALL['paved']
-    return [(shape, (u, v, w + lift), *rest) for shape, (u, v, w), *rest in looks.apple_crate((half[0], half[1], half[2] - lift))]
+    """The crate of apples (art/close/slide.py apple_crate) on the paving: the ground that carries its box is under that."""
+    return pieces.close_look('apple crate', (0.0, 0.0, spec.STALL['paved'] - half[2]))
 
 
 def slats_look():
