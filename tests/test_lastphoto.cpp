@@ -1,6 +1,5 @@
 // test_lastphoto.cpp - the clocks of the photos of the finale and the ending (src/scene/LastPhoto.h, docs/DESIGN.md 5.2, 5.4).
 // Build and run (from the repository root):
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_lastphoto.cpp -o test_lastphoto
 // Checks:
 //   1. nothing runs before its step, however much time goes by
 //   2. the photos of the tin box turn white from the first to the last, all of them in the end, and leave the picture

@@ -1,8 +1,6 @@
 // test_map.cpp - tests of the map (no window, no GPU): src/scene/MapMarkers.h,
 // src/render/MapView.h and the plan of the town file (src/scene/Town.h Plan). Reads data/town.dlt (python
 // tools/dlmap.py build) for the plan, and a small plan made here for the colours.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_map.cpp -o test_map
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only map
 // What is checked:
 //   1. the plan of the model: the size, the classes, the sea, the quay and the pier under their streets, the sea
 //      beyond the plan blank

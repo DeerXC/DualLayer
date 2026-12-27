@@ -1,12 +1,10 @@
 // test_camera.cpp - tests of the camera maths and of the height at which the third-person camera holds its eye (no
 // window, no GPU).
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_camera.cpp src/scene/Camera.cpp -o test_camera
 // The follow camera's framing (scene/FollowCamera.h): the head at 56 % of the frame from the top, and a camera pulled in
 // by a wall to 1.5 m that swings up and widens shows the figure whole, where without it the feet are out of the frame;
 // the wheel's distance is held to its range, and the lens narrows and the head rises as the camera comes close.
 // The framed shot (scene/FramedShot.h): it eases in and out without a jump, holds its pose, turns the short way round,
 // and a turn of the mouse hands the view back at once.
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1
 #include "check.h"
 #include "scene/Camera.h"
 #include "scene/EyeFollow.h"

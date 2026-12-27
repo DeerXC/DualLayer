@@ -1,6 +1,4 @@
 // test_sky.cpp - tests of the sky of the look (docs/DESIGN.md 6.3, 6.11; no window, no GPU): shaders/sky.hlsli run as C++ and src/render/SkyMap.h.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_sky.cpp src/core/Config.cpp -o test_sky
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only sky
 // What is checked:
 //   1. the heaps of the day whole inside their cells, smooth from pixel to
 //      pixel, low in the sky, each lit on top and in shade below, the outline and the rim cut one pixel wide and the rim a few pixels

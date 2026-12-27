@@ -1,6 +1,4 @@
 // test_day.cpp - the progress of a game and its save (src/scene/Day.h; no window, no GPU).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_day.cpp src/core/Config.cpp -o test_day
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only day
 // What is checked:
 //   1. the records: flags, facts, talks by moment (a first meeting until one), photos (only the ten of the box),
 //      things moved by moment (a move carries forward from noon to evening to night, never back; the last place of

@@ -1,6 +1,4 @@
 // test_clues.cpp - the clues that a thing shows (src/scene/Clues.h, data/clues.tsv; no window, no GPU).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_clues.cpp -o test_clues
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only clues
 // What is checked:
 //   1. the rows; each fault refused with its line, nothing changed
 //   2. a thing read, a photo entered and a thing come close to teach their fact once, and nothing else does

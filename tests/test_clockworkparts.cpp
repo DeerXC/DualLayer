@@ -1,7 +1,5 @@
 // test_clockworkparts.cpp - the moving parts of the lighthouse's clockwork (src/scene/ClockworkParts.h), from
 // data/clockwork.tsv: the handle on its circle, the weight between its two ends, a rope as long as the gap, the drum.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_clockworkparts.cpp -o test_clockworkparts
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only clockworkparts
 
 #include "check.h"
 #include "scene/ClockworkParts.h"

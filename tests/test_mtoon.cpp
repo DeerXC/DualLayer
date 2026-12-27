@@ -1,8 +1,6 @@
 // test_mtoon.cpp - tests of a character's light (no window, no GPU): the MToon formulas of shaders/character.hlsli (as
 // C++ through tests/hlsl_shim.h) and what the game adds to them, render/CharacterLook.h ([character] and [tights] of
 // the config, the constants of a material, the outline's width, the tights).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_mtoon.cpp src/core/Config.cpp -o test_mtoon
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only mtoon
 // What is checked:
 //   1. the ramp between shade and light (MToonShading): its ends, its middle, a cut at toony 1, the shift moves
 //      the line

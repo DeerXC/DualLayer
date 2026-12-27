@@ -1,6 +1,4 @@
 // test_clockwork.cpp - the winding of the lighthouse's clockwork and its beam (src/scene/Clockwork.h, docs/DESIGN.md 5.4 beat 2), without a window.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_clockwork.cpp -o test_clockwork
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only clockwork
 // What is checked: only a held E that the scene asks for winds; let go, the turn is ended and the weight stays; the crank keeps
 // the times of her hands, without a jump; wound, the beam goes round by itself; the handle that is drawn
 // keeps to its circle and the weight never sinks; the glows of the beam overlap.

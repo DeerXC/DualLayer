@@ -1,6 +1,4 @@
 // test_photofan.cpp - tests of the photos in Nagi's hand (no window, no GPU): src/render/PhotoFan.h.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_photofan.cpp src/core/Config.cpp -o test_photofan
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only photofan
 // What is checked:
 //   1. the layout: in two window shapes every card's middle is on the screen, the cards go left to right, the chosen one
 //      stands higher and upright, and a fan that is down is below the window

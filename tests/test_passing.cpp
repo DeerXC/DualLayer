@@ -1,6 +1,4 @@
 // test_passing.cpp - what is said as Nagi comes past a place (src/scene/Passing.h, data/passing.tsv), without a window.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_passing.cpp -o test_passing
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only passing
 // What is checked: wrong rows are refused; a line comes in its place, on its floor and in its moment, once, and again after a restart;
 // every shipped row names a sequence of data/beats.tsv that leaves her free and is over within 6 s, and every sequence pass_ has a row.
 // Returns 1 when a check fails.

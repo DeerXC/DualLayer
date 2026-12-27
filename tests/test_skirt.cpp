@@ -1,9 +1,5 @@
 // test_skirt.cpp - tests of the skirt that follows the legs (render/Skirt.h; no window, no GPU), on a model built in code:
 // hips, two thighs as tubes with a knee under each, and a flared skirt of 8 rings of 16 columns with its cage.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_skirt.cpp src/render/Skirt.cpp src/render/HandRoom.cpp
-//       src/render/FootIk.cpp src/render/SkinModel.cpp
-//       src/render/Material.cpp src/core/Config.cpp -o test_skirt
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only skirt
 // What is checked:
 //   1. the build: the skirt's run, the cage, the waistband and the body under it are found; a model without the springs,
 //      without a cage or without knees is refused; RemoveSprings takes only the skirt's

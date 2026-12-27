@@ -1,8 +1,6 @@
 // test_pages.cpp - the pages of Nagi's notebook without a window: what each page holds for a Day
 // (src/scene/NotebookPages.h, data/lost.tsv, data/facts.tsv) and their layout on the screen
 // (src/render/NotebookPage.h).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_pages.cpp src/core/Config.cpp -o test_pages
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only pages
 // The source stays ASCII: the Japanese names are read from data/, and a Japanese back is written in UTF-8 bytes.
 // What is checked:
 //   1. the lost: rows checked (faults refused with the line); the real list: 20 people, the counts and flags of

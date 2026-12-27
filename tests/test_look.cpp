@@ -1,7 +1,5 @@
 // test_look.cpp - tests of the look of docs/DESIGN.md 6.1, 6.2 and 6.10 to 6.12 (no window, no GPU): the light of each moment as config/default.ini has
 // it (src/render/LightingSet.h) on the materials of the town, through the functions of the shaders run as C++. Reads data/town.dlt (python tools/dlmap.py build).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_look.cpp src/core/Config.cpp -o test_look
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only look
 // What is checked:
 //   1. the look: the evening in three tones (sunny wall, ground, shadow) with a cool shadow; the storm night with its open
 //      ground not pale, its route readable in the moon alone and its deepest dark not below L* 12; the distance of the

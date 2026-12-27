@@ -1,6 +1,4 @@
 // test_face.cpp - tests of a character's face on the CPU (render/CharacterFace.h; no window, no GPU).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_face.cpp -o test_face
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only face
 // What is checked:
 //   1. the curve of a blink: open before, shut in the middle, open after, only rising while closing
 //   2. the blink by itself: none (and no change to send) in the first wait, one within the longest wait, the

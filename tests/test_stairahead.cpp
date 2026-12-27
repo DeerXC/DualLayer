@@ -1,6 +1,4 @@
 // test_stairahead.cpp - tests of the stair under her feet or a step ahead (no window, no GPU): src/scene/StairAhead.h.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_stairahead.cpp -o test_stairahead
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only stairahead
 // Walked here are a flight of the town's risers up and down, a slope without treads and a quay, along one line.
 // What is checked:
 //   1. the share: 1 up a flight, -1 down it, 0 on the flat, on a slope without treads and in the air; it changes by no jump

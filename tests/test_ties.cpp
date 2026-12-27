@@ -1,7 +1,5 @@
 // test_ties.cpp - tests of the line that is untied and tied again and of what the storm makes of it (no window, no GPU):
 // src/scene/Ties.h, src/scene/KnotWork.h, src/scene/LanternWork.h and their place in src/scene/ScenePlay.h.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_ties.cpp src/core/Config.cpp -o test_ties
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only ties
 // What is checked:
 //   1. the table: data/ties.tsv reads; each kind of wrong row is refused with its line number and changes nothing; a line
 //      with a knot not placed yet is not in the game

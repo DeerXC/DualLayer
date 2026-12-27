@@ -1,7 +1,5 @@
 // test_plants.cpp - tests of the plants as instances and of the mips of their leaves (no window, no GPU): src/render/Plants.h, and the plants of the town file as the
 // game reads them (scene/Town.h BakePlants).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_plants.cpp -o test_plants
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only plants
 // What is checked: every plant is in exactly one square and the squares follow each other in the stream; the box of a square holds each of its plants, turned any way; the
 // plants of a square keep their order; a level of the leaf picture is half the one above, down to tiles of four texels; every level keeps the share of leaf of each
 // tile, where the mean alone loses it; the colour of a clear texel does not enter a leaf's. Of the wind (shaders/wind.hlsli as

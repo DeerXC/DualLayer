@@ -1,6 +1,4 @@
 // test_sight.cpp - Sora's sight without a window (src/scene/Sight.h, docs/DESIGN.md 3.15).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_sight.cpp src/core/Config.cpp -o test_sight
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only sight
 // What is checked:
 //   1. the cone: just inside and just outside its two sides and its far edge, the far edge itself, the facing of
 //      any length, the heights left out, a facing turned to +X, a facing of no length that sees nothing

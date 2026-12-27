@@ -2,8 +2,6 @@
 // for the vector types of HLSL: tests/hlsl_shim.h), src/render/Lights.h, src/render/ShadowMath.h,
 // src/render/LightingSettings.h, src/scene/Lamps.h and the lamps of the town file (data/town.dlt: python
 // tools/dlmap.py build).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_lighting.cpp src/core/Config.cpp -o test_lighting
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only lighting
 // What is checked:
 //   1. the maths of the shader: the fall-off of a lamp (1.4 under a street lamp, 0 at its range, only falling), one
 //      lamp on a surface (not behind it, not beyond its range, the highlight where the half vector says), the soft

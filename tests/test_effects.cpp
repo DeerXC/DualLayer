@@ -1,6 +1,4 @@
 // test_effects.cpp - tests of the drawn effects of the town loop (no window, no GPU): src/scene/TownEffects.h.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_effects.cpp -o test_effects
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only effects
 // What is checked:
 //   1. the sea: two planes, one in the states before the storm (noon, evening, festival) and one in the storm night, at
 //      the level asked for, wider than the far plane round any eye, moving in steps (so the pattern of the waves does

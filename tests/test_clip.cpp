@@ -1,7 +1,4 @@
 // test_clip.cpp - tests of the clips that move a skinned character (src/render/SkinClip.h; no window, no GPU).
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_clip.cpp src/render/SkinClip.cpp src/render/SkinModel.cpp
-//       src/render/Material.cpp src/core/Config.cpp -o test_clip
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only clip
 // What is checked: a quaternion gives the same matrix as RotationAxis (DirectXMath's rows); slerp starts at a, ends at
 // b, turns at an even angular speed, goes the short way when b is given as -b, and stays a unit quaternion; clips built
 // in memory for the test figure (data/test/figure.dls) read back, a track of a joint the model lacks is left out, and a

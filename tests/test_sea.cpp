@@ -1,7 +1,5 @@
 // test_sea.cpp - tests of the sea (docs/DESIGN.md 6.6; no window, no GPU): shaders/reflect.hlsli, seaglow.hlsli, seawaves.hlsli, surge.hlsli and
 // joints.hlsli run as C++, and src/render/SeaEnergy.h. Reads tools/map/island for the place of the church square.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_sea.cpp src/core/Config.cpp -o test_sea
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only sea
 // What is checked:
 //   1. the reflections in the water: the near and far planes those of Planes.h,
 //      the depth the inverse of the perspective, a walk that reaches past the fog with fine first steps, a thickness

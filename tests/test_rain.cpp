@@ -1,7 +1,5 @@
 // test_rain.cpp - tests of the rain of the storm night (docs/DESIGN.md 6.11; no window, no GPU): shaders/rain.hlsli run as C++ and
 // src/render/RainSettings.h. Reads data/town.dlt (python tools/dlmap.py build).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_rain.cpp src/core/Config.cpp -o test_rain
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only rain
 // What is checked:
 //   1. the drops that live in the world: their number, place, fall and thickness on the screen, the light of the lamps, the shelter of the moon;
 //      the dry circle; the light of a lamp on a drop within a few metres, far rain going into the fog, the rain thinned from the air;

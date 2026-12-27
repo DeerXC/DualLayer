@@ -1,7 +1,5 @@
 // test_help.cpp - help when stuck without a window: the clue help points at for a Day, its two levels and the reset
 // on progress (src/scene/Help.h, data/help.tsv).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_help.cpp src/core/Config.cpp -o test_help
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only help
 // The source stays ASCII: the Japanese lines are read from data/, and compared as UTF-8 bytes.
 // What is checked:
 //   1. the rows: faults refused with their line (columns, a favour or an unknown thread, a fact that is not a name or

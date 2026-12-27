@@ -1,7 +1,5 @@
 // test_shadercache.cpp - tests of render/ShaderCache.h: what gives a compiled shader another key, and which files of the
 // cache are taken for a miss.
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_shadercache.cpp src/render/ShaderCache.cpp -o test_shadercache
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only shadercache
 #include "check.h"
 #include "render/ShaderCache.h"
 

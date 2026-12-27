@@ -1,8 +1,6 @@
 // test_ripple.cpp - tests of the change from one scenery to another (docs/DESIGN.md 3.1, 12.1; no window, no GPU):
 // src/scene/Scenery.h, src/render/LayerRipple.h. The composite has two sceneries on the screen: the one that is left, outside
 // the circle, and the one that is entered, inside it.
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_ripple.cpp -o test_ripple
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1
 // Header-only: there is no .cpp to add to the project. What is checked:
 //   1. the sceneries of the moments of a Day and of the festival night, all different, and their names
 //   2. every pair of them, both ways: idle -> open -> done; the scenery entered becomes the one on the screen

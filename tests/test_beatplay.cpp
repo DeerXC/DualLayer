@@ -1,6 +1,4 @@
 // test_beatplay.cpp - a sequence of beats as the picture shows it (src/scene/BeatPlay.h; no window, no GPU).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_beatplay.cpp src/core/Config.cpp -o test_beatplay
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only beatplay
 // What is checked:
 //   1. the real sequence of the gallery (data/beats.tsv): black and stopped from its first frame, the card 23:30, the
 //      picture back and the player free; the prompt only beside the tin box; its key counts only there, opens the box

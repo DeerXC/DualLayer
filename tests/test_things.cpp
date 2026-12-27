@@ -1,7 +1,5 @@
 // test_things.cpp - tests of the things that change (src/scene/Things.h) and of what the harbour of slice a asks of them
 // (docs/DESIGN.md 3.3, 3.6, 8.8). Reads data/town.dlt (python tools/dlmap.py build).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_things.cpp -o test_things
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only things
 // What is checked:
 //   1. the rules on things of their own: E opens in the evening only and nothing happens in the storm night; an opening
 //      into the body is refused; a take puts the paper in the hands (one thing at a time: a second take says the hands

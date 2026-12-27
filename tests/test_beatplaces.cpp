@@ -1,6 +1,4 @@
 // test_beatplaces.cpp - where the opening and the ending happen (src/scene/BeatPlaces.h; data/opening.tsv, data/ending.tsv; no window, no GPU).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_beatplaces.cpp src/core/Config.cpp -o test_beatplaces
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only beatplaces
 // Why: data/beats.tsv names places, shots and stands, data/opening.tsv gives them their metres. A name written differently in the
 // two would hold the opening for ever at a place nobody can reach, and show only in play.
 // What is checked: each kind of row read; each fault refused with its line, nothing kept; a place of several rows, its radius and

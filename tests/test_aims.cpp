@@ -1,6 +1,4 @@
 // test_aims.cpp - what Nagi is about (src/scene/Aims.h, data/aims.tsv), without a window.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_aims.cpp -o test_aims
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only aims
 // What is checked: wrong rows are refused; the first row that holds is the aim, and in the opening only the named one; it is said
 // once, its second line once after its time, and what is found starts the time again; the shipped rows give an aim at every point of the story until Sora is found.
 // Returns 1 when a check fails.

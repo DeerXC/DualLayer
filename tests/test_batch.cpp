@@ -1,8 +1,6 @@
 // test_batch.cpp - tests of the vertex of the static batch (no window, no GPU): src/render/StaticBatch.h, and of the
 // squares of the batch and what a view sees of them: src/render/Culling.h. The baking of the town itself is tested in
 // tests/test_town.cpp.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_batch.cpp -o test_batch
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only batch
 // What is checked: the vertex is 80 bytes (what the input layout of the renderer assumes); sRGB to linear at the ends
 // and in the middle and on both sides of the knee of the curve. Squares: every triangle is in exactly
 // one square, the squares follow each other in the index buffer, each box holds its triangles, a size of 0 gives one

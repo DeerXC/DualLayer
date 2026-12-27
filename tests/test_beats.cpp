@@ -1,6 +1,4 @@
 // test_beats.cpp - the table of beats (src/scene/Beats.h; data/beats.tsv; no window, no GPU).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_beats.cpp src/core/Config.cpp -o test_beats
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only beats
 // Why: the opening and the ending are data the author edits; a row that names no act, a wait that can never come or a
 // player stopped where the next step waits for them to walk somewhere would show only in play, as a scene that
 // hangs. They are found here.

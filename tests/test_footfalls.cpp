@@ -1,7 +1,4 @@
 // test_footfalls.cpp - tests of the moments a foot comes down (src/render/Footfalls.h; no window, no GPU).
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_footfalls.cpp src/render/SkinModel.cpp src/render/Material.cpp
-//       src/core/Config.cpp -o test_footfalls
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only footfalls
 // What is checked: feet that go up and down in turn fall once a cycle each, in turn, on the frame they are down, with the
 // speed of their way down; at any number of frames a second; a foot that rests, or slides out a centimetre up, is silent;
 // off the ground nothing falls, and coming down from there both feet do, once; a figure without feet has no footfalls.

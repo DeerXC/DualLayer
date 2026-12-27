@@ -2,8 +2,6 @@
 // "the style of the light" (through a stand-in for the vector types of HLSL: tests/hlsl_shim.h) and the numbers that
 // feed them and the last passes (src/render/LightingSettings.h: MakeStyle, the keys of [lighting]; Grade.h, BloomSettings.h, SmaaSettings.h).
 // The look they make with the light of each moment is in test_look.cpp, the rain, the sky and the sea in test_rain.cpp, test_sky.cpp and test_sea.cpp.
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_style.cpp src/core/Config.cpp -o test_style
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only style
 // What is checked:
 //   1. the sun: the hard steps (three tones, the ends, only rising, flat inside a tone, the width of an edge), the occlusion in three tones, the
 //      clouds (the range, the amount, the drift, the share of the sky they cover, the same value along a ray of light), the rim (none on a floor,

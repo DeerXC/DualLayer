@@ -1,7 +1,5 @@
 // test_town.cpp - tests of the town as data (no window, no GPU): src/scene/Town.h, src/scene/TriMesh.h and the walking
 // body on them (src/scene/Player.h SetTown). Reads data/town.dlt (python tools/dlmap.py build).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_town.cpp -o test_town
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only town
 // What is checked:
 //   1. the file: a bad magic, another version, a file cut short and bytes after the end are refused
 //   2. the data: polygons, materials, stations and streets; every material used exists

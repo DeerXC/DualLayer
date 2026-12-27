@@ -1,7 +1,5 @@
 // test_firstminute.cpp - the first minute of the game, proved on the harbour (no window, no GPU). Reads data/town.dlt
 // (python tools/dlmap.py build).
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_firstminute.cpp -o test_firstminute
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only firstminute
 // Why: a player who does not ask for help must still know what the game asks (docs/DESIGN.md 2, principle 7; 10.6). The goal is the
 // dark lighthouse at the top of the island, in sight from the first frame. There is no marker: nothing is "the next thing to
 // do" (3.4); help comes only when the player is stuck (10.9). What is checked:

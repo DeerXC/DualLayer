@@ -8,7 +8,6 @@
 //   5. from one clip to the next (src/app/ClipChange.h), and set down somewhere else within a change
 //   6. data/cast.tsv: every name is a person or a figure of the scenes, so no model is cooked for nobody
 // Build and run (from the repository root):
-//   g++ -std=c++20 -O2 -Wall -Wextra -I src tests/test_cast.cpp -o test_cast
 #include "app/ClipChange.h"
 #include "scene/CastList.h"
 

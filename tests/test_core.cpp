@@ -1,7 +1,4 @@
 // test_core.cpp - tests of the parts of src/core that need no window and no GPU.
-//   g++ -std=c++20 -Wall -Wextra -I src tests/test_core.cpp src/core/Config.cpp src/core/Log.cpp src/core/Assert.cpp
-//       -o test_core
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only core
 #include "check.h"
 #include "core/Assert.h"
 #include "core/Config.h"

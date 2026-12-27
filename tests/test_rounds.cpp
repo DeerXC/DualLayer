@@ -1,5 +1,4 @@
 // test_rounds.cpp - the rounds of the people of the town and what they carry (src/scene/Rounds.h, src/render/HeldThings.h; no window, no GPU).
-//   MSVC (Developer PowerShell):  .\tests\run_tests.ps1 -Only rounds
 // What is checked:
 //   1. the table: each kind of wrong row is refused with its line, and the rounds of before are kept
 //   2. a round: no step and no turn jumps, the way is walked at its pace, what is carried changes at half time, and its end is its start
