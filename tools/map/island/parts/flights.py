@@ -7,7 +7,7 @@ import math
 
 import numpy as np
 import shapely
-from shapely.geometry import LineString, Point
+from shapely.geometry import LineString, Point, Polygon
 
 from .. import land as L, terrain as T
 from ..geo import seeded
@@ -623,14 +623,36 @@ def coping(heap, run, w, rng, ends=(0.0, 0.0)):
             heap.face([(*a, b + w['seat']) for a, b in zip(q, z)], (0, 0, -1), 'joint', 1.0, [0.5] * 4)
 
 
-def pier(heap, c, along, low, top, w, rng, cap=True):
-    """The stone post that a wall ends in: courses of dressed blocks, a cap, a low point on it."""
+def base_of(c, along, treads, w):
+    """(width, top) of the wider stone round the foot of a post that stands in the steps, or None. The nose of a step that lies nearly in the plane of the post's face came through it here and
+    there; of the widths of land.STAIR_WALL `base` the one is taken whose sides lie furthest from every nose, and it is as high as the highest of these steps."""
+    t_ = np.array([-along[1], along[0]])
+    best = None
+    for wide in np.arange(w['pier'] + w['base'][0], w['pier'] + w['base'][1] + 1e-6, 0.02):
+        square = Polygon([c + (along * a + t_ * b) * wide / 2 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+        met = [tr for tr in treads if footprint(tr.a0, tr.b0, tr.a1, tr.b1).buffer(0.03).intersects(square)]
+        if not met:
+            return None
+        room = 1.0
+        for tr in met:
+            nose = LineString([tr.a0, tr.b0]).intersection(square.buffer(0.15))
+            if nose.length > 0.05:
+                room = min(room, *(max(abs((np.array(q) - c) @ ax * sign - wide / 2) for q in nose.coords) for ax in (along, t_) for sign in (-1, 1)))      # how far the nose is off that face, where it is furthest
+        if best is None or room > best[0] + 1e-6:
+            best = (room, wide, max(tr.top for tr in met) + w['base'][2])
+    return best[1:]
+
+
+def pier(heap, c, along, low, top, w, rng, cap=True, base=None, edge=0.02):
+    """The stone post that a wall ends in: courses of dressed blocks, their edges cut by `edge`, a cap, a low point on it; `base`: the wider stone at its foot (base_of)."""
     s, t_ = w['pier'], np.array([-along[1], along[0]])
     ax = [np.r_[along, 0.0], np.r_[t_, 0.0], np.array([0.0, 0.0, 1.0])]
     n = max(1, int(round((top - low) / w['pier_course'])))
     hs = np.linspace(low, top, n + 1)
     for z0, z1 in zip(hs, hs[1:]):
-        heap.box(((*c, (z0 + z1) / 2), ax), (s + rng.uniform(-0.008, 0.012), s + rng.uniform(-0.008, 0.012), z1 - z0 - 0.008), w['stone'], float(tones(rng, w)), 0.02)
+        heap.box(((*c, (z0 + z1) / 2), ax), (s + rng.uniform(-0.008, 0.012), s + rng.uniform(-0.008, 0.012), z1 - z0 - 0.008), w['stone'], float(tones(rng, w)), edge)
+    if base:
+        heap.box(((*c, (low + base[1]) / 2), ax), (base[0], base[0], base[1] - low), w['stone'], float(tones(rng, w)) * 0.96, 0.025)
     heap.box(((*c, (low + top) / 2), ax), (s - 0.03, s - 0.03, top - low), 'joint', 1.05)
     if not cap:
         return
@@ -782,7 +804,7 @@ def stairs_of(t, blds, plan):
             walls, posts = [], []
         for c, along, top, low in posts:
             low = min(low, min(float(ground(*q)) for q in Point(*c).buffer(0.5).exterior.coords) - 0.25)
-            pier(heap, c, along, low, top + w['pier_over'], w, rng)
+            pier(heap, c, along, low, top + w['pier_over'], w, rng, base=base_of(c, along, treads, w), edge=0.01)        # (a fine edge: beside a wall the sun on a wide one was a row of splinters)
             relief.put(Point(*c).buffer(w['pier'] / 2, cap_style='square'), top + w['pier_over'])
         for _side, run, joined in walls:
             bare = []

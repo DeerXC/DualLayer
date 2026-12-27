@@ -46,11 +46,11 @@ STAIR_KIND = dict(
                 spread=(0.2, 0.05, 0.35)),
     timber=dict(tones=(0.86, 0.95, 1.0, 1.08), spread=(0.0, 0.0, 0.0), reach=0.0))
 # UNITS: metres: the walls beside a kind of stair: `thick` as the solid (edges.plan_stairs_walls), courses, which go with the `slope` or lie level, no stone thinner than `sliver`, the blocks' length, joint, chamfer and how far they stand out, the share of `stone_b`; the coping: its slabs' length,
-# thickness, how far it stands out (`lip`) and lies over the wall's top (`seat`); the post at each end, `over` the wall's top, with `tufts` of grass at its foot;
+# thickness, how far it stands out (`lip`) and lies over the wall's top (`seat`); the post at each end, `over` the wall's top, with `tufts` of grass at its foot, and `base`: how much wider, from and to, the stone at the foot of a post in the steps is, and how far it stands over the highest of them;
 # two walls of a side whose ends are nearer than `corner` meet in one post, and a wall shorter than `stub` beside another is that post (flights.jointed)
 STAIR_WALL = dict(
     all=dict(thick=0.30, slope=False, sliver=0.14, tufts=4, course=(0.17, 0.27), long=(0.32, 0.62), joint=0.012, chamfer=0.016, relief=(0.010, 0.026), rough=0.004, cool=0.3, stone='block', stone_b='block_b', tones=(0.88, 0.95, 1.0, 1.06),
-             cap=0.10, cap_long=(0.75, 1.15), cap_stone='cap', cap_tone=1.0, lip=0.05, seat=-0.01, corner=0.6, stub=0.7, pier=0.44, pier_course=0.3, pier_cap=0.09, pier_over=0.24),
+             cap=0.10, cap_long=(0.75, 1.15), cap_stone='cap', cap_tone=1.0, lip=0.05, seat=-0.01, corner=0.6, stub=0.7, pier=0.44, pier_course=0.3, pier_cap=0.09, pier_over=0.24, base=(0.08, 0.2, 0.05)),
     rock=dict(slope=True, course=(0.18, 0.34), long=(0.25, 0.75), joint=0.025, chamfer=0.02, relief=(0.010, 0.032), rough=0.006, stone='rough', stone_b='rough_b', cap=0.13, cap_long=(0.4, 0.8), cap_stone='rough', cap_tone=1.08, lip=0.03),
     garden=dict(slope=True, course=(0.16, 0.3), long=(0.25, 0.6), joint=0.02, chamfer=0.03, relief=(0.010, 0.032), rough=0.006, stone='rough', stone_b='rough_b', cap=0.12, cap_long=(0.4, 0.8), cap_stone='rough', cap_tone=1.08, lip=0.03))
 # UNITS: metres: where the drawn ground lies lower beside a wall near a corner (flights.bank_low): how far from the face, how far from the corner that is whole, where it ends, the longest edge of a triangle there
