@@ -182,9 +182,9 @@ finale	3	time:3.6	line		sora		かぎ、ずっと持ってたの。……ない�
 finale	3	time:4.6	line		sora	sorrow	写真を見てたら、ねむっちゃった
 finale	3	time:3.6	shot	dark_photo			
 finale	3	time:0.5	line				夕凪の空を照らす
-# 4: what is in her heart
 # whose words they are; what they mean is not said (DESIGN 1.4)
 finale	3	time:3.4	line		sora	smile	……ママの字だよ
+# 4: what is in her heart
 finale	4	time:3	shot	dark_both			
 finale	4	time:0.5	line		nagi	sorrow	ひとりにして、ごめん
 finale	4	time:3.5	shot	dark_nagi			
@@ -331,23 +331,23 @@ stair_saved	12	time:1	shot	stair_night
 stair_saved	12	time:0.8	line		nagi	smile	階段が……立ってる
 stair_saved	12	time:3	shot	gou_night			
 stair_saved	12	time:0.8	line		gou	smile	三人とも、上がってきたよ。……石にして、よかった
-# the favours: one line each, or the picture says nothing (drafts, 2026-12-27)
+# the favours: one line each, or the picture says nothing, and who is safe by it (drafts, 2026-12-27)
 awning_saved	12	time:1	shot	awning_night			
 awning_saved	12	time:0.8	line		nagi	smile	日よけが、もってる。……ヒラさん、無事だ
+awning_saved	12	time:4.3	shot	hira_night			
+awning_saved	12	time:0.5	line		hira	smile	窓は、割れなかった。……日よけのおかげだ
 candles_saved	12	time:1	shot	candles_night			
 candles_saved	12	time:0.8	line		nagi	smile	灯りが、消えてない。……入口が、見える
+candles_saved	12	time:4.1	shot	haze_night			
+candles_saved	12	time:0.5	line		haze	smile	灯りが見えたんだ。……まっすぐ、走ってこられた
 barrel_saved	12	time:1	shot	keg_night			
 barrel_saved	12	time:0.8	line		nagi	smile	えさの樽が、流されてない。……明日も、漁に出られる
 teru_light_saved	12	time:1	shot	teru_night			
 teru_light_saved	12	time:0.8	line		teru	sorrow	ソラ……！　この灯りが、見えるか
 
 # The studio's door in the evening before the three threads are done: the right door, too early. Draft (2026-12-25)
-awning_saved	12	time:4.3	shot	hira_night			
-awning_saved	12	time:0.5	line		hira	smile	窓は、割れなかった。……日よけのおかげだ
 studio_shut	13		line		nagi	sorrow	……鍵が、かかってる。今は、みんなが先
 # the same door at noon, once it is time: the evening's is meant
-candles_saved	12	time:4.1	shot	haze_night			
-candles_saved	12	time:0.5	line		haze	smile	灯りが見えたんだ。……まっすぐ、走ってこられた
 studio_noon	13		line		nagi		……ここじゃない。夕方の、あの扉だ
 # the bunting is on the aerial again, or in her hands: the boats would be lost again
 studio_line	13		line		nagi	sorrow	……待って。旗の綱が、あのままじゃ、船が帰れない
