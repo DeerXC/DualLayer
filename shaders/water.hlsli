@@ -410,7 +410,7 @@ float3 SeaShade(float3 p, float2 rest, float3 v, float3 l, float viewPixel, floa
     const float strength = seaParams.x * SeaShelter(metres); // the ripples, calmer in the lee of the coast
     const float2 ripples = SeaRipples(p.x, p.z, time, strength, waterGlow.z, foot);
     const float2 surge = SurgeSlope(rest.x, rest.y, seaEnergy.z);
-    const float broken = 1.0 - 0.7 * saturate(2.0 * length(surge)); // the face of the surge is broken water: lights stood in it as hard shards
+    const float mirror = SurgeMirror(rest.x, rest.y, seaEnergy.z); // of the town and of its lamps
     const float2 waves = -swell.xz / swell.y + shore.coast.yz * SeaCoastSlope(metres, time, seaParams.y) + surge;
     const float2 slope = waves + ripples;
     const float3 n = normalize(float3(-slope.x, 1.0, -slope.y));
@@ -432,14 +432,14 @@ float3 SeaShade(float3 p, float2 rest, float3 v, float3 l, float viewPixel, floa
     if (town)
     {
         image = SeaTownImage(p, v, waves, strength, foot);
-        image.a *= broken; // the part of it alone: its colour is multiplied by that part below
+        image.a *= mirror; // the part of it alone: its colour is multiplied by that part below
         skyColour *= 1.0 - image.a; // that part of the mirror holds the town instead of the sky (added after the deep of the far sea)
     }
     // far out the sea is one flat deep colour to a hard horizon (6.6): sea_deep is its colour on the screen with the air before it, so
     // the fog of the land is not laid over it. The foam and the glow lie on the water and fade by rules of their own
     const float far = SeaFar(away);
     float3 colour = lerp(SeaUp(SeaBody(seaShallow.rgb, seaDeep.rgb, v.y), shore.bed, shore.depth, v.y), skyColour, fresnel) +
-                    broken * WaterLights(p, n, v, l, variance, footprint, rest, foot);
+                    mirror * WaterLights(p, n, v, l, variance, footprint, rest, foot);
     const float3 beam = WaterBeam(p);
     colour = lerp(colour, seaDeep.rgb, far) + beam * WATER_BEAM_BODY;
     const float3 foamColour = (skyUp * ambient + lightColor * 0.8 + WATER_BEAM_FOAM * beam) * (0.95 * seaShallow.w); // a lying face's sky light

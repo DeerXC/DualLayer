@@ -25,6 +25,7 @@
 #define SURGE_CRESTS 3
 // How much more light a metre of it takes than one of the still sea: sand and torn weed, which hide the stones.
 #define SURGE_MURK 30.0f
+#define SURGE_CALM 15.0f   // so far behind the front the water begins to calm, and three times as far it mirrors the town again
 #define SURGE_COVERS 0.8f  // the depth from which on it hides what lies in it
 #define SURGE_HULL 1.6f    // from the middle of a boat to where the water that carries it is read
 #define SURGE_LEAN 0.4f    // the steepest a boat leans: 22 degrees
@@ -107,6 +108,15 @@ float2 SurgeSlope(float x, float z, float t)
 float SurgeMurk(float depth, float high)
 {
     return depth * (1.0f + SURGE_MURK * saturate(high));
+}
+
+// How much of the town's image the surge leaves at (x, z), 1 all of it: its face is broken water, and so is the water it has just run over, which
+// lies level but has not calmed yet. Without the second the boats stood in it as clear shapes, a mirror half a second behind a wave.
+float SurgeMirror(float x, float z, float t)
+{
+    const float face = saturate(2.0f * length(SurgeSlope(x, z, t)));
+    const float churned = saturate(SurgeHeight(x, z, t)) * (1.0f - smoothstep(SURGE_CALM, 3.0f * SURGE_CALM, SurgeBehind(x, z, t)));
+    return 1.0f - max(0.7f * face, 0.9f * churned);
 }
 
 // Whether the surge hides what stands at p from every eye over the water, `level` the height of the still sea: it lies deeper under the surge

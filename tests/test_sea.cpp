@@ -1256,6 +1256,15 @@ void TestSurge()
     CHECK(std::max(hidden.x, std::max(hidden.y, hidden.z)) < 1.0f / 255.0f);
     CHECK(SurgeHides(float3(6.0f, 1.0f, -30.0f), 0.0f, 6.0f) && !SurgeHides(float3(6.0f, left, -30.0f), 0.0f, 30.0f));
     CHECK(!SurgeHides(float3(6.0f, -4.0f, -30.0f), 0.0f, 0.0f) && !SurgeHides(float3(6.0f, -4.0f, -7.0f), 0.0f, 6.0f));
+    // a mirror before the surge and long after it, hardly one right behind its front
+    CHECK(SurgeMirror(6.0f, -30.0f, 0.0f) == 1.0f && SurgeMirror(6.0f, -30.0f, 30.0f) > 0.9f);
+    float clearest = 0.0f;
+    for (int i = 0; i < 40; ++i)
+    {
+        const float z = -30.0f - 0.25f * static_cast<float>(i);
+        clearest = SurgeBehind(6.0f, z, 3.4f) > SURGE_FACE && SurgeBehind(6.0f, z, 3.4f) < SURGE_CALM ? std::max(clearest, SurgeMirror(6.0f, z, 3.4f)) : clearest;
+    }
+    CHECK(clearest > 0.0f && clearest < 0.15f);
     // what a boat of the basin does with it: nothing before, then it is up with the water and stays up, never higher
     // than its box in the batch allows (kRideHigh), leaning by SURGE_LEAN at most and in no frame thrown (under 0.35 m
     // from one frame of 1/60 s to the next)
