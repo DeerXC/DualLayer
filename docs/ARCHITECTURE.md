@@ -648,6 +648,7 @@ The motion has its part in it: a thigh raised level with the hips pitched far ah
 The skirt was cloth before: 624 particles solved by XPBD in eight substeps on the GPU, with capsules for the legs, a backstop on the body, a tether to the skinned place and a ceiling at the waist. The length of the cloth, the leg and the waist each moved a particle their own way in every step, so where they disagreed it twitched, and it hung on a raised thigh as a sack. Tried on the way: the angle of each link as a string drawn over the leg, which has no twitch but the same sack.
 `render/HandRoom` then turns the upper arms out so far that wrist, knuckles and finger tips have 2.5 cm to the skirt's nearest link: the skirt hangs by the legs alone, so the arms can follow it. It is measured on the pose before it, so it does not feed on itself.
 The hands were cleared by keys before; the next motion, or a fade between two, had one in the cloth again.
+Under a skirt whose hem lies below the knee the shins ask as the thighs do, and a column may be lifted as far as the ankle stands from straight under the hip: in a step the leg left behind draws the back of the cloth out.
 The cost on the test machine is logged every 600 frames ("skirt: ... ms a frame on the CPU").
 `tests/test_skirt.cpp` checks the build, the pose at rest, a raised thigh, a swing, the fall, three frame rates, inertia, the air, the hands and the resets.
 
