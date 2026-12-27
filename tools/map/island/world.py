@@ -317,7 +317,6 @@ def objects(t, blds, sh, art=None):
     sh.homeless += fair.hung(m, faces, ground)                                # the fair's bunting and bulbs, on what is drawn
     sh.room_lamps, none = scenes.room_lamps(m, t['finds'], faces)
     sh.homeless += none + bare
-    boulders.lay_scree(m, t['scree'])
     sh.doors = m.doors
     sh.marks = m.marks + [(p.kind, p.key, p.x, p.y, p.z) for p in t['plants']]
     return m.arrays()

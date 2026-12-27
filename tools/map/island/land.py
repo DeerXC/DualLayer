@@ -280,8 +280,8 @@ BOULDERS = dict(seed=61, spacing=0.7, share=0.8, reach=1.4, below=0.15, way=0.35
                 turn=9.0, tip=10.0)
 # the small stones between and before them (boulders.scree), where somebody walks past: within `way` m of a way, one chance in each square of `spacing` m, `share` of them taken in the middle of a
 # heap and fewer round it (heaps of some `heap` m), none `reach` m from the rock; on bare ground, where people walk, none `bare` m from it. In the colour of the rock (ROCKSKIN)
-SCREE = dict(seed=67, spacing=0.26, share=1.0, heap=0.9, reach=0.95, size=(0.07, 0.27), bare=0.6, way=6.0,
-             rough=0.25, flat=0.6, sink=0.25, tone=(0.9, 1.12))
+SCREE = dict(seed=67, spacing=0.26, share=0.85, heap=0.9, reach=0.95, size=(0.06, 0.20), bare=0.6, way=6.0,
+             rough=0.3, flat=0.75, sink=0.3, tone=(0.9, 1.12))
 
 # --- the plants (DESIGN 6.13; parts/planting.py places them, art/plants/look.py models them, tools/map/town/plants.py writes them for the game)
 # kinds: `shapes` how many prototypes; `crown` its radius and the heights of its base and top over the ground at size 1; `size` the smallest and the largest plant of

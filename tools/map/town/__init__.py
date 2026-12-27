@@ -253,8 +253,13 @@ def make_town(record=None):
     soup.add(np.concatenate([drawn, walls]), ground, dlt.TERRAIN)
     art_ground(soup, ground, flights)                                  # the ground that is art, through the shader of the terrain (DESIGN 7.13)
     V, ids, kinds = soup.arrays()
+    scree = M.Mesh()
+    boulders.lay_scree(scree, t['scree'])
+    sv, sc, _e, _k, _s, srole, _solid = scree.arrays()
+    soup.add(sv, mats.many(srole, sc), dlt.OVERLAY)                    # the small stones lie in the grass: it does not keep clear of them
     stands = np.concatenate([V[(kinds == dlt.SOLID) | (kinds == dlt.OVERLAY)], rock_v, art_triangles(), laid])     # what is drawn beside the ground, which grass keeps clear of
     out.grass = grass_of(grass.tufts(t, blds, V[kinds == dlt.TERRAIN], stands, sh.doors))
+    V, ids, kinds = soup.arrays()
     is_rock = np.zeros(len(V), bool)                                    # the ground's: its colliders and the faces of the cliffs (parts/cliffs.py) are read on
     is_rock[:n_ground] = True                                             # the map from the height field, not as buildings
     is_rock[n_ground:n_ground + len(ov)] = orole == M.ROLE_ID["rock"]
