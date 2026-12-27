@@ -13,6 +13,9 @@
 
 namespace dl::town
 {
+/// A part's shape in the town file: 0 cube, 1 sphere, 2 cylinder, from here on the meshes of data/close.dlc in its order (docs/DESIGN.md 6.14).
+/// KEEP IN SYNC: tools/map/island/parts/pieces.py FIRST.
+inline constexpr int kFirstPiece = 3;
 /// UNITS: metres from the camera beyond which a thing is drawn as its box and not as its look: a part of a look is a few
 /// centimetres (a stroke of chalk is 5 cm), a pixel or less out there, and the looks of the whole island at once fill
 /// the table of what is drawn one by one (app/TownSession.h kDrawCapacity) before the figure is put in it
@@ -34,6 +37,7 @@ inline scene::SceneObject LookPart(const ThingBox& b, const ThingPart& p, unsign
 {
     scene::SceneObject o{};
     o.shape = p.shape == 1 ? scene::ShapeKind::Sphere : p.shape == 2 ? scene::ShapeKind::Cylinder : scene::ShapeKind::Cube;
+    o.piece = p.shape >= kFirstPiece ? p.shape - kFirstPiece : -1;
     const float c = std::cos(b.yaw);
     const float s = std::sin(b.yaw);
     o.position[0] = b.centre.x + p.at.x * c - p.at.z * s;

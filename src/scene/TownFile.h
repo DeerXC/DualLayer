@@ -336,7 +336,7 @@ bool TownData::ReadParts(R& r, std::vector<ThingPart>& parts)
     {
         ThingPart p;
         ok = r.U8(p.shape) && r.F32(p.at.x) && r.F32(p.at.y) && r.F32(p.at.z) && r.F32(p.size.x) && r.F32(p.size.y) &&
-             r.F32(p.size.z) && r.F32(p.yaw) && r.F32(p.tilt) && r.Floats(p.colour, 3) && r.F32(p.glow) && p.shape <= 2 &&
+             r.F32(p.size.z) && r.F32(p.yaw) && r.F32(p.tilt) && r.Floats(p.colour, 3) && r.F32(p.glow) &&
              p.size.x > 0.0f && p.size.y > 0.0f && p.size.z > 0.0f;
         parts.push_back(p);
     }

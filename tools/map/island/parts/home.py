@@ -12,8 +12,9 @@ import numpy as np
 
 from .. import spec
 from ..solids import cottage as CS
+from . import pieces
 from .blocks import tone
-from .looks import CUBE, CYLINDER, INK, PAPER
+from .looks import CUBE, CYLINDER, INK
 
 H = spec.HOME
 SHADES = (0.93, 1.0, 1.07)                             # how the colour of a stick of chalk varies along a line: in steps, as each shade is a material of the town file
@@ -241,26 +242,21 @@ def drawing_thing():
 
 # ---------------------------------------------------------------------------------------------------- the note
 
-def note(m):
-    """Teru's note to Sora on the table, a pencil over it: a sheet with a fold and a few lines that no eye can read as words."""
+def note_thing():
+    """Teru's note to Sora on the table with its pencil, from the festival night on. No hand uses it: the opening shows it (data/beats.tsv note_close)."""
     n = H["note"]
-    (x, y), z, turn = n["at"], CS.FLOOR + n["high"], math.radians(n["turn"])
-    ca, sa = math.cos(turn), math.sin(turn)
-    wide, deep = n["size"]
+    (x, y), (wide, deep) = n["at"], n["size"]
+    c = (x, y, CS.FLOOR + n["high"] + 0.005)
+    return dict(name="home note", verb="read", handle=c, item="", after="", text="",
+                boxes=[(0, "festival+B", "mark", c, (0.5 * wide, 0.5 * deep, 0.005), math.radians(n["turn"]), pieces.close_look("note", (0.0, 0.0, -0.001)))])
 
-    def at(a, b, h=0.0):
-        return x + a * ca - b * sa, y + a * sa + b * ca, z + h
-    with m.part("trim", False):
-        for lo, hi, lift, shade in ((-0.5, 0.0, (0.004, 0.001), 1.0), (0.0, 0.5, (0.001, 0.010), 1.05)):
-            m.quad(at(-0.5 * wide, lo * deep, lift[0]), at(0.5 * wide, lo * deep, lift[0]), at(0.5 * wide, hi * deep, lift[1]), at(-0.5 * wide, hi * deep, lift[1]), tone(PAPER, shade))
-        for k, share in enumerate(n["lines"]):
-            if not share:
-                continue                                                        # the gap before the last line
-            b = (0.36 - 0.13 * k) * deep
-            h = 0.0015 + (0.001 + 0.009 * b / (0.5 * deep) if b > 0 else 0.001 - 0.003 * b / (0.5 * deep))
-            m.box(at((share - 1.0) * 0.4 * wide, b, h), (0.8 * wide * share, 0.004, 0.001), turn, INK)
-    with m.part("wood", False):
-        m.tube(at(0.10 * wide, -0.42 * deep, 0.010), at(0.62 * wide, -0.05 * deep, 0.010), 0.004, 0.004, OCHRE, n=6)
+
+def supper_thing():
+    """The two places laid on the cottage's table (island/finds.py 'cottage table'): Teru's, eaten from, and Sora's, barely touched, with the jug, the bread and the candle's stick between them. No hand uses it."""
+    s = H["supper"]
+    c = (*s["at"], CS.FLOOR + H["note"]["high"] - 0.020 + 0.05)
+    look = pieces.close_look("supper eaten", (*s["father"], -0.05)) + pieces.close_look("supper", (*s["child"], -0.05), math.pi) + pieces.close_look("table things", (0.0, 0.0, -0.05))
+    return dict(name="home supper", verb="read", handle=c, item="", after="", text="", boxes=[(0, "AB", "mark", c, (0.6, 0.35, 0.05), 0.0, look)])
 
 
 def standing(m):
@@ -270,4 +266,4 @@ def standing(m):
 
 
 def things():
-    return [hook_thing(), drawing_thing()]
+    return [hook_thing(), drawing_thing(), note_thing(), supper_thing()]

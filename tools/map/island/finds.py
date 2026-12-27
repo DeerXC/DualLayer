@@ -163,7 +163,7 @@ def summit():
     a(F('gallery view', 'view', lxx + 3.0, lyy, 'AB', 'the gallery of the lighthouse: the whole island and the sea round it (the finale is seen from here)', on='lamp_room', district=d))
     sx, sy = beacon.tower_at(spec.BEACON['walk'][0], spec.BEACON['stair']['end'] + 12.0, 0.0)[:2]
     a(F('beacon landing', 'view', sx, sy, 'AB', 'the landing before the oil store: the sea in the west, the road, the lanes and the harbour far below', on='beacon_landing', district=d))
-    a(F('cottage table', 'story', 6.3, 9.0, 'A', 'a table in the cottage: two bowls, one barely touched', prop='table_supper', plates=2, district=d))   # 1 m clear of the north wall and the door's line
+    a(F('cottage table', 'story', 6.3, 9.0, 'A', 'a table in the cottage: two bowls, one barely touched', prop='table_supper', plates=2, laid=False, district=d))   # 1 m clear of the north wall and the door's line
     # --- the north lanes: houses on the sea side, gardens and walls on the hill side, a well court, the lamps of those who stayed
     d = 'lanes'
     a(F('lane washing', 'story', -13.2, 37.35, 'A', 'washing hung in the north court in the cool shade, a basket on the step', prop='washing_line', length=2.6, district=d))

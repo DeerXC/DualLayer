@@ -905,6 +905,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Three cats with a way to rest and a habit of each, the shares of a kitten, and eyes that look, blink and doze (2026-12-27, DESIGN 6.5, `art/animals/cat.py`, `src/scene/Animals.h`).
 - The keg of bait and carrying things taken out; two favours are left (2026-12-27, DESIGN 8.6).
 - The game begins on the lighthouse gallery at 23:30; the evening of the storm is remembered after the first photo (2026-12-27, DESIGN 5.1, `src/app/TownSessionOpening.cpp`).
+- The things the story shows from close by made anew with round edges and real writing: the note and the supper, the tin box, the log papers, the notice, the bag, the plaque (2026-12-27, DESIGN 6.14, `art/close`).
 
 ## m1-models (done, 2026-11-17)
 

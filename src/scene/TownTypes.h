@@ -66,12 +66,12 @@ struct Street
     std::vector<Vec3> line; ///< its middle line, on its surface
 };
 
-/// One part of the look of a box (tools/map/island/parts/looks.py): a cube, a sphere or a cylinder in the frame of the box.
+/// One part of the look of a box (tools/map/island/parts/looks.py): a cube, a sphere, a cylinder or a mesh of data/close.dlc in the frame of the box.
 struct ThingPart
 {
-    std::uint8_t shape = 0; ///< 0 cube, 1 sphere, 2 cylinder (scene::ShapeKind)
+    std::uint8_t shape = 0; ///< 0 cube, 1 sphere, 2 cylinder (scene::ShapeKind), from kFirstPiece on a mesh (scene/ThingLooks.h)
     Vec3 at{};              ///< UNITS: metres, from the centre of the box, along its own x, up and its own z
-    Vec3 size{};            ///< UNITS: metres (a sphere: across; a cylinder: across, height, across)
+    Vec3 size{};            ///< UNITS: metres (a sphere: across; a cylinder: across, height, across); a mesh is in metres already: 1, 1, 1
     float yaw = 0.0f;       ///< radians round Y, on top of the yaw of the box
     float tilt = 0.0f;      ///< radians round its own X, before the turn
     float colour[3] = {};   ///< sRGB

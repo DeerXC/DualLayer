@@ -57,6 +57,7 @@ def source_hash():
         for name in sorted(f for f in files if f.endswith((".glb", ".png"))):
             h.update(os.path.relpath(os.path.join(top, name), art).replace(os.sep, "/").encode())
             h.update(open(os.path.join(top, name), "rb").read())
+    h.update(open(os.path.join(REPO, "data", "close.dlc"), "rb").read())       # the town names its meshes by their place in it (island/parts/pieces.py)
     return h.hexdigest()[:12]
 
 

@@ -542,11 +542,9 @@ class SeaWatchThingsTest(unittest.TestCase):
             self.assertEqual({moment for _state, moment, *_rest in thing["boxes"]}, {"B"})
 
     def test_the_bag_stands_on_the_form(self):
-        """The form's top is under the whole bag and what lies beside it."""
+        """The form's top is under the whole bag and what lies beside it; the bag, the clothes and the shoes are parts of the look of the thing."""
         u0, u1, v0, v1, top = spec.HALL_UPPER["furniture"][spec.SUZU_BAG["on"]]
-        m = Mesh()
-        sea_watch.bag(m)
-        x, y, z = sea_watch.form()
+        _x, y, z = sea_watch.form()
         self.assertAlmostEqual(z, spec.HALL_UPPER["floor"] + top)
         self.assertGreaterEqual(y - spec.SUZU_BAG["clothes"] - 0.2, -3.4 + v0)
         self.assertLessEqual(y + 0.5 * spec.SUZU_BAG["size"][0], -3.4 + v1)
@@ -562,14 +560,15 @@ class SeaWatchThingsTest(unittest.TestCase):
         self.assertGreater(lx - hx - 0.01, x - b["back"] + 0.5 * b["size"][1])
         u0, u1 = spec.HALL_UPPER["furniture"][b["on"]][:2]
         self.assertLess(lx + hx + 0.01, x + 0.5 * (u1 - u0))
+        self.assertLessEqual(len(box[6]), 32)
 
 
 class HomeTest(unittest.TestCase):
     def test_both_are_read_in_the_night_alone_inside_the_room(self):
         """The names are those of data/clues.tsv; each is read from the floor of the room, in reach (1.6 m) of what is seen, and not from the path before the door."""
-        self.assertEqual([thing["name"] for thing in home.things()], ["key hook", "chalk drawings"])
+        self.assertEqual([thing["name"] for thing in home.things()], ["key hook", "chalk drawings", "home note", "home supper"])
         x0, x1, y0, y1 = cottage.cottage_x(-cottage.HALF), cottage.cottage_x(cottage.HALF), cottage.cottage_y(0.0), cottage.cottage_y(cottage.D)
-        for thing in home.things():
+        for thing in home.things()[:2]:                                              # the last two are seen and never read
             self.assertEqual(thing["verb"], "read")
             self.assertEqual({moment for _state, moment, *_rest in thing["boxes"]}, {"B"})
             x, y, _z = thing["handle"]

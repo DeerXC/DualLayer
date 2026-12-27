@@ -1,4 +1,5 @@
 // ModelsMeshes.cpp - the shapes and the occlusion map of the town on the GPU.
+#include "render/ClosePieces.h"
 #include "render/ModelsInternal.h"
 #include "scene/TownEffects.h" // kSeaHalf: the size of the sea's grid
 
@@ -32,6 +33,46 @@ bool Models::CreateGpuMesh(Shape shape, const MeshData& data)
         {"Models.Torus.VB", "Models.Torus.IB"},
         {"Models.SeaGrid.VB", "Models.SeaGrid.IB"},
     };
+    const auto index = static_cast<std::size_t>(shape);
+    return FillGpuMesh(data, kNames[index][0], kNames[index][1], m_meshes[index]);
+}
+
+// The meshes of the things that are seen from close by. Without the file the game runs on: those things are not seen, and the log says why.
+void Models::LoadClosePieces(const std::string& path)
+{
+    std::vector<MeshData> pieces;
+    std::string error;
+    m_pieces.clear();
+    if (!ReadClosePieces(path, pieces, error))
+    {
+        DL_LOG_ERROR("Models", "%s", error.c_str());
+        return;
+    }
+    std::size_t triangles = 0;
+    for (const MeshData& piece : pieces)
+    {
+        m_pieces.emplace_back();
+        if (!FillGpuMesh(piece, "Models.Piece.VB", "Models.Piece.IB", m_pieces.back()))
+        {
+            return;
+        }
+        triangles += piece.TriangleCount();
+    }
+    DL_LOG_INFO("Models", "%zu meshes of close things, %zu triangles", m_pieces.size(), triangles);
+}
+
+/// The mesh of an object: one of the shapes, or a thing that is seen from close by; none for a place that the file does not have.
+const GpuMesh* Models::MeshOf(const scene::SceneObject& object) const
+{
+    if (object.piece < 0)
+    {
+        return &m_meshes[static_cast<std::size_t>(object.shape)];
+    }
+    return static_cast<std::size_t>(object.piece) < m_pieces.size() ? &m_pieces[static_cast<std::size_t>(object.piece)] : nullptr;
+}
+
+bool Models::FillGpuMesh(const MeshData& data, const char* vertexName, const char* indexName, GpuMesh& target)
+{
     if (data.vertices.empty() || data.indices.empty())
     {
         DL_LOG_ERROR("Models", "a shape has no vertices");
@@ -58,10 +99,9 @@ bool Models::CreateGpuMesh(Shape shape, const MeshData& data)
         return false;
     }
     fresh.indexCount = static_cast<UINT>(data.indices.size());
-    const auto index = static_cast<std::size_t>(shape);
-    SetDebugName(fresh.vertexBuffer.Get(), kNames[index][0]);
-    SetDebugName(fresh.indexBuffer.Get(), kNames[index][1]);
-    m_meshes[index] = std::move(fresh);
+    SetDebugName(fresh.vertexBuffer.Get(), vertexName);
+    SetDebugName(fresh.indexBuffer.Get(), indexName);
+    target = std::move(fresh);
     return true;
 }
 

@@ -25,6 +25,7 @@
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "render/ClosePieces.h"
 #include "shipped_town.h"
 #include "scene/Moments.h"
 #include "scene/Player.h"
@@ -462,7 +463,7 @@ void TestData()
 {
     const town::TownData& t = Town();
     CHECK(t.startState == dl::scene::kStateEvening); // the game starts in the evening
-    CHECK(t.things.size() == 26); // the marks of the table of finds (tools/map/island/finds.py), the stair's two, the log of the lamp room, the aerial's two,
+    CHECK(t.things.size() == 28); // the marks of the table of finds (tools/map/island/finds.py), the stair's two, the log of the lamp room, the aerial's two,
                                   // the way to the radio room and what is in it, the notice at the office's door (tools/map/island/parts/radio_room.py), the church board, the tin box, the door of the studio and what the storm left there (studio.py)
                                   // the sea watch's two (tools/map/island/parts/sea_watch.py) and the two at home (home.py), the awning (fish_shop.py), the candles and the lantern at the lighthouse door (favours.py)
     struct Want
@@ -989,6 +990,39 @@ void TestLooks()
         }
         CHECK(looked);
     }
+    // the meshes of what is seen from close by: the file is whole, a normal has the length 1, and the town asks for none that it lacks
+    std::vector<dl::MeshData> pieces;
+    std::string error;
+    CHECK(dl::ReadClosePieces("data/close.dlc", pieces, error));
+    int bent = 0;
+    for (const dl::MeshData& piece : pieces)
+    {
+        for (const dl::MeshVertex& v : piece.vertices)
+        {
+            bent += std::fabs(std::hypot(v.normal[0], v.normal[1], v.normal[2]) - 1.0f) < 0.01f ? 0 : 1;
+        }
+    }
+    CHECK(bent == 0);
+    int beyond = 0;
+    for (const char* name : {"home note", "home supper", "tin box", "log paper noise", "log paper clear", "harbour notice", "hall arch", "suzu bag"})
+    {
+        bool written = false;
+        for (const town::ThingDef& d : t.things)
+        {
+            for (const town::ThingBox& b : d.boxes)
+            {
+                for (const town::ThingPart& p : b.parts)
+                {
+                    const dl::scene::SceneObject drawn = town::LookPart(b, p, b.states);
+                    written = written || (d.name == name && drawn.piece >= 0);
+                    beyond += drawn.piece >= static_cast<int>(pieces.size()) ? 1 : 0;
+                }
+            }
+        }
+        CHECK(written);
+    }
+    CHECK(beyond == 0);
+    CHECK(!dl::ReadClosePieces("data/animals.tsv", pieces, error) && pieces.empty() && !error.empty()); // another file is refused
     // the crate of apples is solid and pushed: what is seen of it is what stops the body (a part tilted round x reaches
     // out by its turned height and depth)
     int outside = 0;

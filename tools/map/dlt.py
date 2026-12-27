@@ -21,7 +21,7 @@ Little-endian, every number a float32 unless said otherwise:
     things (u32): name, verb (u8: 0 open, 1 push, 2 take, 3 give, 4 read), item (name), after (name: a thing, there once that one is open; with a ! before it, while it is shut), text (name), label (name: what the
         prompt calls it), handle (3), box count (u16), the boxes: state (u8),
         prop states (u8), material (u16), centre (3), half size (3), yaw, part count (u8, at most 32), the parts of its look (none: the box itself is drawn): shape (u8: 0 cube,
-        1 sphere, 2 cylinder), the place in the frame of the box (3: along its x, up, along its z), size (3), yaw, tilt, colour sRGB (3), glow
+        1 sphere, 2 cylinder, from 3 on a mesh of data/close.dlc, island/parts/pieces.py), the place in the frame of the box (3: along its x, up, along its z), size (3), yaw, tilt, colour sRGB (3), glow
     lamps (u32): x, y, z, range, colour (3), intensity, flicker, prop states (u8), in a room (u8: 0 or 1, version 34)
     plan (version 19: one sheet): cell size, x0, z0 (float32), nx, nz (u16), then nx * nz bytes, row by row from z0 up, each row from x0 east
     art meshes (u32, version 13: the hand-made town, docs/ARCHITECTURE.md, Hand-made art): prop states (u8), flags (u8: bit 0 drawn from both sides, a sheet; bit 1 it takes the
@@ -58,6 +58,8 @@ import shutil
 import struct
 
 import numpy as np
+
+from island.parts import pieces
 
 MAGIC = b"DLTOWN\0\0"
 VERSION = 34
@@ -342,6 +344,7 @@ def read(path_or_bytes, geometry=False):
         if geometry:
             soup.append((m, k, mat, verts.reshape(-1, 3)))
         tri_only = tri_only and c == 3
+    n_shapes = pieces.FIRST + pieces.count()
     n_things = r.unpack("<I")[0]
     if n_things >= MAX_THINGS:
         raise DltError("%d things" % n_things)
@@ -363,7 +366,7 @@ def read(path_or_bytes, geometry=False):
             box_list.append((states, (cx, cy, cz), (hx2, hy2, hz2), yaw2))
             for _ in range(n_parts):
                 shape, *rest = r.unpack("<B12f")
-                if shape > 2 or min(rest[3:6]) <= 0 or not all(math.isfinite(v) for v in rest):
+                if shape >= n_shapes or min(rest[3:6]) <= 0 or not all(math.isfinite(v) for v in rest):
                     raise DltError("thing %s: a part of a look that the game refuses" % name)
         things.append(name)
     n_lamps = r.unpack("<I")[0]

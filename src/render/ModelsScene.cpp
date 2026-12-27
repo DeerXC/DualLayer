@@ -57,7 +57,12 @@ void Models::BindScenePipeline(ID3D11DeviceContext* context)
 // alike.
 void Models::DrawObject(ID3D11DeviceContext* context, const SceneObject& object, int& drawCounter)
 {
-    const GpuMesh& mesh = m_meshes[static_cast<std::size_t>(object.shape)];
+    const GpuMesh* found = MeshOf(object);
+    if (found == nullptr)
+    {
+        return;
+    }
+    const GpuMesh& mesh = *found;
     if (!mesh.vertexBuffer || !mesh.indexBuffer || mesh.indexCount == 0)
     {
         return;

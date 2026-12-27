@@ -119,7 +119,7 @@ def radio(b, Mm, z1, xm):
     for k in range(5):
         b.box(panel, su - 0.215, su + 0.02, v0 - 0.02, v0 - 0.012, z1 + 0.105 + 0.038 * k, z1 + 0.122 + 0.038 * k)
     for (u, z, r) in ((su + 0.09, z1 + 0.235, 0.028), (su + 0.175, z1 + 0.235, 0.028), (su + 0.132, z1 + 0.135, 0.045)):
-        b.tube(dark, (u, v0 - 0.008, z), (u, v0 - 0.045, z), r, n=12)
+        b.tube(dark, (u, v0 - 0.008, z), (u, v0 - 0.045, z), r, n=28)
         b.box(panel, u - 0.003, u + 0.003, v0 - 0.049, v0 - 0.045, z, z + 0.85 * r)                          # its pointer
     for k in range(4):                                                                                    # a row of switches under the scale
         su_ = su - 0.19 + 0.055 * k
@@ -134,14 +134,14 @@ def radio(b, Mm, z1, xm):
     # the earphones lie before it, the microphone stands on its foot at the other end
     eu, ev = a - 0.02, v0 - 0.17
     for s in (-1, 1):
-        b.tube(dark, (eu + 0.075 * s, ev, z1), (eu + 0.075 * s, ev, z1 + 0.035), 0.042, n=12)
-    arc = [(eu + 0.075 * math.cos(t), ev + 0.13 * math.sin(t), z1 + 0.025) for t in (0.0, 0.7, 1.2, 1.94, 2.44, math.pi)]
+        b.tube(dark, (eu + 0.075 * s, ev, z1), (eu + 0.075 * s, ev, z1 + 0.035), 0.042, n=32)
+    arc = [(eu + 0.075 * math.cos(t), ev + 0.13 * math.sin(t), z1 + 0.025) for t in (math.pi * k / 12 for k in range(13))]
     for p, q in zip(arc, arc[1:]):
-        b.tube(Mm["iron_grey"], p, q, 0.009, n=5)
+        b.tube(Mm["iron_grey"], p, q, 0.009, n=8)
     mu, mv = c + 0.14, v0 + 0.02
-    b.tube(dark, (mu, mv, z1), (mu, mv, z1 + 0.025), 0.06, n=12)
-    b.tube(Mm["iron_grey"], (mu, mv, z1 + 0.025), (mu, mv - 0.01, z1 + 0.2), 0.009, n=6)
-    b.tube(dark, (mu, mv + 0.012, z1 + 0.225), (mu, mv - 0.045, z1 + 0.24), 0.033, n=12)
+    b.tube(dark, (mu, mv, z1), (mu, mv, z1 + 0.025), 0.06, n=32)
+    b.tube(Mm["iron_grey"], (mu, mv, z1 + 0.025), (mu, mv - 0.01, z1 + 0.2), 0.009, n=12)
+    b.tube(dark, (mu, mv + 0.012, z1 + 0.225), (mu, mv - 0.045, z1 + 0.24), 0.033, n=28)
     def cable(pts, r):                                                                                    # through its points in one curve
         line = [Vector(p) for p in pts]
         for _ in range(2):                                                                                # its corners cut twice
@@ -433,9 +433,9 @@ def rooms(b, Mm, xm):
         b.tube(wood, (su + 0.17 * math.cos(ang), sv + 0.17 * math.sin(ang), sill), (su + 0.1 * math.cos(ang), sv + 0.1 * math.sin(ang), sill + 0.44), 0.025, n=5)
     lx, ly, lz = OS.room_lamp("upper_room")
     lu, lv = lx - xm, ly - O["y0"]
-    b.tube(Mm["iron"], (lu, lv, z1), (lu, lv, z1 + 0.06), 0.08, n=8)
-    b.tube(Mm["glass"], (lu, lv, z1 + 0.06), (lu, lv, z1 + 0.3), 0.06, n=8, r2=0.045)
-    b.tube(Mm["iron"], (lu, lv, z1 + 0.3), (lu, lv, z1 + 0.36), 0.04, n=6, r2=0.015)
+    b.tube(Mm["iron"], (lu, lv, z1), (lu, lv, z1 + 0.06), 0.08, n=28)
+    b.tube(Mm["glass"], (lu, lv, z1 + 0.06), (lu, lv, z1 + 0.3), 0.06, n=28, r2=0.045)
+    b.tube(Mm["iron"], (lu, lv, z1 + 0.3), (lu, lv, z1 + 0.36), 0.04, n=28, r2=0.015)
 
     # the press (the plan's) on the north wall: a plinth, the body, a cornice, two panelled doors, rolled charts on top;
     # a rug in front of it

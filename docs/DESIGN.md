@@ -832,6 +832,14 @@ Made: the trees, the shrubs, the grass, the flowers and the climbers, in the win
 - For a slow GPU `grass_quality` in the config draws a part of the tufts, wider and nearer to the eye. The trees and the flowers keep to one quality, because they hold the picture together.
 - The leaf picture is drawn by a script (`art/plants/leaves.py`) and may be painted over by hand; its colour is a value only, the green comes from the plant.
 
+### 6.14 Things seen from close by
+
+The story stops at a few things and shows them large: the father's note and the supper beside it, the tin box, the log papers of the radio room, the notice at its door, Suzu's bag with her letters, the plaque of the hall's arch.
+- Their shapes are made in metres by a script (`art/close/things.py`): turned, drawn along a line, laid; every edge is round as a real one is. `bake.py` writes them into `data/close.dlc`, one mesh for each colour, and the town file names a mesh as it names a cube (`island/parts/pieces.py`, `src/render/ClosePieces.h`). A colour each and no picture, as everything of the town; a thing costs 1 to 26 draws within 30 m of the eye.
+- What is written on them can be read, and is the text the game says beside it (`data/text_ja.tsv`), in the words of the one who wrote it. A letter is the font's, thinned to the line of a pen and drawn again as a ribbon (`art/close/writing.py`); each hand has its own size, lean, pressure and unrest: Teru's, Sora's, Suzu's, the clerk's, the brush of the notice, the mason's chisel.
+- Rejected: bars in place of words, which say from close by that nothing is written; the font as it is, whose letters are too even for a hand; a texture for each paper, which is sharp at one distance only.
+- Paper and the cloth of a table are painted at about 0.7 and not white: under a lamp they reach white, and a white one is burnt out and takes the lamp's colour.
+
 ## 7. The map
 
 The ground, the streets, the stairs and the places of the buildings do not move.

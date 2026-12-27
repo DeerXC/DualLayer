@@ -986,6 +986,7 @@ The art carries no collision, and its axes and winding are those of [Conventions
 dlmap export-area AREA        the town as built, as .glb: the reference layer modelled over (town/area.py)
 art/AREA/look.py              the source of every piece, written with bpy on the plan's numbers; no .blend is kept
 tools/art/animals.py          the cats and the gull of art/animals made into data/animals/NAME.dls
+art/close/bake.py             the things seen from close by (DESIGN 6.14) made into data/close.dlc, read by src/render/ClosePieces.h
 tools/art/export.py           in Blender: checks the conventions, unwraps the mapped meshes, bakes occlusion, writes PIECE.glb + PIECE_ao.png
 tools/shots.py                the piece as the game draws it: the Release exe's --shots from its views (spec.ART views), evening and storm night, on one sheet
 town/art.py                   without Blender: reads the pieces into the island's axes, packs the maps into the town's one map
