@@ -16,6 +16,9 @@ noon evening	broom	-17.24 8.00 -9.13	176 -15 18
 noon evening	bundle	-2.35 32.87 24.40	23 -12 21	
 evening	stool	7.23 37.36 21.58	-163 0 0	
 evening	fan	-3.24 33.09 24.73	117 -19 -14	
+# the climb under the pennants: who hung them left the ladder, the last line half let down, and the lanterns that wait
+noon evening	flagwork	-10.20 25.32 13.56	74 0 0	firm
+noon evening	lamps	-11.40 24.44 11.20	-125 0 23	firm
 # noon and evening, at the doors of the names, each after its line in data/homes.tsv
 noon evening	lunch	-11.42 11.65 -1.90	80 0 0	
 noon evening	boots	-8.74 11.52 -1.03	160 0 0	

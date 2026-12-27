@@ -836,6 +836,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The budget measured again after the shafts and the mirrored rays: 4.2 ms in the mean in play (2026-12-27, DESIGN 11).
 - The debug information of each source goes into its own object file, not into one file all compilers write (2026-12-27, `DualLayer.vcxproj`).
 - Five of the public in the boats before the stage are models that sit and clap, watch or speak to a neighbour; the still figures have the outline of a person (2026-12-27, DESIGN 8.9, `data/opening.tsv`).
+- The climb under the pennants: a ladder with a coat, a line half let down, lanterns that wait to be hung (2026-12-27, DESIGN 6.5, `data/left.tsv`).
 
 ## m1-models (done, 2026-11-17)
 
