@@ -359,16 +359,20 @@ def corner_dirt(heap, tr, held, left, k, rng):
                 heap.sheet([[peak] * 8, rim + rim[:1]], [[(0, 0, 1.0)] * 8, look + look[:1]], family, float(rng.choice((0.92, 1.0, 1.08))))
         if rng.random() < k['weeds']:
             for _ in range(rng.integers(1, 4)):
-                weed(heap, at(rng.uniform(0.1, 0.8) * a, rng.uniform(0.1, 0.5) * b, 0.0), rng.uniform(0.08, 0.22), rng)
+                u = rng.uniform(0.1, 0.8) * a
+                weed(heap, at(u, rng.uniform(0.1, 0.5) * b, 0.0), rng.uniform(0.08, 0.22), rng, sign * np.asarray(tr.right)[:2], u - 0.03)
 
 
-def weed(heap, at, high, rng):
-    """A tuft of a few blades, each bent once."""
+def weed(heap, at, high, rng, off=None, room=0.0):
+    """A tuft of a few blades, each bent once; `off` the way away from the stone beside it and `room` how far that is: no blade goes into it."""
     at = np.asarray(at, float)
     for a in rng.uniform(0, 2 * np.pi) + np.arange(rng.integers(5, 9)) * 2.4:
         u, h, w = np.array([math.cos(a), math.sin(a), 0.0]), high * rng.uniform(0.6, 1.0), 0.012
         v = np.array([-u[1], u[0], 0.0]) * w
-        m, tip = at + u * 0.25 * h + (0, 0, 0.65 * h), at + u * rng.uniform(0.5, 0.8) * h + (0, 0, 0.9 * h)
+        bend = rng.uniform(0.5, 0.8)
+        if off is not None and -(u[:2] @ off) * bend * h > room:
+            bend = max(room, 0.0) / (-(u[:2] @ off) * h)
+        m, tip = at + u * 0.4 * bend * h + (0, 0, 0.65 * h), at + u * bend * h + (0, 0, 0.9 * h)
         tone = float(rng.choice((0.85, 1.0, 1.15)))
         for blade in ((at - v, at + v, m + v * 0.8), (at - v, m + v * 0.8, m - v * 0.8), (m - v * 0.8, m + v * 0.8, tip)):
             front = unit(np.cross(blade[1] - blade[0], blade[2] - blade[0]))
@@ -469,8 +473,10 @@ def jointed(runs, w):
                     continue
                 s = np.linspace(0.0, run.s[-1], int(run.s[-1] / 0.01) + 2)
                 clear = np.array([np.abs(run.at(v) - c).max() for v in s]) >= w['pier'] / 2 - 0.08     # it goes a little into the post
-                first = np.flatnonzero(clear)
-                entry[1] = run.part(s[first[0]], run.s[-1]) if end == 0 else run.part(0.0, s[first[-1]])
+                off = np.array([np.linalg.norm(run.at(v) - c) for v in s])
+                off[(s if end == 0 else run.s[-1] - s) > w['corner'] + w['pier']] = np.inf             # from where the wall goes past the middle of the post: one that began on its far
+                by = int(np.argmin(off))                                                              # side ran out beyond it, an open end with a coping in the air
+                entry[1] = run.part(s[by + int(np.argmax(clear[by:]))], run.s[-1]) if end == 0 else run.part(0.0, s[by - int(np.argmax(clear[by::-1]))])
                 entry[2][0 if end == 0 else 1] = True
     return [(side, run, tuple(joined)) for side, run, joined in walls if run is not None], posts
 
@@ -478,7 +484,7 @@ def jointed(runs, w):
 def bank_low(plan, item, treads, ground):
     """The rule of the drawn ground beside the walls of a flight near a corner (jointed), as a function (x, y, z) -> z, or None without a corner. The bank between the two legs of a sharp turn, as steep as a wall,
     crossed the face at a slant and left splinters of stone. Within `wide` m of the face the ground lies no higher than straight out from the wall at that distance: at the edge that is
-    its own height, so nothing parts. The distance is whole up to `full` m from the corner and none at `long` m. Under the treads nothing changes."""
+    its own height, so nothing parts. The distance is whole up to `full` m from the corner and none at `long` m. Under the treads nothing changes, and on the stair's side the ground straight out is as high."""
     wid = item[1]
     if L.FLIGHTS[wid] == 'timber':
         return None
@@ -500,7 +506,7 @@ def bank_low(plan, item, treads, ground):
             far = np.hypot(*out.T)
             k = np.flatnonzero((far < reach) & (far > 1e-6))
             edge = q[k] + out[k] * (reach[k] / far[k])[:, None]
-            free = ~shapely.contains_xy(steps, *edge.T) & ~shapely.contains_xy(steps, x[k], y[k])                 # the side of the stair itself keeps its ground
+            free = ~shapely.contains_xy(steps, x[k], y[k])
             k, edge = k[free], edge[free]
             if len(k):
                 z[k] = np.minimum(z[k], ground(*edge.T))
@@ -798,7 +804,7 @@ def stairs_of(t, blds, plan):
                 for v in rng.choice(8, w['tufts'], replace=False) * np.pi / 4 + 0.4 if w['tufts'] else ():           # grass at its foot, where nobody walks
                     q = c + np.array([math.cos(v), math.sin(v)]) * out * 1.15
                     if steps.distance(Point(*q)) > 0.08:
-                        weed(heap, (*q, float(ground(*q)) - 0.01), rng.uniform(0.16, 0.36), rng)
+                        weed(heap, (*q, float(ground(*q)) - 0.01), rng.uniform(0.16, 0.36), rng, unit(q - c), 0.02)
             stair_wall(heap, run, relief, w, rng, bare)
         tris, normals, dims, family, tone = heap.arrays()
         parts.append((tris, normals, corner_shade(relief, tris, normals, dims), family, tone))
