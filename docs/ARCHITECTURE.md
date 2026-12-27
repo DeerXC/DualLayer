@@ -596,7 +596,7 @@ A structured buffer pays only past about 1300 joints or for many characters in o
 
 ### The people
 
-Who has a model is a row of `data/cast.tsv`: a name and a cooked file, its clips the .dla beside it. A person whose file is not there is the coloured placeholder, so the models come one by one and need no code.
+Who has a model is a row of `data/cast.tsv`: a name and a cooked file, its clips the .dla beside it. A person whose file is not there is the coloured placeholder, so the models come one by one and need no code. Of somebody with more than one set of clothes (`data/outfits.tsv`) one set without its model is an error in the log, for the other is worn in its place and looks right; `tools/package.ps1` stops when some of the people are cooked and others are not.
 What a person wears where is a row of `data/outfits.tsv`: the place and another row of `data/cast.tsv`. The name stays the person's, so the talk, the song and the company know nothing of it; `Cast::Clothe` puts the figure into `Placed::wears`, and the portrait follows it.
 Of the models of one person only the worn one is in the video memory: `Models::PutAwaySkinnedModel` lets go of its buffers and of the pictures that nobody else wears, and `TakeOutSkinnedModel` brings them back within the frame from what stays in the main memory (the vertices, the outline's ways, the shadow's triangles, the packed pictures). In a ripple between two places with different clothes both are on the screen, and both are held until it has passed. A photo that shows the other clothes holds them for the frame in which it is drawn.
 The third column says how much a line of talk shows on the face (`quiet` or `open`); two more, which may be left out, name the smile a person wears while Suzu sings and how much of it.

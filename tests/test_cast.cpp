@@ -317,6 +317,12 @@ void TestData()
     }
     CHECK(staged >= 7);
     CHECK(dl::cast::FigureAt(outfits, "suzu", "noon", "") == "suzu" && dl::cast::FigureAt(outfits, "teru", "noon", "") == "teru");
+    // one set of clothes without its model is a fault and is named once; nobody cooked at all, as in a fresh clone, is none
+    using Names = std::vector<std::string>;
+    CHECK(dl::cast::LostClothes(outfits, [](const std::string& name) { return name != "suzu_stage"; }) == Names{"suzu_stage"});
+    CHECK(dl::cast::LostClothes(outfits, [](const std::string& name) { return name != "suzu"; }) == Names{"suzu"});
+    CHECK(dl::cast::LostClothes(outfits, [](const std::string&) { return true; }).empty());
+    CHECK(dl::cast::LostClothes(outfits, [](const std::string& name) { return name == "teru"; }).empty());
     for (const char* wrong : {"suzu\tnoon\t\n", "suzu\tdawn\t\tsuzu\n", "suzu\tnoon\t\tnobody\n", "suzu\tnoon\t\tsuzu\nsuzu\tnoon\t\tsuzu\n"})
     {
         error.clear();

@@ -286,6 +286,10 @@ void Cast::Init(Models& models, const std::vector<cast::Member>& members)
                     actor.clips.size(), actor.skirt.vertexCount > 0 ? "a skirt over the legs" : "no skirt of its own");
     }
     models.PreparePictures({}); // the GPU has them
+    for (const std::string& figure : cast::LostClothes(m_outfits, [this](const std::string& name) { return Has(name); }))
+    {
+        DL_LOG_ERROR("Cast", "%s has no model, but other clothes of the same person have: they are worn in its place (data/outfits.tsv)", figure.c_str());
+    }
 }
 
 Cast::Actor* Cast::Find(const std::string& name)

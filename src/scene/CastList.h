@@ -297,6 +297,23 @@ inline std::string FigureAt(const std::vector<Outfit>& rows, const std::string& 
     return at != rows.end() ? at->figure : person;
 }
 
+/// The figures of `rows` that are not there although other clothes of the same person are; `has` tells whether a figure is. The person then
+/// goes in those everywhere, and nothing in the picture says so. Somebody with no figure at all is the placeholder, and no fault.
+template <typename Has>
+std::vector<std::string> LostClothes(const std::vector<Outfit>& rows, Has has)
+{
+    std::vector<std::string> lost;
+    for (const Outfit& o : rows)
+    {
+        const bool other = std::any_of(rows.begin(), rows.end(), [&](const Outfit& r) { return r.person == o.person && has(r.figure); });
+        if (other && !has(o.figure) && std::find(lost.begin(), lost.end(), o.figure) == lost.end())
+        {
+            lost.push_back(o.figure);
+        }
+    }
+    return lost;
+}
+
 /// Where a seat of a model was in the last frame; `used` false: it has never been shown.
 struct SeatPlace
 {
