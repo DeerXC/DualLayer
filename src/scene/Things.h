@@ -30,7 +30,6 @@
 //            that can be used looks like itself, and within reach the prompt of E says its verb (scene/Prompts.h,
 //            DESIGN 10.5), in the storm night too, where what was changed by day stands in its own colours with no glow. A thing that
 //            does not exist yet (`after`) is neither drawn, solid nor in reach.
-// Traces:    how long ago a thing was changed by day (Traces). LIMIT: nothing is drawn from it.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_things.cpp).
 // UNITS: metres. Space: left-handed, +Y up.
 #pragma once
@@ -61,63 +60,6 @@ inline constexpr float kPushSill = 0.06f;
 inline constexpr float kPushRuin = 0.8f;
 /// UNITS: metres from its goal (on the ground) within which a pushed thing settles onto it (scene/Shove.h): the place is meant, not hit
 inline constexpr float kPushNear = 0.3f;
-
-// ---- traces
-
-inline constexpr float kTraceRise = 1.5f; ///< UNITS: seconds a trace takes to come up after its change
-
-class Traces
-{
-  public:
-    static constexpr int kMax = 64;
-
-    /// A thing (its id, from 0 .. kMax - 1) was changed: its trace starts to come up in the storm night.
-    void Changed(int id)
-    {
-        if (id >= 0 && id < kMax && m_age[static_cast<std::size_t>(id)] < 0.0f)
-        {
-            m_age[static_cast<std::size_t>(id)] = 0.0f;
-        }
-    }
-    /// The thing is as it was again (pulled off its goal): its trace is gone.
-    void Undo(int id)
-    {
-        if (id >= 0 && id < kMax)
-        {
-            m_age[static_cast<std::size_t>(id)] = -1.0f;
-        }
-    }
-    void Update(float dt)
-    {
-        for (float& a : m_age)
-        {
-            if (a >= 0.0f && dt > 0.0f)
-            {
-                a += dt;
-            }
-        }
-    }
-    /// 0 .. 1: how far the trace of `id` has come up.
-    float Amount(int id) const
-    {
-        if (id < 0 || id >= kMax || m_age[static_cast<std::size_t>(id)] < 0.0f)
-        {
-            return 0.0f;
-        }
-        const float t = m_age[static_cast<std::size_t>(id)] / kTraceRise;
-        return t >= 1.0f ? 1.0f : t * t * (3.0f - 2.0f * t);
-    }
-
-  private:
-    std::array<float, kMax> m_age = MakeEmpty();
-
-    static std::array<float, kMax> MakeEmpty()
-    {
-        std::array<float, kMax> a{};
-        a.fill(-1.0f);
-        return a;
-    }
-};
 
 class Things
 {
@@ -256,9 +198,9 @@ class Things
         return dx * dx + dz * dz <= kPushNear * kPushNear;
     }
 
-    /// Moves the thing to `to` (from Slide, or its goal): its movers stand there in every state; on its goal it is open (its trace starts in
-    /// the storm night), off it shut. Returns true when this move opened it.
-    bool MoveTo(std::size_t i, const Vec3& to, Moments& moments, Traces& traces)
+    /// Moves the thing to `to` (from Slide, or its goal): its movers stand there in every state; on its goal it is open,
+    /// off it shut. Returns true when this move opened it.
+    bool MoveTo(std::size_t i, const Vec3& to, Moments& moments)
     {
         const bool goal = AtGoal(i, to) && GoalDistance(i, to) <= GoalDistance(i, m_offset[i]); // WHY nearer: a slow pull off the goal is no arrival
         m_offset[i] = goal ? m_goal[i] : to; // on its goal it stands exactly where the plan put it
@@ -268,12 +210,7 @@ class Things
             m_open[i] = goal;
             if (goal)
             {
-                traces.Changed(static_cast<int>(i));
                 m_text = Part(m_town->things[i].text, 0);
-            }
-            else
-            {
-                traces.Undo(static_cast<int>(i));
             }
         }
         BuildMoving(i);
@@ -282,10 +219,10 @@ class Things
     }
 
     /// Puts the thing on its goal at once, as if it had been pushed there (the route solver and the tests of what follows).
-    void PutAtGoal(std::size_t i, Moments& moments, Traces& traces)
+    void PutAtGoal(std::size_t i, Moments& moments)
     {
         const Vec3 g = m_goal[i];
-        MoveTo(i, g, moments, traces);
+        MoveTo(i, g, moments);
     }
 
     std::size_t Count() const
@@ -405,8 +342,7 @@ class Things
 
     /// E: uses the thing in reach: before the storm it opens (a take or a give as its verb says), in the storm night only a mark is read.
     /// `balls` are the centres of the body's balls, `radius` their radius.
-    Result Use(const Vec3& feet, const Vec3* balls, int ballCount, float radius, int state, Moments& moments,
-               Traces& traces)
+    Result Use(const Vec3& feet, const Vec3* balls, int ballCount, float radius, int state, Moments& moments)
     {
         m_text.clear();
         const int i = Nearest(feet, state);
@@ -454,7 +390,6 @@ class Things
             }
         }
         m_open[k] = true;
-        traces.Changed(i);
         ApplyTo(moments);
         if (def.verb == Verb::Take)
         {
@@ -474,7 +409,7 @@ class Things
 
     /// The thing of this name done without a hand on it (`--done`, to look at what the storm night makes of it); its index, or -1
     /// when there is no such thing or it is only read. A thing to push stands on its goal.
-    int Force(const std::string& name, Moments& moments, Traces& traces)
+    int Force(const std::string& name, Moments& moments)
     {
         for (std::size_t i = 0; m_town != nullptr && i < m_town->things.size(); ++i)
         {
@@ -483,14 +418,10 @@ class Things
             {
                 if (verb == Verb::Push)
                 {
-                    PutAtGoal(i, moments, traces);
+                    PutAtGoal(i, moments);
                     return static_cast<int>(i);
                 }
                 m_open[i] = true;
-                if (!m_town->things[i].text.empty()) // set by the day and not by a hand: it has no trace
-                {
-                    traces.Changed(static_cast<int>(i));
-                }
                 ApplyTo(moments);
                 return static_cast<int>(i);
             }
@@ -499,7 +430,7 @@ class Things
     }
 
     /// Puts the thing of this name into its open or its shut state, as a condition of the day asks (the aerial: scene/Ties.h
-    /// AerialBent), with no trace. It may be called every frame: a thing that is so already is left alone. A thing to push
+    /// AerialBent). It may be called every frame: a thing that is so already is left alone. A thing to push
     /// that is set open stands on its goal for good: no hand grips it again. False when there is no such thing.
     bool Set(const std::string& name, bool open, Moments& moments)
     {
@@ -568,7 +499,7 @@ class Things
     }
 
     /// Every thing shut again, the hands empty: the tests begin again with it.
-    void Reset(Moments& moments, Traces& traces)
+    void Reset(Moments& moments)
     {
         m_held.clear();
         m_text.clear();
@@ -579,16 +510,15 @@ class Things
             m_read[i] = false;
             m_offset[i] = {};
             BuildMoving(i);
-            traces.Undo(static_cast<int>(i));
         }
         ApplyTo(moments);
     }
 
     /// The things as drawn: each box of the state now, as its look within LookDistance of `eye` (every look when it
     /// is null) and else in the colour of its material; one object for the states before the storm it is in and one for the storm night, whose colours
-    /// differ. The traces draw nothing: a glow on what was changed told the player where to look (docs/DESIGN.md 10.5).
+    /// differ. Nothing glows on what was changed: that told the player where to look (docs/DESIGN.md 10.5).
     /// `shown`: the states in the picture (StateBit); what is in none of them takes no place in the table. Returns the new count.
-    int AddDraw(scene::SceneObject* out, int count, int capacity, const Traces& /*traces*/, const Vec3* eye = nullptr,
+    int AddDraw(scene::SceneObject* out, int count, int capacity, const Vec3* eye = nullptr,
                 unsigned shown = scene::kIntact | scene::kStorm) const
     {
         if (m_town == nullptr || out == nullptr)

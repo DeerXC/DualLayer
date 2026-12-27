@@ -2,7 +2,7 @@
 // Frame:    PumpMessages > (lost device: Recover) > (F5: reload the config and the shaders) > (resize) > mouse and keys > the map (M) >
 //           the camera > the body (walk, use, water, fall, return) > the objects of the frame > render [GPU event "Frame" > "Opaque.Models" > "Overlay"] >
 //           Present > the title bar
-// Owns:     the solid of the town (scene/TriMesh.h), the walking body, the things that change and their traces,
+// Owns:     the solid of the town (scene/TriMesh.h), the walking body, the things that change,
 //           the markers left on the map, and the state of the camera and of the avatar.
 // Borrows:  the window, the GPU objects, the config, the camera and the town (they outlive the session).
 // Keys:     W A S D move, the mouse turns (click into the window to capture it; Esc opens the pause, in a developer view it gives the mouse back and a second Esc quits),
@@ -408,10 +408,9 @@ class TownSession
     town::TriMesh m_footing; ///< the treads of the stairs, for the feet of the figure alone (Moments::FootFloorAt)
     town::Moments m_moments; ///< the four states: the island and the props, with the things as they are now
     Player m_player;
-    town::Things m_things;   ///< the things that change: opened before the storm, their traces shown after it (scene/Things.h)
+    town::Things m_things;   ///< the things that change: opened before the storm, as the storm night shows them after it (scene/Things.h)
     bool m_moveTold = false; ///< a thing has been moved by hand: the keys for it need no telling
     town::Shove m_shove;     ///< the hands on a thing to push: gripped, pushed and pulled a cell at a time (scene/Shove.h)
-    town::Traces m_traces;
     town::MapMarkers m_markers;
     photo::PhotoQueue m_photoQueue;
     std::vector<std::uint64_t> m_photoKeys; ///< what each photo shows (Day::Seen), as of the last night

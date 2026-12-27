@@ -21,8 +21,7 @@
 //   6. what the picture does not show is not in reach: every thing to read is offered when its sheet is looked at, and not with the back to it
 //   7. a sheet is read from above, a mark on a wall from before it, whole (scene/SheetView.h)
 //   6. the two nights: the night's pole says which of them it is, and what is solid in one of them only
-//   7. traces: none until a change, coming up over kTraceRise, gone with an undo
-//   8. the mended stair in the storm night: no glow, new stones paler than the old, no stub of a prop
+//   7. the mended stair in the storm night: no glow, new stones paler than the old, no stub of a prop
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -115,10 +114,9 @@ void TestRules()
     town::Things things;
     things.Init(t);
     town::Moments moments;
-    town::Traces traces;
     things.ApplyTo(moments);
     const Vec3 balls[3] = {{0.5f, 0.35f, 0.5f}, {0.5f, 0.95f, 0.5f}, {0.5f, 1.55f, 0.5f}};
-    const auto use = [&](Vec3 feet, int state) { return things.Use(feet, balls, 3, 0.35f, state, moments, traces); };
+    const auto use = [&](Vec3 feet, int state) { return things.Use(feet, balls, 3, 0.35f, state, moments); };
     const auto blocked = [&](int state)
     {
         Vec3 c{0.0f, 1.0f, 2.8f};
@@ -134,26 +132,23 @@ void TestRules()
     Vec3 low{0.0f, 0.3f, 2.8f};
     CHECK(moments.PushOut(low, 0.35f, 1) > 0.01f);
     CHECK(use(feet, 0) == TR::AlreadyOpen);
-    CHECK(traces.Amount(0) == 0.0f);
-    traces.Update(town::kTraceRise);
-    CHECK(traces.Amount(0) == 1.0f);
     dl::scene::SceneObject drawn[64] = {};
-    int n = things.AddDraw(drawn, 0, 64, traces);
+    int n = things.AddDraw(drawn, 0, 64);
     int marked = 0;
     for (int i = 0; i < n; ++i)
     {
         marked += drawn[i].states == dl::scene::kStorm && drawn[i].glow > 0.0f ? 1 : 0;
     }
     CHECK(marked == 0); // the box of the storm night of the open door has no glow of its own (docs/DESIGN.md 10.5)
-    things.Reset(moments, traces);
-    CHECK(!things.Open(0) && blocked(0) && traces.Amount(0) == 0.0f && things.Held().empty());
+    things.Reset(moments);
+    CHECK(!things.Open(0) && blocked(0) && things.Held().empty());
     // an opening that would put a box of the evening in the body is refused
     town::TownData t2 = t;
     t2.things[0].boxes[1].centre = {0.5f, 1.0f, 0.5f};
     town::Things things2;
     things2.Init(t2);
     things2.ApplyTo(moments);
-    CHECK(things2.Use(feet, balls, 3, 0.35f, 0, moments, traces) == TR::Refused && !things2.Open(0));
+    CHECK(things2.Use(feet, balls, 3, 0.35f, 0, moments) == TR::Refused && !things2.Open(0));
     things2.ApplyTo(moments);
     things.ApplyTo(moments);
 
@@ -166,12 +161,12 @@ void TestRules()
     CHECK(use(atPaper, 0) == TR::Taken && things.Held() == "paper" && things.Open(1) && things.Text() == "A PAPER.");
     CHECK(use({10.0f, 0.0f, 0.9f}, 0) == TR::HandsFull && things.Held() == "paper" && !things.Open(2) && things.Text() == "HANDS FULL");
     // a give without the thing, or with another, is refused and costs nothing; with the thing it opens in both states
-    things.Reset(moments, traces);
+    things.Reset(moments);
     const Vec3 atKeeper{20.0f, 0.0f, 0.5f};
     CHECK(use(atKeeper, 0) == TR::NeedsItem && !things.Open(3) && things.Text() == "HE WAVES YOU OFF.");
     CHECK(use({10.0f, 0.0f, 0.9f}, 0) == TR::Taken && things.Held() == "knife");
     CHECK(use(atKeeper, 0) == TR::NeedsItem && things.Held() == "knife" && !things.Open(3)); // the wrong thing: refused, kept
-    things.Reset(moments, traces);
+    things.Reset(moments);
     CHECK(use(atPaper, 0) == TR::Taken && things.Held() == "paper");
     CHECK(use(atKeeper, 1) == TR::Nothing && !things.Open(3)); // nothing done in the storm night
     CHECK(use(atKeeper, 0) == TR::Given && things.Open(3) && things.Held().empty() && things.Text() == "HE TAKES IT.");
@@ -206,9 +201,8 @@ void TestRules()
             return m6.PushOut(c, 0.3f, state) > 0.01f;
         };
         dl::scene::SceneObject o6[8] = {};
-        town::Traces tr6;
-        CHECK(t6.AddDraw(o6, 0, 8, tr6) == 2 && o6[0].states == dl::scene::kIntact && o6[1].states == dl::scene::kStorm);
-        CHECK(t6.AddDraw(o6, 0, 8, tr6, nullptr, dl::scene::kStorm) == 1 && o6[0].states == dl::scene::kStorm); // only what is shown
+        CHECK(t6.AddDraw(o6, 0, 8) == 2 && o6[0].states == dl::scene::kIntact && o6[1].states == dl::scene::kStorm);
+        CHECK(t6.AddDraw(o6, 0, 8, nullptr, dl::scene::kStorm) == 1 && o6[0].states == dl::scene::kStorm); // only what is shown
         for (int state = 0; state < dl::scene::kStateCount; ++state)
         {
             CHECK(solid(state, 1.0f));
@@ -216,9 +210,9 @@ void TestRules()
         CHECK(!solid(-1, 1.0f) && !solid(dl::scene::kStateCount, 1.0f)); // no state: nothing is solid
         const Vec3 atGate{40.0f, 0.0f, 0.5f};
         const Vec3 b6[1] = {{40.0f, 1.0f, 0.5f}};
-        CHECK(t6.Use(atGate, b6, 1, 0.35f, dl::scene::kStateStorm, m6, tr6) == TR::Nothing);
-        CHECK(t6.Use(atGate, b6, 1, 0.35f, dl::scene::kStateNoon, m6, tr6) == TR::Opened);
-        CHECK(t6.Use(atGate, b6, 1, 0.35f, dl::scene::kStateFestival, m6, tr6) == TR::AlreadyOpen);
+        CHECK(t6.Use(atGate, b6, 1, 0.35f, dl::scene::kStateStorm, m6) == TR::Nothing);
+        CHECK(t6.Use(atGate, b6, 1, 0.35f, dl::scene::kStateNoon, m6) == TR::Opened);
+        CHECK(t6.Use(atGate, b6, 1, 0.35f, dl::scene::kStateFestival, m6) == TR::AlreadyOpen);
         for (int state = 0; state < dl::scene::kStateCount; ++state)
         {
             CHECK(!solid(state, 1.0f) && solid(state, 3.0f) == (state == dl::scene::kStateNoon)); // its lintel is of noon only
@@ -247,25 +241,24 @@ void TestRules()
         town::Things t4;
         t4.Init(tl);
         town::Moments m4;
-        town::Traces tr4;
         const Vec3 atLate{60.0f, 0.0f, 0.5f};
         const Vec3 b4[3] = {{60.0f, 0.35f, 0.5f}, {60.0f, 0.95f, 0.5f}, {60.0f, 1.55f, 0.5f}};
         CHECK(!t4.Exists(1) && !t4.Exists(2) && t4.Exists(0) && t4.Reachable(atLate, 0) == -1);
         CHECK(t4.Exists(3) && t4.Reachable(atLate, 1) == 3);
-        CHECK(t4.Use(atLate, b4, 3, 0.35f, 0, m4, tr4) == TR::Nothing && !t4.IsRead(1));
+        CHECK(t4.Use(atLate, b4, 3, 0.35f, 0, m4) == TR::Nothing && !t4.IsRead(1));
         dl::scene::SceneObject o4[16] = {};
-        CHECK(t4.AddDraw(o4, 0, 16, tr4) == 3); // the gate (one box in both states) and the early thing: not the late one
+        CHECK(t4.AddDraw(o4, 0, 16) == 3); // the gate (one box in both states) and the early thing: not the late one
         t4.ApplyTo(m4);
         Vec3 c{70.0f, 1.0f, 3.7f}; // 0.2 m from the face of the block
         CHECK(m4.PushOut(c, 0.3f, 0) == 0.0f); // the block of the late thing is not solid yet
         const Vec3 atGate{50.0f, 0.0f, 0.5f};
-        CHECK(t4.Use(atGate, b4, 3, 0.35f, 0, m4, tr4) == TR::Opened && t4.Exists(1) && t4.Exists(2));
+        CHECK(t4.Use(atGate, b4, 3, 0.35f, 0, m4) == TR::Opened && t4.Exists(1) && t4.Exists(2));
         CHECK(!t4.Exists(3) && t4.Reachable(atLate, 1) == 1);
-        CHECK(t4.Reachable(atLate, 0) == 1 && t4.Use(atLate, b4, 3, 0.35f, 0, m4, tr4) == TR::Read);
+        CHECK(t4.Reachable(atLate, 0) == 1 && t4.Use(atLate, b4, 3, 0.35f, 0, m4) == TR::Read);
         CHECK(t4.IsRead(1) && !t4.IsRead(0) && t4.Text() == "LATE.");
         c = {70.0f, 1.0f, 3.7f};
         CHECK(m4.PushOut(c, 0.3f, 0) > 0.0f); // now it is solid
-        t4.Reset(m4, tr4);
+        t4.Reset(m4);
         CHECK(!t4.Exists(1) && !t4.IsRead(1)); // a restart: not read, not there
     }
     // a thing with no line of text is set by the day (the aerial, docs/DESIGN.md 8.8): no hand reaches it, Set turns it both ways, in one
@@ -280,7 +273,6 @@ void TestRules()
         town::Things t7;
         t7.Init(td);
         town::Moments m7;
-        town::Traces tr7;
         t7.ApplyTo(m7);
         const auto stands = [&](float x, int state)
         {
@@ -294,9 +286,7 @@ void TestRules()
         m7.SetExtra(1, {});
         CHECK(t7.Set("pole", false, m7) && !stands(90.0f, 1)); // so already: nothing is built again
         CHECK(!t7.Set("mast", true, m7));
-        CHECK(t7.Force("pole", m7, tr7) == 0 && t7.Open(0));
-        tr7.Update(town::kTraceRise);
-        CHECK(tr7.Amount(0) == 0.0f);
+        CHECK(t7.Force("pole", m7) == 0 && t7.Open(0));
     }
     // a paper and a mark are seen, never solid: the body walks through where the boxes are
     {
@@ -316,7 +306,7 @@ void TestRules()
         Vec3 d{85.0f, 0.5f, 0.7f};
         CHECK(m5.PushOut(c, 0.3f, 0) == 0.0f && m5.PushOut(d, 0.3f, 1) == 0.0f);
         dl::scene::SceneObject o5[8] = {};
-        CHECK(t5.AddDraw(o5, 0, 8, traces) >= 4); // but they are drawn
+        CHECK(t5.AddDraw(o5, 0, 8) >= 4); // but they are drawn
     }
 }
 
@@ -330,7 +320,6 @@ struct World
     std::array<town::TriMesh, dl::scene::kStateCount> props; ///< [state]: its solid props, as app/TownSession.cpp builds them
     town::Moments moments;
     town::Things things;
-    town::Traces traces;
     float radius = 0.35f;
 
     explicit World(const town::TownData& t)
@@ -362,7 +351,7 @@ struct World
         const town::ThingDef& d = Town().things[static_cast<std::size_t>(Find(name))];
         const Vec3 feet{d.handle.x, d.handle.y - 1.0f, d.handle.z};
         const Vec3 none[1] = {{0.0f, -100.0f, 0.0f}};
-        return things.Use(feet, none, 1, radius, state, moments, traces);
+        return things.Use(feet, none, 1, radius, state, moments);
     }
 
     bool Fits(const Vec3& feet, int state) const
@@ -709,7 +698,7 @@ bool ShoveToGoal(World& w, std::size_t i, float* seconds = nullptr)
         int stuck = 0;
         for (int frame = 0; frame < 3000 && !w.things.Open(i); ++frame, ++frames)
         {
-            const town::Shove::Out r = shove.Update(kDt, shove.Axis(), w.things, w.moments, w.traces, body, f);
+            const town::Shove::Out r = shove.Update(kDt, shove.Axis(), w.things, w.moments, body, f);
             f = r.feet;
             const Vec3 o2 = w.things.Offset(i);
             const float left = axis == 0 ? (g.x - o2.x) * c + (g.z - o2.z) * s : -(g.x - o2.x) * s + (g.z - o2.z) * c;
@@ -756,15 +745,14 @@ void TestShoveRules()
     island.Build();
     town::Moments moments(&island);
     town::Things things;
-    town::Traces traces;
     things.Init(t);
     things.ApplyTo(moments);
     const Vec3 none[1] = {{0.0f, -100.0f, 0.0f}};
-    CHECK(things.Use({0.0f, 0.0f, -1.0f}, none, 1, 0.35f, 0, moments, traces) == TR::Grip); // E grips, it does not move it
-    CHECK(things.Use({0.0f, 0.0f, -1.0f}, none, 1, 0.35f, 1, moments, traces) == TR::Nothing); // in the storm night there is no handle to it
+    CHECK(things.Use({0.0f, 0.0f, -1.0f}, none, 1, 0.35f, 0, moments) == TR::Grip); // E grips, it does not move it
+    CHECK(things.Use({0.0f, 0.0f, -1.0f}, none, 1, 0.35f, 1, moments) == TR::Nothing); // in the storm night there is no handle to it
     Vec3 to{};
     CHECK(things.Slide(0, {0.5f, 0.0f, 0.0f}, moments, to) && std::fabs(to.x - 0.5f) < 1.0e-4f && std::fabs(to.y) < 0.01f);
-    CHECK(!things.MoveTo(0, to, moments, traces) && !things.Open(0));
+    CHECK(!things.MoveTo(0, to, moments) && !things.Open(0));
     const auto solidAt = [&](float x, float z, int state) // a ball just over the top of a crate at (x, z)
     {
         Vec3 c{x, 1.1f, z};
@@ -774,19 +762,19 @@ void TestShoveRules()
     CHECK(!things.Slide(0, {0.0f, 0.0f, 1.2f}, moments, to));  // into the tread: refused
     CHECK(!things.Slide(0, {-3.2f, 0.0f, 0.0f}, moments, to)); // over the edge: refused
     // the hands: grip from the west and push: it gathers speed, settles onto its goal and is open
-    things.Reset(moments, traces);
+    things.Reset(moments);
     town::Shove shove;
     const town::Body body = town::BodyOf(Player());
     Vec3 at{};
     CHECK(shove.Take(0, things, moments, body, {-1.2f, 0.0f, 0.1f}, at) && std::fabs(at.z) < 1.0e-4f && at.x < -0.5f);
     CHECK(std::fabs(shove.Axis().x - 1.0f) < 1.0e-4f);
     Vec3 f = at;
-    f = shove.Update(kDt, {1.0f, 0.0f, 0.0f}, things, moments, traces, body, f).feet;
+    f = shove.Update(kDt, {1.0f, 0.0f, 0.0f}, things, moments, body, f).feet;
     CHECK(shove.Speed() > 0.0f && shove.Speed() < town::Shove::kPushSpeed * 0.2f); // a heavy thing starts slowly
     bool opened = false;
     for (int frame = 0; frame < 300 && !things.Open(0); ++frame)
     {
-        const town::Shove::Out r = shove.Update(kDt, {1.0f, 0.0f, 0.0f}, things, moments, traces, body, f);
+        const town::Shove::Out r = shove.Update(kDt, {1.0f, 0.0f, 0.0f}, things, moments, body, f);
         f = r.feet;
         opened = opened || r.opened;
     }
@@ -795,71 +783,71 @@ void TestShoveRules()
     // on past it to the wall: shut, flush against the wall, and no further
     for (int frame = 0; frame < 300; ++frame)
     {
-        f = shove.Update(kDt, {1.0f, 0.0f, 0.0f}, things, moments, traces, body, f).feet;
+        f = shove.Update(kDt, {1.0f, 0.0f, 0.0f}, things, moments, body, f).feet;
     }
     CHECK(!things.Open(0) && things.Offset(0).x > 2.25f && things.Offset(0).x <= 2.32f);
     // a pull out of the corner: on the way in it settles onto its goal again; pulled on, it is shut and goes where it is pulled
     for (int frame = 0; frame < 120 && !things.Open(0); ++frame)
     {
-        f = shove.Update(kDt, {-1.0f, 0.0f, 0.0f}, things, moments, traces, body, f).feet;
+        f = shove.Update(kDt, {-1.0f, 0.0f, 0.0f}, things, moments, body, f).feet;
     }
     CHECK(things.Open(0));
     // ... at 240 frames a second too, where a frame's step is less than the last centimetre onto the goal; the body stays at its face
     const float apart = f.x - things.Offset(0).x;
     for (int frame = 0; frame < 240; ++frame)
     {
-        f = shove.Update(1.0f / 240.0f, {-1.0f, 0.0f, 0.0f}, things, moments, traces, body, f).feet;
+        f = shove.Update(1.0f / 240.0f, {-1.0f, 0.0f, 0.0f}, things, moments, body, f).feet;
     }
     CHECK(!things.Open(0) && things.Offset(0).x < 1.2f && std::fabs(f.x - things.Offset(0).x - apart) < 1.0e-3f);
     shove.Drop();
     // set by the day (a save in which the push is done): it stands on its goal, solid there and not at its start, and no hand grips it
-    things.Reset(moments, traces);
+    things.Reset(moments);
     CHECK(things.Set("crate", true, moments) && things.Open(0) && std::fabs(things.Offset(0).x - 1.5f) < 1.0e-4f);
     CHECK(solidAt(1.5f, 0.0f, 0) && !solidAt(0.0f, 0.0f, 0) && things.Reachable({1.5f, 0.0f, -1.0f}, 0) == -1);
     // north into the tread: it stops before it, on its own floor
-    things.Reset(moments, traces);
+    things.Reset(moments);
     CHECK(shove.Take(0, things, moments, body, {0.0f, 0.0f, -1.2f}, at) && std::fabs(shove.Axis().z - 1.0f) < 1.0e-4f);
     f = at;
     for (int frame = 0; frame < 300; ++frame)
     {
-        f = shove.Update(kDt, {0.0f, 0.0f, 1.0f}, things, moments, traces, body, f).feet;
+        f = shove.Update(kDt, {0.0f, 0.0f, 1.0f}, things, moments, body, f).feet;
     }
     CHECK(things.Offset(0).z > 0.9f && things.Offset(0).z <= 1.02f && std::fabs(things.Offset(0).y) < 0.01f);
     shove.Drop();
     // west to the edge: it stops with its corners still on the floor
-    things.Reset(moments, traces);
+    things.Reset(moments);
     CHECK(shove.Take(0, things, moments, body, {1.2f, 0.0f, 0.0f}, at) && std::fabs(shove.Axis().x + 1.0f) < 1.0e-4f); // from the east
     f = at;
     for (int frame = 0; frame < 600; ++frame)
     {
-        f = shove.Update(kDt, {-1.0f, 0.0f, 0.0f}, things, moments, traces, body, f).feet;
+        f = shove.Update(kDt, {-1.0f, 0.0f, 0.0f}, things, moments, body, f).feet;
     }
     CHECK(things.Offset(0).x > -2.6f && things.Offset(0).x < -2.4f);
     shove.Drop();
     // any way: sideways it goes at the side's speed, the body with it, still facing the thing
-    things.Reset(moments, traces);
+    things.Reset(moments);
     CHECK(shove.Take(0, things, moments, body, {-1.2f, 0.0f, 0.0f}, at));
     f = at;
     for (int frame = 0; frame < 60; ++frame)
     {
-        f = shove.Update(kDt, {0.0f, 0.0f, 1.0f}, things, moments, traces, body, f).feet;
+        f = shove.Update(kDt, {0.0f, 0.0f, 1.0f}, things, moments, body, f).feet;
     }
     CHECK(things.Offset(0).z > 0.7f && things.Offset(0).z < town::Shove::kSideSpeed + 0.01f && std::fabs(things.Offset(0).x) < 1.0e-3f);
     CHECK(std::fabs(f.z - things.Offset(0).z) < 1.0e-3f && std::fabs(shove.Axis().x - 1.0f) < 1.0e-4f);
     CHECK(town::Shove::SpeedToward({1.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}) > town::Shove::SpeedToward({-1.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}));
     shove.Drop();
     // at a slant into the wall: it comes up against it and goes on along it
-    things.Reset(moments, traces);
+    things.Reset(moments);
     CHECK(shove.Take(0, things, moments, body, {-1.2f, 0.0f, 0.0f}, at));
     f = at;
     for (int frame = 0; frame < 240; ++frame)
     {
-        f = shove.Update(kDt, {0.7071f, 0.0f, 0.7071f}, things, moments, traces, body, f).feet;
+        f = shove.Update(kDt, {0.7071f, 0.0f, 0.7071f}, things, moments, body, f).feet;
     }
     CHECK(things.Offset(0).x > 2.25f && things.Offset(0).x <= 2.32f && things.Offset(0).z > 2.4f);
     shove.Drop();
     // a pull with the body's back to a wall is refused
-    things.Reset(moments, traces);
+    things.Reset(moments);
     CHECK(shove.Take(0, things, moments, body, {1.2f, 0.0f, 0.0f}, at));
     town::TriMesh wa;
     wa.Add({-20.0f, 0.0f, -20.0f}, {-20.0f, 0.0f, 20.0f}, {20.0f, 0.0f, 20.0f});
@@ -871,7 +859,7 @@ void TestShoveRules()
     f = at;
     for (int frame = 0; frame < 60; ++frame)
     {
-        f = shove.Update(kDt, {1.0f, 0.0f, 0.0f}, things, walled, traces, body, f).feet; // east is away from the crate: a pull
+        f = shove.Update(kDt, {1.0f, 0.0f, 0.0f}, things, walled, body, f).feet; // east is away from the crate: a pull
     }
     CHECK(std::fabs(things.Offset(0).x) < 0.13f && std::fabs(f.x - at.x) < 0.13f); // the body's balls may be nudged kNudge into the wall, no more
 }
@@ -890,24 +878,6 @@ void TestPushedHome()
         CHECK(home);
         std::printf("%s pushed home in %.1f s\n", name, seconds);
     }
-}
-
-void TestTraces()
-{
-    town::Traces t;
-    CHECK(t.Amount(3) == 0.0f);
-    t.Changed(3);
-    t.Update(0.5f * town::kTraceRise);
-    const float half = t.Amount(3);
-    CHECK(half > 0.3f && half < 0.7f);
-    t.Changed(3); // a second change does not start it again
-    t.Update(town::kTraceRise);
-    CHECK(t.Amount(3) == 1.0f && t.Amount(4) == 0.0f);
-    t.Undo(3);
-    CHECK(t.Amount(3) == 0.0f);
-    t.Changed(-1);
-    t.Changed(town::Traces::kMax);
-    CHECK(t.Amount(-1) == 0.0f && t.Amount(town::Traces::kMax) == 0.0f);
 }
 
 // The stair held up at noon, seen in the storm night: nothing of it glows, the mason's new stones are paler than each of
@@ -932,13 +902,11 @@ void TestMendedStair()
     const Vec3 atStub = data.things[static_cast<std::size_t>(stub)].handle;
     CHECK(things.Exists(static_cast<std::size_t>(stub)) && things.Reachable(atStub, dl::scene::kStateStorm) == stub);
     town::Moments moments;
-    town::Traces traces;
-    CHECK(things.Force("lintel block", moments, traces) == cart && things.Open(static_cast<std::size_t>(cart)));
-    traces.Update(town::kTraceRise);
+    CHECK(things.Force("lintel block", moments) == cart && things.Open(static_cast<std::size_t>(cart)));
     CHECK(!things.Exists(static_cast<std::size_t>(stub)) && things.Reachable(atStub, dl::scene::kStateStorm) != stub);
     static dl::scene::SceneObject table[2048];
     const Vec3 eye = things.HandleOf(static_cast<std::size_t>(cart));
-    const int n = things.AddDraw(table, 0, 2048, traces, &eye);
+    const int n = things.AddDraw(table, 0, 2048, &eye);
     int glowing = 0;
     int near = 0;
     for (int k = 0; k < n; ++k)
@@ -1037,9 +1005,8 @@ void TestLooks()
     {
         town::Things all;
         all.Init(t);
-        town::Traces traces;
         static dl::scene::SceneObject table[2048];
-        const int everything = all.AddDraw(table, 0, 2048, traces);
+        const int everything = all.AddDraw(table, 0, 2048);
         int worst = 0;
         std::string where;
         for (const bool mended : {false, true}) // what is there in the one night and in the other
@@ -1051,7 +1018,7 @@ void TestLooks()
                 const Vec3 eye{d.handle.x, d.handle.y + 1.5f, d.handle.z};
                 for (const unsigned shown : {dl::scene::kIntact, dl::scene::kStorm})
                 {
-                    const int n = all.AddDraw(table, 0, 2048, traces, &eye, shown);
+                    const int n = all.AddDraw(table, 0, 2048, &eye, shown);
                     if (n > worst)
                     {
                         worst = n;
@@ -1061,7 +1028,7 @@ void TestLooks()
             }
         }
         const Vec3 start{t.spawn.x, t.spawn.y + 1.5f, t.spawn.z};
-        const int atStart = all.AddDraw(table, 0, 2048, traces, &start);
+        const int atStart = all.AddDraw(table, 0, 2048, &start);
         std::printf("drawn by the things: %d with every look, %d at the start, at most %d (beside %s)\n", everything,
                     atStart, worst, where.c_str());
         CHECK(worst <= 512 && atStart <= 512);
@@ -1087,13 +1054,12 @@ void TestSwing()
     town::Things things;
     things.Init(t);
     town::Moments moments;
-    town::Traces traces;
     const auto drawn = [&] // where the parts of the studio's leaf stand before the storm: the first of them
     {
         std::vector<dl::scene::SceneObject> out(4096);
         const auto leaf = std::find_if(t.things.begin(), t.things.end(), [](const town::ThingDef& d) { return d.name == "studio door"; });
         const Vec3 eye = leaf->boxes[0].centre;
-        out.resize(static_cast<std::size_t>(things.AddDraw(out.data(), 0, static_cast<int>(out.size()), traces, &eye)));
+        out.resize(static_cast<std::size_t>(things.AddDraw(out.data(), 0, static_cast<int>(out.size()), &eye)));
         const dl::scene::SceneObject* best = nullptr;
         float nearest = 1.6f;
         for (const dl::scene::SceneObject& o : out)
@@ -1191,7 +1157,6 @@ int main(int argc, char** argv)
     TestPushedHome();
     TestLooks();
     TestSwing();
-    TestTraces();
     TestMendedStair();
     TestSeen();
     TestSheetView();

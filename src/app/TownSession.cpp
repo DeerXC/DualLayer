@@ -244,7 +244,6 @@ int TownSession::Run()
             LookOfSora(frame.dt);
             m_rounds.Update(frame.dt, m_scene.Moment(), m_scene.Progress(), m_player.Feet(), m_talk.Running() ? m_talk.With() : "");
             MeetRounds();
-            m_traces.Update(frame.dt);
             m_walkSeconds += frame.walking && !m_wayBack.Sinking() && !m_opening ? frame.dt : 0.0f;
         }
         BuildDrawTable(frame);
@@ -304,7 +303,7 @@ void TownSession::HoldSwitch(const scene::Scenery& target)
 
 void TownSession::SetDone(const std::string& name)
 {
-    if (m_things.Force(name, m_moments, m_traces) < 0)
+    if (m_things.Force(name, m_moments) < 0)
     {
         DL_LOG_WARN("Main", "--done: the town has no thing %s to do", name.c_str());
         return;
@@ -517,7 +516,7 @@ void TownSession::WalkAndUse(const Frame& frame)
     {
         m_wordsAt = m_player.Feet();
         const std::string read =
-            HandleUse(m_town, m_things, m_traces, m_moments, m_player, frame.solidState, m_words, m_wordsLeft);
+            HandleUse(m_town, m_things, m_moments, m_player, frame.solidState, m_words, m_wordsLeft);
         if (read == kChurchBoard && m_scene.Progress().Set(pages::kCopied))
         {
             CopyNames();
@@ -599,7 +598,7 @@ bool TownSession::Shoving(const Frame& frame, bool sinking)
     const Vec3 right{fwd.z, 0.0f, -fwd.x};
     const Vec3 wish{fwd.x * frame.keys.moveForward + right.x * frame.keys.moveRight, 0.0f,
                     fwd.z * frame.keys.moveForward + right.z * frame.keys.moveRight};
-    const town::Shove::Out out = m_shove.Update(frame.dt, wish, m_things, m_moments, m_traces, town::BodyOf(m_player), m_player.SolidFeet());
+    const town::Shove::Out out = m_shove.Update(frame.dt, wish, m_things, m_moments, town::BodyOf(m_player), m_player.SolidFeet());
     m_player.Carry(out.feet);
     m_moveTold = m_moveTold || out.moved;
     if (out.opened)

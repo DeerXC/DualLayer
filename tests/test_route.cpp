@@ -178,11 +178,11 @@ class Solver
         const Vec3 none[1] = {{0.0f, -100.0f, 0.0f}};
         if (d.verb == town::Verb::Push) // pushed to its goal by hand (scene/Shove.h; test_things pushes each one there frame by frame)
         {
-            m_things.PutAtGoal(static_cast<std::size_t>(thing), m_moments, m_traces);
+            m_things.PutAtGoal(static_cast<std::size_t>(thing), m_moments);
         }
         else
         {
-            m_things.Use(feet, none, 1, m_radius, kEvening, m_moments, m_traces); // an act of the evening (8.10: at noon or in the evening)
+            m_things.Use(feet, none, 1, m_radius, kEvening, m_moments); // an act of the evening (8.10: at noon or in the evening)
         }
         RebuildPlates();
         m_fits.clear();
@@ -551,7 +551,6 @@ class Solver
     std::array<town::TriMesh, dl::scene::kStateCount> m_props; ///< [state]: its solid props, as app/TownSession.cpp builds them
     town::Moments m_moments;
     town::Things m_things;
-    town::Traces m_traces;
     bool m_max = false;
     float m_radius = 0.35f;
     float m_x0 = 0.0f, m_z0 = 0.0f;

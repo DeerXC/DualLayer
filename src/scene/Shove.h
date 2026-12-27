@@ -154,7 +154,7 @@ class Shove
     }
 
     /// A frame of holding: `wish` is the way the player steers (x and z, length up to 1); the thing goes that way.
-    Out Update(float dt, const Vec3& wish, Things& things, Moments& moments, Traces& traces, const Body& body, const Vec3& feet)
+    Out Update(float dt, const Vec3& wish, Things& things, Moments& moments, const Body& body, const Vec3& feet)
     {
         Out out;
         out.feet = feet;
@@ -165,7 +165,7 @@ class Shove
         const std::size_t i = static_cast<std::size_t>(m_thing);
         if (m_settling)
         {
-            return Settle(dt, i, things, moments, traces, body, feet);
+            return Settle(dt, i, things, moments, body, feet);
         }
         const float len = std::sqrt(wish.x * wish.x + wish.z * wish.z);
         if (len < 0.3f)
@@ -200,7 +200,7 @@ class Shove
         {
             m_vel = {mx / dt, 0.0f, mz / dt};
         }
-        out.opened = things.MoveTo(i, to, moments, traces);
+        out.opened = things.MoveTo(i, to, moments);
         out.moved = true;
         if (!things.Open(i) && things.NearGoal(i) && Far(things, i) < farBefore)
         {
@@ -272,7 +272,7 @@ class Shove
 
     /// A frame of sliding onto the goal at kSettleSpeed, tried as any slide (so a goal the plan put in a wall is found by the tests), the body
     /// carried; open when it is there (Things::MoveTo puts it exactly on its goal). A refusal stops it short, still shut.
-    Out Settle(float dt, std::size_t i, Things& things, Moments& moments, Traces& traces, const Body& body, const Vec3& feet)
+    Out Settle(float dt, std::size_t i, Things& things, Moments& moments, const Body& body, const Vec3& feet)
     {
         Out out;
         out.feet = feet;
@@ -288,7 +288,7 @@ class Shove
             out.feet = feet;
             return out;
         }
-        out.opened = things.MoveTo(i, to, moments, traces);
+        out.opened = things.MoveTo(i, to, moments);
         out.moved = true;
         m_settling = !things.Open(i);
         return out;

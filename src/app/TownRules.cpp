@@ -92,7 +92,7 @@ bool FitsInTown(const Player& player, const town::Moments& moments, const town::
     return !town.Submerged(player.Feet());
 }
 
-std::string HandleUse(const town::TownData& town, town::Things& things, town::Traces& traces, town::Moments& moments,
+std::string HandleUse(const town::TownData& town, town::Things& things, town::Moments& moments,
                const Player& player, int solidState, std::string& words, float& wordsLeft)
 {
     const int which = things.Reachable(player.Feet(), solidState);
@@ -104,7 +104,7 @@ std::string HandleUse(const town::TownData& town, town::Things& things, town::Tr
     const Vec3 balls[3] = {player.Ball(0), player.Ball(1), player.Ball(2)};
     const town::ThingDef& def = town.things[static_cast<std::size_t>(which)];
     const char* name = def.name.c_str();
-    const TR result = things.Use(player.Feet(), balls, 3, player.GetSettings().radius, solidState, moments, traces);
+    const TR result = things.Use(player.Feet(), balls, 3, player.GetSettings().radius, solidState, moments);
     if (!things.Text().empty())
     {
         words = things.Text();

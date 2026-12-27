@@ -45,9 +45,9 @@ follow::Settings FollowSettingsFrom(const Config& config);
 bool FitsInTown(const Player& player, const town::Moments& moments, const town::TownData& town, int state);
 
 /// What E does when it is pressed on the ground: a thing of the town within reach (it opens, is taken or given before
-/// the storm only, the causal rule; its trace comes up after it; a mark is read in every state). Every outcome goes to the log; a
+/// the storm only, the causal rule; a mark is read in every state). Every outcome goes to the log; a
 /// refusal never changes the state. The line of the thing goes to `words`. Gives back the name of a mark that was read, else empty.
-std::string HandleUse(const town::TownData& town, town::Things& things, town::Traces& traces, town::Moments& moments,
+std::string HandleUse(const town::TownData& town, town::Things& things, town::Moments& moments,
                const Player& player, int solidState, std::string& words, float& wordsLeft);
 
 /// The prompt that says what E does with a line, a keg or a lamp; Count for nothing.

@@ -202,7 +202,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
     CarryInArms(feet, skinShown, frame.still ? 0.0f : frame.dt);
     const Vec3 cameraAt = m_camera.Position();
     const unsigned shown = scene::StateBit(m_gpu.models.OnScreen().state) | scene::StateBit(m_gpu.models.Target().state); // two during a ripple
-    drawn = m_things.AddDraw(table, drawn, kDrawCapacity, m_traces, &cameraAt, shown); // looks near, boxes far
+    drawn = m_things.AddDraw(table, drawn, kDrawCapacity, &cameraAt, shown); // looks near, boxes far
     const std::vector<cast::Placed> people = PeopleNow();
     if (m_gpu.cast.Has("nagi") && std::any_of(people.begin(), people.end(), [](const cast::Placed& p) { return p.name == "nagi"; }))
     {
