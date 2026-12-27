@@ -12,6 +12,7 @@
 #include "scene/Day.h"
 #include "scene/Tsv.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -27,6 +28,7 @@ struct Aim
     std::vector<std::string> when; ///< all of them hold: noon, evening, night, a flag, a known fact, or THING=PLACE where it stands, each with ! for not
     std::string line;
     std::string stuck; ///< "" for a row without one
+    std::string photo; ///< the photo she thinks of with it, shown beside the line; "" for none
 };
 
 class Aims
@@ -116,11 +118,15 @@ class Aims
 
     static bool Add(std::vector<Aim>& aims, const std::vector<std::string>& cells, int number, std::string& error)
     {
-        if (cells.size() != 4 || !day::IsName(cells[0]) || cells[1].empty() || cells[2].empty())
+        if (cells.size() < 4 || cells.size() > 5 || !day::IsName(cells[0]) || cells[1].empty() || cells[2].empty())
         {
-            return tsv::Fail(error, number, "an aim has four columns split by tabs: name, when, line, stuck (may be empty)");
+            return tsv::Fail(error, number, "an aim has four columns split by tabs: name, when, line, stuck (may be empty), and a photo or no fifth");
         }
-        Aim a{cells[0], {}, cells[2], cells[3]};
+        Aim a{cells[0], {}, cells[2], cells[3], cells.size() > 4 ? cells[4] : std::string()};
+        if (!a.photo.empty() && std::find(day::Photos().begin(), day::Photos().end(), a.photo) == day::Photos().end())
+        {
+            return tsv::Fail(error, number, "there is no photo " + a.photo);
+        }
         if (!day::ReadConditions(cells[1], a.when))
         {
             return tsv::Fail(error, number, "a condition is a name, or THING=PLACE, with ! before it for not");

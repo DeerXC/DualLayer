@@ -130,6 +130,11 @@ class Viewfinder
     {
         return m_shown;
     }
+    /// She stands on its spot, wherever she looks: what is left is to turn.
+    bool OnSpot() const
+    {
+        return m_onSpot;
+    }
     /// 0 .. 1: how opaque that photo is.
     float Opacity() const
     {
@@ -147,6 +152,7 @@ class Viewfinder
         m_shown = nullptr;
         m_opacity = 0.0f;
         m_matched = false;
+        m_onSpot = false;
         if (m_raised < 1.0f)
         {
             return; // on its way up or down: the picture is not the viewfinder's yet
@@ -168,7 +174,8 @@ class Viewfinder
             {
                 m_shown = &s;
                 m_opacity = strength;
-                m_matched = distance <= m_settings.matchDistance && turn <= m_settings.matchTurn;
+                m_onSpot = distance <= m_settings.matchDistance;
+                m_matched = m_onSpot && turn <= m_settings.matchTurn;
             }
         }
     }
@@ -178,6 +185,7 @@ class Viewfinder
     bool m_spent = false;  ///< a photo was entered and the key has not been let go since
     const Spot* m_shown = nullptr; ///< BORROWS: a spot of the table given to the last Update
     float m_opacity = 0.0f;
+    bool m_onSpot = false;
     bool m_matched = false;
 };
 

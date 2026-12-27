@@ -205,6 +205,7 @@ class Fan
 
     friend void DrawInRow(OverlayBatch& batch, const pages::AlbumPhoto& photo, int i, int count, float faded, float width, float height, float in);
     friend void DrawLast(OverlayBatch& batch, const pages::AlbumPhoto& photo, float shown, float width, float height, float laid, const subtitle::Box& lines);
+    friend void DrawRecalled(OverlayBatch& batch, const pages::AlbumPhoto& photo, float up, float width, float height);
     friend void DrawFading(OverlayBatch& batch, const pages::AlbumPhoto& photo, float faded, float width, float height);
 
     /// `faded`: 0 the picture as it is, 1 the bare paper.
@@ -262,6 +263,17 @@ inline void DrawFading(OverlayBatch& batch, const pages::AlbumPhoto& photo, floa
     c.y = height * (0.76f + 0.45f * (1.0f - Ease(5.0f * faded)));
     c.angle = 0.06f;
     Fan::Paint(batch, photo, c, false, false, std::clamp(faded, 0.0f, 1.0f));
+}
+
+/// The photo she thinks of as she speaks (DESIGN 3.13), at the lower right beside the line, its hour under it; `up` 0 below the edge .. 1.
+inline void DrawRecalled(OverlayBatch& batch, const pages::AlbumPhoto& photo, float up, float width, float height)
+{
+    Card c;
+    c.h = 0.42f * height;
+    c.w = c.h * subtitle::kCardAspect;
+    c.x = width - 0.62f * c.w;
+    c.y = height * (0.72f + 0.55f * (1.0f - Ease(up)));
+    Fan::Paint(batch, photo, c, false, true);
 }
 
 /// Photo `i` of `count` laid in a row over the picture as the miracle ends, its picture gone by `faded` (DESIGN 5.2, 5.3).

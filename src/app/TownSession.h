@@ -447,6 +447,8 @@ class TownSession
     aim::Aims m_aims;              ///< what she is about (scene/Aims.h)
     std::vector<mapnames::Name> m_mapNames; ///< data/mapnames.tsv, printed on the map page
     passing::Passings m_passings;  ///< what is said as she comes past a place (scene/Passing.h)
+    std::string m_recalled;        ///< the photo she thinks of as she speaks, shown beside the line; "" for none
+    float m_recallUp = 0.0f;       ///< 0 .. 1: how far it is up
     std::string m_leadLine;        ///< her word of it as it changes,
     float m_mouseStill = 0.0f;     ///< UNITS: seconds the mouse has rested since the last framed shot began (LookWithMouse)
     std::string m_studioTold;      ///< what she has said last at the studio, in this moment, of why it is not yet time

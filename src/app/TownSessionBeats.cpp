@@ -166,6 +166,11 @@ void TownSession::PlayBeats(Frame& frame)
             }
             continue;
         }
+        if (s->act == beats::Act::Props && s->arg.rfind("recall=", 0) == 0)
+        {
+            m_recalled = s->arg.substr(7);
+            continue;
+        }
         if ((m_opening && DoOpening(*s)) || (!m_ending.empty() && DoEnding(*s)))
         {
             continue;
@@ -273,7 +278,8 @@ void TownSession::KeepAim(const Frame& frame)
     {
         return; // before the first photo there is no aim yet; later one changes in the night, where the change is seen, and not at the deed
     }
-    if (NoteAim() == nullptr || !Quiet(frame) || m_book.TellsNames()) // a new aim comes with a return, a scene or a talk, after the names of the saved
+    const aim::Aim* now = NoteAim();
+    if (now == nullptr || !Quiet(frame) || m_book.TellsNames()) // a new aim comes with a return, a scene or a talk, after the names of the saved
     {
         return;
     }
@@ -281,6 +287,7 @@ void TownSession::KeepAim(const Frame& frame)
     {
         m_leadLine = std::move(line);
         m_leadLeft = std::max(kLeadSeconds, text::ReadSeconds(m_leadLine));
+        m_recalled = now->photo;
     }
 }
 

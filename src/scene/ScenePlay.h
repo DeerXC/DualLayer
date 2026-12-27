@@ -9,6 +9,8 @@
 //            (ruins, water), she goes to where she entered the last photo (DESIGN 3.1), which is a place of the night.
 // Lessons:   the raise, the photo laid on the view, the shutter and the hold of Tab are each explained until they are done once (DESIGN 10.6). A save
 //            is written by a return, so whoever has one has done them all: no mark of its own is saved.
+//            The first photo was put before her. The second one she has to find, so near the spots of the aerial the raise and the way
+//            onto the spot are told once more, until any second photo is entered: that too is read from the day.
 // Lines:     what she ties where (scene/Ties.h). With a line in her hands the camera stays down; leaving the moment
 //            lets it go. The storm's results are worked out on each return, before the save.
 // Saving:    on each return to the night, by itself, and as the game is left (Leave; DESIGN 4). With no path (a shot, a played script) nothing is
@@ -23,6 +25,7 @@
 #include "scene/Viewfinder.h"
 
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <functional>
 #include <set>
@@ -36,6 +39,8 @@ class ScenePlay
 {
   public:
     static constexpr float kReturnSeconds = 1.0f; ///< DESIGN 3.1: hold Tab for about 1 s
+    static constexpr const char* kSecondPhoto = "aerial_bent"; ///< the known fact from which on the second photo is looked for
+    static constexpr float kNearSpot = 10.0f; ///< UNITS: metres from a spot at which the raise is told for it. TUNE: 6 .. 15
     static constexpr float kLookAround = 25.0f;   ///< UNITS: seconds in the first photo before the way back is taught: said at once, it sends her back before she has looked. TUNE: 15 .. 40
 
     /// The act to explain now, if any.
@@ -43,6 +48,7 @@ class ScenePlay
     {
         None,
         Raise,
+        Step, ///< a photo shows, and she does not stand on its spot
         LineUp,
         Shutter,
         Return
@@ -133,7 +139,7 @@ class ScenePlay
 
     Lesson Teaching() const
     {
-        if (m_returned)
+        if (m_returned && !SeeksSecond())
         {
             return Lesson::None;
         }
@@ -147,7 +153,7 @@ class ScenePlay
         }
         if (m_camera.Shown() != nullptr)
         {
-            return Lesson::LineUp;
+            return m_camera.OnSpot() ? Lesson::LineUp : Lesson::Step;
         }
         return m_camera.Reach() > 0.0f ? Lesson::None : Lesson::Raise;
     }
@@ -200,6 +206,7 @@ class ScenePlay
     Output Update(Input in)
     {
         in.camera.moment = m_moment;
+        m_feet = in.camera.feet;
         Output out;
         const bool free = in.camera.allowed;
         in.camera.allowed = free && m_ties.Held() == nullptr; // both hands are on the line
@@ -266,6 +273,19 @@ class ScenePlay
     }
 
   private:
+    /// The second photo is still to be found, and she is near the spot of one she has not entered.
+    bool SeeksSecond() const
+    {
+        const auto entered = std::count_if(day::Photos().begin(), day::Photos().end(), [this](const std::string& p) { return m_day.Entered(p); });
+        if (m_moment != day::Moment::Night || entered > 1 || !m_day.Knows(kSecondPhoto))
+        {
+            return false;
+        }
+        const auto close = [this](const photo::Spot& s)
+        { return s.placed && !m_day.Entered(s.id) && std::hypot(s.stand.x - m_feet.x, s.stand.z - m_feet.z) <= kNearSpot && std::fabs(s.stand.y - m_feet.y) < 2.0f; };
+        return std::any_of(m_spots.All().begin(), m_spots.All().end(), close);
+    }
+
     /// An unreadable save is copied to `path` + ".bad", as the next return writes a new save over `path`; `error` says so.
     static void KeepAside(const std::filesystem::path& path, std::string& error)
     {
@@ -307,6 +327,7 @@ class ScenePlay
     photo::Viewfinder m_camera;
     tie::Ties m_ties;
     const ledger::Table* m_rules = nullptr;
+    Vec3 m_feet{}; ///< where she stands in this frame
     Place m_left;        ///< where she stood in the night as she entered the last photo from it
     float m_held = 0.0f; ///< UNITS: seconds Tab has been held
     float m_within = 0.0f; ///< UNITS: seconds in the photo entered last

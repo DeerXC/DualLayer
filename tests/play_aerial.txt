@@ -39,49 +39,56 @@
 7240 tap E
 7290 report paper
 7300 walk build/check/way_quay.txt
-7750 put 5.2 1 -26.9 -0.803 0.34
+7750 put 3 1 -24.8 -0.803 0.34
 7750 report pole
+# back from the pole with the camera raised, until the photo lies on the view
+7990 down MOUSERIGHT
+8080 down S
+8245 up S
+8250 put 5.2 1 -26.9 -0.803 0.34
+8330 tap MOUSELEFT
+8340 up MOUSERIGHT
 # into E2: Kochi at the door in the evening, and back
-7820 down MOUSERIGHT
-7920 tap MOUSELEFT
-7930 up MOUSERIGHT
-8090 report evening
-8100 put -1.4 1.0 -23.2 0.69 0
-8170 tap E
-8250 tap E
-8300 tap E
-8350 tap E
-8400 tap E
-8550 report kochi
+8500 report evening
+8510 put -1.4 1.0 -23.2 0.69 0
+8580 tap E
+8660 tap E
+8710 tap E
+8760 tap E
+8810 tap E
+8960 report kochi
 # the try that does not help: the line untied in the evening and let go of, as she goes back with it in her hands
-8570 put 1.35 1.0 -22.7 0 0.2
-8630 tap E
-8780 down TAB
-8850 up TAB
-9030 report back2
+8980 put 1.35 1.0 -22.7 0 0.2
+9040 tap E
+9190 down TAB
+9260 up TAB
+9440 report back2
 # into N2: the line untied from the aerial and tied to the lamp pole, and back
-9400 put -2.5 1 -26.4 0.489 0.244
-9460 down MOUSERIGHT
-9560 tap MOUSELEFT
-9570 up MOUSERIGHT
-9730 report noon2
-9740 put 1.0 1.0 -23.0 0.15 0.1
-9830 tap E
-10040 down D
-10082 up D
-10110 tap E
-10310 report tied
-10320 down TAB
-10390 up TAB
-10570 report back3
+9810 put -1.1 1 -23.8 0.489 0.244
+9870 down MOUSERIGHT
+9960 down S
+10125 up S
+10130 put -2.5 1 -26.4 0.489 0.244
+10270 tap MOUSELEFT
+10280 up MOUSERIGHT
+10440 report noon2
+10450 put 1.0 1.0 -23.0 0.15 0.1
+10540 tap E
+10750 down D
+10792 up D
+10820 tap E
+11020 report tied
+11030 down TAB
+11100 up TAB
+11280 report back3
 # the radio again: the warning, then the list
-11200 walk build/check/way_back.txt
-11800 put 3.7 5.0 -17.7 0.4 -0.3
-11890 tap E
-11930 report clear
-11980 tap Q
-12080 tap D
-12110 tap D
-12180 tap Q
-12230 report end
-12240 close
+11910 walk build/check/way_back.txt
+12510 put 3.7 5.0 -17.7 0.4 -0.3
+12600 tap E
+12640 report clear
+12690 tap Q
+12790 tap D
+12820 tap D
+12890 tap Q
+12940 report end
+12950 close

@@ -48,12 +48,27 @@ void TownSession::LookOfSora(float dt)
         DL_LOG_INFO("Stage", "Nagi stops before Sora, %.1f m from her", static_cast<double>(seen.distance));
     }
     m_leadLeft = m_wordsLeft > 0.0f ? m_leadLeft : std::max(0.0f, m_leadLeft - dt); // her words wait while something is read
+    constexpr float kRecallRise = 0.35f; // UNITS: seconds the photo she thinks of takes to come up or to go
+    const bool said = m_beat.Line() != nullptr || m_leadLeft > 0.0f;
+    const bool up = said && !m_recalled.empty() && m_scene.Camera().Reach() <= 0.0f; // at her eye the photo lies on the view itself
+    m_recallUp = std::clamp(m_recallUp + (up ? dt : -dt) / kRecallRise, 0.0f, 1.0f);
+    if (!said && m_recallUp <= 0.0f)
+    {
+        m_recalled.clear();
+    }
 }
 
 void TownSession::DrawSight()
 {
     const float width = static_cast<float>(m_gpu.device->Width());
     const float height = static_cast<float>(m_gpu.device->Height());
+    for (const pages::AlbumPhoto& photo : m_recallUp > 0.0f ? m_book.Photos(m_scene.Progress()) : std::vector<pages::AlbumPhoto>())
+    {
+        if (photo.id == m_recalled)
+        {
+            photofan::DrawRecalled(*m_hud, photo, m_recallUp, width, height);
+        }
+    }
     if (m_watch.Fade() > 0.01f)
     {
         for (const pages::AlbumPhoto& photo : m_book.Photos(m_scene.Progress()))

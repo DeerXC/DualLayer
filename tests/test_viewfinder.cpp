@@ -328,6 +328,28 @@ void TestLessons()
     Play(play, At(0, 0, 0));
     CHECK(play.Teaching() == Lesson::None); // each is explained once
 
+    // the second photo she has to find: from the known fact on, near its spot alone, and until it is entered
+    Viewfinder::Input down = At(0, 28, 90);
+    down.raiseHeld = false;
+    for (int i = 0; i < 60; ++i)
+    {
+        Play(play, down);
+    }
+    CHECK(play.Teaching() == Lesson::None);
+    CHECK(play.Progress().Learn(ScenePlay::kSecondPhoto) && play.Teaching() == Lesson::Raise);
+    Play(play, At(0, 15, 90));
+    CHECK(play.Teaching() == Lesson::None);
+    for (int i = 0; i < 30; ++i)
+    {
+        Play(play, At(0, 26, 90));
+    }
+    CHECK(play.Teaching() == Lesson::Step); // it shows, and she is four metres off
+    Play(play, At(0, 30, 70));
+    CHECK(play.Teaching() == Lesson::LineUp);
+    CHECK(Shoot(play, At(0, 30, 90)).go && Return(play, At(0, 30, 90)).go && play.Progress().Entered("N2"));
+    Play(play, At(0, 28, 90));
+    CHECK(play.Teaching() == Lesson::None);
+
     // a developer's key showed the evening: Tab leads back from there, to where she stood when the night has no room
     ScenePlay other;
     CHECK(other.Spots().Parse(Table(), error));
