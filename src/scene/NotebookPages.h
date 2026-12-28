@@ -111,12 +111,11 @@ struct ListLine
     Ink ink = Ink::Lost; ///< of a name
 };
 
-/// One row of data/changed.tsv: a photo whose picture is another one from a flag on, and what Nagi notes of it.
+/// One row of data/changed.tsv: a photo whose picture is another one from a flag on.
 struct PhotoChange
 {
     std::string photo;
     std::string flag;
-    std::string line;
 };
 
 /// One row of data/questions.tsv: what Nagi asks herself, from what opens it until what answers it, each a known fact or a flag.
@@ -233,11 +232,11 @@ class Pages
                                      [&](const std::vector<std::string>& cells, int number)
                                      {
                                          const std::vector<std::string>& ids = day::Photos();
-                                         if (cells.size() != 3 || std::find(ids.begin(), ids.end(), cells[0]) == ids.end() || !day::IsName(cells[1]) || cells[2].empty())
+                                         if (cells.size() != 2 || std::find(ids.begin(), ids.end(), cells[0]) == ids.end() || !day::IsName(cells[1]))
                                          {
-                                             return tsv::Fail(error, number, "a changed photo is three columns split by tabs: photo, flag, line");
+                                             return tsv::Fail(error, number, "a changed photo is two columns split by tabs: photo, flag");
                                          }
-                                         changes.push_back({cells[0], cells[1], cells[2]});
+                                         changes.push_back({cells[0], cells[1]});
                                          return true;
                                      });
         if (ok)
@@ -247,20 +246,20 @@ class Pages
         return ok;
     }
 
-    /// The lines of the photos that the flags of `day` have changed since this was asked last, each once. Their pictures have a pencil dot
-    /// until she has been in them again (Looked).
-    std::vector<std::string> ChangedNow(const day::Day& day)
+    /// Whether the flags of `day` have changed a photo since this was asked last. Such a picture has a pencil dot until she has been in it
+    /// again (Looked).
+    bool ChangedNow(const day::Day& day)
     {
-        std::vector<std::string> out;
+        bool changed = false;
         for (const PhotoChange& c : m_changes)
         {
             if (day.Has(c.flag) && m_changesTold.insert(c.photo).second)
             {
-                out.push_back(c.line);
+                changed = true;
                 m_dotted.insert(c.photo);
             }
         }
-        return out;
+        return changed;
     }
 
     /// She is in the photo `id`: what is new in it has been seen.

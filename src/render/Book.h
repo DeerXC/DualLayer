@@ -232,7 +232,7 @@ class Book
                 m_pages.RingedSeen(day); // the pencil does not go round them again as the list is opened
             }
         }
-        if (back && !m_pages.ChangedNow(day).empty())
+        if (back && m_pages.ChangedNow(day))
         {
             Tell(pages::Page::Album);
         }

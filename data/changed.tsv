@@ -1,8 +1,6 @@
 # The photos of the evening whose picture a mended thread changes for all to see (docs/DESIGN.md 3.13; scene/NotebookPages.h checks the
-# rows). Three columns split by tabs:
+# rows). Two columns split by tabs:
 #   photo  a row of data/photos.tsv
 #   flag   the flag that changes it
-#   line   what Nagi notes, once, back in the night: what is different and never why
-# The lines are drafts (2026-12-28), for the author to correct.
-E2	aerial	……写真の柱が、まっすぐになってる
-E1	sea_watch	……スズの写真に、スズがいない
+E2	aerial
+E1	sea_watch

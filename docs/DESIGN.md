@@ -178,7 +178,7 @@ The game never explains why it works; the rules are clear and stay the same.
 - What changes at noon appears in the evening and the night; what changes in the evening appears in the night; what is done in the night changes neither noon nor evening.
 - A later moment is the earlier moment's state plus what the player did in that moment, derived by the table of rules (3.14). No history is stored.
 - A photo is rendered live from its spot in the state of the world at its moment. Every photo follows a change of its own moment or an earlier one: once the bunting is tied to the lamp pole, N2 shows it there and the pole in E2 stands straight.
-- A photo of the evening that has become another picture is noted once, back in the night: 「……写真の柱が、まっすぐになってる」, 「……スズの写真に、スズがいない」 (`data/changed.tsv`, two of ten). It has a pencil dot under it until she has been in it again. The line says what is different and never why: the second look at the same place is the player's own. Rejected: a word for every photo that is drawn again, because most differ in nothing that is seen; the evening's photo opened by itself, because it takes the finding away.
+- A photo of the evening that has become another picture has a red pencil dot in the album until she has been in it again (`data/changed.tsv`, two of ten). No line says what is different: the second look at the same place is the player's own. Rejected: a line of Nagi's, because 「……スズの写真に、スズがいない」 was read as another accident; a word for every photo that is drawn again, because most differ in nothing that is seen; the evening's photo opened by itself, because it takes the finding away.
 
 ### 3.4 The knowledge lock
 

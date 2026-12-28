@@ -296,18 +296,19 @@ void TestChanges()
 {
     Pages p;
     std::string error;
-    CHECK(!p.ParseChanges("E9\taerial\ta line\n", error) && !p.ParseChanges("E2\taerial\n", error));
-    CHECK(p.ParseChanges("E2\taerial\tstraight\nE1\tsea_watch\tempty\n", error));
+    CHECK(!p.ParseChanges("E9\taerial\n", error) && !p.ParseChanges("E2\taerial\ta line\n", error));
+    CHECK(p.ParseChanges("E2\taerial\nE1\tsea_watch\n", error));
     dl::day::Day day;
-    CHECK(p.ChangedNow(day).empty());
+    CHECK(!p.ChangedNow(day));
     day.Set("aerial");
-    CHECK(p.ChangedNow(day) == std::vector<std::string>{"straight"} && p.ChangedNow(day).empty());
+    CHECK(p.ChangedNow(day));
+    CHECK(!p.ChangedNow(day));
     CHECK(p.Album(day)[7].label == "\xE3\x83\xBB" "in the evening" && p.Album(day)[6].label == "in the evening");
     p.Looked("E2");
     CHECK(p.Album(day)[7].label == "in the evening");
     day.Set("sea_watch");
     p.Settle(day, {"sea_watch"}); // left before the night was seen
-    CHECK(p.ChangedNow(day) == std::vector<std::string>{"empty"});
+    CHECK(p.ChangedNow(day));
 
     std::string text;
     CHECK(dl::tsv::ReadFile("data/changed.tsv", text, error) && p.ParseChanges(text, error));
