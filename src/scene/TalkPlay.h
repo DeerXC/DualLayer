@@ -1,5 +1,7 @@
 // TalkPlay.h - a talk as it is played (docs/DESIGN.md 3.11): whom E would talk to, the line said now, and what the talk
 // leaves on the Day. What is said is scene/Talk.h, how it looks render/Subtitle.h.
+// Pace:    a line comes letter by letter, as fast as its speaker talks (people.tsv) and with a breath at the signs of a pause. E while it
+//          comes shows the whole of it, E again goes on, so nobody waits for a slow speaker and nobody skips a line by haste.
 // Start:   E beside a person who has something to say now (an entry whose conditions hold). No choices: E only goes on.
 // End:     E on the last line ends the talk and notes it on the Day (talk::Apply). Walking off kLeave ends it at once and
 //          notes nothing: what was not heard to the end was not said.
@@ -80,6 +82,7 @@ class TalkPlay
     /// Begins with `entry`, said by someone at `at`.
     bool Say(const Entry& entry, const Vec3& at, day::Moment moment)
     {
+        m_whole = false;
         m_now = {entry, 0};
         m_lineFor = 0.0f;
         m_later.reset();
@@ -89,13 +92,37 @@ class TalkPlay
         return true;
     }
 
-    /// E while a talk runs: the next line, or the end.
+    /// The common speed of speech, UNITS: characters a second; 0: every line is there at once.
+    void SetSpeed(float lettersPerSecond)
+    {
+        m_speed = lettersPerSecond;
+    }
+
+    /// How many characters of the line of now have been spoken.
+    std::size_t Spoken(const Talks& talks) const
+    {
+        const Line* line = Shown();
+        if (line == nullptr)
+        {
+            return 0;
+        }
+        const Person* who = talks.FindPerson(line->speaker);
+        return m_whole ? text::Letters(line->text) : text::Spoken(line->text, m_lineFor, m_speed * (who != nullptr ? who->pace : 1.0f));
+    }
+
+    /// E while a talk runs: the rest of the line that is still coming, then the next line, or the end.
     void Next(const Talks& talks, day::Day& day)
     {
         if (!m_running)
         {
             return;
         }
+        if (const Line* line = Shown(); line != nullptr && Spoken(talks) < text::Letters(line->text))
+        {
+            m_whole = true;
+            return;
+        }
+        m_whole = false;
         if (!OnLastLine())
         {
             ++m_now.line;
@@ -138,6 +165,7 @@ class TalkPlay
         {
             m_later = Said{*more, 0};
         }
+        m_whole = false;
         m_now = {*answer, 0};
         m_lineFor = 0.0f;
         return true;
@@ -181,11 +209,6 @@ class TalkPlay
     {
         return m_alpha;
     }
-    /// UNITS: seconds the line has been on the screen.
-    float LineSeconds() const
-    {
-        return Shown() != nullptr ? m_lineFor : 0.0f;
-    }
     /// Whether the line has had the time it takes to read. It stays until E, so a key told beside it waits for this and not for its end.
     bool LineRead() const
     {
@@ -201,6 +224,8 @@ class TalkPlay
     bool m_running = false;
     float m_alpha = 0.0f;
     float m_lineFor = 0.0f; ///< UNITS: seconds the line of now has been on the screen
+    float m_speed = 0.0f;   ///< SetSpeed
+    bool m_whole = false;   ///< E has shown the rest of the line of now
 
     bool OnLastLine() const
     {
@@ -226,7 +251,7 @@ class TalkPlay
         Apply(m_now.entry, day, m_moment);
         const bool first = std::any_of(m_now.entry.when.begin(), m_now.entry.when.end(),
                                        [](const Condition& c) { return c.kind == Condition::Kind::First; });
-        return first ? talks.Pick(m_now.entry.person, day, m_moment, std::string()) : nullptr;
+        return first ? talks.Pick(m_now.entry.person, day, m_moment, std::string(), true) : nullptr;
     }
 
     static float Ground(const Vec3& a, const Vec3& b)

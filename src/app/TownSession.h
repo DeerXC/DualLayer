@@ -309,6 +309,7 @@ class TownSession
     void DrawPhotos();      ///< the one whose turn it is, before the frame is drawn
     bool DrawPhoto(int index, const photo::Spot& spot, bool goesOn); ///< false: somebody in it does not stand still yet (Cast::PlaceInPhoto)
     int ShownPhoto() const; ///< the number of the photo in the viewfinder, -1 for none
+    float m_wholeFor = 0.0f; ///< UNITS: seconds the line of the talk has been there to its end
     std::string m_lineLogged; ///< the last line written to the log, for the times of a played run
     /// The line said now, as a film's subtitle.
     void DrawTalk(const Frame& frame);
@@ -317,7 +318,8 @@ class TownSession
     void KeepFromSora(const Vec3& before);    ///< Nagi stops by herself; `before`: her feet before this frame's step
     void LookOfSora(float dt);
     void DrawSight();                         ///< the photo that fades, and the line of the stop
-    void DrawLine(const std::string& who, talk::Face face, const std::string& text, float alpha, float next = 0.0f, bool nextDown = false);
+    void DrawLine(const std::string& who, talk::Face face, const std::string& text, float alpha, std::size_t spoken = static_cast<std::size_t>(-1),
+                  float next = 0.0f, bool nextDown = false);
     town::Clockwork m_clock; ///< of the lighthouse, wound in the ending
     town::ClockworkParts m_clockParts; ///< data/clockwork.tsv: how it is drawn
     talk::Face m_endFace = talk::Face::Neutral; ///< of everybody on the picture, by a step of the ending (`face=smile`)
@@ -358,11 +360,10 @@ class TownSession
     void StartGallery(); ///< beat 8 of the opening: the lighthouse gallery at 23:30, the tin box shut
     void PlayBeats(Frame& frame);
     void DrawBeats();
-    /// What she is about, over the notebook's list, and said once as it changes (scene/Aims.h).
+    /// What she is about, over the notebook's list (scene/Aims.h).
     void KeepAim();
     const beats::Shot* ShotOf(const std::string& name) const; ///< by name from the tables of the ending and of the opening
     void NoteAim(); ///< the aim of now, written over the list
-    bool PictureElsewhere() const;         ///< a framed shot shows something without her: she stands meanwhile
     void SayInPassing(const Frame& frame); ///< a line of data/passing.tsv where she comes past, while it is quiet
     bool LineShown() const;                ///< somebody speaks, or she thinks aloud: the words are on the screen
     bool Free(const Frame& frame) const;   ///< she is free to walk, and nothing else is said or shown
@@ -497,8 +498,8 @@ class TownSession
     /// near_sora of data/beats.tsv, said once in a game that runs, as they are. Due: she has been within reach of Sora's sight, and it waits for quiet
     enum class SoraWord { Open, Due, Told };
     SoraWord m_soraWord = SoraWord::Open;
-    std::string m_leadLine;        ///< what she says of the line in her hands (SayOfLine),
-    float m_mouseStill = 0.0f;     ///< UNITS: seconds the mouse has rested since the last framed shot began (LookWithMouse)
+    std::string m_leadLine;        ///< her word of it as it changes,
+    float m_mouseStill = 0.0f;     ///< UNITS: seconds since the mouse last moved (LookWithMouse)
     bool m_raiseWasHeld = false; ///< the button of the camera, a frame ago
     std::string m_studioTold;      ///< what she has said last at the studio, in this moment, of why it is not yet time
     float m_airSeconds = 0.0f;     ///< UNITS: seconds of the breeze round her (render/Breeze.h)
@@ -561,6 +562,8 @@ class TownSession
     bool m_lineTrails = false;     ///< its end is behind her: the hand hangs at her side and draws it along
     float m_lineWaits = 0.0f;      ///< UNITS: seconds since the other hand began to come for it
     float m_lineAtPost = 1.0f;     ///< 0 .. 1: its end is at the post she works at, 0 in her hand
+    float m_lettersPerSecond = 16.0f; ///< [talk]: how fast a line of a talk comes
+    bool m_playedSpeech = false;      ///< of a played script (app/Script.h, speech)
     Deed m_playedDeed = Deed::None; ///< of a played script (app/Script.h, deed), for its films
     float m_playedLoops = 0.0f;    ///< UNITS: loops a second of it
     float m_playedDrive = 0.0f;    ///< loops done

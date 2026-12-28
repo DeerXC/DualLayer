@@ -11,6 +11,7 @@
 // Plain C++, no Windows, no Direct3D: tested without a window (tests/test_text.cpp).
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <fstream>
 #include <sstream>
@@ -108,16 +109,56 @@ class Table
     bool m_on = false;
 };
 
-/// How long `line` (UTF-8) takes to read, UNITS: seconds: the time the eye needs to leave the picture for it, and about six
-/// characters of Japanese a second. TUNE: 1 .. 2, 0.12 .. 0.25
+/// How many characters `line` (UTF-8) has: the first byte of a character is any but 10xxxxxx.
+inline std::size_t Letters(const std::string& line)
+{
+    return static_cast<std::size_t>(std::count_if(line.begin(), line.end(), [](char c) { return (static_cast<unsigned char>(c) & 0xC0u) != 0x80u; }));
+}
+
+/// How long `line` takes to read, UNITS: seconds: for a short one the time the eye needs to leave the picture for it, for a long one the
+/// four characters a second that Japanese film subtitles keep to. TUNE: 1 .. 2, 0.12 .. 0.25
 inline float ReadSeconds(const std::string& line)
 {
-    std::size_t letters = 0;
-    for (const char c : line)
+    const float letters = static_cast<float>(Letters(line));
+    return std::max(1.5f + 0.16f * letters, letters / 4.0f);
+}
+
+/// How many characters of `line` have been spoken after `seconds` at `perSecond` characters a second (0 or less: all of them). A breath is
+/// taken after a sign of a pause, the longest at the end of a sentence; none after the last character, so a line is whole as it ends.
+inline std::size_t Spoken(const std::string& line, float seconds, float perSecond)
+{
+    const std::size_t all = Letters(line);
+    if (!(perSecond > 0.0f))
     {
-        letters += (static_cast<unsigned char>(c) & 0xC0u) != 0x80u ? 1u : 0u; // the first byte of a character is any but 10xxxxxx
+        return all;
     }
-    return 1.5f + 0.16f * static_cast<float>(letters);
+    std::size_t spoken = 0;
+    float at = 0.0f; // when the character is there
+    for (std::size_t i = 0; i < line.size();)
+    {
+        std::size_t next = i + 1;
+        while (next < line.size() && (static_cast<unsigned char>(line[next]) & 0xC0u) == 0x80u)
+        {
+            ++next;
+        }
+        at += 1.0f / perSecond;
+        if (at > seconds)
+        {
+            break;
+        }
+        ++spoken;
+        const std::string sign = line.substr(i, next - i);
+        if (sign == "\xE3\x80\x82" || sign == "\xEF\xBC\x9F" || sign == "\xEF\xBC\x81") // the full stop, the question mark, the exclamation mark
+        {
+            at += 0.25f; // UNITS: seconds. TUNE: 0.15 .. 0.4
+        }
+        else if (sign == "\xE2\x80\xA6" || sign == "\xE3\x80\x81") // the ellipsis, the comma
+        {
+            at += 0.12f; // UNITS: seconds; an ellipsis is two of them. TUNE: 0.08 .. 0.2
+        }
+        i = next;
+    }
+    return spoken;
 }
 
 /// The table of the game (loaded at the start by app/TownSession.cpp).

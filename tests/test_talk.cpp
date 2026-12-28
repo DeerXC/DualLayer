@@ -307,14 +307,23 @@ void TestData()
         CHECK((IdOf(t.Pick(p.name, Day(), Moment::Evening, "")) == dusk) == keeps);
         CHECK(IdOf(t.Pick(p.name, Day(), Moment::Night, "")).rfind("secret", 0) != 0);
     }
-    // in full once: the second person hears Nagi's line alone, and goes on with their own talk
+    // in full once: one close to her hears Nagi's line alone, and goes on with their own talk; the others have heard of it
     Day second;
     dl::talk::Apply(*t.Pick("suzu", second, Moment::Noon, ""), second, Moment::Noon);
     const dl::talk::Entry* shorter = t.Pick("gou", second, Moment::Noon, "");
-    CHECK(second.Has("secret_told") && IdOf(shorter) == "short.noon" && shorter->lines.size() == 1);
-    CHECK(IdOf(t.Pick("gou", second, Moment::Evening, "")) == "short.evening");
+    CHECK(second.Has("secret_told") && IdOf(shorter) == "short.gou.noon" && shorter->lines.size() == 1);
+    CHECK(IdOf(t.Pick("gou", second, Moment::Evening, "")) == "short.gou.evening");
     second.Set("aerial"); // Kochi is told of the storm only while nothing has been done about it
-    CHECK(IdOf(t.Pick("kochi", second, Moment::Evening, "")) == "short.evening");
+    CHECK(IdOf(t.Pick("kochi", second, Moment::Evening, "")) == "short.kochi.evening");
+    CHECK(IdOf(t.Pick("crowd_c", second, Moment::Noon, "")) == "day.crowd_c");
+    // a second talk in the same moment has a word of its own; what a first meeting goes on into is no second talk, and a clue stays before it
+    second.Talk("crowd_c", Moment::Noon);
+    CHECK(IdOf(t.Pick("crowd_c", second, Moment::Noon, "")) == "again.crowd_c.noon" && IdOf(t.Pick("crowd_c", second, Moment::Noon, "", true)) == "day.crowd_c");
+    CHECK(IdOf(t.Pick("crowd_c", second, Moment::Evening, "")) == "dusk.crowd_c");
+    second.Talk("gou", Moment::Noon);
+    CHECK(IdOf(t.Pick("gou", second, Moment::Noon, "")) == "crack.gou");
+    second.Learn("gou_timber");
+    CHECK(IdOf(t.Pick("gou", second, Moment::Noon, "")) == "again.gou.noon");
     // a person first met at night has met Nagi: the first noon after is no first meeting, and says no secret
     Day night;
     night.Talk("gou", Moment::Night);
@@ -324,7 +333,7 @@ void TestData()
     night.Talk("teru", Moment::Night);
     CHECK(IdOf(t.Pick("teru", night, Moment::Noon, "")) == "back.teru" && IdOf(t.Pick("teru", night, Moment::Evening, "")) == "dusk.teru");
     night.Talk("teru", Moment::Noon);
-    CHECK(IdOf(t.Pick("teru", night, Moment::Noon, "")) == "sora.teru");
+    CHECK(IdOf(t.Pick("teru", night, Moment::Noon, "", true)) == "sora.teru");
     // in the evening after a talk at noon, a photo shown is answered before the remembered words are said
     Day day;
     day.Talk("suzu", Moment::Noon);
@@ -334,7 +343,7 @@ void TestData()
     CHECK(IdOf(t.Pick("suzu", day, Moment::Noon, "E1")) == "dress.shown" && IdOf(t.Pick("suzu", day, Moment::Noon, "N1")) == "photo.other");
     CHECK(day.Learn("suzu_letters"));
     const dl::talk::Entry* heart = t.Pick("suzu", day, Moment::Noon, "E1");
-    CHECK(IdOf(heart) == "dress.heart" && IdOf(t.Pick("suzu", day, Moment::Noon, "")) == "practice.suzu");
+    CHECK(IdOf(heart) == "dress.heart" && IdOf(t.Pick("suzu", day, Moment::Noon, "", true)) == "practice.suzu" && IdOf(t.Pick("suzu", day, Moment::Noon, "")) == "again.suzu.noon");
     if (heart != nullptr)
     {
         dl::talk::Apply(*heart, day, Moment::Noon);

@@ -222,6 +222,9 @@ void TownSession::PlayInput()
                 m_window.Close(); // the next PumpMessages ends the loop, as the close button does
             }
             break;
+        case script::Step::Kind::Speech:
+            m_playedSpeech = step.width == 1;
+            break;
         case script::Step::Kind::Wait:    // the run's own (PlayedRun::Look)
         case script::Step::Kind::Overlay: // a state of the run (PlayedRun::Overlay)
         case script::Step::Kind::Report:

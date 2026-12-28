@@ -114,6 +114,7 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
     m_gpu.shades.Init(m_gpu.models, m_doors); // after the doors, whose panes they stand at
     StartPhotos();
     m_book.SetSettings(notepage::ReadNotebookSettings(m_config), help::ReadHelpSettings(m_config));
+    m_lettersPerSecond = std::clamp(m_config.GetFloat("talk", "letters_per_second", 16.0f), 0.0f, 100.0f);
     m_whereClues = where::ReadClues(m_config);
     if (std::string error; !m_scene.Ties().Load("data/ties.tsv", error))
     {
@@ -377,6 +378,7 @@ void TownSession::ReloadConfig()
     m_scene.SetSettings(photo::ReadViewfinder(m_config));
     m_sightSettings = sight::ReadSightSettings(m_config);
     m_book.SetSettings(notepage::ReadNotebookSettings(m_config), help::ReadHelpSettings(m_config));
+    m_lettersPerSecond = std::clamp(m_config.GetFloat("talk", "letters_per_second", 16.0f), 0.0f, 100.0f);
     m_whereClues = where::ReadClues(m_config);
     LoadTalks();
     m_menu.SetVolumes(menu::LoadSettingsFile(m_settingsFile, sound::ReadVolumes(m_config)));

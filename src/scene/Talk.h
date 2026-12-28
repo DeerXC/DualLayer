@@ -10,6 +10,7 @@
 //            moment  night, noon, evening, or * for any
 //            when    its conditions, all of which must hold, split by spaces (empty: always):
 //                      first        the first meeting with the person (no talk with them in any moment yet)
+//                      again        a talk with them in this moment before: the word for whoever comes back
 //                      talked:M     a talk with them in moment M before (remembered words)
 //                      photo        a photo is shown, whichever; photo:N3 that one (DESIGN 3.13)
 //                      flag:NAME    a flag of the Day (word passed on, belief)
@@ -52,6 +53,7 @@ struct Condition
     {
         First,    ///< the first meeting with the person
         Talked,   ///< a talk with the person in `moment` before
+        Again,    ///< a talk with the person in the moment of now before, one that has ended: not the first meeting that goes on into this
         AnyPhoto, ///< a photo is shown, whichever
         Photo,    ///< this photo is shown
         Flag,     ///< this flag is set
@@ -112,6 +114,7 @@ struct Person
 {
     std::string name;  ///< as the talks name it: "suzu"
     std::string shown; ///< as the screen shows it above a line: "スズ"
+    float pace = 1.0f; ///< how fast they speak, of the common speed ([talk] letters_per_second)
 };
 
 /// The words of a face ("neutral" or empty, "smile", "surprise", "sorrow") into `out`; false for anything else.
@@ -162,7 +165,8 @@ inline Expression ExpressionOf(Face face, bool open)
 }
 
 /// Whether every condition of `entry` holds for a talk in `moment` with `photo` shown ("" for none) as `day` stands.
-inline bool Holds(const Entry& entry, const day::Day& day, day::Moment moment, const std::string& photo)
+/// `goesOn`: the person goes on by themselves from a first meeting, so what they have to say is not said a second time.
+inline bool Holds(const Entry& entry, const day::Day& day, day::Moment moment, const std::string& photo, bool goesOn = false)
 {
     if (!entry.anyMoment && entry.moment != moment)
     {
@@ -178,6 +182,9 @@ inline bool Holds(const Entry& entry, const day::Day& day, day::Moment moment, c
             break;
         case Condition::Kind::Talked:
             yes = day.Talked(entry.person, c.moment);
+            break;
+        case Condition::Kind::Again:
+            yes = !goesOn && day.Talked(entry.person, moment);
             break;
         case Condition::Kind::AnyPhoto:
             yes = !photo.empty();
@@ -230,9 +237,9 @@ class Talks
         const bool ok = tsv::EachRow(table,
                                 [&](const std::vector<std::string>& cells, int number)
                                 {
-                                    if (cells.size() != 2 || !day::IsName(cells[0]) || cells[1].empty())
+                                    if (cells.size() < 2 || cells.size() > 3 || !day::IsName(cells[0]) || cells[1].empty())
                                     {
-                                        return tsv::Fail(error, number, "a person is a name, one tab and the name shown");
+                                        return tsv::Fail(error, number, "a person is a name, the name shown and, where it is not 1, the pace, split by tabs");
                                     }
                                     for (char c : cells[0])
                                     {
@@ -248,7 +255,12 @@ class Talks
                                             return tsv::Fail(error, number, "this name has a row already");
                                         }
                                     }
-                                    people.push_back({cells[0], cells[1]});
+                                    float pace = 1.0f;
+                                    if (cells.size() == 3 && (!tsv::Numbers(cells[2], 1, &pace) || pace < 0.5f || pace > 2.0f))
+                                    {
+                                        return tsv::Fail(error, number, "a pace is 0.5 .. 2");
+                                    }
+                                    people.push_back({cells[0], cells[1], pace});
                                     return true;
                                 });
         if (ok)
@@ -296,11 +308,11 @@ class Talks
 
     /// The first entry with `person` whose conditions hold (Holds); nullptr when none does.
     const Entry* Pick(const std::string& person, const day::Day& day, day::Moment moment,
-                      const std::string& photo) const
+                      const std::string& photo, bool goesOn = false) const
     {
         for (const Entry& e : m_entries)
         {
-            if (e.person == person && e.id.rfind(kNamedOnly, 0) != 0 && Holds(e, day, moment, photo))
+            if (e.person == person && e.id.rfind(kNamedOnly, 0) != 0 && Holds(e, day, moment, photo, goesOn))
             {
                 return &e;
             }
@@ -500,6 +512,10 @@ class Talks
             {
                 c.kind = Condition::Kind::First;
             }
+            else if (kind == "again" && bare && !c.negated)
+            {
+                c.kind = Condition::Kind::Again;
+            }
             else if (kind == "talked" && !bare && day::MomentOf(c.name, c.moment))
             {
                 c.kind = Condition::Kind::Talked;
@@ -613,7 +629,7 @@ class Talks
             if (!ParseWhen(cells[kWhen], e.when))
             {
                 return tsv::Fail(error, number,
-                            "a condition is first, talked:MOMENT, photo, photo:ID (DESIGN 3.13), flag:NAME or "
+                            "a condition is first, again, talked:MOMENT, photo, photo:ID (DESIGN 3.13), flag:NAME or "
                             "knows:NAME or found:NAME, with ! before talked, flag, knows or found");
             }
             if (!ParseThen(cells[kThen], e.then))

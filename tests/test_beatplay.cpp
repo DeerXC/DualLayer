@@ -102,7 +102,7 @@ void TestReal()
     {
         line += "\xE3\x81\x82";
     }
-    CHECK(BeatPlay::LineSeconds(line.substr(0, 12)) == BeatPlay::kLineSeconds && std::fabs(BeatPlay::LineSeconds(line) - 5.82f) < 0.01f);
+    CHECK(BeatPlay::LineSeconds(line.substr(0, 12)) == BeatPlay::kLineSeconds && std::fabs(BeatPlay::LineSeconds(line) - 6.75f) < 0.01f);
 }
 
 /// The scenes of the night keep the camera down; a sequence that waits for the camera must let it up, or nobody passes it.

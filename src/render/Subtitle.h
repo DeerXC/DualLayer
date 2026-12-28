@@ -75,6 +75,26 @@ struct Layout
     float height = 0.0f;
 };
 
+/// Leaves the first `letters` characters of the rows: a line that is still being spoken. The boxes stay those of the whole line, so what is
+/// there already does not move as the rest comes.
+inline void CutTo(Layout& layout, std::size_t letters)
+{
+    for (std::string& row : layout.rows)
+    {
+        std::size_t end = 0;
+        while (end < row.size() && letters > 0)
+        {
+            ++end;
+            while (end < row.size() && (static_cast<unsigned char>(row[end]) & 0xC0u) == 0x80u)
+            {
+                ++end;
+            }
+            --letters;
+        }
+        row.resize(end);
+    }
+}
+
 /// The word of a face, as pencilled on the placeholder card.
 inline const char* FaceWord(talk::Face face)
 {

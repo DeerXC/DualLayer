@@ -31,6 +31,8 @@
 //            FRAME eye X Y Z X Y Z SECONDS   the view goes in SECONDS (0: a cut) from where it is to this eye, looking at the second
 //                                 point, and stays: the camera of a film of the game (tools/film.py)
 //            FRAME overlay N      0: from then on no words, prompts or menu over the picture; 1: they are back
+//            FRAME speech N       1: from then on a talk comes letter by letter, as in the game; before, each line is whole at once, so a key
+//                                 of the script goes on to the next line whatever the speed of speech is
 //            FRAME close          the window is closed as by its close button
 //          The log says `--play: frame N` every 60 frames: a run that says nothing more stands still (tools/running.py).
 //          KEY: a letter or digit, SPACE, TAB, SHIFT, CONTROL, ESCAPE, LEFT, RIGHT, UP, DOWN, F1 to F12, or MOUSELEFT and
@@ -70,6 +72,7 @@ struct Step
         Trace,
         Eye,
         Deed,
+        Speech,
         Overlay,
         Pad,
         Close
@@ -252,12 +255,12 @@ inline bool Parse(const std::string& text, std::vector<Step>& steps, std::string
             }
             steps.push_back(step);
         }
-        else if (what == "overlay")
+        else if (what == "overlay" || what == "speech")
         {
-            step.kind = Step::Kind::Overlay;
+            step.kind = what == "overlay" ? Step::Kind::Overlay : Step::Kind::Speech;
             if (!(words >> step.width) || step.width < 0 || step.width > 1)
             {
-                error = "line " + std::to_string(number) + ": overlay 0 or 1";
+                error = "line " + std::to_string(number) + ": " + what + " 0 or 1";
                 return false;
             }
             steps.push_back(step);

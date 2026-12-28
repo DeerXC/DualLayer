@@ -79,6 +79,7 @@ const stand::Stand* TownSession::PersonInReach(bool free) const
 
 void TownSession::TalkToPeople(Frame& frame)
 {
+    m_talk.SetSpeed(m_run.Active() && !m_playedSpeech ? 0.0f : m_lettersPerSecond);
     if (m_talk.Update(frame.dt, m_player.Feet(), m_scene.Moment()))
     {
         DL_LOG_INFO("Stage", "walked off: the talk with %s is over", m_talk.With().c_str());
@@ -337,14 +338,16 @@ void TownSession::LearnClues(float dt)
 
 void TownSession::DrawTalk(const Frame& frame)
 {
-    constexpr float kNextFrom = 1.0f; // UNITS: seconds: E goes on from the first moment, but the words are to be seen before its cap. TUNE
+    constexpr float kNextFrom = 0.3f; // UNITS: seconds the whole line stands before the cap of E: until then E shows the rest of it. TUNE
     constexpr float kNextIn = 0.25f;  // UNITS: seconds. TUNE
     const talk::Line* line = m_talk.Shown();
-    const float next = std::clamp((m_talk.LineSeconds() - kNextFrom) / kNextIn, 0.0f, 1.0f);
-    DrawLine(line->speaker, line->face, line->text, m_talk.Alpha(), next, frame.useHeld);
+    const std::size_t spoken = m_talk.Spoken(m_talks);
+    m_wholeFor = spoken < text::Letters(line->text) ? 0.0f : m_wholeFor + frame.dt;
+    const float next = std::clamp((m_wholeFor - kNextFrom) / kNextIn, 0.0f, 1.0f);
+    DrawLine(line->speaker, line->face, line->text, m_talk.Alpha(), spoken, next, frame.useHeld);
 }
 
-void TownSession::DrawLine(const std::string& who, talk::Face face, const std::string& text, float alpha, float next, bool nextDown)
+void TownSession::DrawLine(const std::string& who, talk::Face face, const std::string& text, float alpha, std::size_t spoken, float next, bool nextDown)
 {
     if (text != m_lineLogged)
     {
@@ -358,9 +361,10 @@ void TownSession::DrawLine(const std::string& who, talk::Face face, const std::s
     m_gpu.cast.Say(who, face);
     const talk::Person* speaker = m_talks.FindPerson(who);
     const portraits::PortraitInfo* card = m_portraits.Find(who, face);
-    const subtitle::Layout layout = subtitle::Arrange(
+    subtitle::Layout layout = subtitle::Arrange(
         static_cast<float>(m_gpu.device->Width()), static_cast<float>(m_gpu.device->Height()),
         speaker != nullptr ? speaker->shown : std::string(), text, card != nullptr, m_menu.Chosen().largeLines);
+    subtitle::CutTo(layout, spoken);
     // the portrait comes in after the words, softly, as someone begins to speak; while the same one goes on it stays
     constexpr float kCardIn = 0.45f; // UNITS: seconds. TUNE: 0.3 .. 0.7
     const float now = m_gpu.models.Time();

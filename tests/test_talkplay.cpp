@@ -319,10 +319,36 @@ void TestTheGame()
     std::printf("  stands: %d of %zu rows have no place yet\n", open, s.All().size());
 }
 
+// A line comes letter by letter at the pace of its speaker; E shows the rest first and goes on after that.
+void TestPace()
+{
+    const std::string kStop = "a\xE3\x80\x82" "b"; // a, the full stop, b
+    CHECK(text::Letters(kStop) == 3 && text::Spoken(kStop, 0.0f, 10.0f) == 0 && text::Spoken("abc", 0.0f, 0.0f) == 3);
+    CHECK(text::Spoken("abc", 0.25f, 10.0f) == 2 && text::Spoken("abc", 0.35f, 10.0f) == 3);
+    CHECK(text::Spoken(kStop, 0.35f, 10.0f) == 2 && text::Spoken(kStop, 0.6f, 10.0f) == 3); // the breath after a sentence
+    Talks t;
+    std::string error;
+    CHECK(!t.ParsePeople("teru\tT\t9\n", error) && !t.ParsePeople("teru\tT\tx\n", error));
+    CHECK(t.ParsePeople("nagi\tN\nteru\tT\t0.5\n", error) && t.Parse("one\tteru\tnoon\t\t\tteru\t\tabcd\none\t\t\t\t\tnagi\t\tabcd\n", error));
+    Day day;
+    TalkPlay play;
+    play.SetSpeed(10.0f);
+    play.Say(t.Entries().front(), {}, Moment::Noon);
+    play.Update(0.25f, {}, Moment::Noon);
+    CHECK(play.Spoken(t) == 1); // half as fast
+    play.Next(t, day);
+    CHECK(play.Spoken(t) == 4 && play.Shown()->speaker == "teru");
+    play.Next(t, day);
+    CHECK(play.Shown()->speaker == "nagi" && play.Spoken(t) == 0);
+    play.Update(0.25f, {}, Moment::Noon);
+    CHECK(play.Spoken(t) == 2);
+}
+
 } // namespace
 
 int main()
 {
+    TestPace();
     TestTable();
     TestHead();
     TestOffer();

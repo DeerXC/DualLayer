@@ -1,44 +1,45 @@
 # The people who speak (docs/DESIGN.md 1.3 and 3.11; scene/Talk.h): the name the talks use, one tab, the name shown above
-# a line. tools/font/bake.py bakes the glyphs of the shown names.
-nagi	ナギ
-sora	ソラ
-teru	テル
-suzu	スズ
-kochi	コチ
+# a line,
+# and after another tab how fast they speak, where it is not 1: the father slowly, Suzu fast, a child fastest (3.11). tools/font/bake.py bakes the glyphs of the shown names.
+nagi	ナギ	0.9
+sora	ソラ	1.1
+teru	テル	0.75
+suzu	スズ	1.25
+kochi	コチ	0.9
 gou	ゴウ
-katsu	カツ
-captain	船長
+katsu	カツ	1.1
+captain	船長	1.1
 # the person of the shelter (10.6) is the student of the crossing, by day crowd_b
-shelter	ハヤ
+shelter	ハヤ	1
 # the townspeople: the name is on the screen when one of them is told the secret
-crowd_a	サヨ
-crowd_b	ハヤ
+crowd_a	サヨ	0.75
+crowd_b	ハヤ	1.15
 crowd_c	シラ
-crowd_d	イワ
+crowd_d	イワ	0.8
 crowd_e	ハモ
-crowd_f	ニシ
-crowd_g	アナ
-crowd_h	島の人
-crowd_i	タイ
-crowd_j	レイ
+crowd_f	ニシ	0.8
+crowd_g	アナ	0.9
+crowd_h	島の人	0.8
+crowd_i	タイ	0.85
+crowd_j	レイ	1.2
 crowd_k	イサ
-crowd_l	島の人
+crowd_l	島の人	0.8
 # those of the list of names (data/lost.tsv) who are never met: a draft (2026-12-25), for the author to correct
 aji	アジ
 sawa	サワ
 buri	ブリ
 masu	マス
 hamo	ハモ
-sayo	サヨ
+sayo	サヨ	0.75
 kisu	イサ
-ayu	アユ
-tobi	トビ
+ayu	アユ	1.2
+tobi	トビ	1.3
 shira	シラ
 meba	メバ
-iwa	イワ
-nishi	ニシ
-kare	レイ
-tai	タイ
-ana	アナ
+iwa	イワ	0.8
+nishi	ニシ	0.8
+kare	レイ	1.2
+tai	タイ	0.85
+ana	アナ	0.9
 hira	ヒラ
-haze	ハゼ
+haze	ハゼ	0.75

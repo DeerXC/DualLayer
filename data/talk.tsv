@@ -15,6 +15,7 @@ calm.gou	gou	night	flag:sora		gou	smile	あの石、よく持ちこたえてく�
 # the saved, in the night after (DESIGN 10.1): one line of what it meant to them. Drafts (2026-12-25), for the author to correct
 saved.kochi	kochi	night	flag:aerial		kochi	smile	「全船、港へ」。……あの一言が、ちゃんと届いたんだ
 saved.suzu	suzu	night	flag:sea_watch		suzu	smile	海を見に行く気だった子も、みんな来てくれたの。……ここで歌って、よかった
+saved.suzu					suzu	sorrow	いちばん前、ソラちゃんの席なの。……まだ、空いてる
 saved.sawa	sawa	night	flag:aerial		sawa	smile	弁当は、うちで食うよ。……アジのぶんも、残してある
 saved.buri	buri	night	flag:aerial		buri	smile	今夜は、布団で寝るんだ。……久しぶりだなあ
 saved.masu	masu	night	flag:aerial		masu	smile	船は、無事だ。……月賦も、しっかり残ってる
@@ -29,9 +30,9 @@ saved.ana	ana	night	flag:stair		ana	smile	花、階段で落としてきまし�
 saved.hira	hira	night	flag:awning		hira	smile	日よけ、出したままだったよ。……誰だい、結んだの
 saved.haze	haze	night	flag:candles		haze	smile	もう少しで、壁にぶつかるところだったよ。……灯りが、あったからねえ
 
-# the secret, the first time Nagi meets each person, at noon or in the evening; never at night, when Sora is missing
-# (person *: everyone but Nagi and Sora; speaker *: the person met). A moment is one word, so it stands once for each. In full to
-# the first person of the game; to the others Nagi's line alone, and their own talk goes on at once
+# the secret: asked in full of the first person she meets by day, once more of those close to her, and of nobody else: the town passes it on
+# (again.crowd_l). Never at night, when Sora is missing (person *: everyone but Nagi and Sora; speaker *: the person met)
+# again.*: the word for whoever talks to them a second time in the same moment; every clue stands before it. Drafts (2026-12-28), for the author to correct
 # her father sees first that she is back, then keeps the secret. Draft (2026-12-25), for the author to correct
 # he has not seen her that day, though she has met him in the night. Drafts (2026-12-27)
 back.teru	teru	noon	!talked:noon !talked:evening	set:secret_told	teru	surprise	ナギ？　……帰ってたのか
@@ -50,7 +51,7 @@ storm.noon					nagi		私が帰ったこと、ソラには内緒にしてて
 storm.noon					kochi	smile	……わかった。ソラには言わないよ
 storm.noon					nagi		コチさん。……今夜、嵐が来る
 storm.noon					kochi	smile	この空でか？　予報じゃ、真夜中だ。……祭りは、とっくに終わってる
-storm.noon					nagi	sorrow	……言うだけじゃ、信じてもらえない
+storm.noon					nagi	sorrow	……本当なのに
 storm.dusk	kochi	evening	first !flag:aerial	set:secret_told	kochi	surprise	ナギ！？
 storm.dusk					nagi		私が帰ったこと、ソラには内緒にしてて
 storm.dusk					kochi	smile	……わかった。ソラには言わないよ
@@ -62,12 +63,17 @@ night.teru	teru	night	!talked:noon !talked:evening !talked:night !flag:teru_ligh
 night.teru					teru	sorrow	ソラが、いないんだ。……どこにも
 night.teru					teru	sorrow	嵐の前に、写真館も見た。鍵がかかってた
 night.teru					nagi		……見つける。必ず
-short.noon	*	noon	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
-short.evening	*	evening	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
-secret.noon	*	noon	first	set:secret_told	*	surprise	ナギ！？
+short.suzu.noon	suzu	noon	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
+short.suzu.evening	suzu	evening	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
+short.gou.noon	gou	noon	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
+short.gou.evening	gou	evening	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
+short.kochi.noon	kochi	noon	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
+short.kochi.evening	kochi	evening	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
+short.crowd_b.noon	crowd_b	noon	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
+secret.noon	*	noon	first !flag:secret_told	set:secret_told	*	surprise	ナギ！？
 secret.noon					nagi		私が帰ったこと、ソラには内緒にしてて
 secret.noon					*	smile	……わかった。ソラには言わないよ
-secret.evening	*	evening	first	set:secret_told	*	surprise	ナギ！？
+secret.evening	*	evening	first !flag:secret_told	set:secret_told	*	surprise	ナギ！？
 secret.evening					nagi		私が帰ったこと、ソラには内緒にしてて
 secret.evening					*	smile	……わかった。ソラには言わないよ
 # the sea watch (8.9), at noon: Suzu is shown the dress that no one has seen. What Nagi says from the heart needs the
@@ -96,16 +102,19 @@ lamp.teru					teru	smile	……ああ。そうしよう
 photo.other	*	*	photo		*	surprise	……この写真が、どうかした？
 # after it she says it again; before, a gap: the author writes what she says as she practises. It has to lead to the evening
 # on the quay (the stage, the dress no one has seen): played without the design, nothing says which photo to show her
+again.suzu.noon	suzu	noon	again !flag:sea_watch		suzu	smile	衣装？　……だから、夕方まで内緒だってば
 church.suzu	suzu	noon	flag:sea_watch		suzu	smile	歌う場所、変えてもらったからね。……ちゃんと来てよ？
 # draft (2026-12-25), for the author to correct:
 practice.suzu	suzu	noon	!flag:sea_watch		suzu	smile	今年の歌、ちょっと高いんだ。……笑わないで聴いてよ？
 practice.suzu					nagi		衣装も、もうできたの？
 practice.suzu					suzu	surprise	衣装はね、夕方の舞台まで、誰にも見せないの
 # in the evening she remembers what was said at noon
+again.suzu.evening	suzu	evening	again		suzu	smile	高いところ、出なかったら……笑っていいから
 believed.suzu	suzu	evening	flag:sea_watch talked:noon		suzu	sorrow	昼間の話、ずっと考えてた
 # draft (2026-12-25), for the author to correct:
 remember.suzu	suzu	evening	talked:noon		suzu		昼に、来てくれたでしょ。……なんか、変な顔してた
 # word passed on, read from the threads' flags
+again.gou.evening	gou	evening	again !flag:stair		gou		もう一度、見てくる。……見ても、ひびは減らんか
 word.gou	gou	evening	flag:sea_watch		gou	smile	スズちゃん、今年は教会の前で歌うんだとよ
 # Teru says first what he has seen, the clue of the studio (8.11), and the word of the harbour from the second talk on
 # the lamp he took along (8.11): before his other words, because it is what her photo has changed. Drafts (2026-12-25), for the author to correct
@@ -114,9 +123,11 @@ found.teru					teru		……この灯りなら、あの子からも見える
 word.teru	teru	night	flag:aerial talked:night		teru		港が閉まったそうだ
 studio.teru	teru	night		learn:teru_studio	teru	sorrow	嵐の前に、写真館も見た。鍵がかかってた
 # draft (2026-12-25), for the author to correct:
+again.teru.evening	teru	evening	again		teru	sorrow	……飯の前には、帰るだろう
 light.teru	teru	evening			teru		灯は入れた。……ソラは、まだ外か
 # lines of the threads that DESIGN quotes (10.6 the shelter, 8.8 the aerial, 8.10 the stair, 9 Teru at the market)
 # one of the boats: at noon he says by what they find their way home, in the night what called them back. Drafts (2026-12-27)
+again.aji.noon	aji	noon	again !flag:sea_watch		aji	smile	スズちゃんの歌は、沖まで聞こえるんだ
 sail.aji	aji	noon	!flag:aerial		aji		昼のうちに、沖へ出る。帰りの合図は、いつも無線さ
 light.aji	aji	noon	flag:aerial		aji	smile	お、柱がまっすぐだ。……よし、出るか
 home.aji	aji	night	flag:aerial		aji	smile	あの声がなかったら、岩のところだった。……よかったよ、陸は
@@ -132,33 +143,54 @@ pole.kochi	kochi	evening	!flag:aerial knows:kochi_noise		kochi		そういや、�
 noise.kochi	kochi	evening	!flag:aerial	learn:kochi_noise	kochi		昼すぎからザーザーうるさくてな。天気のせいだろ
 # drafts (2026-12-25), for the author to correct:
 warned.kochi	kochi	evening	flag:aerial		kochi	smile	本土の警報が、はっきり入った。……船は、もう呼び戻したよ
+again.kochi.noon	kochi	noon	again !flag:aerial		kochi	smile	嵐か。……雲ひとつ、ないぞ
 clear.kochi	kochi	noon			kochi	smile	いい日だ。無線も、よく聞こえる
 silent.kochi	kochi	night	!flag:aerial		kochi	sorrow	雑音しか、入らなかった。……何度呼んでも、だめだった
+again.gou.noon	gou	noon	again !flag:stair knows:gou_timber		gou		柱には、さわるなよ。……今夜だけ、もてばいい
 crack.gou	gou	noon	!flag:stair	learn:gou_timber	gou		ひびが入っててな。祭りが終わるまでは木でもたせる
 # draft (2026-12-25), for the author to correct:
 repair.gou	gou	evening	!flag:stair		gou		祭りが終わったら、あの階段は石で直す。……あと一晩だ
+again.teru.noon	teru	noon	again		teru	smile	……台所に、握り飯がある
 sora.teru	teru	noon			teru		……飯は、食ったか
 sora.teru					nagi		……食べた
 sora.teru					teru	smile	嘘つけ。腹、鳴ってるぞ
 # what the people and Suzu say when nothing else is said. Drafts (2026-12-25), for the author to correct
 first.suzu	suzu	evening			suzu	smile	もうすぐ、本番。……ちょっとだけ、緊張してる
+again.crowd_a.noon	crowd_a	noon	again		crowd_a		……少し、痩せたんじゃないかい？
 day.crowd_a	crowd_a	noon			crowd_a	smile	祭りの日に帰ってくるなんて、いいねえ
+again.crowd_b.noon	crowd_b	noon	again		crowd_b	smile	四つだったかも。……内緒な
 buns.crowd_b	crowd_b	noon			crowd_b	smile	じゃあ、パン三つ食べたのも、内緒な
+again.crowd_c.noon	crowd_c	noon	again		crowd_c	smile	ソラちゃん、さっきも来たよ。……写真を撮りに
 day.crowd_c	crowd_c	noon			crowd_c	smile	りんご、甘いよ。……今夜は早じまいして、歌を聴くんだ
+again.crowd_d.noon	crowd_d	noon	again		crowd_d	smile	四本目は……まだ、木の中だ
 day.crowd_d	crowd_d	noon			crowd_d	smile	海を見る椅子を、作っててな。……まだ、三本脚なんだ
+again.crowd_a.evening	crowd_a	evening	again		crowd_a	smile	すりおろせば、食べられるんだけどねえ
 dusk.crowd_a	crowd_a	evening			crowd_a	smile	アユがね、りんごを買ってくれてね。……歯もないのに
+again.ayu.evening	ayu	evening	again		ayu	smile	いちばん赤いのを、選んだの
 dusk.ayu	ayu	evening			ayu	smile	お小遣いで、りんご買ったの。……おばあちゃん、歯がないのに
+again.tobi.evening	tobi	evening	again		tobi	smile	じゃあ、次の合言葉は……教えない
 dusk.tobi	tobi	evening			tobi	smile	合言葉は？　……え、なんで「海」ってわかったの
+again.crowd_b.evening	crowd_b	evening	again		crowd_b	smile	前から二番目だぞ。……早く来いよ
 dusk.crowd_b	crowd_b	evening			crowd_b	smile	いい席、取っておいたよ
+again.crowd_c.evening	crowd_c	evening	again		crowd_c	smile	直しても、また替えるの。……わざとよ、あれ
 dusk.crowd_c	crowd_c	evening			crowd_c		メバったら、まだ下駄が反対なのよ
+again.crowd_d.evening	crowd_d	evening	again		crowd_d	smile	……三本でも、座れるんだがな
 dusk.crowd_d	crowd_d	evening			crowd_d	smile	椅子が間に合わなくてな。今夜は、立って見るさ
+again.crowd_e.evening	crowd_e	evening	again		crowd_e		わたしの帯？　……きっちりよ
 dusk.crowd_e	crowd_e	evening			crowd_e		イサったら、帯が緩んでるの、黙ってるのよ。……見てよ、後ろ
+again.crowd_f.evening	crowd_f	evening	again		crowd_f		……まだ、始まってないですよね？
 dusk.crowd_f	crowd_f	evening			crowd_f		あの……間違えても、笑わないでください。太鼓
+again.crowd_g.evening	crowd_g	evening	again		crowd_g	smile	ひとつだけ、本物が混ざってます
 dusk.crowd_g	crowd_g	evening			crowd_g	smile	舞台の花、ぜんぶ紙なんです。……百二十本、折りました
+again.crowd_h.evening	crowd_h	evening	again		crowd_h	smile	足が痛いのも、忘れるよ
 dusk.crowd_h	crowd_h	evening			crowd_h		教会の前で歌うなんて、初めてだねえ。……いい声だ
+again.crowd_i.evening	crowd_i	evening	again		crowd_i		……レイには、言うなよ
 dusk.crowd_i	crowd_i	evening			crowd_i	smile	まだ三杯目だよ。……たぶん
+again.crowd_j.evening	crowd_j	evening	again		crowd_j		水だって言って、渡してるのよ
 dusk.crowd_j	crowd_j	evening			crowd_j		タイ？　三杯目じゃないわ。七杯目よ
+again.crowd_k.evening	crowd_k	evening	again		crowd_k	smile	……教えたら、怒られるだろ？
 dusk.crowd_k	crowd_k	evening			crowd_k	smile	ハモの帯、緩んでるけど……まだ、教えてないんだ
+again.crowd_l.evening	crowd_l	evening	again		crowd_l	smile	ソラちゃんには、内緒なんだってね。……聞いたよ
 dusk.crowd_l	crowd_l	evening			crowd_l	smile	帰ってきてたんだね。……ゆっくりしておいき
 # where Sora is (scene/Where.h, DESIGN 5.2): Nagi asks herself, and thinks of the photo that is picked. Drafts (2026-12-27)
 where.ask	nagi	night	!flag:sora		nagi		……ソラは、どこにいる？
