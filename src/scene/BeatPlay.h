@@ -50,16 +50,35 @@ class BeatPlay
         return std::max(kLineSeconds, text::ReadSeconds(line));
     }
 
-    /// Plays `sequence`, which must outlive the play. The player walks until a step stops them.
-    void Start(const Sequence& sequence)
+    /// Plays the part of `sequence` from the step `from` (BeatRun::Start), which must outlive the play. The player walks until a step stops them.
+    void Start(const Sequence& sequence, std::size_t from = 0)
     {
         *this = BeatPlay{};
-        m_run.Start(sequence);
+        m_run.Start(sequence, from);
+    }
+
+    /// Whether this is a part that waited until its shot was in sight.
+    bool Shown() const
+    {
+        return m_run.Shown();
     }
 
     bool Playing() const
     {
         return m_run.Playing();
+    }
+
+    /// UNITS: seconds until the last word of the part is read: as long as what it speaks of stays in the picture.
+    float SecondsLeft() const
+    {
+        float waits = 0.0f;
+        float read = m_lineLeft;
+        for (const Step* s : m_run.Left())
+        {
+            waits += s->seconds;
+            read = s->act == Act::Line ? waits + LineSeconds(s->line) : read;
+        }
+        return std::max(waits, read);
     }
 
     /// Whether the camera has to stay down while this plays: a scene to be looked at, that asks for no photo itself. Words alone are

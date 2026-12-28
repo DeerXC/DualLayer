@@ -19,23 +19,23 @@
 2740 report lantern
 2760 down TAB
 2830 up TAB
-# the lantern burns; then the evening before
-3130 report back1
-4090 report quay
-4129 wait
-4130 walk build/check/way_pier.txt
-4610 report stage
+# the lantern burns, and she says so; then the evening before
+3530 report back1
+4490 report quay
+4529 wait
+4530 walk build/check/way_pier.txt
+5010 report stage
 # E: Suzu says who has waited
-4650 tap E
-5460 report lintel
-5910 report home
+5050 tap E
+5860 report lintel
+6310 report home
 # the box on the bed
-6250 tap E
-6310 report carried
-6480 report dark
-6992 report surge
-7414 wait
-7415 walk build/check/way_foot.txt
-7925 report fallen
-9085 report night
-9105 close
+6650 tap E
+6710 report carried
+6880 report dark
+7392 report surge
+7814 wait
+7815 walk build/check/way_foot.txt
+8325 report fallen
+9485 report night
+9505 close

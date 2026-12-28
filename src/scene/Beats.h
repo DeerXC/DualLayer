@@ -10,6 +10,9 @@
 //                        (empty)      nothing: done in the same frame as the step before
 //                        time:S       S seconds
 //                        place:NAME   the player standing in the place NAME (a place of the map data)
+//                        seen         the shot of this row in sight from where she stands. The row and those after it up to the next `seen`
+//                                     are a part of their own, given when she comes to where it is seen, in any order, and left out
+//                                     if she leaves the moment before; what stands before the first `seen` is done at once
 //                        key:NAME     the key NAME pressed: use (E), aim (the right button), shutter (the left button);
 //                                     only after a step that shows its prompt (do prompt), and only by a press in a
 //                                     frame after the one in which the wait began, so the prompt is on the screen first
@@ -51,6 +54,7 @@ enum class Wait
     None,  ///< nothing
     Time,  ///< seconds
     Place, ///< the player in a place
+    Seen,  ///< its shot in sight
     Key    ///< a key pressed
 };
 
@@ -94,6 +98,20 @@ struct Sequence
     std::string name;
     std::vector<Step> steps;
 };
+
+/// The steps of `sequence` that wait until their shot is in sight: each begins a part of its own.
+inline std::vector<std::size_t> SeenParts(const Sequence& sequence)
+{
+    std::vector<std::size_t> out;
+    for (std::size_t i = 0; i < sequence.steps.size(); ++i)
+    {
+        if (sequence.steps[i].wait == Wait::Seen)
+        {
+            out.push_back(i);
+        }
+    }
+    return out;
+}
 
 /// The keys a step can wait for; "wound" is E held until the clockwork is wound (scene/Clockwork.h).
 inline const std::vector<std::string>& Keys()
@@ -263,6 +281,11 @@ class Beats
         if (text.empty())
         {
             step.wait = Wait::None;
+            return true;
+        }
+        if (text == "seen")
+        {
+            step.wait = Wait::Seen;
             return true;
         }
         const std::size_t colon = text.find(':');
@@ -442,12 +465,16 @@ class Beats
         step.beat = std::atoi(beat.c_str());
         if (!ParseWait(cells[kWait], step))
         {
-            return tsv::Fail(error, number, "a wait is empty, time:S, place:NAME or key:use, aim or shutter");
+            return tsv::Fail(error, number, "a wait is empty, time:S, place:NAME, seen or key:use, aim or shutter");
         }
         if (!ParseAct(cells[kDo], step.act))
         {
             return tsv::Fail(error, number,
                              "do is card, fade_out, fade_in, shot, turn, props, sound, silence, line, prompt, lock or free");
+        }
+        if (step.wait == Wait::Seen && step.act != Act::Shot)
+        {
+            return tsv::Fail(error, number, "what is waited for with seen is a shot");
         }
         if (step.wait == Wait::Key && !Prompted(sequences.back().steps, step.waitName))
         {
@@ -472,11 +499,18 @@ class Beats
 class BeatRun
 {
   public:
-    /// Plays `sequence` from its first step; it must outlive the run (the Beats it came from stays as it is).
-    void Start(const Sequence& sequence)
+    /// Plays the part of `sequence` that begins with the step `from`, up to the next one that waits to be seen; the sequence must outlive the
+    /// run (the Beats it came from stays as it is).
+    void Start(const Sequence& sequence, std::size_t from = 0)
     {
         m_sequence = &sequence;
-        m_next = 0;
+        m_next = from;
+        m_shown = from < sequence.steps.size() && sequence.steps[from].wait == Wait::Seen;
+        m_end = from + (m_shown ? 1 : 0);
+        while (m_end < sequence.steps.size() && sequence.steps[m_end].wait != Wait::Seen)
+        {
+            ++m_end;
+        }
         m_hurried = false;
         m_clock = 0.0f;
     }
@@ -488,6 +522,12 @@ class BeatRun
         return m_sequence != nullptr;
     }
 
+    /// Whether the part played was waiting to be seen.
+    bool Shown() const
+    {
+        return Playing() && m_shown;
+    }
+
     /// Whether the sequence played waits for the camera itself, raised or its shutter.
     bool WaitsForCamera() const
     {
@@ -495,11 +535,22 @@ class BeatRun
                                         { return s.wait == Wait::Key && (s.waitName == "aim" || s.waitName == "shutter"); });
     }
 
-    /// Whether nothing but words is left: they can be heard while the player does something else.
+    /// Whether nothing but words is left, or a sound to end: they can be heard while the player does something else.
     bool OnlyWordsLeft() const
     {
-        return Playing() && std::all_of(m_sequence->steps.begin() + static_cast<std::ptrdiff_t>(m_next), m_sequence->steps.end(),
-                                        [](const Step& s) { return s.act == Act::Line && s.wait == Wait::Time; });
+        return Playing() && std::all_of(m_sequence->steps.begin() + static_cast<std::ptrdiff_t>(m_next), m_sequence->steps.begin() + static_cast<std::ptrdiff_t>(m_end),
+                                        [](const Step& s) { return (s.act == Act::Line || s.act == Act::Silence) && s.wait == Wait::Time; });
+    }
+
+    /// The steps of the part played that are still to come.
+    std::vector<const Step*> Left() const
+    {
+        std::vector<const Step*> out;
+        for (std::size_t i = m_next; Playing() && i < m_end; ++i)
+        {
+            out.push_back(&m_sequence->steps[i]);
+        }
+        return out;
     }
 
     /// Lets the waits for time pass at once, up to the next thing that is said, shown or heard.
@@ -520,14 +571,14 @@ class BeatRun
         {
             return;
         }
-        if (m_next == m_sequence->steps.size())
+        if (m_next == m_end)
         {
             m_sequence = nullptr; // the last steps were given in the frame before, and are taken
             return;
         }
         m_clock += seconds;
         const std::size_t first = m_next; // the step waited for when the frame began
-        while (m_next < m_sequence->steps.size())
+        while (m_next < m_end)
         {
             const Step& step = m_sequence->steps[m_next];
             if (step.wait == Wait::Time)
@@ -579,6 +630,8 @@ class BeatRun
 
     const Sequence* m_sequence = nullptr;
     std::size_t m_next = 0; ///< the step waited for
+    std::size_t m_end = 0;  ///< the first step after the part played
+    bool m_shown = false;   ///< it began with a step that waited to be seen
     float m_clock = 0.0f;   ///< seconds since the step before was done
     bool m_hurried = false; ///< the player has read the line
 };

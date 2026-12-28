@@ -707,7 +707,7 @@ void TownSession::PlaceEye(const Frame& frame)
     }
     if (m_look.Looks() && !m_beat.Locked() && WalksFrom(m_look.At()))
     {
-        m_look.LetGo();
+        EndLook(false);
     }
     if (frame.orbit)
     {

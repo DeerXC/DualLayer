@@ -150,6 +150,10 @@ void TownSession::PlayScene(Frame& frame)
     const std::string framed = seen != nullptr ? seen->id : std::string(); // the camera is let go of in the frame of the shutter
     const day::Moment left = m_scene.Moment();
     const ScenePlay::Output out = m_scene.Update(in);
+    if (out.go)
+    {
+        ForgetLooks(); // of the moment she leaves; what the return shows becomes due below
+    }
     if (out.go && out.to == day::Moment::Night)
     {
         m_vain = VainTry(held, left);
@@ -175,11 +179,12 @@ void TownSession::PlayScene(Frame& frame)
                 m_scene.Progress().Set(told);
                 m_nightFlags.insert(told);
             }
-            m_beat.Start(*m_beats.Find(m_vain));
+            ShowInNight(*m_beats.Find(m_vain));
             DL_LOG_INFO("Stage", "in vain: %s", m_vain.c_str());
             m_vain.clear();
         }
-        if (m_openingDue && !m_beat.Playing() && m_beat.Line() == nullptr && !m_shot.Active() && !m_passage.Busy() && m_player.Grounded())
+        // the memory waits for what she can see of her own deed: the first result of the game, by the lamp she hung
+        if (!out.go && m_openingDue && DueHere() == m_due.end() && !m_beat.Playing() && m_beat.Line() == nullptr && !m_shot.Active() && !m_passage.Busy() && m_player.Grounded())
         {
             m_openingDue = false;
             StartOpening();
@@ -188,7 +193,7 @@ void TownSession::PlayScene(Frame& frame)
         if (m_churchDue && !m_openingDue && !m_beat.Playing() && m_beat.Line() == nullptr && !m_shot.Active())
         {
             m_churchDue = false;
-            m_beat.Start(*m_beats.Find("first_return"));
+            ShowInNight(*m_beats.Find("first_return"));
         }
     }
     FollowStorm(); // the evening's pole follows the line as it is tied
@@ -226,7 +231,6 @@ void TownSession::PlayScene(Frame& frame)
     }
     m_leadLeft = out.to != day::Moment::Night ? 0.0f : m_leadLeft; // and so was her aim; what the way back took from her hands is said there
     // no switch runs: `allowed` asks for it. In through the print in the viewfinder, back out by the circle round her
-    ForgetLooks();
     const bool entersPhoto = out.to != day::Moment::Night;
     m_printCaption = entersPhoto ? m_book.PhotoCaption(framed) : std::string();
     m_gpu.models.GoTo(scene::SceneryOf(out.to), m_gpu.models.RippleSeconds() * (entersPhoto ? LayerRipple::kPrintLonger : 1.0f),
@@ -718,7 +722,7 @@ void TownSession::ShowSaved()
     }
     if (const beats::Sequence* saved = beats::NextSaved(m_beats, now, m_nightFlags))
     {
-        m_beat.Start(*saved);
+        ShowInNight(*saved);
         DL_LOG_INFO("Stage", "seen in the night: %s", saved->name.c_str());
     }
 }

@@ -352,7 +352,8 @@ class TownSession
     const aim::Aim* NoteAim(); ///< the aim of now, written over the list; nullptr for none
     void SayInPassing(const Frame& frame); ///< a line of data/passing.tsv where she comes past, while it is quiet
     bool LineShown() const;                ///< somebody speaks, or she thinks aloud: the words are on the screen
-    bool Quiet(const Frame& frame) const;  ///< she is free to walk, and nothing else is said or shown
+    bool Free(const Frame& frame) const;   ///< she is free to walk, and nothing else is said or shown
+    bool Quiet(const Frame& frame) const;  ///< and neither the memory nor the church's light is still to come
     /// Whether the eye can go from one place to the other in sight: a few metres, nothing solid on the way, and not through her.
     bool GlidesTo(const Vec3& from, const Vec3& to) const;
     Vec3 TurnsRound() const;                        ///< what the view behind her turns round: at the height of her eye
@@ -361,7 +362,12 @@ class TownSession
     bool WalksFrom(const Vec3& at) const;
     /// Her view turns to `at` for `hold` seconds, if it is in sight (scene/ViewTurn.h); else that is due when she comes to where it is.
     void LookTo(const Vec3& at, float away, float hold);
-    void LookAtDue(const Frame& frame); ///< the first of m_looksDue that has come in sight, while nothing else goes on
+    bool InView(const Vec3& at) const;                 ///< near the middle of the picture: seen without a turn
+    void ShowInNight(const beats::Sequence& scene);    ///< a result: what waits for no picture at once, the rest due
+    struct Due;
+    std::vector<Due>::iterator DueHere(); ///< the first of m_due that can be seen from where she stands
+    void GiveDue(const Frame& frame);     ///< that one, while nothing else goes on
+    void EndLook(bool byHand);            ///< the look is let go of; what it had not reached is due again. `byHand`: and is not turned to a second time
     void ForgetLooks();                 ///< another moment, or a scene of chapter 5
     void ShowShot(const beats::Shot& shot); ///< a picture of a scene that has stopped her; under black it is a cut
     void LetViewGo();                   ///< the view is the player's from here, looking the way it looks now
@@ -486,7 +492,6 @@ class TownSession
     beats::Beats m_beats;         ///< data/beats.tsv, read once: m_beat points into it
     beats::BeatPlay m_beat;       ///< the scene that plays by itself, if any
     bool m_opening = false;       ///< beats 0 to 7 play: no moment of the Day is on the screen, no book, no camera
-    ScenePlay::Place m_rememberedAt;      ///< where she stands in the night meanwhile
     beats::BeatPlaces m_endPlaces; ///< data/ending.tsv
     std::string m_ending;         ///< the sequence that plays, "finale" or "ending"; empty: neither
     static constexpr const char* kCalmPeople = "calm"; ///< the group with which the people of data/stands.tsv stand and talk again (5.5)
@@ -631,13 +636,17 @@ class TownSession
     CameraPose m_followPose{};  ///< the follow camera's own pose of the last frame, under the shot
     view::Glance m_look;        ///< the player's own view turns to something (scene/ViewTurn.h)
     view::HeldWay m_heldWay;    ///< the way of the keys on the ground meanwhile
-    /// What a scene names and cannot be seen from where she stands.
-    struct DueLook
+    /// What is still to be seen, and could not be from where she stood.
+    struct Due
     {
         Vec3 at{};
-        float away = 0.0f; ///< UNITS: metres it was framed from
+        float away = 0.0f;                       ///< UNITS: metres it was framed from
+        const beats::Sequence* scene = nullptr;  ///< the result that shows it, null for a look without words
+        std::size_t step = 0;                    ///< the first step of its part (beats::SeenParts)
+        bool ownLook = false;                    ///< the player took the view back on the way there: given once she looks that way herself
     };
-    std::vector<DueLook> m_looksDue; ///< of this moment
+    std::vector<Due> m_due; ///< of this moment
+    Due m_given;            ///< the one that plays now
     bool m_looksDeclined = false;    ///< the mouse ended a look of the scene that plays: its others are left out
     CameraPose m_viewLast{};         ///< WatchTurn: the view of the last frame
     bool m_walkTurns = false;        ///< the walk of a script turned the view in this frame, as a hand would

@@ -127,6 +127,7 @@ $tests = @(
     @{ Name = "beats";     Sources = @("tests\test_beats.cpp", "src\core\Config.cpp");                                       Flags = @("/WX") },
     @{ Name = "beatplaces";  Sources = @("tests\test_beatplaces.cpp", "src\core\Config.cpp");                                     Flags = @("/WX") },
     @{ Name = "beatplay";    Sources = @("tests\test_beatplay.cpp", "src\core\Config.cpp");                                       Flags = @("/WX") },
+    @{ Name = "seen";        Sources = @("tests\test_seen.cpp", "src\scene\Camera.cpp");                                       Flags = @("/WX", "/O2") },
     @{ Name = "sound";     Sources = @("tests\test_sound.cpp", "src\core\Config.cpp");                                       Flags = @("/WX") },
     @{ Name = "photo";     Sources = @("tests\test_photo.cpp", "src\core\Config.cpp");                                       Flags = @("/WX") },
     @{ Name = "viewfinder"; Sources = @("tests\test_viewfinder.cpp", "src\core\Config.cpp");                              Flags = @("/WX") },

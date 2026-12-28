@@ -6,6 +6,7 @@
 
 #include "core/Log.h"
 #include "render/Subtitle.h"
+#include "scene/InSight.h"
 #include "scene/SheetView.h"
 
 #include <algorithm>
@@ -21,7 +22,6 @@ constexpr char kTinBox[] = "tin box"; // the thing of the map
 constexpr float kTinReach = 1.4f;     // UNITS: metres from the feet to the box, on the ground. TUNE: 1 .. 2
 constexpr float kCloseBack = 0.55f;   // UNITS: metres: the eye of the close view stands off the box, toward her
 constexpr float kCloseUp = 0.75f;     // and above it
-constexpr float kChurchAt = 4.5f;     // UNITS: metres: the look at the church goes at the front this far above the board at the door
 
 constexpr float kLong = 60.0f;        // UNITS: seconds: a turn of a scene stays until its next picture
 
@@ -110,10 +110,10 @@ void TownSession::PlayBeats(Frame& frame)
         StartEnding("finale");
     }
     SayNotYet();
+    GiveDue(frame); // what she changed comes before her aim and what the way makes her say
     KeepAim(frame);
     AskWhere(frame);
     SayInPassing(frame);
-    LookAtDue(frame);
     if (!m_beat.Playing() && m_beat.Line() == nullptr && !m_beat.Locked())
     {
         return;
@@ -164,7 +164,7 @@ void TownSession::PlayBeats(Frame& frame)
     }
     const bool asked = !m_beat.Prompt().empty();
     std::vector<const beats::Step*> steps;
-    m_beat.Update(frame.dt, places, keys, steps);
+    m_beat.Update(m_beat.Shown() && m_look.OnItsWay() ? 0.0f : frame.dt, places, keys, steps); // seen first, then said: the words wait for the view
     if (asked && m_beat.Prompt().empty())
     {
         frame.usePressed = false; // the press was the scene's
@@ -202,13 +202,11 @@ void TownSession::PlayBeats(Frame& frame)
                            box.z + kCloseBack * (feet.z - box.z) / away};
             m_shot.Start(LookAt(eye, box), m_beat.Black() > 0.99f ? 0.0f : 0.6f, m_things.IsOpen(kTinBox) ? kLong : 2.0f, 0.6f);
         }
-        else if (Vec3 church; s->act == beats::Act::Shot && s->arg == "church_light" && hasBox && ThingAt("church board", church))
-        {
-            LookTo({church.x, church.y + kChurchAt, church.z}, std::hypot(church.x - box.x, church.z - box.z), beats::BeatPlay::kLineSeconds);
-        }
         else if (const beats::Shot* shot = s->act == beats::Act::Shot ? ShotOf(s->arg) : nullptr; shot != nullptr)
         {
-            m_beat.Locked() ? ShowShot(*shot) : LookTo(shot->at, LookAt(shot->eye, shot->at).reach, shot->hold);
+            constexpr float kOver = 0.3f; // UNITS: seconds the view stays after the words, for the next of the results to take it over from there
+            const float hold = m_beat.Shown() ? std::max(shot->hold, m_beat.SecondsLeft() + kOver) : shot->hold;
+            m_beat.Locked() ? ShowShot(*shot) : LookTo(shot->at, LookAt(shot->eye, shot->at).reach, hold);
         }
         else if (const beats::Shot* next = s->act == beats::Act::Turn ? ShotOf(s->arg) : nullptr; next != nullptr)
         {
@@ -243,7 +241,12 @@ void TownSession::PlayBeats(Frame& frame)
 
 bool TownSession::Quiet(const Frame& frame) const
 {
-    return frame.walking && m_beat.Line() == nullptr && !m_beat.Locked() && !m_talk.Running() && !m_shot.Active() && !m_look.Active() && (m_opening || (!m_boxShut && !m_beat.Playing() && !m_churchDue && !m_openingDue)) &&
+    return Free(frame) && !m_look.Active() && (m_opening || (!m_churchDue && !m_openingDue));
+}
+
+bool TownSession::Free(const Frame& frame) const
+{
+    return frame.walking && m_beat.Line() == nullptr && !m_beat.Locked() && !m_talk.Running() && !m_shot.Active() && (m_opening || (!m_boxShut && !m_beat.Playing())) &&
            !m_book.IsOpen() && !m_fan.OnScreen() && !m_gpu.models.Switching() && !m_wayBack.Sinking() && m_leadLeft <= 0.0f && m_wordsLeft <= 0.0f &&
            m_scene.Camera().Reach() <= 0.0f;
 }
@@ -339,25 +342,14 @@ Vec3 TownSession::TurnsRound() const
 
 bool TownSession::InSight(const Vec3& at, float away) const
 {
-    constexpr float kFarther = 2.0f; // times the distance it was framed from: from farther away it is too small to be made out. TUNE: 1.5 .. 3
-    constexpr float kSpares = 2.5f;  // UNITS: metres before the point that may be solid: it lies in a wall, or on what is shown
-    constexpr float kSlim = 0.12f;   // UNITS: metres round the line that have to be free
-    const Vec3 eye = TurnsRound(); // the camera turns round her: the target lies behind her head in the picture, on this line
-    const Vec3 way{at.x - eye.x, at.y - eye.y, at.z - eye.z};
-    const float length = std::sqrt(way.x * way.x + way.y * way.y + way.z * way.z);
-    if (length > kFarther * away)
-    {
-        return false;
-    }
-    for (float d = 0.3f; d < length - kSpares; d += 0.2f)
-    {
-        Vec3 ball{eye.x + way.x * d / length, eye.y + way.y * d / length, eye.z + way.z * d / length};
-        if (m_moments.PushOut(ball, kSlim, m_gpu.models.Target().state) > 0.0f)
-        {
-            return false;
-        }
-    }
-    return true;
+    return view::InSight(m_moments, TurnsRound(), at, away, m_gpu.models.Target().state);
+}
+
+bool TownSession::InView(const Vec3& at) const
+{
+    constexpr float kInView = 0.35f; // UNITS: radians from the middle of the picture. TUNE: 0.25 .. 0.5
+    const CameraPose there = LookAt(TurnsRound(), at);
+    return view::Between(m_camera.Yaw(), m_camera.Pitch(), there.yaw, there.pitch) < kInView;
 }
 
 bool TownSession::WalksFrom(const Vec3& at) const
@@ -374,39 +366,77 @@ void TownSession::LookTo(const Vec3& at, float away, float hold)
     {
         return; // the player has taken the view back in this scene
     }
-    if (AtEye() <= 0.0f && !WalksFrom(at) && InSight(at, away))
+    if (AtEye() > 0.0f || WalksFrom(at) || !InSight(at, away))
+    {
+        m_due.push_back({at, away});
+    }
+    else if (!InView(at))
     {
         m_look.Start(at, hold);
-        return;
     }
-    m_looksDue.push_back({at, away});
 }
 
-void TownSession::LookAtDue(const Frame& frame)
+void TownSession::ShowInNight(const beats::Sequence& scene)
 {
-    constexpr float kHeld = 1.6f;    // UNITS: seconds on it. TUNE: 1 .. 3
-    constexpr float kInView = 0.35f; // UNITS: radians from the middle of the picture: seen already
-    if (m_looksDue.empty() || m_shove.Holding() || m_passage.Busy() || AtWork() || !Quiet(frame))
+    if (!scene.steps.empty() && scene.steps.front().wait != beats::Wait::Seen)
+    {
+        m_beat.Start(scene); // what waits for no picture
+    }
+    for (const std::size_t step : beats::SeenParts(scene))
+    {
+        if (const beats::Shot* shot = ShotOf(scene.steps[step].arg); shot != nullptr)
+        {
+            m_due.push_back({shot->at, LookAt(shot->eye, shot->at).reach, &scene, step});
+        }
+    }
+}
+
+std::vector<TownSession::Due>::iterator TownSession::DueHere()
+{
+    return std::find_if(m_due.begin(), m_due.end(), [this](const Due& d) { return !WalksFrom(d.at) && (!d.ownLook || InView(d.at)) && InSight(d.at, d.away); });
+}
+
+void TownSession::GiveDue(const Frame& frame)
+{
+    constexpr float kHeld = 1.6f; // UNITS: seconds a look without words stays, and a picture before the next one. TUNE: 1 .. 3
+    if (m_due.empty() || m_opening || m_book.TellsNames() || m_shove.Holding() || m_passage.Busy() || AtWork() || !Free(frame) ||
+        (m_look.Active() && !m_look.HasShown(kHeld))) // from one result the view goes on to the next, without the way back between
     {
         return;
     }
-    const auto due = std::find_if(m_looksDue.begin(), m_looksDue.end(), [this](const DueLook& d) { return !WalksFrom(d.at) && InSight(d.at, d.away); });
-    if (due == m_looksDue.end())
+    const auto due = DueHere();
+    if (due == m_due.end() || (m_mouseStill < view::Glance::kRests && !InView(due->at))) // it never pulls against a hand that turns the view
     {
         return;
     }
-    const CameraPose there = LookAt(TurnsRound(), due->at);
-    if (view::Between(m_camera.Yaw(), m_camera.Pitch(), there.yaw, there.pitch) > kInView)
+    m_given = *due;
+    m_due.erase(due);
+    if (m_given.scene != nullptr)
     {
-        m_look.Start(due->at, kHeld);
+        m_beat.Start(*m_given.scene, m_given.step); // its shot turns the view, its line comes after (PlayBeats)
+        DL_LOG_INFO("Stage", "seen now: %s, %s", m_given.scene->name.c_str(), m_given.scene->steps[m_given.step].arg.c_str());
     }
-    m_looksDue.erase(due);
+    else if (!InView(m_given.at))
+    {
+        m_look.Start(m_given.at, kHeld);
+    }
+}
+
+void TownSession::EndLook(bool byHand)
+{
+    if (m_beat.Shown() && m_look.OnItsWay()) // not seen yet, so nothing is said of it: it stays due
+    {
+        m_given.ownLook = m_given.ownLook || byHand;
+        m_due.push_back(m_given);
+        m_beat = {};
+    }
+    m_look.LetGo();
 }
 
 void TownSession::ForgetLooks()
 {
     m_look.Stop();
-    m_looksDue.clear();
+    m_due.clear();
     m_looksDeclined = false;
 }
 
@@ -424,7 +454,7 @@ void TownSession::ShowShot(const beats::Shot& shot)
 
 void TownSession::LetViewGo()
 {
-    m_look.LetGo();
+    EndLook(true);
     if (m_shot.Active() && !m_shot.GoesBack())
     {
         const follow::Settings s = FollowSettingsFrom(m_config);

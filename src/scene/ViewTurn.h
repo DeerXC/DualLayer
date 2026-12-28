@@ -105,6 +105,7 @@ class Glance
         m_back = true;
         m_at = at;
         m_hold = hold;
+        m_held = 0.0f;
         m_waited = 0.0f;
         m_stage = m_known || atOnce ? Stage::Goes : Stage::Waits;
     }
@@ -159,6 +160,7 @@ class Glance
         case Stage::Holds:
             m_pace.Toward(yaw, pitch, toYaw, toPitch, dt);
             m_hold -= dt;
+            m_held += dt;
             m_stage = m_hold > 0.0f ? Stage::Holds : m_back ? Stage::Returns : Stage::RunsOut;
             break;
         case Stage::Returns:
@@ -175,6 +177,18 @@ class Glance
     bool Active() const
     {
         return m_stage != Stage::Off;
+    }
+
+    /// Whether it has shown its target for `seconds`.
+    bool HasShown(float seconds) const
+    {
+        return m_stage == Stage::Holds && m_held >= seconds;
+    }
+
+    /// Whether it is still on its way to what it shows.
+    bool OnItsWay() const
+    {
+        return m_stage == Stage::Waits || m_stage == Stage::Goes;
     }
 
     /// Whether the picture is the glance's: on its way there, or there.
@@ -202,6 +216,7 @@ class Glance
     Stage m_stage = Stage::Off;
     Vec3 m_at{};
     float m_hold = 0.0f;   ///< UNITS: seconds left on the target
+    float m_held = 0.0f; ///< and how long it has
     float m_waited = 0.0f;
     float m_fromYaw = 0.0f;
     float m_fromPitch = 0.0f;

@@ -5,7 +5,9 @@
 //      once and ends the sequence
 //   2. the line of the first return is said, fades and goes
 //      a line that is read goes at a press of E, and words alone do not hold the camera
-//   3. a fade runs evenly and lands on its end
+//   3. a result (DESIGN 10.1): what waits for no picture plays alone at once, each part that waits to be seen plays alone, in any order; the time
+//      until its words are read is known as it begins
+//   4. a fade runs evenly and lands on its end
 // Returns 1 when a check fails.
 #include "check.h"
 #include "scene/BeatPlay.h"
@@ -90,7 +92,8 @@ void TestReal()
     Run(play, 1.4f, out);
     CHECK(play.Playing() && !play.HoldsCamera());
 
-    play.Start(*back);
+    play.Start(*back, 0); // the light is in sight
+    CHECK(play.Shown());
     Run(play, 3.0f, out);
     CHECK(play.Line() != nullptr && play.Line()->who == "nagi" && play.LineAlpha() == 1.0f && !play.Locked());
     Run(play, BeatPlay::kLineSeconds, out);
@@ -123,7 +126,7 @@ void TestCamera()
         return play.HoldsCamera();
     };
     CHECK(!BeatPlay{}.HoldsCamera());
-    CHECK(holds("first_return") && holds("aerial_saved") && holds("sea_watch_saved"));
+    CHECK(holds("aerial_saved") && holds("sea_watch_saved"));
     CHECK(!holds("chapter_finale"));
     // two changes before one return: a scene each, one at a call; a flag taken back and set again has its scene again
     using dl::beats::NextSaved;
@@ -133,6 +136,37 @@ void TestCamera()
     CHECK(NextSaved(beats, now, seen) == beats.Find("sea_watch_saved"));
     CHECK(NextSaved(beats, now, seen) == nullptr && seen == now);
     CHECK(NextSaved(beats, {"sea_watch"}, seen) == nullptr && NextSaved(beats, now, seen) == beats.Find("aerial_saved"));
+}
+
+void TestParts()
+{
+    dl::talk::Talks people;
+    dl::beats::Beats beats;
+    std::string error;
+    CHECK(people.Load("data/people.tsv", "data/talk.tsv", error));
+    CHECK(beats.Parse("x\t0\ttime:1\tprops\tlamps=on\t\t\t\nx\t0\tseen\tshot\ta\t\t\t\nx\t0\ttime:0.5\tline\t\tnagi\t\tOh\nx\t0\tseen\tshot\tb\t\t\t\n", people, error));
+    CHECK(!dl::beats::Beats{}.Parse("x\t0\tseen\tline\t\tnagi\t\tOh\n", people, error)); // only a picture is seen
+    if (beats.Find("x") == nullptr)
+    {
+        return;
+    }
+    const dl::beats::Sequence& x = *beats.Find("x");
+    CHECK(dl::beats::SeenParts(x) == (std::vector<std::size_t>{1, 3}));
+    const auto played = [&](std::size_t from, bool shown, const char* arg, bool said)
+    {
+        BeatPlay play;
+        std::vector<const Step*> out;
+        play.Start(x, from);
+        CHECK(play.Shown() == shown);
+        Run(play, 1.2f, out);
+        CHECK(out.size() == 1 && out[0]->arg == arg && (play.Line() != nullptr) == said);
+        CHECK(std::fabs(play.SecondsLeft() - (said ? BeatPlay::kLineSeconds - 0.7f : 0.0f)) < 0.05f);
+        Run(play, 0.1f, out);
+        CHECK(!play.Playing() && out.size() == 1);
+    };
+    played(3, true, "b", false); // a picture without a word
+    played(1, true, "a", true);
+    played(0, false, "lamps=on", false);
 }
 
 void TestFade()
@@ -160,6 +194,7 @@ int main()
 {
     TestReal();
     TestCamera();
+    TestParts();
     TestFade();
     std::printf("beatplay: %d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

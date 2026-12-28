@@ -311,79 +311,82 @@ gallery	8	time:4.4	line		nagi		『ここから船が見える』……ここだ�
 # away (DESIGN 3.15). A draft (2026-12-27)
 near_sora	14		line		nagi	sorrow	ソラに見つかったら、写真が消える。……もう、誰も助けられない
 
-# The memory is over, and the night goes on where it stood (DESIGN 5.1): the answer to the first words of the game, by the lantern she hung, or
-# without it. Drafts (2026-12-27)
+# The memory is over, and the night goes on, the lit church in the picture (DESIGN 5.1, 10.6): the answer to the first words of the game, with the
+# lantern hung or without it. Drafts (2026-12-27)
 remembered_lit	11		fade_out	0			
-remembered_lit	11		shot	lantern_night			
 remembered_lit	11		fade_in	0.8			
 remembered_lit	11	time:0.8	line		nagi		……ひとつは、間に合った。まだ、間に合う
 remembered_dark	11		fade_out	0			
 remembered_dark	11		fade_in	0.8			
 remembered_dark	11	time:0.8	line		nagi		写真の中は、まだ昼だった。……まだ、間に合う
 
-# The first return to the night (DESIGN 10.6), on the gallery
-first_return	11	time:1	shot	church_light			
+# The first return to the night (DESIGN 10.6): from where the memory leaves her the light is in the picture already
+first_return	11	seen	shot	church_light			
 first_return	11	time:0.5	line		nagi		教会に、灯りが……
 
 # The shutter pressed beside the view of a photo: the game answers, and says what is asked (a draft)
 missed	10		line		nagi		……ずれてる。写真と景色を、重ねないと
 
+# The results in the night, each `<flag>_saved` or a try in vain. A row with `seen` waits until its shot can be seen from where she stands: her view
+# turns to it, and only then the rows after it go on, their seconds counted from the moment the view is there. Each such part stands alone and may be a
+# shot without a line; the names of the saved, sounds and lamps wait for no picture (DESIGN 10.1).
 # The return after the lantern at the lighthouse door was hung (DESIGN 10.6): the first result, a draft of a line with it
-lantern_saved	12	time:2	shot	lantern_night			
+lantern_saved	12	seen	shot	lantern_night			
 # what the lantern was for: the rule of the game in her words, before the first name
-lantern_saved	12	time:1.4	line		nagi	surprise	昼を変えたら、夜も……！
+lantern_saved	12	time:0.4	line		nagi	surprise	昼を変えたら、夜も……！
 
 # The return that finds the aerial straight (DESIGN 8.8): what she changed, before she walks on
-aerial_saved	12	time:1.2	shot	aerial_pole			
-aerial_saved	12	time:0.8	line		nagi	surprise	柱が、まっすぐだ
+aerial_saved	12	time:0.4	props	mast_lamps=on			
+aerial_saved	12	seen	shot	aerial_pole			
+aerial_saved	12	time:0.4	line		nagi	surprise	柱が、まっすぐだ
 # the view is that of the tries in vain, so that the bent pole and the straight one can be laid side by side
-# then the boats themselves, along the quay: her words were said over a view without one
-aerial_saved	12	time:3.4	shot	boats_night			
-aerial_saved	12	time:0.8	props	mast_lamps=on			
+# then the boats themselves, along the quay: her words were said over a view without one. Their lamps are lit as she comes back, seen or not
+aerial_saved	12	seen	shot	boats_night			
 # drafts (2026-12-25, 2026-12-27)
 # and those who were in them: a name crossed off the list has a face
-aerial_saved	12	time:3.3	shot	crew_night			
-aerial_saved	12	time:1	line		aji	smile	無線が、帰れって言ってな。……命拾いしたよ
+aerial_saved	12	seen	shot	crew_night			
+aerial_saved	12	time:0.4	line		aji	smile	無線が、帰れって言ってな。……命拾いしたよ
 
 # The tries that do not help (DESIGN 8.8): the bunting let go of, which somebody ties to the pole again, and tied elsewhere in the evening,
 # when the pole is bent already. She says what she sees; what follows from it is the player's to find. Drafts (2026-12-27)
-bunting_line_loose	12	time:0.4	shot	aerial_pole			
-bunting_line_loose	12	time:0.5	line		nagi	sorrow	旗が、また柱に……。誰かが、結び直したんだ
+bunting_line_loose	12	seen	shot	aerial_pole			
+bunting_line_loose	12	time:0.4	line		nagi	sorrow	旗が、また柱に……。誰かが、結び直したんだ
 # the awning's rope on the wall, the side the wind blows to: she sees that it is slack, and says no more: from where it blew is seen in the evening (8.6)
-awning_rope_lee	12	time:0.4	shot	awning_night			
-awning_rope_lee	12	time:1.8	shot	rope_night			
-awning_rope_lee	12	time:0.6	line		nagi	sorrow	結んだのに……。綱が、たるんだままだ
-bunting_line_late	12	time:0.4	shot	aerial_pole			
-bunting_line_late	12	time:0.5	line		nagi	sorrow	柱は、夕方にはもう曲がってたんだ。……遅かった
+awning_rope_lee	12	seen	shot	awning_night			
+awning_rope_lee	12	seen	shot	rope_night			
+awning_rope_lee	12	time:0.4	line		nagi	sorrow	結んだのに……。綱が、たるんだままだ
+bunting_line_late	12	seen	shot	aerial_pole			
+bunting_line_late	12	time:0.4	line		nagi	sorrow	柱は、夕方にはもう曲がってたんだ。……遅かった
 # the crate of apples pushed under the lintel (DESIGN 8.10): crushed, and the stair is down. A draft (2026-12-28)
-apple_crate_late	12	time:0.4	shot	crate_night			
-apple_crate_late	12	time:1.2	line		nagi	sorrow	りんごの箱が、つぶれてる。……木じゃ、もたないんだ
+apple_crate_late	12	seen	shot	crate_night			
+apple_crate_late	12	time:0.4	line		nagi	sorrow	りんごの箱が、つぶれてる。……木じゃ、もたないんだ
 
 # The return after Suzu changed her mind (DESIGN 8.9): she stands in the church
-# the song the wave broke off in the opening is heard again, from another place; then who sings, and before whom. It ends in the rest after
-# its first phrase, 8.6 s in (tools/sound/sounds.toml song_quay). The words are drafts (2026-12-27)
+# the song the wave broke off in the opening is heard again, from another place, as she comes back and with the names; her word comes after
+# them. It ends in the rest after its first phrase, 8.6 s in (tools/sound/sounds.toml song_quay). Who sings, and before whom, is seen in the
+# church. The words are drafts (2026-12-27)
 sea_watch_saved	12	time:0.6	sound	song_church			
-sea_watch_saved	12	time:0.8	line		nagi	surprise	……歌？
-sea_watch_saved	12	time:1.4	shot	church_night			
-sea_watch_saved	12	time:6.6	silence	song_church			
+sea_watch_saved	12	time:5	line		nagi	surprise	……歌？
+sea_watch_saved	12	time:3.8	silence	song_church			
+sea_watch_saved	12	seen	shot	church_night			
 
 # The other three of the list, the same way (docs/DESIGN.md 10.1): what stands or burns now, and the names go from the corner's list
 # the stair stands, and the man who propped it is seen among the living; drafts (2026-12-27). What he says when asked stays in data/talk.tsv saved.gou
-stair_saved	12	time:1	shot	stair_night			
-stair_saved	12	time:0.8	line		nagi	smile	階段が……立ってる
-stair_saved	12	time:3	shot	gou_night			
-stair_saved	12	time:0.8	line		gou	smile	三人とも、上がってきたよ。……石にして、よかった
+stair_saved	12	seen	shot	stair_night			
+stair_saved	12	time:0.4	line		nagi	smile	階段が……立ってる
+stair_saved	12	seen	shot	gou_night			
+stair_saved	12	time:0.4	line		gou	smile	三人とも、上がってきたよ。……石にして、よかった
 # the favours: one line each, or the picture says nothing, and who is safe by it (drafts, 2026-12-27)
-awning_saved	12	time:1	shot	awning_night			
-awning_saved	12	time:0.8	line		nagi	smile	日よけが、もってる。……ヒラさん、無事だ
-awning_saved	12	time:4.3	shot	hira_night			
-awning_saved	12	time:0.5	line		hira	smile	窓は、割れなかった。……日よけのおかげだ
-candles_saved	12	time:1	shot	candles_night			
-candles_saved	12	time:0.8	line		nagi	smile	灯りが、消えてない。……入口が、見える
-candles_saved	12	time:4.1	shot	haze_night			
-candles_saved	12	time:0.5	line		haze	smile	灯りが見えたのさ。……この足でも、迷わなかったよ
-teru_light_saved	12	time:1	shot	teru_night			
-teru_light_saved	12	time:0.8	line		teru	sorrow	ソラ……！　この灯りが、見えるか
+awning_saved	12	seen	shot	awning_night			
+awning_saved	12	time:0.4	line		nagi	smile	日よけが、もってる。……ヒラさん、無事だ
+awning_saved	12	seen	shot	hira_night			
+awning_saved	12	time:0.4	line		hira	smile	窓は、割れなかった。……日よけのおかげだ
+candles_saved	12	seen	shot	candles_night			
+candles_saved	12	time:0.4	line		nagi	smile	灯りが、消えてない。……入口が、見える
+candles_saved	12	seen	shot	haze_night			
+candles_saved	12	time:0.4	line		haze	smile	灯りが見えたのさ。……この足でも、迷わなかったよ
+teru_light_saved	12	seen	shot	teru_night			
+teru_light_saved	12	time:0.4	line		teru	sorrow	ソラ……！　この灯りが、見えるか
 
 # The studio's door in the evening before the three threads are done: the right door, too early. Draft (2026-12-25)
 studio_shut	13		line		nagi	sorrow	……鍵が、かかってる。今は、みんなが先

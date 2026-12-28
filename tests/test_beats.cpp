@@ -230,7 +230,7 @@ void CheckReadable(const Beats& b)
         for (const Step& step : s.steps)
         {
             shown += step.wait == Wait::Time ? step.seconds : 0.0f;
-            if (step.wait == Wait::Place || step.wait == Wait::Key)
+            if (step.wait == Wait::Place || step.wait == Wait::Key || step.wait == Wait::Seen) // a part that waits to be seen begins after the words before
             {
                 line = nullptr;
             }

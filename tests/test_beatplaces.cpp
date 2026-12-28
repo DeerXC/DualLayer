@@ -154,13 +154,13 @@ void TestData()
     CheckNames(beats, "opening", places, "data/opening.tsv");
     CheckNames(beats, "finale", end, "data/ending.tsv");
     CheckNames(beats, "ending", end, "data/ending.tsv");
-    // a scene between them takes its shots from either table; two are worked out from the thing they show
+    // a scene between them takes its shots from either table; one is worked out from the thing it shows
     for (const dl::beats::Sequence& s : beats.Sequences())
     {
         CheckJoins(s, places, end);
         for (const Step& step : s.steps)
         {
-            const bool known = (step.act != Act::Shot && step.act != Act::Turn) || step.arg == "tin_close" || step.arg == "church_light" ||
+            const bool known = (step.act != Act::Shot && step.act != Act::Turn) || step.arg == "tin_close" ||
                                places.FindShot(step.arg) != nullptr || end.FindShot(step.arg) != nullptr;
             CHECK(known);
         }
