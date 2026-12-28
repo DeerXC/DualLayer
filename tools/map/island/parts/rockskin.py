@@ -45,13 +45,20 @@ def bed_feet(rng):
     return np.array(feet), np.array(soft)
 
 
+def chance_at(what, k, p):
+    """The chances of the place p in the bed k, for one use (`what`). WHY by the place: drawn one after the other from one row, they gave the whole island other rocks each time that the ground
+    was changed in one place. In squares of 4 m, for a line of a bed that is longer by some centimetres has all its points moved a little."""
+    x, y = np.floor((np.asarray(p) - (T.X0, T.Y0)) / 4.0).astype(int)
+    return np.random.default_rng((L.ROCKSKIN['seed'], what, k, max(x, 0), max(y, 0)))
+
+
 def heading(k):
     """(out, side): the unit vector out of a front of the joint direction k, one of eight that the whole island shares, and the one along it."""
     a = np.radians(L.ROCKSKIN['joints'] + 45.0 * k)
     return np.array([np.cos(a), np.sin(a)]), np.array([-np.sin(a), np.cos(a)])
 
 
-def fronts_along(line, gx, gy, rng, room):
+def fronts_along(line, gx, gy, bed, room):
     """A line of equal height broken along the joints: (from, to, k), the stretches between two distances along it that one front of the direction k covers. A stretch ends
     where the slope turns to another of the eight directions, and at a joint `long` m or less from the last."""
     c = L.ROCKSKIN
@@ -75,6 +82,7 @@ def fronts_along(line, gx, gy, rng, room):
     out = []
     for i, j, way in runs:
         a, end = s[i], s[j]
+        rng = chance_at(0, bed, q[(i + j) // 2])
         while end - a > 1e-6:
             step = rng.uniform(*c['long'])
             if room(q[np.abs(s - a - 0.5 * step).argmin()][None]).min() < c['near']:
@@ -190,7 +198,6 @@ def rock_blocks(t, wanted, room):
     """The blocks: a dict of `planes` (list of (k, 4): n x - d, under 0 inside), `box` (n, 2, 3), `bed`, `var` (their shares of chance). `wanted`: a mask of the points of
     the grid where rock may stand. `room`: as in field()."""
     c = L.ROCKSKIN
-    rng = np.random.default_rng(c['seed'])
     H = t['Hc']
     Hb = gaussian_filter(H, c['blur'] / T.RES)
     gy, gx = np.gradient(Hb, T.RES)
@@ -205,9 +212,9 @@ def rock_blocks(t, wanted, room):
     steepf = steep.astype(float)
     ways = minimum_filter(np.where(t['lane'] | t['quay'], H, np.inf), size=3)      # the height of a way at its points and beside them
     cap = np.array([-dip[0], -dip[1], 1.0]); cap /= np.linalg.norm(cap)
-    feet, soft = bed_feet(rng)
+    feet, soft = bed_feet(np.random.default_rng(c['seed']))
     planes, boxes, bed, var = [], [], [], []
-    chip = np.random.default_rng(c['seed'] + 2)               # (its own chances: the blocks stay where they are when the leaves change)
+    chip = np.random.default_rng(c['seed'] + 2)               # (its own chances: the beds stay as they are when the leaves change)
     for k, (foot, top) in enumerate(zip(feet[:-1], feet[1:])):
         thick = top - foot
         rows = leaf_rows(foot, top, chip)
@@ -217,14 +224,16 @@ def rock_blocks(t, wanted, room):
             line = LineString(np.stack([T.X0 + rc[:, 1] * T.RES, T.Y0 + rc[:, 0] * T.RES], 1))
             level = lambda p: float(at_grid(lift, np.array([p[0]]), np.array([p[1]]))[0])
             fronts = []
-            for a, b, way in fronts_along(line, gx, gy, rng, lambda p: room(p, top - at_grid(lift, p[:, 0], p[:, 1]))):
+            for a, b, way in fronts_along(line, gx, gy, k, lambda p: room(p, top - at_grid(lift, p[:, 0], p[:, 1]))):
                 p = np.array(line.interpolate(0.5 * (a + b)).coords[0])
                 z0 = foot - level(p)
+                rng = chance_at(1, k, p)
                 stand = -c['worn_back'] if soft[k] else rng.choice(c['stand'])
                 fronts.append((front_of(line, a, b, way, z0, z0 + thick, H, np.hypot(gx, gy), steepf, room, stand), rng.random(6)))
             for i, (f, chance) in enumerate(fronts):
                 if f is None:
                     continue
+                own = chance_at(2, k, f['mid'])
                 run = thick / max(f['fall'], 0.2)                                              # how far the ground goes back over the height of the bed
                 steps = 2 if run > c['shelf'] and thick > 1.8 else 1                           # a thick bed on a gentler slope breaks into two steps, or its top is a terrace
                 for rise, back_off in [(thick * k / steps, run * k / steps) for k in range(steps)]:
@@ -288,8 +297,8 @@ def rock_blocks(t, wanted, room):
                     if not soft[k] and free < c['leaf']['near']:
                         ahead = float(np.clip(free - 0.1, 0.0, c['leaf']['out']))
                         faces = [m for m in range(len(P)) if m != 1 and P[m, :3] @ n > 0.3]              # what looks out with the front goes back with it
-                        parts = leaves(P, faces, bare, ahead, rows, cap, side, mid, max(ends), z0 - lap + level(mid), z1 + level(mid), chip) or parts
-                        shares = [chance[5] if m % 3 else chip.random() for m in range(len(parts))]
+                        parts = leaves(P, faces, bare, ahead, rows, cap, side, mid, max(ends), z0 - lap + level(mid), z1 + level(mid), own) or parts
+                        shares = [chance[5] if m % 3 else own.random() for m in range(len(parts))]
                     for part, share in zip(parts, shares):
                         planes.append(part)
                         boxes.append([[*lo, z0 - lap - 0.3], [*hi, z1 + 0.8]])
