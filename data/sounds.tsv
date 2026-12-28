@@ -53,8 +53,12 @@ stair_collapse	once	effects	*		stair_collapse.wav	the stair falling (5.1, beat 6
 lighthouse_out	once	effects	*		lighthouse_out.wav	the lighthouse going dark (5.1)
 boat_horn	once	effects	*		boat_horn.wav	a fishing boat's horn at sea (5.1)
 boat_crash	once	effects	*		boat_crash.wav	the boat striking the rocks (5.1)
-# footsteps, 8 in a file (sound/Steps.h)
+# footsteps of a loafer, 8 of a walk and 8 of a run in a file (sound/Steps.h); in the rain the ground is wet
 step_stone	step	effects	*		step_stone.wav	footsteps on dry stone
+step_stone_wet	step	effects	*		step_stone_wet.wav	footsteps on stone in the rain
 step_wood	step	effects	*		step_wood.wav	footsteps on boards
-step_soft	step	effects	*		step_soft.wav	footsteps on grass, sand and earth
-step_wet	step	effects	*		step_wet.wav	footsteps on stone in the rain
+step_wood_wet	step	effects	*		step_wood_wet.wav	footsteps on boards in the rain
+step_grass	step	effects	*		step_grass.wav	footsteps on grass
+step_earth	step	effects	*		step_earth.wav	footsteps on a trodden path, with grit
+step_sand	step	effects	*		step_sand.wav	footsteps on sand
+step_mud	step	effects	*		step_mud.wav	footsteps on grass, earth and sand in the rain

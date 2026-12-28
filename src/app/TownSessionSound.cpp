@@ -38,6 +38,12 @@ void TownSession::StartSound()
         return;
     }
     m_sound.Coast().Build(m_town.shore, m_town.ground, m_town.sea);
+    sound::Soles soles;
+    if (!soles.Load("data/soles.tsv", error))
+    {
+        DL_LOG_ERROR("Sound", "every footstep is on stone: %s", error.c_str());
+    }
+    m_sound.Ground().Build(m_town, soles);
     SetSoundVolumes();
     m_soundMoment = HeardMoment();
     m_sound.JumpToMoment(m_soundMoment);
@@ -131,7 +137,9 @@ void TownSession::PlaySounds(float seconds)
     const bool right = m_gpu.playerSteps.Fell(1);
     if (!InMenu() && !m_book.IsOpen() && m_sound.Feet().Take(left, right))
     {
-        m_sound.Step(sound::StepOn(m_town, feet, shown.state, StormHeard(), m_sound.Roofed()), m_sound.Feet().Slot(),
+        const float speed = left && right ? sound::kRunFrom : m_player.WalkSpeedNow(); // a landing is one blow, as a run's step
+        const sound::Sole sole = m_sound.Ground().Under(feet, shown.state, m_sound.Roofed());
+        m_sound.Step(sound::StepName(sole, StormHeard() && !m_sound.Roofed()), m_sound.Feet().Slot(speed),
                      sound::StepGain(m_player.WalkSpeedNow(), left && right), m_sound.Feet().Pitch());
     }
     int open = 0; // the doors and gates that stand open: one more is heard, whatever opened it

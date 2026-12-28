@@ -1,0 +1,49 @@
+# What each ground sounds like under a foot (docs/DESIGN.md 10.8; sound/Steps.h reads it): of, name, sole, why. tests/test_sources.cpp
+# fails when a material of the town or a kind of the ground has no row, so that a new one is given its sound and not a silent default.
+#   of    material: a material of the town whose name starts with these words (tools/map/island/mesh.py; the longest start counts);
+#         ground: a kind of the map of the ground, in the order of its numbers (tools/map/island/land.py GROUND)
+#   sole  stone, wood, grass, earth (a trodden path with grit in it), sand; -: nobody stands on it, what lies under it is heard
+
+material	stone	stone	
+material	masonry	stone	the top of a wall
+material	paving	stone	
+material	block	stone	the lintel's block
+material	rock	stone	
+material	plaster	stone	a floor of mortar, a flat roof
+material	roof	stone	clay tiles
+material	trim	stone	the edge of a step
+material	iron	stone	no walked floor of iron yet; one would need a sound of its own
+material	tin	stone	
+material	rubble	earth	
+material	mud	earth	
+material	wood	wood	
+material	slats	wood	
+material	crate	wood	
+material	sea bed	sand	
+material	ground	-	the terrain, which the map of the ground tells
+material	grass	-	blades over the terrain
+material	flower	-	
+material	foliage	-	
+material	leaf	-	
+material	cloth	-	a net or a mat: the floor under it
+material	awning	-	
+material	glass	-	
+material	shutter	-	
+material	gate	-	
+material	studio leaf	-	the leaf of a door
+material	aerial	-	
+material	radio	-	
+material	candles	-	
+material	mark	-	chalk
+material	lit	-	what glows
+material	water	-	
+
+ground	grass	grass	
+ground	rock	stone	
+ground	wall	stone	
+ground	sand	sand	
+ground	earth	earth	
+ground	paving	stone	
+ground	stair	stone	
+ground	quay	stone	
+ground	lane	earth	grey sand trodden hard

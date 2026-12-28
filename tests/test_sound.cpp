@@ -19,7 +19,7 @@
 //   7. a sound that plays by itself: once after its seconds, or again and again within its span, and not after its moment
 //   8. the feet: a fall heard once however long its frame lasts, a landing on both feet as one step; the eight steps of a
 //      file each taken once before one comes again
-//   9. the ground: a polygon of wood under the feet, the map of the ground elsewhere, stone wet in the rain
+//   9. the ground: the wood, the slab under the feet, the map of the ground elsewhere; a footstep in the list for each, dry and wet
 //  10. the coast: found between land and water, quay and rock apart, and on which side it lies; the roof's gain and filter
 //  11. the direction: the ear on the side of the source louder at the same power, the highs lost by distance and behind, the room
 //      that the ambience makes
@@ -454,11 +454,12 @@ void TestFeet()
         CHECK(!feet.Take(i % 2 == 0, i % 2 == 1)); // the same fall seen again
         CHECK(!feet.Take(false, false));
         CHECK(feet.Pitch() >= 0.95f && feet.Pitch() <= 1.051f);
-        slots.insert(feet.Slot());
+        slots.insert(feet.Slot(1.5f));
+        CHECK(feet.Slot(4.4f) == feet.Slot(1.5f) + 8); // the run's steps lie behind the walk's
     }
     CHECK(slots.size() == 8);
-    const int before = feet.Slot();
-    CHECK(feet.Take(true, true) && feet.Slot() == (before + 3) % 8); // a landing on both feet is one step
+    const int before = feet.Slot(1.5f);
+    CHECK(feet.Take(true, true) && feet.Slot(1.5f) == (before + 3) % 8); // a landing on both feet is one step
     CHECK(dl::sound::StepGain(0.5f) < dl::sound::StepGain(4.0f) && Near(dl::sound::StepGain(50.0f), 1.0f));
     CHECK(dl::sound::StepGain(0.0f, true) > dl::sound::StepGain(1.0f));
 }
@@ -481,14 +482,52 @@ void TestGround()
     town.ground.nx = 2;
     town.ground.nz = 1;
     town.ground.texels = {0, 0, 5, 0};
-    using dl::sound::StepOn;
-    CHECK(StepOn(town, {0.5f, 1.05f, 0.0f}, 0, true, false) == "step_wood");
-    CHECK(StepOn(town, {0.5f, 0.0f, 0.0f}, 0, false, false) == "step_stone"); // under the boards
-    CHECK(StepOn(town, {5.0f, 1.0f, 0.0f}, 0, true, false) == "step_wet");
-    CHECK(StepOn(town, {5.0f, 1.0f, 0.0f}, 0, true, true) == "step_stone"); // the rain does not reach it
-    CHECK(StepOn(town, {-5.0f, 0.0f, 0.0f}, 0, true, false) == "step_soft");
-    CHECK(StepOn(town, {-5.0f, 3.0f, 0.0f}, 0, true, true) == "step_wood"); // the floor of a house on the grass
-    CHECK(StepOn(town, {500.0f, 0.0f, 0.0f}, 0, false, false) == "step_stone"); // off the map
+    dl::sound::Soles soles;
+    std::string fault;
+    CHECK(soles.Load("data/soles.tsv", fault) && soles.GroundRows() == dl::kGroundKinds);
+    CHECK(soles.OfMaterial("wood 3") == static_cast<int>(dl::sound::Sole::Wood) && soles.OfMaterial("cloth 1") == dl::sound::Soles::kNone);
+    CHECK(soles.OfMaterial("studio leaf") == dl::sound::Soles::kNone && soles.OfMaterial("velvet 1") == dl::sound::Soles::kMissing);
+    for (const char* bad : {"material\tvelvet\tsoft\t\n", "material\tvelvet\twood\n", "ground\tgrass\t-\t\n", "floor\tgrass\tgrass\t\n"})
+    {
+        CHECK(!soles.Parse(bad, fault) && fault.find("line 1:") == 0 && soles.GroundRows() == dl::kGroundKinds);
+    }
+    dl::sound::Floors floors;
+    using dl::sound::Sole;
+    CHECK(floors.Under({0.5f, 1.05f, 0.0f}, 0, false) == Sole::Stone); // nothing built yet
+    floors.Build(town, soles);
+    CHECK(floors.Under({0.5f, 1.05f, 0.0f}, 0, false) == Sole::Wood);
+    CHECK(floors.Under({0.5f, 0.0f, 0.0f}, 0, false) == Sole::Stone); // under the boards
+    CHECK(floors.Under({5.0f, 1.0f, 0.0f}, 0, false) == Sole::Stone);
+    CHECK(floors.Under({-5.0f, 0.0f, 0.0f}, 0, false) == Sole::Grass);
+    CHECK(floors.Under({-5.0f, 3.0f, 0.0f}, 0, true) == Sole::Wood); // the floor of a house on the grass
+    CHECK(floors.Under({500.0f, 0.0f, 0.0f}, 0, false) == Sole::Stone); // off the map
+    // a slab of the hand-made town over the grass, in one prop state: stone there, and not what the map has under it
+    dl::town::ArtMesh slab;
+    slab.states = 1;
+    slab.vertices.resize(3);
+    slab.vertices[0].position = {-6, 0.05f, -1};
+    slab.vertices[1].position = {-6, 0.05f, 3};
+    slab.vertices[2].position = {-2, 0.05f, -1};
+    slab.indices = {0, 1, 2};
+    town.art.push_back(slab);
+    floors.Build(town, soles);
+    CHECK(floors.Under({-5.0f, 0.0f, 0.0f}, 0, false) == Sole::Stone);
+    CHECK(floors.Under({-5.0f, 0.0f, 0.0f}, 1, false) == Sole::Grass);
+    CHECK(floors.Under({-5.0f, 1.0f, 0.0f}, 0, false) == Sole::Grass); // a metre above it
+    // every ground has a sound of its own, dry and in the rain
+    using dl::sound::StepName;
+    CHECK(std::string(StepName(Sole::Stone, true)) == "step_stone_wet" && std::string(StepName(Sole::Grass, true)) == "step_mud");
+    dl::sound::SoundList list;
+    std::string error;
+    CHECK(list.Load("data/sounds.tsv", error));
+    for (int i = 0; i < static_cast<int>(Sole::Count); ++i)
+    {
+        for (const bool wet : {false, true})
+        {
+            const dl::sound::SoundInfo* s = list.Find(StepName(static_cast<Sole>(i), wet));
+            CHECK(s != nullptr && s->kind == dl::sound::SoundInfo::Kind::Step && !s->file.empty());
+        }
+    }
 }
 
 void TestBearing()

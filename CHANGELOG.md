@@ -974,6 +974,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The skirt keeps what it works with from frame to frame: no memory asked for after the first, 28 times a frame before (2026-12-28, `src/render/Skirt.h` Scratch).
 - A sound of a place is louder in the ear on its side, and duller from afar and behind (2026-12-28, DESIGN 10.8).
 - The ambience makes room for the radio and the songs, the night's rain comes in sheets with drips from the eaves, and the radio stands out of it on the mule road (2026-12-28, DESIGN 10.8).
+- The footsteps are a loafer's, walked and run, on what the town draws under it: stone, wood, grass, a path and sand, dry and wet (2026-12-28, DESIGN 10.8, `data/soles.tsv`).
 
 ## m1-models (done, 2026-11-17)
 

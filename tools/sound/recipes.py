@@ -757,68 +757,57 @@ def door(p, rng):
     return s.room(out, 0.5, p["wet"], 3000.0, rng)
 
 
-# ---- footsteps: one WAV holds `steps` of them, each in a slot of the same length (sound/Steps.h) -------------------------
+# ---- footsteps: a loafer with a thick sole and a low heel. One WAV holds 8 steps of a walk and 8 of a run, each in a slot
+# of the same length (sound/Steps.h) -------------------------------------------------------------------------------------
 
-def soft_shoe(seconds, p, rng):
-    """One step of a soft sole: the heel, the roll over the sole, the toe."""
-    n = s.count(seconds)
-    out = np.zeros(n)
-    hz = p["heel_hz"] * rng.uniform(0.88, 1.12)
-    heel = s.struck(0.15, [[hz, p["ring"], 1.0], [hz * 1.9, p["ring"] * 0.6, 0.5], [hz * 3.3, p["ring"] * 0.35, 0.3]])
-    knock = p["knock"] * s.burst(0.15, [[600, -10], [1500, 0], [3000, -3], [7000, -20]], 0.0008, 0.018, rng)   # the edge of the heel
-    s.lay(out, heel + knock + p["grit"] * s.burst(0.15, p["curve"], 0.002, p["scuff"], rng), 0.004)
-    m = s.count(0.09)
-    roll = s.noise(m, p["curve"], rng) * np.sin(np.pi * np.arange(m) / m) ** 2
-    s.lay(out, roll, 0.03, p["roll"] * rng.uniform(0.6, 1.4))
-    s.lay(out, 0.6 * heel + p["grit"] * s.burst(0.15, p["curve"], 0.002, p["scuff"] * 0.8, rng), 0.105 + rng.uniform(-0.01, 0.01),
-          p["toe"] * rng.uniform(0.8, 1.0))
-    return out
+def blow(n, seconds, modes, rng):
+    """One contact of the sole: a push of half a sine, `seconds` long, on a body of `modes` [hz, fall, gain]. The longer the
+    push, the fewer highs it has: a heel on stone is over in 2 ms, on grass in 12."""
+    m = max(s.count(seconds * rng.uniform(0.85, 1.15)), 4)
+    push = np.sin(np.pi * np.arange(m) / m) ** 2
+    own = [[hz * rng.uniform(0.94, 1.06), fall * rng.uniform(0.85, 1.15), gain * rng.uniform(0.7, 1.3)] for hz, fall, gain in modes]
+    return np.convolve(push / push.sum(), s.struck(n / s.RATE, own))[:n]
 
 
-def steps(p, rng, more=None):
+def press(n, at, rise, fall):
+    """How hard the sole presses over time: up in `rise` seconds from `at`, away in `fall`."""
+    t = np.arange(n) / s.RATE - at
+    return np.where(t < 0, 0.0, np.minimum(t / rise, 1.0) * np.exp(-np.maximum(t - rise, 0.0) / fall))
+
+
+def loafer(p, rng, run):
+    """One step. A walk: the heel, the sole rolling down, the flat ball. A run: the two nearly at once, and harder."""
+    n = s.count(p["slot"])
+    late = rng.uniform(*(p["ball_run"] if run else p["ball_walk"]))
+    heel_at, ball_at = 0.003, 0.003 + late
+    harder = 0.8 if run else 1.0                                     # a harder blow is a shorter one
+    heel, ball = np.zeros(n), np.zeros(n)
+    shoe = p["shoe"] + p["ground"]
+    s.lay(heel, blow(n, p["heel_push"] * harder, shoe, rng), heel_at)
+    s.lay(ball, blow(n, p["ball_push"] * harder, shoe, rng), ball_at, p["ball"] * rng.uniform(0.8, 1.2))
+    out = s.unit(heel + ball)
+    # what lies between the sole and the ground: grit, blades, grains or water, moved while the sole presses
+    weight = press(n, heel_at, 0.003, p["heel_rub"]) + p["ball_rub_gain"] * press(n, ball_at, 0.008, p["ball_rub"])
+    if p["grains_db"] > -60.0:
+        kernels = drop_kernels(p["grain"], rng)
+        out = out + s.db(p["grains_db"]) * s.unit(s.grains(n, p["grain"]["rate"], kernels, rng, p["grain"]["spread"], weight + 1e-9))
+    rub = s.noise(n, p["rub"], rng) * weight
+    out = out + s.db(p["rub_db"]) * s.unit(rub)
+    for _ in range(rng.poisson(p.get("bubbles", 0.0))):              # mud and puddles let go of the sole
+        s.lay(out, bubble(240.0, 900.0, rng), ball_at + rng.uniform(0.02, 0.12), rng.uniform(0.4, 1.4))
+    return out * rng.uniform(0.85, 1.0)
+
+
+def steps(p, rng):
+    """Eight walked, eight run, with the first answer of the walls beside the way and nothing at the end of a slot."""
     slot = s.count(p["slot"])
-    out = np.zeros(slot * p["steps"])
-    for i in range(p["steps"]):
-        one = soft_shoe(p["slot"], p, rng)
-        if more:
-            one = one + more(slot)
-        out[i * slot:(i + 1) * slot] = one * rng.uniform(0.85, 1.0) * s.ease(slot, 0.0, 0.05)
+    out = np.zeros(slot * 2 * p["steps"])
+    for i in range(2 * p["steps"]):
+        one = loafer(p, rng, i >= p["steps"])
+        one = s.mono(s.room(one, p["room_seconds"], p["room"], 3500.0, rng, before=0.006))[:slot]
+        out[i * slot:(i + 1) * slot] = one * s.ease(slot, 0.0, 0.08)
     return out
 
 
-@recipe
-def step_stone(p, rng):
-    return steps(p, rng)
-
-
-@recipe
-def step_wood(p, rng):
-    return steps(p, rng)
-
-
-@recipe
-def step_soft(p, rng):
-    """Grass, sand and earth: hardly a heel, the blades and grains under the sole."""
-    k = s.count(0.005)
-    grain = [s.round_filter(np.pad(rng.normal(size=k) * np.exp(-6.91 * np.arange(k) / k), (0, k)), lo, lo * 2, 2)
-             for lo in (300.0, 600.0, 1100.0)]
-
-    def rustle(slot):
-        u = np.arange(slot) / s.RATE
-        press = np.exp(-0.5 * ((u - 0.05) / 0.03) ** 2) + 0.7 * np.exp(-0.5 * ((u - 0.14) / 0.03) ** 2)
-        return p["rustle"] * s.unit(s.grains(slot, 2500, grain, rng, 0.8, press + 1e-6))
-    return steps(p, rng, rustle)
-
-
-@recipe
-def step_wet(p, rng):
-    """Stone under a film of water: the step, and the splash that leaves its sides."""
-    kernels = drop_kernels(p["drops"], rng)
-
-    def splash(slot):
-        u = np.arange(slot) / s.RATE
-        press = np.exp(-0.5 * ((u - 0.03) / 0.015) ** 2) + 0.6 * np.exp(-0.5 * ((u - 0.13) / 0.03) ** 2) \
-            + 0.25 * np.exp(-np.maximum(u - 0.13, 0) / 0.06) * (u > 0.13)
-        water = s.noise(slot, [[300, -14], [1200, -3], [3500, 0], [9000, -8], [18000, -24]], rng) * press
-        return p["splash"] * (water + 0.7 * s.unit(s.grains(slot, 900, kernels, rng, 0.8, press + 1e-6)))
-    return steps(p, rng, splash)
+for _name in ("step_stone", "step_stone_wet", "step_wood", "step_wood_wet", "step_grass", "step_earth", "step_sand", "step_mud"):
+    RECIPES[_name] = steps

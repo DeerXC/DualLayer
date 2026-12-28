@@ -3,14 +3,17 @@
 //   1. the rows; each fault refused with its line, nothing changed; a flag and its opposite; the festival night of the opening
 //   2. the real table on the real town: every thing is there, on the map or among the things left, once in a moment;
 //      of the radio's two sounds of the night one is heard, by the aerial; the noise reaches the end of the net loft lane well, before the office's window is in sight
+//   3. the ground under the feet at places of the real town, every material of which has a row in data/soles.tsv (src/sound/Steps.h)
 // Returns 1 when a check fails.
 #include "check.h"
 #include "scene/BeatPlaces.h"
 #include "scene/LeftThings.h"
 #include "scene/Things.h"
 #include "sound/Sources.h"
+#include "sound/Steps.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -97,12 +100,60 @@ void TestReal()
     }
 }
 
+/// What Nagi hears under her feet in the real town: the slabs of the quay and of the market lie over sand and grass.
+void TestFloors()
+{
+    std::string error;
+    dl::town::TownData town;
+    CHECK(town.Load(dl::town::kPath, error));
+    dl::sound::Soles soles;
+    CHECK(soles.Load("data/soles.tsv", error) && soles.GroundRows() == dl::kGroundKinds);
+    for (const dl::town::Material& m : town.materials) // a new material is given its sound, and no silent default
+    {
+        const bool told = soles.OfMaterial(m.name) != dl::sound::Soles::kMissing;
+        if (!told)
+        {
+            std::printf("  the material '%s' has no row in data/soles.tsv\n", m.name.c_str());
+        }
+        CHECK(told);
+    }
+    dl::sound::Floors floors;
+    floors.Build(town, soles);
+    using dl::sound::Sole;
+    constexpr struct
+    {
+        const char* place;
+        Sole sole;
+    } kPlaces[] = {{"the west quay (2)", Sole::Stone}, {"the market square", Sole::Stone}, {"the pier", Sole::Wood},
+                   {"the keeper's timber stair", Sole::Wood}, {"the net loft", Sole::Wood}, {"the lighthouse door", Sole::Earth}};
+    for (const auto& p : kPlaces)
+    {
+        const dl::town::Place* place = town.PlaceOf(p.place);
+        CHECK(place != nullptr);
+        if (place != nullptr && floors.Under(place->at, dl::scene::kStateStorm, false) != p.sole)
+        {
+            std::printf("  %s: not the ground expected\n", p.place);
+            CHECK(false);
+        }
+    }
+    // it is asked at every step: how long that takes is printed, and must stay far under a frame
+    const auto from = std::chrono::steady_clock::now();
+    for (int i = 0; i < 20; ++i)
+    {
+        floors.Under(town.PlaceOf("the market square")->at, dl::scene::kStateNoon, false);
+    }
+    const double each = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - from).count() / 20.0;
+    std::printf("  the ground under a foot is found in %.2f ms\n", each);
+    CHECK(each < 1.0);
+}
+
 } // namespace
 
 int main()
 {
     TestRows();
     TestReal();
+    TestFloors();
     std::printf("sources: %d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
