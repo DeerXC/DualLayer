@@ -350,11 +350,12 @@ def hanging(F, lo, H):
 def held_up(bl, room, H):
     """(bl, F, own, lo): the blocks with their field once each stands on something: the foot of one that hangs goes down, and one that finds nothing under it is left out."""
     c = L.ROCKSKIN['hang']
-    for turn in range(c['rounds'] + 6):
+    turn = 0
+    while True:                                                # (it ends: past `rounds` each turn takes a block away)
         F, own, lo = field(bl, room)
         bad = np.flatnonzero(np.bincount(own[hanging(F, lo, H)], minlength=len(bl['planes'])) >= c['few'])
         if not len(bad):
-            break
+            return bl, F, own, lo
         if turn < c['rounds']:
             for i in bad:
                 P = bl['planes'][i]
@@ -364,7 +365,7 @@ def held_up(bl, room, H):
             keep = np.setdiff1d(np.arange(len(bl['planes'])), bad)
             bl = dict(planes=[bl['planes'][i] for i in keep], box=bl['box'][keep], bed=bl['bed'][keep], var=bl['var'][keep])
         print("rock held up: round %d, %d blocks hung" % (turn, len(bad)))
-    return bl, F, own, lo
+        turn += 1
 
 
 def at_blocks(table, count, who, p):
