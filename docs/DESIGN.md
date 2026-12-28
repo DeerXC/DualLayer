@@ -723,7 +723,7 @@ What stands beside a way is seen from 1 to 6 m, and there a fine wall, a smooth 
 | Between | Rule |
 |---|---|
 | Plain faces | within 6 m of a way no rock or bank shows a plane wider than about 1.5 m without a joint, a ledge or a plant; a house wall longer than 4 m has an opening, a base course, quoins, a pipe or a plant |
-| Stones | laid and painted walls have one stone: courses about 0.22 m high, stones 0.3 to 0.6 m long, joints 12 to 25 mm. Larger ones are for piers, corners, the quay and the breakwater |
+| Stones | laid and painted walls have one stone: courses 0.17 to 0.27 m high (0.19 where they are painted), stones 0.3 to 0.6 m long, joints 12 to 25 mm. Rejected for the painted ones: courses of 0.23 m, big blocks on a high wall close by. Larger ones are for piers, corners, the quay and the breakwater |
 | Kinds of stone | one kind of wall stone in a district; it changes at a corner, a pier or a flight, never along a face |
 | Steep ground | ground steeper than about 50 degrees beside a way is rock or a wall, never grass or earth painted on a slope |
 | Rock and wall | a wall ends in a pier, in a return of its own, or runs at least 0.3 m into the rock; no sky between them |
