@@ -20,7 +20,6 @@
 namespace dl
 {
 
-constexpr float kLeadSeconds = 6.0f;  // UNITS: seconds she says where to go on, after a save is opened
 constexpr float kWordsSeconds = 7.0f; // UNITS: seconds a line read or heard stays on the screen at least (the last second fades): WordsSeconds
 
 /// How long the line of a thing stays, UNITS: seconds: as long as a spoken one of its length, and the second in which it fades.

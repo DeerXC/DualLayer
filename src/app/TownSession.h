@@ -359,9 +359,10 @@ class TownSession
     void PlayBeats(Frame& frame);
     void DrawBeats();
     /// What she is about, over the notebook's list, and said once as it changes (scene/Aims.h).
-    void KeepAim(const Frame& frame);
+    void KeepAim();
     const beats::Shot* ShotOf(const std::string& name) const; ///< by name from the tables of the ending and of the opening
-    const aim::Aim* NoteAim(); ///< the aim of now, written over the list; nullptr for none
+    void NoteAim(); ///< the aim of now, written over the list
+    bool PictureElsewhere() const;         ///< a framed shot shows something without her: she stands meanwhile
     void SayInPassing(const Frame& frame); ///< a line of data/passing.tsv where she comes past, while it is quiet
     bool LineShown() const;                ///< somebody speaks, or she thinks aloud: the words are on the screen
     bool Free(const Frame& frame) const;   ///< she is free to walk, and nothing else is said or shown
@@ -490,17 +491,14 @@ class TownSession
     sight::Watch m_watch;          ///< the step taken back, the photo's fade and the line of the stop (scene/Sight.h)
     home::Homes m_homes;           ///< the houses of the people on the list (scene/Homes.h)
     home::Doors m_doors;           ///< and where they stand
-    bool m_aimsAloud = false;      ///< [help] aims_aloud: she says it too; else the notebook alone has it
     aim::Aims m_aims;              ///< what she is about (scene/Aims.h)
     std::vector<mapnames::Name> m_mapNames; ///< data/mapnames.tsv, printed on the map page
     passing::Passings m_passings;  ///< what is said as she comes past a place (scene/Passing.h)
     /// near_sora of data/beats.tsv, said once in a game that runs, as they are. Due: she has been within reach of Sora's sight, and it waits for quiet
     enum class SoraWord { Open, Due, Told };
     SoraWord m_soraWord = SoraWord::Open;
-    std::string m_recalled;        ///< the photo she thinks of as she speaks, shown beside the line; "" for none
-    float m_recallUp = 0.0f;       ///< 0 .. 1: how far it is up
-    std::string m_leadLine;        ///< her word of it as it changes,
-    float m_mouseStill = 0.0f;     ///< UNITS: seconds since the mouse last moved (LookWithMouse)
+    std::string m_leadLine;        ///< what she says of the line in her hands (SayOfLine),
+    float m_mouseStill = 0.0f;     ///< UNITS: seconds the mouse has rested since the last framed shot began (LookWithMouse)
     bool m_raiseWasHeld = false; ///< the button of the camera, a frame ago
     std::string m_studioTold;      ///< what she has said last at the studio, in this moment, of why it is not yet time
     float m_airSeconds = 0.0f;     ///< UNITS: seconds of the breeze round her (render/Breeze.h)

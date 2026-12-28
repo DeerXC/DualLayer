@@ -906,6 +906,8 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - What is only seen is noted after a look of 1.2 s from near, never by nearness alone (2026-12-28, DESIGN 4, `src/scene/Clues.h` Looks).
 - A photo of the evening that a mended thread has changed is noted once and dotted in the album (2026-12-28, DESIGN 3.3, `data/changed.tsv`).
 - The crate of apples under the lintel is seen crushed on the first return, and is played by `tests/play_crate.txt` (2026-12-28, DESIGN 8.10).
+- Nagi speaks after the player has seen, and the saved bring the next loss: Gou the steps that did not come, Suzu the empty seat (2026-12-28, DESIGN 10.1, 8.8)
+- Nagi's aim stands in the notebook alone, as a question of hers; the aim said aloud, its hint and the photo laid beside it are gone (2026-12-28, DESIGN 10.1)
 - A chapter's save knows that Nagi has asked for secrecy, and a part of the playthrough played alone begins where the part before left her (2026-12-28, `data/chapters/`, `tools/playthrough.py`).
 - Nishi's drum is heard under the song on the stage and stops before it as the surge is seen (2026-12-28, DESIGN 10.8, `data/beats.tsv`).
 - The falling of the stair is seen from before the arch: Gou and the three behind him stand clear of each other (2026-12-28, DESIGN 5.1, `data/opening.tsv`).

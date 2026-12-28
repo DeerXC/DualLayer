@@ -49,18 +49,14 @@ inline const std::vector<std::string>& Threads()
 /// The numbers of [help] in the config.
 struct HelpSettings
 {
-    float exactSeconds = 180.0f; ///< 10 .. 1800: seconds without progress before the exact line (DESIGN 10.9)
-    bool aimsAloud = false; ///< Nagi says her aim as it changes; false: it stands in the notebook alone
-    float aimHintSeconds = 60.0f; ///< 5 .. 1800: with one aim and nothing found, before its hint (DESIGN 10.1; scene/Aims.h)
+    float exactSeconds = 90.0f; ///< 10 .. 1800: seconds without progress before the exact line (DESIGN 10.9)
 };
 
 inline HelpSettings Sanitize(const HelpSettings& in)
 {
     const HelpSettings d{};
     HelpSettings s;
-    s.aimsAloud = in.aimsAloud;
     s.exactSeconds = std::isfinite(in.exactSeconds) ? std::clamp(in.exactSeconds, 10.0f, 1800.0f) : d.exactSeconds;
-    s.aimHintSeconds = std::isfinite(in.aimHintSeconds) ? std::clamp(in.aimHintSeconds, 5.0f, 1800.0f) : d.aimHintSeconds;
     return s;
 }
 
@@ -69,8 +65,6 @@ inline HelpSettings ReadHelpSettings(const Config& c)
     const HelpSettings d{};
     HelpSettings s;
     s.exactSeconds = c.GetFloat("help", "exact_seconds", d.exactSeconds);
-    s.aimsAloud = c.GetBool("help", "aims_aloud", d.aimsAloud);
-    s.aimHintSeconds = c.GetFloat("help", "aim_hint_seconds", d.aimHintSeconds);
     return Sanitize(s);
 }
 

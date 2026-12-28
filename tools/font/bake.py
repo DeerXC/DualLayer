@@ -111,13 +111,13 @@ def table_chars():
     and the beats' lines."""
     seen = {}
     column_chars(TABLE, 2, "a line is an English line, a tab and its Japanese", seen)
-    column_chars(PEOPLE, 2, "a person is a name, a tab and the name shown", seen)
+    column_chars(PEOPLE, 2, "a person is a name, the name shown and, or not, the pace, split by tabs", seen, more=1)
     column_chars(TALK, 8, "a line of a talk has eight columns split by tabs", seen)
     column_chars(BEATS, 8, "a step has eight columns split by tabs", seen)
     column_chars(PHOTOS, 6, "a photo has six columns split by tabs", seen, lines=2)
     column_chars(FACTS, 2, "a fact is a name, a tab and its line", seen)
     column_chars(HOMES, 4, "a home has four columns split by tabs", seen, lines=2)
-    column_chars(AIMS, 5, "an aim has five to seven columns split by tabs", seen, lines=2, more=2)
+    column_chars(AIMS, 4, "an aim has four columns split by tabs", seen)
     column_chars(QUESTIONS, 4, "a question has four columns split by tabs", seen)
     column_chars(CHANGED, 3, "a changed photo has three columns split by tabs", seen)
     column_chars(HELP, 5, "a clue of help has five columns split by tabs", seen, lines=2)

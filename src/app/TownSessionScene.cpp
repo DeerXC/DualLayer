@@ -229,7 +229,7 @@ void TownSession::PlayScene(Frame& frame)
     {
         m_beat = {}; // the last words were about the moment she leaves
     }
-    m_leadLeft = out.to != day::Moment::Night ? 0.0f : m_leadLeft; // and so was her aim; what the way back took from her hands is said there
+    m_leadLeft = out.to != day::Moment::Night ? 0.0f : m_leadLeft; // what the way back took from her hands is said there
     // no switch runs: `allowed` asks for it. In through the print in the viewfinder, back out by the circle round her
     const bool entersPhoto = out.to != day::Moment::Night;
     m_printCaption = entersPhoto ? m_book.PhotoCaption(framed) : std::string();

@@ -85,7 +85,6 @@ void TownSession::StartGame(GameStart start, const std::filesystem::path& save)
     m_soraWord = SoraWord::Open;
     m_where = where::Step::Open;
     m_opening = false;
-    m_aims.Restart();                  // but she says what she is about: whoever comes back has forgotten where the game stood
     m_links.Restart();                 // the ways of the game before
     m_lampLit = false; // the title's; the evening she remembers lights it again
     const bool saved = m_scene.Returned();
@@ -99,7 +98,6 @@ void TownSession::StartGame(GameStart start, const std::filesystem::path& save)
             if (const beats::Sequence* keys = m_beats.Find("chapter_finale"); keys != nullptr)
             {
                 m_beat.Start(*keys);
-                m_leadLeft = 0.0f; // the chapter has a line of its own
             }
         }
     }

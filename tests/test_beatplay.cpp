@@ -95,9 +95,7 @@ void TestReal()
     play.Start(*back, 0); // the light is in sight
     CHECK(play.Shown());
     Run(play, 3.0f, out);
-    CHECK(play.Line() != nullptr && play.Line()->who == "nagi" && play.LineAlpha() == 1.0f && !play.Locked());
-    Run(play, BeatPlay::kLineSeconds, out);
-    CHECK(play.Line() == nullptr && !play.Playing());
+    CHECK(play.Line() == nullptr && !play.Playing()); // the light in the church is shown, and nothing is said of it
     // a line stays as long as it takes to read: a short one the least, one of 27 characters (three bytes each) nearly 6 s
     std::string line;
     for (int i = 0; i < 27; ++i)

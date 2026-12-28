@@ -110,8 +110,8 @@ void TownSession::PlayBeats(Frame& frame)
         StartEnding("finale");
     }
     SayNotYet();
-    GiveDue(frame); // what she changed comes before her aim and what the way makes her say
-    KeepAim(frame);
+    GiveDue(frame); // what she changed comes before what the way makes her say
+    KeepAim();
     AskWhere(frame);
     SayInPassing(frame);
     if (!m_beat.Playing() && m_beat.Line() == nullptr && !m_beat.Locked())
@@ -171,11 +171,6 @@ void TownSession::PlayBeats(Frame& frame)
     }
     for (const beats::Step* s : steps)
     {
-        if (s->act == beats::Act::Props && s->arg.rfind("recall=", 0) == 0)
-        {
-            m_recalled = s->arg.substr(7);
-            continue;
-        }
         if ((m_opening && DoOpening(*s)) || (!m_ending.empty() && DoEnding(*s)))
         {
             continue;
@@ -277,37 +272,19 @@ const beats::Shot* TownSession::ShotOf(const std::string& name) const
     return shot != nullptr ? shot : m_places.FindShot(name); // the harbour as the title has it, before the gallery
 }
 
-const aim::Aim* TownSession::NoteAim()
+void TownSession::NoteAim()
 {
     const aim::Aim* now = m_story && !m_opening && m_ending.empty() ? m_aims.Now(m_scene.Progress(), m_scene.Moment(), m_book.Followed(m_scene.Progress())) : nullptr;
     m_book.SetAim(now != nullptr ? now->line : std::string());
-    return now;
 }
 
-void TownSession::KeepAim(const Frame& frame)
+void TownSession::KeepAim()
 {
-    const day::Day& day = m_scene.Progress();
-    const day::Moment moment = m_scene.Moment();
-    if (m_story && m_ending.empty() && (moment == day::Moment::Night) != m_scene.Returned())
+    if (m_story && m_ending.empty() && (m_scene.Moment() == day::Moment::Night) != m_scene.Returned())
     {
         return; // before the first photo there is no aim yet; later one changes in the night, where the change is seen, and not at the deed
     }
-    const aim::Aim* now = NoteAim();
-    if (now == nullptr || !m_aimsAloud || !Quiet(frame) || m_book.TellsNames()) // a new aim comes with a return, a scene or a talk, after the names of the saved
-    {
-        return;
-    }
-    if (std::string line = m_aims.Update(frame.dt, day, moment, m_book.Followed(day)); !line.empty())
-    {
-        const bool hint = line == now->stuck;
-        if (const beats::Shot* there = hint ? m_endPlaces.FindShot(now->shot) : nullptr; there != nullptr)
-        {
-            LookTo(there->at, LookAt(there->eye, there->at).reach, there->hold); // the place that she names
-        }
-        m_leadLine = std::move(line);
-        m_leadLeft = std::max(kLeadSeconds, text::ReadSeconds(m_leadLine));
-        m_recalled = hint ? now->photo : std::string();
-    }
+    NoteAim();
 }
 
 bool TownSession::GlidesTo(const Vec3& from, const Vec3& to) const

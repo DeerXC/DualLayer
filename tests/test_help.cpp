@@ -153,13 +153,13 @@ void TestOrder()
 void TestLevels()
 {
     const Clues c = Made();
-    const HelpSettings s; // 180 s
+    const HelpSettings s; // 90 s
     Day day;
     day.Learn("a1"); // the target is a2, whose lines are written
     const Hint vague = c.For(day, 0.0f, s);
     CHECK(vague.any && vague.level == 1 && vague.line == "vague a2" && !vague.circle && vague.place == "the quay");
-    CHECK(c.For(day, 179.9f, s).level == 1);
-    const Hint exact = c.For(day, 180.0f, s);
+    CHECK(c.For(day, 89.9f, s).level == 1);
+    const Hint exact = c.For(day, 90.0f, s);
     CHECK(exact.level == 2 && exact.line == "exact a2" && exact.circle && exact.place == "the quay");
     CHECK(c.For(day, std::nanf(""), s).level == 1);
     HelpSettings quick;
@@ -189,7 +189,7 @@ void TestProgress()
         stuck.Update(10.0f, day);
     }
     CHECK(std::fabs(stuck.Seconds() - 180.0f) < 1.0e-3f);
-    const Hint before = c.For(day, 170.0f, s);
+    const Hint before = c.For(day, 80.0f, s);
     const Hint exact = c.For(day, stuck.Seconds(), s);
     CHECK(exact.level == 2);
     CHECK(IconNow(before, exact));  // turned exact: the icon shows
@@ -262,12 +262,11 @@ void TestSettings()
     CHECK(dl::help::ReadHelpSettings(high).exactSeconds == 1800.0f);
     HelpSettings bad;
     bad.exactSeconds = std::nanf("");
-    CHECK(dl::help::Sanitize(bad).exactSeconds == 180.0f);
+    CHECK(dl::help::Sanitize(bad).exactSeconds == 90.0f);
     dl::Config shipped;
     if (shipped.LoadFile("config/default.ini").errors.empty())
     {
         CHECK(shipped.GetFloat("help", "exact_seconds", -1.0f) > 0.0f); // the section is there
-        CHECK(shipped.GetFloat("help", "aim_hint_seconds", -1.0f) > 0.0f);
         CHECK(std::fabs(dl::help::ReadHelpSettings(shipped).exactSeconds - HelpSettings{}.exactSeconds) < 1.0e-6f);
     }
     else

@@ -1,6 +1,6 @@
 // test_aims.cpp - what Nagi is about (src/scene/Aims.h, data/aims.tsv), without a window.
-// What is checked: wrong rows are refused; the first row that holds is the aim, and before it that of the thread whose clue was found last; it is said
-// once, its second line once after its time, and what is found starts the time again; the shipped rows give an aim at every point of the story until Sora is found.
+// What is checked: wrong rows are refused; the first row that holds is the aim, and before it that of the thread whose clue was found last; the shipped
+// rows give an aim at every point of the story until Sora is found.
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -20,13 +20,10 @@ void TestRows()
 {
     Aims a;
     std::string error;
-    CHECK(a.Parse("home\t-\tstart\tgo home\tup the hill\nfirst\t-\t!aerial noon\tit is noon\t\nboats\taerial\t!aerial\tthe boats\t\n", error));
-    Aims seen;
-    CHECK(seen.Parse("pole\t-\tstart\tthe pole\tby day\tN2\n", error) && seen.Rows().front().photo == "N2" && a.Rows().front().photo.empty());
-    CHECK(seen.Parse("hall\t-\tstart\tthe hall\tupstairs\t\thall_upper\n", error) && seen.Rows().front().photo.empty() && seen.Rows().front().shot == "hall_upper");
-    CHECK(a.Rows().size() == 3);
-    for (const char* bad : {"home\t-\tstart\tline\n", "ho me\t-\tstart\tline\t\n", "home\t-\t\tline\t\n", "home\t-\tstart\t\t\n", "home\t-\t!\tline\t\n", "home\t-\tlamp=\tline\t\n",
-                            "home\t-\tstart\tline\thint\tN9\n", "home\t-\tstart\tline\t\tN2\n", "home\t-\tstart\tline\t\t\thall_upper\n", "home\t-\tstart\ta\t\nhome\t-\tstart\tb\t\n"})
+    CHECK(a.Parse("home\t-\tstart\tgo home\nfirst\t-\t!aerial noon\tit is noon\nboats\taerial\t!aerial\tthe boats\n", error));
+    CHECK(a.Rows().size() == 3 && a.Rows().front().line == "go home");
+    for (const char* bad : {"home\t-\tstart\n", "home\t-\tstart\tline\tmore\n", "ho me\t-\tstart\tline\n", "home\t-\t\tline\n", "home\t-\tstart\t\n", "home\t-\t!\tline\n",
+                            "home\t-\tlamp=\tline\n", "home\t-\tstart\ta\nhome\t-\tstart\tb\n"})
     {
         CHECK(!a.Parse(bad, error) && error.find("line ") == 0 && a.Rows().size() == 3);
     }
@@ -36,33 +33,8 @@ void TestRows()
     begun.Set("start");
     CHECK(a.Now(begun, Moment::Night, {})->name == "home");
     CHECK(a.Now(day, Moment::Noon, {})->name == "first" && a.Now(day, Moment::Night, {})->name == "boats");
-    CHECK(a.Update(0.1f, begun, Moment::Night, {}) == "go home" && a.Update(0.1f, begun, Moment::Night, {}).empty());
-    int said = 0;
-    for (int i = 0; i < 300; ++i)
-    {
-        said += a.Update(1.0f, begun, Moment::Night, {}) == "up the hill" ? 1 : 0;
-    }
-    CHECK(said == 1);
-    a.Restart();
-    a.SetHintAfter(10.0f);
-    CHECK(a.Update(1.0f, begun, Moment::Night, {}) == "go home");
-    for (int i = 0; i < 9; ++i)
-    {
-        CHECK(a.Update(1.0f, begun, Moment::Night, {}).empty());
-    }
-    Day finds;
-    finds.Set("start");
-    finds.Set("bell");
-    CHECK(a.Update(1.0f, finds, Moment::Night, {}).empty()); // it would have come now
-    said = 0;
-    for (int i = 0; i < 30; ++i)
-    {
-        said += a.Update(1.0f, finds, Moment::Night, {}) == "up the hill" ? 1 : 0;
-    }
-    CHECK(said == 1);
-    CHECK(a.Update(0.1f, day, Moment::Night, {}) == "the boats");
     day.Set("aerial");
-    CHECK(a.Update(0.1f, day, Moment::Night, {}).empty() && a.Now(day, Moment::Night, {}) == nullptr);
+    CHECK(a.Now(day, Moment::Night, {}) == nullptr);
 }
 
 void TestData()

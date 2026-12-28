@@ -1,30 +1,29 @@
-# What Nagi is about, in her own words (docs/DESIGN.md 10.1; scene/Aims.h checks the rows). Five to seven columns split by tabs:
-#   name, thread, when, the line, the line said once after [help] aim_hint_seconds with the same aim and nothing found (may be empty): the hint; with it the photo she thinks of,
-#   shown beside it, and the place she names, a shot of data/ending.tsv. What is said at once is the wish, never the answer
+# What Nagi is about, in her own words (docs/DESIGN.md 10.1; scene/Aims.h checks the rows). Four columns split by tabs: name, thread, when, the line.
+#   the line is the first of the notebook and is never said aloud: a question of hers, never the next step and never the answer
 #   thread: the thread of data/help.tsv it is about, - for none. With clues of several open threads the one whose clue was found last goes first,
 #   so she follows the player; the lines therefore take no order for granted
 #   when: conditions that all hold: noon, evening, night, a flag, a known fact,
 #   or a thing and where it stands (THING=PLACE, data/ties.tsv), each with ! for not. The first row that holds is the aim.
 # Every line is a draft (2026-12-25), for the author to correct.
-noon_first	-	!names_copied !night !door_lantern=eaves	ここは、まだ昼だ。……まだ、何も起きていない	戸口のランプ……あのままだと、雨にぬれて消えてしまう
-noon_hung	-	!names_copied !night	雨には、ぬれない。……夜まで燃えてるか、戻ってみよう	
-church	-	!names_copied	ソラを見た人は、いないんだろうか	教会の掲示板を見れば、何かわかるかもしれない
-boats_known	aerial	!aerial bunting_tied names_copied	旗の綱は、いつからあの柱に？	昼なら、まだ間に合う。……あの旗の綱、気になる
-boats_early	aerial	!aerial aerial_askew names_copied	あの柱は、いつ曲がったんだろう	同じ柱の写真が、もう一枚あったはず。……晴れた空の	N2
-boats	aerial	!aerial names_copied !sea_watch !stair !suzu_letters !broken_prop	船は、なぜ戻れなかったんだろう	港の無線……雑音ばかりって、どうしてだろう
-boats_left	aerial	!aerial names_copied	船は、なぜ戻れなかったんだろう	港の無線……雑音ばかりって、どうしてだろう
-letters	sea_watch	!sea_watch suzu_letters names_copied	昼のスズに、会いに行こう。……岸壁で歌わせたくない	出せなかった手紙……昼のスズに、ちゃんと言わなきゃ
+noon_first	-	!names_copied !night !door_lantern=eaves	ここは、あの日の昼？
+noon_hung	-	!names_copied !night	あのランプは、夜まで燃えているだろうか
+church	-	!names_copied	ソラを見た人は、いないんだろうか
+boats_known	aerial	!aerial bunting_tied names_copied	旗の綱は、いつからあの柱に？
+boats_early	aerial	!aerial aerial_askew names_copied	あの柱は、いつ曲がったんだろう
+boats	aerial	!aerial names_copied !sea_watch !stair !suzu_letters !broken_prop	船は、なぜ戻れなかったんだろう
+boats_left	aerial	!aerial names_copied	船は、なぜ戻れなかったんだろう
+letters	sea_watch	!sea_watch suzu_letters names_copied	スズは、どうして手紙を出さなかったんだろう
 # the two favours that save a name, once she has seen why it is on the list: between the threads, on the way that she walks then
-haze	-	!stair sea_watch !candles candles_open	教会のハゼさんも。……扉の灯りさえ、消えなければ	ろうそくは、雨ざらしだった。……昼のうちに、なんとか
-hira_tie	-	!stair sea_watch !awning awning_broken evening_wind	魚屋のヒラさんも。……日よけさえ、倒れなければ	夕方の布は、海から丘へなびいてた。……綱で引くなら、どっちだろう
-hira_wind	-	!stair sea_watch !awning awning_broken awning_pole	魚屋のヒラさんも。……日よけさえ、倒れなければ	結べる所は、ふたつ。……嵐の風は、どっちから来るんだろう。夕方なら、もう吹いてる
-hira	-	!stair sea_watch !awning awning_broken	魚屋のヒラさんも。……日よけさえ、倒れなければ	あの日よけ、昼は木の棒一本で立ってた
-arch	stair	!stair stone_arch names_copied	同じ嵐で、あの石の柱は残った。……ゴウさんたちも、助けられる	木じゃ、だめだった。……石なら
-quay	sea_watch	!sea_watch names_copied	スズの歌が、途中で切れた	祭りの支度は、いつも市場の広間。……二階へは、裏の路地から		hall_upper
-stair	stair	!stair names_copied	階段のゴウさんたちを、助けたい	崩れた階段のそばに、折れた柱が残ってた
+haze	-	!stair sea_watch !candles candles_open	ハゼさんは、どうして入口で
+hira_tie	-	!stair sea_watch !awning awning_broken evening_wind	日よけは、どうすればもつだろう
+hira_wind	-	!stair sea_watch !awning awning_broken awning_pole	嵐の風は、どっちから来たんだろう
+hira	-	!stair sea_watch !awning awning_broken	ヒラさんは、店の中にいたのに
+arch	stair	!stair stone_arch names_copied	同じ嵐で、あの石の柱は残った。……どうして？
+quay	sea_watch	!sea_watch names_copied	スズの歌が、途中で切れた
+stair	stair	!stair names_copied	ゴウさんは、あの階段をずっと支えていた
 # the place once it was picked from the photos (scene/Where.h): until then nobody names it
-last_place	-	!sora sora_place	夕方の、あの扉へ。……ソラが、待ってる	夕方の写真は、西の岸壁から撮ってた
-last_wind	-	!sora !awning awning_pole	あとは、ソラと……魚屋のヒラさん	結べる所は、ふたつ。……嵐の風は、どっちから来るんだろう。夕方なら、もう吹いてる
-last_awning	-	!sora !awning	あとは、ソラと……魚屋のヒラさん	魚屋の日よけ……昼は、どうやって立っていたんだろう
-last_candles	-	!sora !candles	あとは、ソラと……教会のハゼさん	教会の入口、真っ暗だった。……雨で、消えたんだ
-last	-	!sora	みんな、帰ってきた。……あとは、ソラだけ	家に、何か残ってるかもしれない。……父さんも、下の町にいる
+last_place	-	!sora sora_place	夕方の、あの扉の向こうに
+last_wind	-	!sora !awning awning_pole	あとは、ソラと……魚屋のヒラさん
+last_awning	-	!sora !awning	あとは、ソラと……魚屋のヒラさん
+last_candles	-	!sora !candles	あとは、ソラと……教会のハゼさん
+last	-	!sora	みんな、帰ってきた。……あとは、ソラだけ
