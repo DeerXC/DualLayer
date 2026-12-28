@@ -45,6 +45,23 @@ class Banks(unittest.TestCase):
         tris[..., 0] = np.where((tris[..., 2] > 1.0) & (tris[..., 0] < 2.0), 2.8, tris[..., 0])      # 59 degrees
         self.assertFalse(banks.bank_faces(tris, t).any())
 
+    def test_the_harbour_is_left(self):
+        t, tris = world(3.0)
+        x0, y0, x1, y1 = L.BANKS['leave'][0]
+        tris[..., 1] += y1 - 3.5 - tris[..., 1].min()                      # a part of the step in the box, a part north of it
+        face, mid = banks.bank_faces(tris, t), tris.mean(axis=1)
+        self.assertFalse(face[mid[:, 1] < y1].any())
+        self.assertTrue(face[mid[:, 1] > y1 + 0.5].any())
+
+    def test_the_coping_follows_a_dip_of_the_brim(self):
+        t, tris = world(3.0)
+        dip = 0.4 * np.maximum(0.0, 1.0 - np.abs(tris[..., 1]))            # the brim is straight in plan and sinks in the middle
+        tris[..., 2] -= np.where(tris[..., 2] > 2.0, dip, 0.0)
+        m = M.Mesh()
+        banks.lay_coping(m, tris, banks.bank_faces(tris, t), t)
+        V = np.asarray(m.V, float).reshape(-1, 3)
+        self.assertLess(V[np.abs(V[:, 1]) < 0.05, 2].max(), 3.0 - 0.4 + L.BANKS['over'] + 0.05)
+
     def test_the_coping_lies_along_the_brim_and_off_the_lane(self):
         t, tris = world(3.0)
         m = M.Mesh()

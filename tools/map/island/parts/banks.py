@@ -23,7 +23,7 @@ from .terraces import runs
 
 def bank_faces(tris, t):
     """Which triangles (n, 3, 3) of the ground are the face of a held bank: steeper than `steep`, within `reach` m of a way in plan and `up` m of it in height, where the
-    ground rises no more than `most` m (a higher face is rock)."""
+    ground rises no more than `most` m (a higher face is rock), outside the boxes `leave`."""
     c, H = L.BANKS, t['Hc']
     away, near = distance_transform_edt(~(t['lane'] | t['quay']), return_indices=True)
     mid = tris.mean(axis=1)
@@ -37,6 +37,8 @@ def bank_faces(tris, t):
     iy, ix = np.clip(np.rint((y - T.Y0) / T.RES).astype(int), 0, T.NY - 1), np.clip(np.rint((x - T.X0) / T.RES).astype(int), 0, T.NX - 1)
     way = H[near[0][iy, ix], near[1][iy, ix]]
     out[k] = (at_grid(away * T.RES, x, y) < c['reach']) & (np.abs(mid[k, 2] - way) < c['up']) & (rise[iy, ix] < c['most']) & t['land'][iy, ix]
+    for x0, y0, x1, y1 in c['leave']:
+        out[k] &= ~((x > x0) & (x < x1) & (y > y0) & (y < y1))
     return large(tris, out, steep, c)
 
 
@@ -103,6 +105,9 @@ def lay_coping(mesh, tris, face, t):
         if s.length < c['length']:
             continue
         p = shapely.get_coordinates(s.segmentize(0.5), include_z=True)
+        flat = LineString(line[:, :2])                                     # the heights of the brim itself: straightened in plan alone, a slab hung over a dip
+        go = np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(line[:, :2], axis=0).T))])
+        p[:, 2] = np.interp(shapely.line_locate_point(flat, shapely.points(p[:, :2])), go, line[:, 2])
         free = (at_grid(away * T.RES, p[:, 0], p[:, 1]) > c['clear']) | (p[:, 2] - at_grid(level, p[:, 0], p[:, 1]) > c['high'])
         run = np.hypot(*np.diff(p[:, :2], axis=0).T)
         gentle = np.abs(np.diff(p[:, 2])) < c['fall'] * run                    # a slab lies on a brim, it does not hang down one
