@@ -215,6 +215,13 @@ void TownSession::PlayBeats(Frame& frame)
         {
             m_sound.Silence(s->arg);
         }
+        else if (s->act == beats::Act::Learn)
+        {
+            if (m_scene.Progress().Learn(s->arg))
+            {
+                DL_LOG_INFO("Stage", "a clue: %s", s->arg.c_str());
+            }
+        }
         else
         {
             DL_LOG_WARN("Stage", "a beat asks for %s, which the game does not do yet", s->arg.c_str());

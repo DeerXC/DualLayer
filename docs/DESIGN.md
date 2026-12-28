@@ -280,7 +280,7 @@ The numbers are in `[player]` and `[camera]` of `config/default.ini`.
 #### Talk as data
 
 - A talk that Nagi walks away from is not noted: no flag, no known fact, and a first meeting stays a first meeting. Rejected: noting it at its first line, because she would then know a clue nobody told her.
-- Talk is data. An entry holds who speaks, in which moment, its conditions (flags, the photo shown, known facts, a first meeting or not), a few lines (speaker, the portrait's expression, the text), and the effect when it is done (a flag set, a known fact added). The first entry whose conditions hold is used.
+- Talk is data. An entry holds who speaks, in which moment, its conditions (flags, the photo shown, known facts, a first meeting or not), a few lines (speaker, the portrait's expression, the text), and the effect when it is done (a flag set, a known fact added). The first entry whose conditions hold is used. A line that a scene says by itself teaches with a row `learn` beside it (`data/beats.tsv`): where a place is named only once and in passing, the notebook keeps it, and the place has the name that the map writes.
 - The data is in `data/talk.tsv`, outside the code (12.1). Word passed on, remembered words and belief are all the same conditions.
 
 #### How talk looks

@@ -5,7 +5,7 @@
 // What is checked:
 //   1. the lost: rows checked (faults refused with the line); the real list: 20 people, the counts and flags of
 //      DESIGN 4 (4 aerial, 10 sea watch with Suzu, 4 stair, 1 awning, 1 candles, 1 Sora), in six groups
-//   2. the facts: rows checked; every fact a talk teaches has a row (Unwritten), in the real data and in a made one;
+//   2. the facts: rows checked; every fact a talk or a beat teaches has a row (Unwritten), in the real data and in a made one;
 //      every clue's fact of data/help.tsv has a row
 //   3. the list for a Day: headings and names in the file's order; a saved name Fading the first time the list is
 //      shown, Saved after; another page shown in between does not use the fade up; Settle notes all as seen
@@ -37,6 +37,7 @@
 #include "core/Config.h"
 #include "render/NotebookPage.h"
 #include "render/PhotoFan.h"
+#include "scene/Beats.h"
 #include "scene/Aims.h"
 #include "scene/Help.h"
 #include "scene/NotebookPages.h"
@@ -164,6 +165,12 @@ void TestFacts(const dl::talk::Talks& talks)
     // the real data: every fact taught has a row
     Pages real;
     CHECK(real.Load("data/lost.tsv", "data/facts.tsv", talks, error) && real.Unwritten(talks).empty());
+    dl::beats::Beats beats;
+    CHECK(beats.Load("data/beats.tsv", talks, error) && !beats.Names(dl::beats::Act::Learn).empty());
+    for (const std::string& fact : beats.Names(dl::beats::Act::Learn))
+    {
+        CHECK(real.HasRow(fact));
+    }
     // and every clue's fact of help (a gap row while its line is not written)
     dl::help::Clues clues;
     CHECK(clues.Load("data/help.tsv", error) && !clues.Rows().empty());

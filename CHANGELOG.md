@@ -906,6 +906,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - What is only seen is noted after a look of 1.2 s from near, never by nearness alone (2026-12-28, DESIGN 4, `src/scene/Clues.h` Looks).
 - A photo of the evening that a mended thread has changed is noted once and dotted in the album (2026-12-28, DESIGN 3.3, `data/changed.tsv`).
 - The crate of apples under the lintel is seen crushed on the first return, and is played by `tests/play_crate.txt` (2026-12-28, DESIGN 8.10).
+- Aji names the market's hall as the map writes it, and the notebook keeps what was heard of Suzu there (2026-12-29, DESIGN 3.11)
 - The played run fails when a line has begun and never stood on the screen, and when a line of a result was shown in no run (2026-12-29, docs/BUILD.md)
 - The four who came home speak from 10 m on, Aji also tells whoever asks him of the song in the hall, and Teru misses the spare key (2026-12-29, DESIGN 10.1, 8.11)
 - The fisherman who came home says that Suzu practised in the hall at noon, and Gou keeps the secret unasked (2026-12-29, DESIGN 10.1, 3.11)

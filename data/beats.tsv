@@ -344,7 +344,8 @@ aerial_saved	12	seen	shot	boats_night
 # and those who were in them: a name crossed off the list has a face
 aerial_saved	12	seen	shot	crew_night			
 aerial_saved	12	time:0.4	line		aji	smile	無線が、帰れって言ってな。……命拾いしたよ
-aerial_saved	12	time:5.3	line		aji	sorrow	昼に広間で練習してた、スズちゃんの歌が……途中で、切れてな
+aerial_saved	12	time:5.3	line		aji	sorrow	昼に市場の広間で練習してた、スズちゃんの歌が……途中で、切れてな
+aerial_saved	12		learn	suzu_heard			
 
 # The tries that do not help (DESIGN 8.8): the bunting let go of, which somebody ties to the pole again, and tied elsewhere in the evening,
 # when the pole is bent already. She says what she sees; what follows from it is the player's to find. Drafts (2026-12-27)

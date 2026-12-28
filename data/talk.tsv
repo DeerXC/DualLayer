@@ -153,8 +153,8 @@ again.aji.noon	aji	noon	again !flag:sea_watch		aji	smile	スズちゃんの歌�
 sail.aji	aji	noon	!flag:aerial		aji		昼のうちに、沖へ出る。帰りの合図は、いつも無線さ
 light.aji	aji	noon	flag:aerial		aji	smile	お、柱がまっすぐだ。……よし、出るか
 # whoever passed the four without waiting for his word hears from him where Suzu was at noon. A draft (2026-12-29)
-hall.aji	aji	night	flag:aerial !flag:sea_watch		aji	smile	あの声がなかったら、岩のところだった。……よかったよ、陸は
-hall.aji					aji	sorrow	スズちゃんも、昼は広間で、楽しそうに歌ってたのにな
+hall.aji	aji	night	flag:aerial !flag:sea_watch	learn:suzu_heard	aji	smile	あの声がなかったら、岩のところだった。……よかったよ、陸は
+hall.aji					aji	sorrow	スズちゃんも、昼は市場の広間で、楽しそうに歌ってたのにな
 home.aji	aji	night	flag:aerial		aji	smile	あの声がなかったら、岩のところだった。……よかったよ、陸は
 # the student of the crossing, Haya: she says his name, as she knows him and the player may not yet
 boats.shelter	shelter	night	!flag:aerial	learn:shelter_radio	nagi		ハヤ。……ここにいたんだ

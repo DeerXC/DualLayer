@@ -26,6 +26,7 @@
 //                        sound      the sound `arg`, once
 //                        silence    the sound `arg` breaks off, at once
 //                        line       `line`, said by `who` (a name of data/people.tsv; empty for a caption) with `face`
+//                        learn      Nagi knows the fact `arg` from now on (data/facts.tsv)
 //                        prompt     the key prompt of the key `arg`; `line`: the English verb of the prompt (scene/Prompts.h),
 //                                   empty for the key's first one (use: OPEN)
 //                        lock       the player stops; free: the player walks again
@@ -71,6 +72,7 @@ enum class Act
     Sound,
     Silence,
     Line,
+    Learn,
     Prompt,
     Lock,
     Free
@@ -335,7 +337,7 @@ class Beats
             Act act;
         } kActs[] = {{"card", Act::Card},   {"caption", Act::Caption}, {"fade_out", Act::FadeOut}, {"fade_in", Act::FadeIn},
                      {"shot", Act::Shot},   {"turn", Act::Turn},      {"props", Act::Props},      {"sound", Act::Sound},
-                     {"line", Act::Line},   {"prompt", Act::Prompt},    {"lock", Act::Lock},
+                     {"line", Act::Line},   {"prompt", Act::Prompt},    {"lock", Act::Lock},        {"learn", Act::Learn},
                      {"free", Act::Free},   {"silence", Act::Silence}};
         for (const auto& a : kActs)
         {
@@ -377,7 +379,8 @@ class Beats
         case Act::Turn:
         case Act::Sound:
         case Act::Silence:
-            why = "a shot or a sound is a name in arg, and nothing else";
+        case Act::Learn:
+            why = "a shot, a sound or a fact is a name in arg, and nothing else";
             return day::IsName(step.arg) && noSpeaker && noLine;
         case Act::Props:
             why = "props is THING=STATE in arg, and nothing else";
@@ -470,7 +473,7 @@ class Beats
         if (!ParseAct(cells[kDo], step.act))
         {
             return tsv::Fail(error, number,
-                             "do is card, fade_out, fade_in, shot, turn, props, sound, silence, line, prompt, lock or free");
+                             "do is card, fade_out, fade_in, shot, turn, props, sound, silence, line, learn, prompt, lock or free");
         }
         if (step.wait == Wait::Seen && step.act != Act::Shot)
         {
