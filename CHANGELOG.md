@@ -906,6 +906,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - What is only seen is noted after a look of 1.2 s from near, never by nearness alone (2026-12-28, DESIGN 4, `src/scene/Clues.h` Looks).
 - A photo of the evening that a mended thread has changed is noted once and dotted in the album (2026-12-28, DESIGN 3.3, `data/changed.tsv`).
 - The crate of apples under the lintel is seen crushed on the first return, and is played by `tests/play_crate.txt` (2026-12-28, DESIGN 8.10).
+- Suzu says in the night why they sing inside the church: it began to rain (2026-12-28, `data/talk.tsv`)
 - Suzu does not give in to a word: she wants the sea before her, and the photo of it from the church, shown by the player, moves the song (2026-12-28, DESIGN 8.9)
 - The ground under the subtitle is dark enough for white words over the pale paving at noon (2026-12-28, DESIGN 3.11)
 - A second talk in the same moment has a word of its own, and only those close to Nagi are asked to keep the secret (2026-12-28, DESIGN 3.11)

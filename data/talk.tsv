@@ -14,7 +14,8 @@ calm.gou	gou	night	flag:sora		gou	smile	あの石、よく持ちこたえてく�
 
 # the saved, in the night after (DESIGN 10.1): one line of what it meant to them. Drafts (2026-12-25), for the author to correct
 saved.kochi	kochi	night	flag:aerial		kochi	smile	「全船、港へ」。……あの一言が、ちゃんと届いたんだ
-saved.suzu	suzu	night	flag:sea_watch		suzu	smile	海を見に行く気だった子も、みんな来てくれたの。……ここで歌って、よかった
+saved.suzu	suzu	night	flag:sea_watch		suzu	smile	途中で降ってきてね。……みんなで、中に入ったの
+saved.suzu					suzu	smile	海を見に行く気だった子も、みんな来てくれたの。……ここで歌って、よかった
 saved.suzu					suzu	sorrow	いちばん前、ソラちゃんの席なの。……まだ、空いてる
 saved.sawa	sawa	night	flag:aerial		sawa	smile	弁当は、うちで食うよ。……アジのぶんも、残してある
 saved.buri	buri	night	flag:aerial		buri	smile	今夜は、布団で寝るんだ。……久しぶりだなあ
