@@ -138,9 +138,34 @@ inline bool OpensLine(char32_t c)
     return c == 0x300C || c == 0x300E || c == 0xFF08;
 }
 
+/// How a sign of Japanese is written: a word begins where the writing changes, but for the hiragana that end it.
+enum class Script
+{
+    Hiragana,
+    Katakana,
+    Kanji, ///< and the wide figures, which stand before their counter
+    Other,
+};
+inline Script ScriptOf(char32_t c)
+{
+    if (c >= 0x3041 && c <= 0x309F)
+    {
+        return Script::Hiragana;
+    }
+    if (c >= 0x30A1 && c <= 0x30FF)
+    {
+        return Script::Katakana;
+    }
+    return c == 0x3005 || (c >= 0x4E00 && c < 0xA000) || (c >= 0xFF10 && c <= 0xFF19) ? Script::Kanji : Script::Other;
+}
+
+inline constexpr std::size_t kPhraseCells = 20; ///< a longer run of Japanese without a change of writing may be cut anywhere
+
 /// Cuts `text` into lines of at most `cells` cells (OverlayBatch::Cells: a letter is one, a kanji two). English breaks
-/// at spaces; Japanese, which has none, between any two of its characters, except that a closing sign never starts a
-/// line and an opening one never ends one. A word longer than a line is cut.
+/// at spaces; Japanese, which has none, before a word: where hiragana end and kanji or katakana begin, and after a pause. A closing sign
+/// never starts a line and an opening one never ends one. A word longer than a line is cut.
+/// WHY by the writing and not by a dictionary: the change of writing finds nearly every word of these lines, and needs no data. Rejected:
+/// between any two signs, which cut the name of a thing in two (the aerial's, on the page of what she knows).
 inline std::vector<std::string> WrapText(const std::string& text, std::size_t cells)
 {
     struct Unit
@@ -153,6 +178,8 @@ inline std::vector<std::string> WrapText(const std::string& text, std::size_t ce
     bool space = false;
     bool inWord = false; ///< the last character was a letter of a word (not Japanese)
     bool glue = false;   ///< the last character was an opening sign: the next one joins it
+    Script before = Script::Other;
+    const std::size_t phrase = std::min(kPhraseCells, cells * 2 / 3); // in a narrow column shorter ones, or its rows would be ragged
     for (const char* p = text.c_str(); *p != 0;)
     {
         const char* from = p;
@@ -165,7 +192,10 @@ inline std::vector<std::string> WrapText(const std::string& text, std::size_t ce
         }
         const bool wide = (c >= 0x3000 && c < 0xA000) || (c >= 0xFF00 && c < 0xFFF0);
         const std::size_t n = static_cast<std::size_t>(OverlayBatch::CellsOf(c));
-        if (!units.empty() && !space && (glue || ClosesLine(c) || (!wide && inWord)))
+        const Script script = ScriptOf(c);
+        const bool sameWord = script != Script::Other && before != Script::Other && (script == before || script == Script::Hiragana);
+        const bool word = sameWord && !units.empty() && units.back().cells + n <= phrase;
+        if (!units.empty() && !space && (glue || ClosesLine(c) || word || (!wide && inWord)))
         {
             units.back().text.append(from, p);
             units.back().cells += n;
@@ -176,6 +206,7 @@ inline std::vector<std::string> WrapText(const std::string& text, std::size_t ce
         }
         inWord = !wide;
         glue = OpensLine(c);
+        before = script;
         space = false;
     }
     std::vector<std::string> out;
