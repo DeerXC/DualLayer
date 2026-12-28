@@ -10,8 +10,8 @@
 
 # The office's lit window cannot be seen on the way from the church, so the noise leads there (10.6): it is heard on the
 # mule road and grows down the net loft lane.
-radio_noise	radio	3	45	!aerial
-radio_clear	radio	3	45	aerial
+radio_noise	radio	3	60	!aerial
+radio_clear	radio	3	60	aerial
 radio_evening	radio	3	25	
 
 # The festival's drums come from a loudspeaker: in the square at noon, and in the opening's festival night on the pole of the

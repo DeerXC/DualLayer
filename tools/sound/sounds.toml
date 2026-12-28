@@ -12,58 +12,60 @@
 
 [amb_noon]
 loop = true
-loud = -27.0
+loud = -29.0
 rate = 32000
 channels = 2
 centre = [500, 4500]
 seed = 11
-seconds = 24.0
+seconds = 40.0
 sea_db = 0.0
-wind_db = -9.0
+wind_db = -14.0
 cicada_db = -7.0
-sea = { period = 8.0, rise = 1.3, body_fall = 1.6, foam_fall = 1.7, fizz_fall = 2.2, body_db = -2.0, foam_db = -5.0, fizz_db = -17.0, rest_db = -14.0, body = [[40, -14], [120, -3], [300, 0], [900, -9], [3000, -26], [12000, -50]], foam = [[150, -20], [600, -4], [1600, 0], [4500, -9], [12000, -24]], fizz = [[1000, -24], [3000, -5], [6500, 0], [12000, -9], [16000, -18]] }
+sea = { period = 9.5, rise = 1.3, body_fall = 1.2, foam_fall = 1.7, fizz_fall = 2.2, body_db = -2.0, foam_db = -5.0, fizz_db = -21.0, rest_db = -24.0, body = [[40, -14], [120, -3], [300, 0], [900, -9], [3000, -26], [12000, -50]], foam = [[150, -20], [600, -4], [1600, 0], [4500, -9], [12000, -24]], fizz = [[1000, -24], [3000, -5], [6500, 0], [12000, -9], [16000, -18]] }
 wind = { gust_seconds = 7.0, low_hz = 160.0, high_hz = 420.0, width = 0.7, range_db = 10.0, whistle_db = -26.0 }
 cicada = { count = 2, hz = 4300.0, beat_hz = 46.0, syllable_hz = 1.3, song = [7.0, 11.0] }
 
 [amb_evening]
 loop = true
-loud = -26.0
+loud = -28.0
 rate = 32000
 channels = 2
 centre = [250, 3200]
 seed = 12
-seconds = 24.0
+seconds = 40.0
 sea_db = 0.0
-wind_db = -7.0
+wind_db = -10.0
 bunting_db = -13.0
 crickets_db = -15.0
-sea = { period = 6.0, rise = 1.0, body_fall = 1.4, foam_fall = 1.4, fizz_fall = 1.8, body_db = 0.0, foam_db = -4.0, fizz_db = -19.0, rest_db = -12.0, body = [[40, -12], [110, -2], [280, 0], [900, -9], [3000, -26], [12000, -50]], foam = [[150, -18], [500, -3], [1400, 0], [4500, -10], [12000, -26]], fizz = [[1000, -24], [3000, -5], [6500, 0], [12000, -9], [16000, -18]] }
-wind = { gust_seconds = 5.0, low_hz = 170.0, high_hz = 650.0, width = 1.0, range_db = 9.0, whistle_db = -26.0 }
+sea = { period = 7.5, rise = 1.0, body_fall = 1.1, foam_fall = 1.4, fizz_fall = 1.8, body_db = 0.0, foam_db = -4.0, fizz_db = -22.0, rest_db = -22.0, body = [[40, -12], [110, -2], [280, 0], [900, -9], [3000, -26], [12000, -50]], foam = [[150, -18], [500, -3], [1400, 0], [4500, -10], [12000, -26]], fizz = [[1000, -24], [3000, -5], [6500, 0], [12000, -9], [16000, -18]] }
+wind = { gust_seconds = 5.0, low_hz = 170.0, high_hz = 650.0, width = 1.0, range_db = 15.0, whistle_db = -26.0 }
 bunting = { run = 3.0, hz = 7.5, rate = 60.0 }
 crickets = { count = 5, hz = 4150.0, tremble_hz = 27.0, call = 1.15, pause = [0.5, 2.2] }
 
 [amb_night]
 loop = true
-loud = -21.0
+loud = -24.0
 rate = 32000
 channels = 2
-centre = [700, 5000]
+centre = [500, 3500]
 seed = 13
-seconds = 24.0
+seconds = 40.0
 stone_db = 0.0
-wood_db = -8.0
-wind_db = -1.0
-sea_db = 1.5
-stone = { kinds = 10, seconds = 0.012, tone_hz = [1400.0, 5200.0], rise = 6.0, tone_fall = 0.009, click_fall = 0.004, click_hz = [1200.0, 9000.0], tone = 0.35, click = 1.0, rate = 900.0, spread = 0.9, drops_db = -5.0, hiss_db = 0.0, hiss = [[150, -26], [500, -12], [1500, -4], [4000, 0], [8000, -4], [15000, -13]] }
-wood = { kinds = 8, seconds = 0.05, tone_hz = [220.0, 900.0], rise = 0.0, tone_fall = 0.04, click_fall = 0.006, click_hz = [300.0, 3000.0], tone = 1.0, click = 0.5, rate = 90.0, spread = 0.8, drops_db = 0.0, hiss_db = -9.0, hiss = [[100, -10], [350, 0], [1200, -7], [5000, -22]] }
-sea = { period = 8.0, rise = 0.7, body_fall = 1.5, foam_fall = 1.3, fizz_fall = 1.5, body_db = 2.0, foam_db = -4.0, fizz_db = -22.0, rest_db = -9.0, body = [[35, -8], [80, 0], [220, -1], [700, -10], [3000, -28], [12000, -50]], foam = [[120, -14], [450, -2], [1200, 0], [4500, -11], [12000, -28]], fizz = [[1000, -24], [3000, -5], [6500, 0], [12000, -9]] }
-wind = { gust_seconds = 8.0, low_hz = 190.0, high_hz = 950.0, width = 0.9, range_db = 14.0, whistle_db = -18.0 }
+wood_db = -5.0
+wind_db = -4.0
+sea_db = 0.0
+drips_db = -10.0
+stone = { kinds = 10, seconds = 0.012, tone_hz = [1400.0, 5200.0], rise = 6.0, tone_fall = 0.009, click_fall = 0.004, click_hz = [900.0, 6000.0], tone = 0.35, click = 1.0, rate = 260.0, spread = 1.2, drops_db = 0.0, hiss_db = -6.0, gust_db = 9.0, hiss = [[150, -20], [500, -6], [1500, 0], [4000, -5], [8000, -14], [15000, -28]] }
+wood = { kinds = 8, seconds = 0.05, tone_hz = [220.0, 900.0], rise = 0.0, tone_fall = 0.04, click_fall = 0.006, click_hz = [300.0, 3000.0], tone = 1.0, click = 0.5, rate = 40.0, spread = 1.0, drops_db = 0.0, hiss_db = -14.0, gust_db = 7.0, hiss = [[100, -10], [350, 0], [1200, -7], [5000, -22]] }
+sea = { period = 8.0, rise = 0.7, body_fall = 1.5, foam_fall = 1.3, fizz_fall = 1.5, body_db = 2.0, foam_db = -4.0, fizz_db = -22.0, rest_db = -20.0, body = [[35, -8], [80, 0], [220, -1], [700, -10], [3000, -28], [12000, -50]], foam = [[120, -14], [450, -2], [1200, 0], [4500, -11], [12000, -28]], fizz = [[1000, -24], [3000, -5], [6500, 0], [12000, -9]] }
+wind = { gust_seconds = 8.0, low_hz = 190.0, high_hz = 950.0, width = 0.9, range_db = 20.0, whistle_db = -20.0 }
+drips = { spouts = 7, every = [0.35, 1.3], hz = [520.0, 1500.0] }
 
 # ---- heard from their places
 
 [quay_sea]
 loop = true
-loud = -26.0
+loud = -27.0
 rate = 32000
 channels = 1
 centre = [150, 1500]
@@ -72,17 +74,17 @@ seconds = 16.0
 swell_db = 0.0
 every = [0.7, 1.9]
 bubbles = 7.0
-sea = { period = 5.3, rise = 1.0, body_fall = 1.3, foam_fall = 0.8, fizz_fall = 1.0, body_db = 0.0, foam_db = -11.0, fizz_db = -28.0, rest_db = -9.0, body = [[40, -10], [120, -1], [300, 0], [900, -11], [3000, -28], [12000, -52]], foam = [[150, -16], [600, -2], [1500, 0], [4500, -12], [12000, -30]], fizz = [[1000, -24], [3000, -5], [6500, 0], [12000, -9]] }
+sea = { period = 5.3, rise = 1.0, body_fall = 1.3, foam_fall = 0.8, fizz_fall = 1.0, body_db = 0.0, foam_db = -11.0, fizz_db = -28.0, rest_db = -18.0, body = [[40, -10], [120, -1], [300, 0], [900, -11], [3000, -28], [12000, -52]], foam = [[150, -16], [600, -2], [1500, 0], [4500, -12], [12000, -30]], fizz = [[1000, -24], [3000, -5], [6500, 0], [12000, -9]] }
 
 [rock_sea]
 loop = true
-loud = -22.0
+loud = -25.0
 rate = 32000
 channels = 1
 centre = [300, 3500]
 seed = 22
 seconds = 32.0
-sea = { period = 6.7, rise = 0.35, body_fall = 0.9, foam_fall = 1.5, fizz_fall = 1.7, body_db = 3.0, foam_db = 0.0, fizz_db = -12.0, rest_db = -14.0, body = [[35, -6], [70, 0], [200, -2], [700, -12], [3000, -30], [12000, -52]], foam = [[150, -16], [500, -3], [1700, 0], [5000, -6], [12000, -18]], fizz = [[1000, -24], [3000, -5], [6500, 0], [12000, -9]] }
+sea = { period = 6.7, rise = 0.35, body_fall = 0.9, foam_fall = 1.5, fizz_fall = 1.7, body_db = 3.0, foam_db = 0.0, fizz_db = -12.0, rest_db = -24.0, body = [[35, -6], [70, 0], [200, -2], [700, -12], [3000, -30], [12000, -52]], foam = [[150, -16], [500, -3], [1700, 0], [5000, -6], [12000, -18]], fizz = [[1000, -24], [3000, -5], [6500, 0], [12000, -9]] }
 
 [gulls_fish]
 loop = true
@@ -125,18 +127,18 @@ range_db = 12.0
 
 [radio_noise]
 loop = true
-loud = -25.0
+loud = -21.0
 rate = 24000
 channels = 1
 centre = [700, 3000]
 seed = 23
 seconds = 12.0
-static = { hiss = [[80, -18], [400, -5], [1500, 0], [4000, -3], [9000, -10]], crackle_db = -7.0, crackle_rate = 26.0, whistle_db = -17.0 }
+static = { hiss = [[80, -18], [400, -5], [1500, 0], [4000, -3], [9000, -10]], crackle_db = -7.0, crackle_rate = 26.0, whistle_db = -7.0 }
 speaker = { low_hz = 330.0, high_hz = 3600.0, box_hz = 620.0, box = 0.35, drive = 0.35 }
 
 [radio_clear]
 loop = true
-loud = -24.0
+loud = -21.0
 rate = 24000
 channels = 1
 centre = [400, 1800]
@@ -149,7 +151,7 @@ speaker = { low_hz = 330.0, high_hz = 3600.0, box_hz = 620.0, box = 0.25, drive 
 
 [radio_evening]
 loop = true
-loud = -25.0
+loud = -22.0
 rate = 24000
 channels = 1
 centre = [500, 2800]

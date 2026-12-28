@@ -72,7 +72,7 @@ def drop_kernels(p, rng):
 def rain(n, p, rng):
     """Rain on one surface: the drops near by one at a time, and the hiss of the many far ones."""
     out = np.zeros((2, n))
-    gust = s.slow(n, 5.0, 0.55, 1.0, rng)
+    gust = s.db(-p["gust_db"] * (1.0 - s.slow(n, 6.0, 0.0, 1.0, rng)))   # it comes in sheets
     near = drop_kernels(p, rng)
     for side in range(2):
         drops = s.grains(n, p["rate"], near, rng, p["spread"])
@@ -259,10 +259,24 @@ def amb_evening(p, rng):
     return out + s.db(p["crickets_db"]) * calls / np.sqrt(np.mean(calls ** 2))
 
 
+def drips(n, p, rng):
+    """Water that falls from the eaves, each spout at a place and a beat of its own: what the ear follows in the rain."""
+    out = np.zeros((2, n))
+    for _ in range(p["spouts"]):
+        pan, gain, beat = rng.uniform(-0.9, 0.9), rng.uniform(0.3, 1.0), rng.uniform(*p["every"])
+        pitch = rng.uniform(*p["hz"])
+        at = rng.uniform(0.0, beat)
+        while at < n / s.RATE:
+            drop = bubble(pitch * 0.9, pitch * 1.1, rng)
+            s.lay(out, drop, at, gain * rng.uniform(0.5, 1.0), pan, loop=True)
+            at += beat * rng.uniform(0.75, 1.3)
+    return out / np.sqrt(np.mean(out ** 2))
+
+
 @recipe
 def amb_night(p, rng):
     n = s.count(p["seconds"])
-    return (s.db(p["stone_db"]) * rain(n, p["stone"], rng) + s.db(p["wood_db"]) * rain(n, p["wood"], rng)
+    return (s.db(p["drips_db"]) * drips(n, p["drips"], rng) + s.db(p["stone_db"]) * rain(n, p["stone"], rng) + s.db(p["wood_db"]) * rain(n, p["wood"], rng)
             + s.db(p["wind_db"]) * wind(n, p["wind"], rng) + s.db(p["sea_db"]) * sea(n, p["sea"], rng))
 
 
@@ -351,7 +365,8 @@ def static(n, p, rng):
     for _ in range(2):
         cycles = np.round(rng.uniform(600, 1500) * n / s.RATE)      # whole cycles: the loop closes
         drift = 40.0 * s.slow(n, 2.0, -1.0, 1.0, rng)                       # radians: the tone wanders by tens of hertz
-        out += s.db(p["whistle_db"]) * np.sin(2 * np.pi * cycles * np.arange(n) / n + drift)
+        comes = np.clip(s.slow(n, 3.0, -0.6, 1.0, rng), 0.0, 1.0)            # and goes: a tone that stays is only a nuisance
+        out += s.db(p["whistle_db"]) * comes * np.sin(2 * np.pi * cycles * np.arange(n) / n + drift)
     return out
 
 

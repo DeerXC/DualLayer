@@ -212,6 +212,16 @@ inline float PointCutoff(float distance, float inner, float outer, float behind)
 /// How long a bearing takes to follow most of the way (UNITS: seconds): a cut of the camera makes no click.
 inline constexpr float kTurnSeconds = 0.08f;
 
+/// The ambience makes room for a sound that leads (a point source of the music's bus: the radio, a song): down by up to
+/// kRoomDecibels as that is heard in full, over kRoomSeconds. `lead` is the gain of the loudest of them now; its root, so that
+/// a faint one, which needs the room most, gets a good part of it.
+inline constexpr float kRoomDecibels = 5.0f;
+inline constexpr float kRoomSeconds = 0.8f;
+inline float RoomGain(float lead)
+{
+    return std::pow(10.0f, -kRoomDecibels * std::sqrt(std::clamp(lead, 0.0f, 1.0f)) / 20.0f);
+}
+
 /// How long the ambience takes to change as she comes under a roof or leaves it.
 constexpr float kRoofSeconds = 0.6f;
 

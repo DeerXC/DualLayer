@@ -143,7 +143,7 @@ class Sound
     void BeginTimers(day::Moment moment);
     /// The two ears and the highs of a point source moved on by `seconds` toward its bearing, and handed to XAudio2.
     void Place(Voice& voice, float seconds);
-    /// The filter and the volume of the ambience's bus for m_roof.
+    /// The filter and the volume of the ambience's bus for m_roof and m_room.
     void SetAmbience();
 
     std::unique_ptr<EngineWatch> m_watch; ///< told of a critical error on XAudio2's thread
@@ -159,6 +159,7 @@ class Sound
     Crossfade m_fade;
     std::mt19937 m_random{1980}; ///< the waits of the sounds that play by themselves: the same in every run
     bool m_roofed = false;
+    float m_room = 1.0f;         ///< what the ambience is turned down by for a sound that leads (RoomGain)
     float m_roof = 0.0f;         ///< 0 in the open .. 1 under a roof, on its way to m_roofed
     Shore m_coast;
     StepPick m_feet;

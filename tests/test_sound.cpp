@@ -21,7 +21,8 @@
 //      file each taken once before one comes again
 //   9. the ground: a polygon of wood under the feet, the map of the ground elsewhere, stone wet in the rain
 //  10. the coast: found between land and water, quay and rock apart, and on which side it lies; the roof's gain and filter
-//  11. the direction: the ear on the side of the source louder at the same power, the highs lost by distance and behind
+//  11. the direction: the ear on the side of the source louder at the same power, the highs lost by distance and behind, the room
+//      that the ambience makes
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -517,6 +518,8 @@ void TestBearing()
     CHECK(PointCutoff(30.0f, 3.0f, 45.0f, 0.0f) < PointCutoff(10.0f, 3.0f, 45.0f, 0.0f));
     CHECK(Near(PointCutoff(2.0f, 3.0f, 45.0f, 1.0f), 4000.0f));
     CHECK(PointCutoff(99.0f, 3.0f, 45.0f, 1.0f) > 600.0f);
+    // the room for a sound that leads: none without one, 5 dB at most
+    CHECK(Near(RoomGain(0.0f), 1.0f) && RoomGain(0.1f) < 0.9f && RoomGain(1.0f) > 0.55f);
 }
 
 void TestShore()
