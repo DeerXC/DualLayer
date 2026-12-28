@@ -9,6 +9,7 @@
 //      the page with it was seen
 //      while somebody speaks it waits; a line that begins over it sends it away, and it comes again unless most of it was read
 //      another aim has its slip in the night only, over a clue that comes with it, and none after it was read on the list
+//      of clues that come soon after one another only the first has a slip, until the notebook was looked at or a minute is over
 //   5. help grows exact after its seconds and shows the icon once; the seconds stand still while the book is open
 //   6. the plan, its buttons and the page, a photo's spot and the circle of help drawn on it: the map lies inside the paper on three windows, open or zoomed
 //   7. the book rises to its place as it opens, by whole pixels, and is there at the end; no turn of a page and no map rises
@@ -226,6 +227,32 @@ void TestAimSlip()
     CHECK(!b.News()); // read on the list
 }
 
+void TestSlipsGathered()
+{
+    Book b = Loaded();
+    Day day;
+    b.Settle(day);
+    const auto shows = [&](const char* fact, float seconds)
+    {
+        day.Learn(fact);
+        bool shown = false;
+        for (float t = 0.0f; t < seconds; t += 0.1f)
+        {
+            b.Update(0.1f, day, false);
+            shown = shown || b.News();
+        }
+        return shown;
+    };
+    CHECK(shows("aerial_bent", 9.0f));
+    CHECK(!shows("bunting_tied", 9.0f));
+    b.Open(day);
+    CHECK(Now(b) == Page::Knows);
+    b.Close();
+    CHECK(shows("radio_noise", 9.0f)); // the notebook was looked at
+    CHECK(!shows("suzu_letters", dl::notepage::kGather));
+    CHECK(shows("stone_arch", 9.0f));
+}
+
 void TestHelp()
 {
     Book b = Loaded();
@@ -253,7 +280,7 @@ void TestHelp()
         b.Update(0.5f, day);
         shown += b.News() ? 0.5f : 0.0f;
     }
-    CHECK(shown >= kIconSeconds - 0.6f && shown <= kIconSeconds + 0.6f);
+    CHECK(shown >= dl::notepage::kHelpSeconds - 0.6f && shown <= dl::notepage::kHelpSeconds + 0.6f); // she is stuck: longer than for a clue
     b.OpenAt(Page::Knows, day);
     CHECK(!b.Place().helpRows.empty());
 }
@@ -334,6 +361,7 @@ int main()
     TestSavedNames();
     TestNewsWaits();
     TestAimSlip();
+    TestSlipsGathered();
     TestHelp();
     InBothFaces([&] { TestHelp(); });
     TestMapPage();

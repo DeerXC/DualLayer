@@ -1008,6 +1008,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The slip of a new clue no longer tells the clue, and the notebook opens at it; another aim has a slip of its own, 2026-12-29 (DESIGN 4).
 - Sora no longer shuts the way out of a photo of the noon, checked from each of the four, 2026-12-29 (DESIGN 3.15).
 - A photo of the evening that has changed is told by its red dot in the album alone, 2026-12-29 (DESIGN 3.13).
+- Clues close after one another have one slip, and the slip of help stays 10 s, 2026-12-29 (DESIGN 4, 10.9).
 
 ## m1-models (done, 2026-11-17)
 

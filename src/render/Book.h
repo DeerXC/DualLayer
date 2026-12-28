@@ -34,6 +34,8 @@ namespace dl::notepage
 {
 
 inline constexpr float kIconSeconds = 3.0f; ///< UNITS: seconds the slip of a new line stays (DESIGN 4). TUNE: 2 .. 4
+inline constexpr float kHelpSeconds = 10.0f; ///< UNITS: seconds the slip stays when help has grown exact (10.9): the player is stuck. TUNE: 6 .. 12
+inline constexpr float kGather = 60.0f;     ///< UNITS: seconds after a slip in which further clues have none while the notebook is unread. TUNE: 40 .. 90
 inline constexpr float kIconFade = 0.4f;    ///< UNITS: seconds it takes to come and to go, inside kIconSeconds
 inline constexpr float kOpenSeconds = 0.2f; ///< UNITS: seconds the book takes to open. TUNE: 0.15 .. 0.35
 inline constexpr float kOpenRise = 0.04f;   ///< how far below its place it begins, of the window's height. TUNE
@@ -215,6 +217,7 @@ class Book
             m_openFor += dt;
             return;
         }
+        m_sinceSlip += m_newsWaits ? 0.0f : dt;
         m_stuck.Update(searching ? dt : 0.0f, day);
         const help::Hint now = m_clues.For(day, m_stuck.Seconds(), m_help);
         const std::vector<std::string> saved = back ? m_pages.SavedNow(day) : std::vector<std::string>{};
@@ -234,14 +237,19 @@ class Book
         }
         if (back && m_pages.ChangedNow(day))
         {
-            Tell(pages::Page::Album);
+            Tell(pages::Page::Album, false);
         }
         const std::vector<pages::FactLine> added = m_pages.Added(day);
         // WHY not for a question alone: it thinks in the player's place; the page has it
         const bool learned = std::any_of(added.begin(), added.end(), [](const pages::FactLine& f) { return f.fact.rfind(pages::kAsks, 0) != 0; });
-        if (learned || help::IconNow(m_hint, now))
+        if (learned)
         {
-            Tell(pages::Page::Knows);
+            Tell(pages::Page::Knows, false);
+        }
+        if (help::IconNow(m_hint, now))
+        {
+            Tell(pages::Page::Knows, true);
+            m_newsLasts = kHelpSeconds;
         }
         m_hint = now;
         if (!m_aimKnown)
@@ -252,7 +260,7 @@ class Book
         else if (searching && back && !m_aim.empty() && m_aim != m_aimTold) // in the noon it would tell that something has worked
         {
             m_aimTold = m_aim;
-            Tell(pages::Page::List);
+            Tell(pages::Page::List, true);
         }
         PassNews(dt, quiet && m_saved.empty());
     }
@@ -268,6 +276,8 @@ class Book
         m_unread = false;
         m_newsFor = 0.0f;
         m_newsSeen = 0.0f;
+        m_newsLasts = kIconSeconds;
+        m_sinceSlip = kGather;
         m_aimKnown = false;
     }
 
@@ -376,7 +386,7 @@ class Book
     /// up to a thing it told what the thing means before the player had looked, and after a talk it was the same words again.
     void DrawSlip(OverlayBatch& batch) const
     {
-        const float alpha = std::min(m_newsSeen, std::clamp(std::min(m_newsFor, kIconSeconds - m_newsFor) / kIconFade, 0.0f, 1.0f));
+        const float alpha = std::min(m_newsSeen, std::clamp(std::min(m_newsFor, m_newsLasts - m_newsFor) / kIconFade, 0.0f, 1.0f));
         const float scale = subtitle::ScaleFor(LinePixel(m_height, false)); // as large as what is said
         const prompttag::Key key{"Q", "NOTEBOOK"};
         const float text = OverlayBatch::TextHeight(scale);
@@ -428,10 +438,11 @@ class Book
         prompttag::AddKey(batch, left, y + h - std::round(1.35f * text), scale, key, alpha);
     }
 
-    /// Something new stands on `page`. Another aim is not covered by a clue that comes with it.
-    void Tell(pages::Page page)
+    /// Something new stands on `page`. Another aim is not covered by a clue that comes with it. Not `always`: no slip soon after another one
+    /// that nobody has looked up. WHY: by the stair five came in 40 s, and a reader of a played run no longer heeded any.
+    void Tell(pages::Page page, bool always)
     {
-        m_newsWaits = true;
+        m_newsWaits = m_newsWaits || always || !m_unread || m_sinceSlip >= kGather;
         m_newsPage = m_unread && m_newsPage == pages::Page::List ? m_newsPage : page;
         m_unread = true;
     }
@@ -447,12 +458,17 @@ class Book
         m_newsSeen = std::clamp(m_newsSeen + (quiet ? dt : -dt) / kIconFade, 0.0f, 1.0f);
         m_newsFor += quiet ? dt : 0.0f;
         const bool sentAway = !quiet && m_newsSeen <= 0.0f && m_newsFor > 0.0f;
-        m_newsWaits = m_newsFor < (sentAway ? 0.5f : 1.0f) * kIconSeconds;
+        m_newsWaits = m_newsFor < (sentAway ? 0.5f : 1.0f) * m_newsLasts;
         if (!m_newsWaits || sentAway)
         {
             m_newsFor = 0.0f;
         }
         m_newsSeen = m_newsWaits ? m_newsSeen : 0.0f;
+        if (!m_newsWaits)
+        {
+            m_newsLasts = kIconSeconds;
+            m_sinceSlip = 0.0f;
+        }
     }
 
     std::string LineOver() const
@@ -482,6 +498,8 @@ class Book
     bool m_unread = false;    ///< something is new since the book was last open
     pages::Page m_newsPage = pages::Page::Knows; ///< where the newest of it stands
     float m_newsFor = 0.0f; ///< UNITS: seconds the slip has shown
+    float m_newsLasts = kIconSeconds; ///< UNITS: seconds it stays
+    float m_sinceSlip = kGather;      ///< UNITS: seconds since the last one was gone
     float m_newsSeen = 0.0f; ///< 0 .. 1: 0 while it waits for somebody's words (PassNews)
 
     static bool Inside(const Box& b, float x, float y)
@@ -496,6 +514,7 @@ class Book
         {
             m_unread = false;
             m_newsWaits = false;
+            m_newsLasts = kIconSeconds;
         }
         m_aimTold = page == pages::Page::List ? m_aim : m_aimTold;
         m_openFor = m_open ? m_openFor : 0.0f; // a turned page does not rise again
