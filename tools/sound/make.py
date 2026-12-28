@@ -2,7 +2,7 @@
 and measures them. Needs numpy and scipy; the pages need matplotlib too.
 
     python tools/sound/make.py [name ...]        make them (all without a name) into data/sounds/ and check them
-    python tools/sound/make.py --if-missing      make those whose file is not there (after a clone: about a minute for all)
+    python tools/sound/make.py --if-missing      make those whose file is not there or was made of other numbers or recipes (all: about four minutes)
     python tools/sound/make.py --check           measure the files that are there, change nothing
     python tools/sound/make.py --pages           pictures of the spectra, build/art/sound/page_N.png
     python tools/sound/make.py --listen          all of them in one file, build/art/sound/listen.wav, and listen.txt with the times
@@ -26,6 +26,7 @@ import synth
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SOUNDS = os.path.join(ROOT, "data", "sounds")
+STAMPS = os.path.join(SOUNDS, "made.txt")
 PAGES = os.path.join(ROOT, "build", "art", "sound")
 CEILING = 0.89          # -1 dB of full scale
 LOUD_SLACK = 1.5        # LU that a file may miss its loudness by (the ceiling takes the top off sharp sounds)
@@ -177,6 +178,20 @@ def listen(sounds):
     print("\n".join(lines))
 
 
+def stamp(p):
+    """What a file is made of: its numbers and the code of the recipes. WHY: a changed sound keeps its name, and a copy of the
+    tree that has the old file would go on with it (a file of 8 footsteps read as one of 16 plays halves of them)."""
+    code = b"".join(open(module.__file__, "rb").read().replace(b"\r", b"") for module in (recipes, synth))
+    return "%08x" % zlib.crc32(repr(p).encode(), zlib.crc32(code))
+
+
+def stamps():
+    if not os.path.isfile(STAMPS):
+        return {}
+    with open(STAMPS, encoding="utf-8") as f:
+        return dict(line.split() for line in f if line.strip())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("names", nargs="*")
@@ -197,12 +212,16 @@ def main():
         if a.listen:
             listen(some)
         return 0
+    made = stamps()
     if a.if_missing:
-        some = {n: p for n, p in some.items() if not os.path.isfile(os.path.join(SOUNDS, n + ".wav"))}
+        some = {n: p for n, p in some.items() if not os.path.isfile(os.path.join(SOUNDS, n + ".wav")) or made.get(n) != stamp(p)}
     if not a.check:
         os.makedirs(SOUNDS, exist_ok=True)
         for name, p in some.items():
             make(name, p)
+            made[name] = stamp(p)
+            with open(STAMPS, "w", encoding="utf-8", newline="\n") as f:    # after each: a run broken off loses nothing
+                f.writelines("%s %s\n" % row for row in sorted(made.items()))
     results = [measure(name, p) for name, p in some.items()]
     print("%d of %d sounds pass" % (sum(results), len(results)))
     return 0 if all(results) else 1

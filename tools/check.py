@@ -243,7 +243,7 @@ def steps_of(a, changed, msbuild, cl):
         Step("build tools", do=lambda: build_tools(msbuild, cl)),
         # made again when the map changed. WHY before all others: a test of an old town passes for the wrong reason
         Step("town file", [PYTHON, "tools/dlmap.py", "build", "--if-stale"], [ends()], memory=2.5, first=True),
-        Step("sounds", [PYTHON, "tools/sound/make.py", "--if-missing"], [ends()], memory=1.6),      # computed, not in git; over a minute for all of them, once in a new copy
+        Step("sounds", [PYTHON, "tools/sound/make.py", "--if-missing"], [ends()], memory=1.6),      # computed, not in git; four minutes for all of them, in a new copy and after a change of the recipes
         *builds,
         # WHY built in a step of its own: the compiler needs no town, and the story's walk needs only the program of the route test, so neither waits
         Step("logic tests, built", RUN_TESTS + ["-BuildOnly"] + ["-Changed"] * a.quick,
