@@ -5,9 +5,9 @@
 #   turns   yaw pitch roll in degrees: a pitch brings its top to its front, a roll to its left, so that it leans on a wall or lies on a slope
 #   last    light: it rocks in the wind; firm: Nagi goes round it; spins: the wind turns it about its front; nothing: neither
 # noon and evening, the way up from the quay: who works and lives there
-noon evening	flowers	-10.98 7.02 -10.13	-8 0 0	
-noon evening	flowers	-10.75 7.01 -9.94	62 0 0	
-noon evening	bucket	-11.05 6.97 -9.98	12 0 0	
+noon evening	flowers	-10.75 7.0 -8.65	-8 0 0	
+noon evening	flowers	-11.02 7.0 -8.75	62 0 0	
+noon evening	bucket	-11.36 7.0 -8.65	12 0 0	
 noon evening	laundry	-2.98 12.20 -0.69	86 -14 -8	
 noon evening	stool	-2.61 13.20 1.54	116 0 0	
 noon evening	bicycle	8.85 15.93 6.17	68 -15 9	firm

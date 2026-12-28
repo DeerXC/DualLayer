@@ -13,7 +13,7 @@ FRAMES = dict(
     ana=dict(front=(32.638, 11.325), turn=-0.13963, w=6.000, d=5.200, foot=12.900, pad=13.200, least=19.269),
     stall_w=dict(front=(26.334, 2.931), turn=2.94610, w=3.500, d=6.000, foot=8.000, pad=13.200, least=15.661),
     stall_e=dict(front=(32.366, 1.736), turn=2.94610, w=2.400, d=6.000, foot=8.855, pad=13.200, least=15.400),
-    aji=dict(front=(-11.806, -4.174), turn=1.50098, w=5.200, d=5.000, foot=8.742, pad=11.500, least=21.564),
+    aji=dict(front=(-11.806, -4.174), turn=1.50098, w=5.200, d=5.000, foot=7.197, pad=11.500, least=21.564),
     buri=dict(front=(-8.260, -0.944), turn=-0.24435, w=5.000, d=3.800, foot=11.055, pad=11.500, least=18.091),
     iwa=dict(front=(-36.883, -8.137), turn=0.62832, w=5.000, d=3.800, foot=13.463, pad=13.800, least=26.123),
     masu=dict(front=(-38.823, -13.266), turn=1.71042, w=5.000, d=4.800, foot=6.184, pad=13.800, least=16.000),

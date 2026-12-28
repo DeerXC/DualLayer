@@ -33,7 +33,7 @@ yf = T.quay_face
 # meets them and every 5 m between, solved so that the way passes within 0.12 m of its height on the ground before the relief and within 1 mm at the joins (the arches
 # and stairs of the hand-made harbour are built to those heights); every other way follows the ground under its line.
 SLICE_HINTS = dict(
-    lowlane=[(-13.0, -11.7, 6.406), (-9.6, -10.9, 6.364), (-6.7, -10.4, 6.863), (-4.2, -10.0, 7.61), (-1.2, -9.8, 8.044), (1.2, -9.6, 8.169), (5.7, -9.5, 7.712),
+    lowlane=[(-13.0, -10.9, 6.591), (-11.2, -10.4, 6.77), (-8.6, -10.1, 6.18), (-6.7, -9.9, 6.698), (-4.2, -10.0, 7.61), (-1.2, -9.8, 8.044), (1.2, -9.6, 8.169), (5.7, -9.5, 7.712),
              (10.7, -9.7, 7.456), (15.2, -9.9, 7.629), (20.2, -10.2, 6.895), (24.7, -10.4, 6.933), (29.6, -10.6, 7.072), (34.6, -10.5, 6.718), (38.6, -10.3, 6.156),
              (42.1, -10.0, 5.81)],
     m_ruin=[(0.6, -8.3, 8.117), (-0.1, -4.5, 10.438), (0.3, -0.6, 12.549)],
@@ -84,7 +84,7 @@ def ways():
         W('church_in', 'street', 3.0, [(-38.2, 4.0), (-45.0, 4.0)], CHURCH_Z, CHURCH_Z, 'the church inside', flat=CHURCH_Z, nocarve=True, js=['churchsq']),
         # --- the warehouse lane over the harbour, and the stairs to it
         W('lowlane', 'street', 3.0, [(x, yf(x) + 16.5 + (0 if x < 36 else (x - 36) * 0.6)) for x in np.arange(-14, 45, 4.0)], 6.8, 5.8, 'the warehouse lane',
-          hints=SLICE_HINTS['lowlane']),
+          hints=SLICE_HINTS['lowlane'], swing=spec.LANE_SWING),
         W('seastair', 'stair', 5.0, [(15, yf(15) + 5.2), (15, -9.0)], QUAY_Z, SQUARE_Z, 'the sea stair', js=['quay_e'], je=['square'], jx=['lowlane']),
         W('passage_w', 'stair', spec.PASSAGE_W['w'], [spec.PASSAGE_W['foot'], spec.PASSAGE_W['top']], QUAY_Z, on('lowlane'), 'the net-loft passage', js=['quay_mid']),
         W('eaststair', 'stair', 2.6, [(42.0, -22.4), (42.0, -10.0)], QUAY_Z, on('lowlane'), 'the east stair', js=['quay_e'], landing=(6.0, 7.5)),
@@ -93,10 +93,10 @@ def ways():
         # --- the borgo: the hall lane behind the market hall, and the stairs up to it
         W('halllane', 'street', 2.6, [(-6.6, -4.1), (-3.3, -2.5), (0.2, 0.3), (3.5, 1.9), (7.5, 4.8), (12.0, 6.6), (20.0, 7.0), (27.0, 6.4)], L.COURTS['west']['z'], L.COURTS['east']['z'],
           'the hall lane, behind the market hall', heights=[(-4.2, -2.9, 11.5), (0.2, 0.3, 13.1), (6.1, 3.9, 15.0), (10.7, 5.8, 16.4), (15.7, 6.6, 17.39), (25.4, 6.7, 13.2)]),
-        W('westcourt', 'street', 3.0, [(-9.8, -4.5), (-8.4, -5.0), (-6.6, -4.1)], L.COURTS['west']['z'], L.COURTS['west']['z'], 'the west court', flat=L.COURTS['west']['z'], plaza=True, je=['halllane']),
+        W('westcourt', 'street', 3.0, [(-9.8, -4.0), (-8.4, -4.2), (-6.6, -4.1)], L.COURTS['west']['z'], L.COURTS['west']['z'], 'the west court', flat=L.COURTS['west']['z'], plaza=True, je=['halllane']),
         W('eastcourt', 'street', 4.0, [(27.0, 6.4), (32.0, 6.6), (37.6, 7.0)], L.COURTS['east']['z'], L.COURTS['east']['z'], 'the east court', flat=L.COURTS['east']['z'], plaza=True, js=['halllane']),
         W('orchardsteps', 'stair', 1.6, [(38.8, 6.2), (41.4, 2.9)], L.COURTS['east']['z'], spec.ORCHARD[2]['top'], 'the steps to the orchard', js=['eastcourt']),
-        W('st_west', 'stair', 2.0, [(-4.0, -10.0), (-6.4, -9.1), (-8.4, -5.0)], on('lowlane'), L.COURTS['west']['z'], 'the west steps', je=['westcourt']),
+        W('st_west', 'stair', 2.0, spec.WEST_STEPS, on('lowlane'), L.COURTS['west']['z'], 'the west steps', je=['halllane']),
         W('st_east', 'stair', 2.2, [(34.5, -10.6), (35.0, 4.2)], on('lowlane'), L.COURTS['east']['z'], 'the steps of the sheds', je=['eastcourt'], landing=(11.4, 14.9)),
         W('stallstair', 'stair', 2.6, spec.STALLSTAIR, SQUARE_Z, L.COURTS['east']['z'], 'the stall stair', js=['square'], je=['eastcourt'],
           landing=spec.STALL['landing'], states=dlt.INTACT),       # down in the night (7.3)

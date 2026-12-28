@@ -405,9 +405,13 @@ BELLSTAIR = dict(x=-40.0, y0=14.8, y1=17.4, w=1.8, floor=22.9, landing=(17.4, 18
 # --- heights of the levels
 QUAY_Z = 1.0
 # passage_w, the stair from the quay up to the lower lane under the house on its arch: its foot on the line of the fronts (lots.quay_frame: the back edge of the
-# quay at x -8.3, 0.5 m off the corner house's wall: the plan's touch) and its top in the lane, 10.9 m up the normal of the row there (7.7 degrees west of north), so that it runs square to the houses and through
+# quay at x -8.3, 0.5 m off the corner house's wall: the plan's touch) and its top in the lane, 10.45 m up the normal of the row there (7.7 degrees west of north), so that it runs square to the houses and through
 # the middle of their arch (it ran due north, 7 degrees across the arch, its foot 1.5 m out on the quay); w its width
-PASSAGE_W = dict(foot=(-8.3, -20.604), top=(-9.759, -9.802), w=2.4)
+PASSAGE_W = dict(foot=(-8.3, -20.604), top=(-9.699, -10.248), w=2.4)
+# the west steps, from the lane straight on over the head of the passage: who comes up from the quay sees the next flight before them; and the swing of the lane north over that head, a
+# landing: `by` metres at x `at`, nothing `reach` m to each side of it (carve.profile), so that the lane's points east of it, and the houses along them, stay where they are
+WEST_STEPS = [(-9.7, -8.8), (-9.7, -8.25), (-9.6, -7.75), (-9.32, -7.33), (-8.9, -7.05), (-8.4, -6.95), (-6.3, -6.95), (-5.9, -6.89), (-5.54, -6.7), (-5.25, -6.41), (-5.06, -6.05), (-5.0, -5.65), (-5.0, -4.2)]      # its turns round: at a sharp one the upper treads stood over the lower
+LANE_SWING = dict(at=-10.6, reach=4.6, by=1.25)
 # the quay row's views, shared by its three pieces (row, lanes, second): its west end with the corner house, the middle by the sea stair, the sheds and the east end
 MARKET_VIEWS = (('arrival', (15.0, 8.6, -9.0, 0.0, 0.05)), ('hall', (9.2, 1.0, -38.0, 0.17, 0.18)), ('square', (6.0, 8.6, -7.5, 1.45, 0.0)), ('stall', (23.0, 8.6, -7.8, 1.0, 0.05)),
                 ('west_steps', (-7.4, 11.2, -4.8, 1.45, -0.15)), ('east', (25.0, 8.6, -8.4, 1.4, 0.05)), ('fallen', (3.5, 8.6, -8.0, -0.6, 0.05)),

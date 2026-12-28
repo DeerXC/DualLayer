@@ -6,11 +6,14 @@ The plan reads the numbers of the game (tools/map/island: spec, lots, finds) and
 Prototypes: Procida and Corricella (the quay of tall houses, the roofs over it, the steps between them), Manarola (the terraces). The aim: a small place in which
 every corner gives something and every place has something to read.
 """
+import math
+
 import numpy as np
+from shapely import get_parts
 from shapely.geometry import Point, Polygon
 from shapely.ops import unary_union
 
-from island import finds as island_finds, lots, spec, world
+from island import finds as island_finds, land, lots, spec, world
 from island.geo import spline
 from island.parts import harbour
 from island.parts.blocks import Frame
@@ -26,7 +29,16 @@ def yf(x):
 
 QUAY, SQUARE, SHEDS = 1.0, spec.SQUARE_Z, spec.SHEDROOF_Z
 _LX = list(range(-14, 45, 4))
-LANE = ([(x, yf(x) + 16.5 + (0 if x < 36 else (x - 36) * 0.6)) for x in _LX], [float(np.interp(x, [-14, -7, 0, 7.1, 14.2, 21.2, 28.3, 35.2, 42.1], [6.8, 7.3, 7.6, 7.3, 7.5, 6.9, 7.0, 6.5, 5.8])) for x in _LX])
+_LX = sorted(_LX + [-12, -8])                                  # (two more where the lane swings over the head of the passage)
+
+
+def lane_swing(x):
+    """How far the lane swings north at x (spec.LANE_SWING)."""
+    w = spec.LANE_SWING
+    return w['by'] * math.cos(0.5 * math.pi * min(abs(x - w['at']) / w['reach'], 1.0)) ** 2
+
+
+LANE = ([(x, yf(x) + 16.5 + (0 if x < 36 else (x - 36) * 0.6) + lane_swing(x)) for x in _LX], [float(np.interp(x, [-14, -8.4, 0, 7.1, 14.2, 21.2, 28.3, 35.2, 42.1], [7.0, 7.05, 8.1, 7.3, 7.5, 6.9, 7.0, 6.5, 5.8])) for x in _LX])
 HALL_LANE = ([(-9.4, -5.3), (-4.1, -2.1), (1.5, 1.4), (6.7, 4.3), (12.6, 6.2), (18.8, 6.7), (24.7, 6.2), (31.1, 5.2), (37.5, 4.2)], [11.3, 12.2, 13.1, 15.0, 16.8, 17.2, 15.6, 13.8, 12.4])
 
 
@@ -52,13 +64,14 @@ def slice_plan(made=None):
     square = Platform('square', rect(3.5, -9.2, 26.5, -3.4), SQUARE, M, 'street', name='the market square')
     sea_stair = Platform('sea_stair', rect(12.5, -21.4, 17.5, -9.2), ([(15, -21.4), (15, -9.2)], [QUAY, SQUARE]), H, 'stair', name='the sea stair')
     pw = spec.PASSAGE_W
-    passage = Platform('passage', strip([pw['foot'], pw['top']], pw['w']), ([pw['foot'], pw['top']], [QUAY, 6.9]), H, 'stair', 'the net-loft passage')
+    passage = Platform('passage', strip([pw['foot'], pw['top']], pw['w']), ([pw['foot'], pw['top']], [QUAY, land.COURTS['loft']['z']]), H, 'stair', 'the net-loft passage')
     east_stair = Platform('east_stair', rect(40.7, -24.8, 43.3, -10.0), ([(42.0, -24.8), (42.0, -10.0)], [QUAY, 5.9]), H, 'stair', name='the east stair')
     built = unary_union([b['poly'] for b in blds if b['kind'] != 'tower'])
     lane = Platform('lane', strip(LANE[0], 3.0).difference(square.poly).difference(sea_stair.poly).difference(built).difference(passage.poly).difference(east_stair.poly), LANE,
                     H, 'street', name='the warehouse lane', exit='the mule road')
     hall_lane = Platform('hall_lane', strip(HALL_LANE[0], 2.6), HALL_LANE, M, 'street', name='the hall lane', exit='the borgo and the olive slope')
-    P += [square, sea_stair, passage, east_stair, lane, hall_lane]
+    landing = Platform('landing', max(get_parts(Polygon(land.COURTS['loft']['at']).difference(lane.poly).difference(passage.poly)), key=lambda q: q.area), land.COURTS['loft']['z'], H, 'street', name='the landing of the net-loft passage')
+    P += [square, sea_stair, passage, east_stair, lane, landing, hall_lane]
 
     # --- the quay, the pier, the gangway and the mole
     cf = harbour.coping_front()                                                       # the quay is walked to the front of its coping
@@ -128,7 +141,9 @@ def slice_plan(made=None):
                      'the stall stair behind its portal')
     st_east = Platform('st_east', strip([(34.5, -10.6), (35.0, 4.2)], 2.2).difference(lane.poly).difference(hall_lane.poly), ([(34.5, -10.6), (35.0, 4.2)], [6.8, 13.3]), M, 'stair',
                        name='the orchard stair')
-    st_west = Platform('st_west', strip([(-4.0, -10.0), (-7.9, -3.9)], 2.0).difference(lane.poly).difference(hall_lane.poly), ([(-4.0, -10.0), (-7.9, -3.9)], [7.6, 11.5]), M, 'stair',
+    run = np.r_[0.0, np.cumsum(np.hypot(*np.diff(np.array(spec.WEST_STEPS), axis=0).T))]
+    west_z = [float(z) for z in np.interp(run, [0.0, run[-1]], [land.COURTS['loft']['z'], land.COURTS['west']['z']])]
+    st_west = Platform('st_west', strip(spec.WEST_STEPS, 2.0).difference(lane.poly).difference(landing.poly).difference(hall_lane.poly), (spec.WEST_STEPS, west_z), M, 'stair',
                        name='the west steps')
     terr = [Platform(f't{k + 1}', rect(o['x0'], o['y0'], o['x1'], o['y1']), o['top'], M, 'terrace', name=f"the orchard, terrace {k + 1}") for k, o in enumerate(spec.ORCHARD)]
     terr[2].exit = 'the olive slope'

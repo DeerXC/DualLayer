@@ -14,7 +14,7 @@ from . import finds, lots, net, sight, spec, terrain as T, ways as Wy, world
 from .parts import houses
 
 KNOWN_OPEN = {'every dead end gives something': ('cliffstair_w, upperarch_n', "cliffstair_w ends at the foot of the cliff and upperarch_n at a closed way (ways.py): neither has a thing to find yet"),
-              'two ways from the quay to the lighthouse share no stretch': ('1 routes, shortest 115 m', 'the second route runs over closed ways (ways.py)'),
+              'two ways from the quay to the lighthouse share no stretch': ('1 routes, shortest 118 m', 'the second route runs over closed ways (ways.py)'),
               'the aerial thread (8.8) has two or more clues in more than one district': ('0 clues', 'its clues are talk, photos and things read (data/clues.tsv, DESIGN 8.8): this check counts the finds alone'),
               'the sea watch thread (8.9) has two or more clues in more than one district': ('0 clues', 'its clues are talk, photos and things read (data/clues.tsv, DESIGN 8.9): this check counts the finds alone'),
               'the stair thread (8.10) has two or more clues in more than one district': ('3 clues in market', 'every clue of DESIGN 8.10 stands round the stall stair, in the market: a clue in a second district is the author\'s call'),

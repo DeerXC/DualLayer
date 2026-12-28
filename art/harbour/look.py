@@ -394,11 +394,12 @@ def build_rail(M):
     frame, run = passage_frame()
     b = kit.Builder(frame)                                                                             # u across the stair, v up it from its foot
     u = -P["width"] / 2 + 0.12
-    n = round(run / P["post"])
+    long, top = run * P["rail"], P["z0"] + (P["z1"] - P["z0"]) * P["rail"]
+    n = round(long / P["post"])
     for k in range(n + 1):
-        y, z = run * k / n, P["z0"] + (P["z1"] - P["z0"]) * k / n
+        y, z = long * k / n, P["z0"] + (top - P["z0"]) * k / n
         b.tube(M["iron"], (u, y, z), (u, y, z + 0.95), 0.018, n=5)
-    b.tube(M["iron"], (u, 0.0, P["z0"] + 0.95), (u, run, P["z1"] + 0.95), 0.025, n=6)
+    b.tube(M["iron"], (u, 0.0, P["z0"] + 0.95), (u, long, top + 0.95), 0.025, n=6)
     b.objects("passage")
 
 

@@ -80,7 +80,7 @@ def court_of_the_light():
             q = q.buffer(-F['worn'], join_style='mitre').buffer(F['worn'], quad_segs=1)
             colour = Q['colours'][rng.integers(len(Q['colours']))]
             if q.geom_type == 'Polygon' and q.area >= F['least'] and not mouth.contains(q.centroid):
-                stones.append((q.simplify(0.01), colour, high))
+                stones.append((q.simplify(0.01), colour, high, (F['tilt'], F['proud'])))
             d = end
         r += Q['rows']
     walled = unary_union([ring(0.0, 9.0, d0, d1) for d0, d1, _foot in S['walls']])
@@ -88,7 +88,7 @@ def court_of_the_light():
 
 
 def lay_floors(t, blds):
-    """(stones, grass): the stones of the floors, each a Polygon with its colour and the height of its court, and the strips of grass as one shape. A stone laid later is cut by those laid before it, the
+    """(stones, grass): the stones of the floors, each a Polygon with its colour, the height of its court and how much it may tilt and stand proud, and the strips of grass as one shape. A stone laid later is cut by those laid before it, the
     ways first and the ring after them; what is left smaller than `least` m², or lies less than `inside` of itself in the court, is not laid."""
     F = L.FLAGGED
     houses = [b['poly'] for b in blds]
@@ -99,7 +99,7 @@ def lay_floors(t, blds):
         rng = seeded('court floor', name)
         held = seats(t, court)
         room = court.buffer(F['past']).difference(unary_union(houses + held + [flights]))
-        laid = [q for line in floor['ways'] for q in way_stones(LineString(line), F['wide'], rng)]
+        laid = [q for line in floor['ways'] for q in way_stones(LineString(line), floor.get('wide', F['wide']), rng)]
         for seat in held:
             laid += ring_stones(seat.centroid.coords[0], seat, rng)
         taken = Polygon()
@@ -111,8 +111,8 @@ def lay_floors(t, blds):
             if q.geom_type != 'Polygon' or q.area < F['least'] or q.intersection(court).area < F['inside'] * q.area:
                 continue
             taken = taken.union(q.buffer(F['joint']))
-            stones.append((q.simplify(0.01), colour, L.COURTS[name]['z']))
-        kept = unary_union([LineString(line).buffer(F['wide'] / 2 + 0.1) for line in floor['ways']])
+            stones.append((q.simplify(0.01), colour, L.COURTS[name]['z'], (floor.get('tilt', F['tilt']), floor.get('proud', F['proud']))))
+        kept = unary_union([LineString(line).buffer(floor.get('wide', F['wide']) / 2 + 0.1) for line in floor['ways']])
         beside = [h.buffer(F['grass'] + 0.12) for h in houses if h.distance(court) < 0.5]        # past the plinth, all round the house
         grass.append(unary_union(beside).difference(unary_union(houses + [kept, flights, taken])))
     return stones, unary_union(grass)
@@ -132,7 +132,7 @@ def flags(t):
     down to its lane. Laid are only the stones on the level of the court, and none that lies by itself (`company`)."""
     F, H = L.FLAGGED, t['Hc']
     out = []
-    for q, colour, level in t['floors'][0]:
+    for q, colour, level, (tilt, proud) in t['floors'][0]:
         q = shapely.geometry.polygon.orient(q)
         pts = np.array(q.exterior.coords)[:-1]
         tris = np.array([np.array(p.exterior.coords)[:3] for p in shapely.get_parts(shapely.constrained_delaunay_triangles(q))])
@@ -141,12 +141,12 @@ def flags(t):
         corners = T.surface(H, *tris.reshape(-1, 2).T).reshape(-1, 3)
         stone = (corners @ WITHIN.T).ravel()
         lift = max(float((ground - stone).max()), 0.0) + F['over']
-        if (stone + lift - ground).max() > F['proud']:                           # a bump or a ledge under it: no stone
+        if (stone + lift - ground).max() > proud:                           # a bump or a ledge under it: no stone
             continue
         if np.abs(corners - level).max() > F['level']:                           # where the ground leaves the level for a lane or a bank the floor ends
             continue
         fall = np.linalg.lstsq(np.c_[tris.reshape(-1, 2), np.ones(3 * len(tris))], corners.ravel(), rcond=None)[0][:2]
-        if math.hypot(*fall) > F['tilt']:                                        # and where it begins to fall: tilted stones there lay like shards
+        if math.hypot(*fall) > tilt:                                        # and where it begins to fall: tilted stones there lay like shards
             continue
         high = lambda p: (*p, float(T.surface(H, p[:1], p[1:])[0]) + lift)
         out.append(('flag', [high(p) for p in pts], 1.0, colour, [[high(p) for p in tri] for tri in tris]))

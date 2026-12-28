@@ -63,20 +63,20 @@ def hold(t):
             tall = gaussian_filter1d(np.minimum(high - low, c['most'])[a:b], 1.5, mode='nearest')
             top = low[a:b] + tall                                             # a coping does not sag between two higher places: a hollow is filled to the lower of them, `sag` m at most
             top = np.minimum(np.minimum(np.maximum.accumulate(top), np.maximum.accumulate(top[::-1])[::-1]), top + c['sag'])
-            out.append(dict(p=q, low=gaussian_filter1d(low[a:b], 1.0, mode='nearest'), top=top, front=c['off'] + T.RES, off_house=c['ground']))
+            out.append(dict(p=q, low=gaussian_filter1d(low[a:b], 1.0, mode='nearest'), top=top, front=c['off'] + T.RES, ledge=c['ledge'], off_house=c['ground']))
     for w in c['placed']:
         p = shapely.get_coordinates(LineString([w['a'], w['b']]).segmentize(c['every']))
-        out.append(dict(p=p, low=np.linspace(*np.broadcast_to(w['low'], 2), len(p)), top=np.linspace(*np.broadcast_to(w['top'], 2), len(p)), front=w['front'], off_house=c['house']))
+        out.append(dict(p=p, low=np.linspace(*np.broadcast_to(w['low'], 2), len(p)), top=np.linspace(*np.broadcast_to(w['top'], 2), len(p)), front=w['front'], ledge=w.get('ledge', c['ledge']), off_house=c['house'], alone=w.get('alone', False), flush=w.get('flush', False)))
     houses = distance_transform_edt(~t['footprint']) * T.RES
     for pc in out:
         ls = LineString(pc['p'])
-        win = T.window(ls.buffer(max(c['ledge'], pc['front']) + T.RES).bounds)
+        win = T.window(ls.buffer(max(pc['ledge'], pc['front']) + T.RES).bounds)
         pts = shapely.points(T.GX[win], T.GY[win])
         s, d = shapely.line_locate_point(ls, pts), shapely.distance(ls, pts)
         q, ahead = (shapely.get_coordinates(shapely.line_interpolate_point(ls, np.minimum(s + e, ls.length)).ravel()).reshape(*s.shape, 2) for e in (0.0, 0.05))
         left = (ahead - q)[..., 0] * (T.GY[win] - q[..., 1]) - (ahead - q)[..., 1] * (T.GX[win] - q[..., 0]) > 0
         along = shapely.line_locate_point(ls, shapely.points(pc['p']))
         inside = (s > 1e-6) & (s < ls.length - 1e-6) & ~t['kept'][win] & (houses[win] > pc['off_house'])
-        H[win] = np.where(inside & left & (d <= c['ledge']), np.interp(s, along, pc['top']), H[win])
+        H[win] = np.where(inside & left & (d <= pc['ledge']), np.interp(s, along, pc['top']), H[win])
         H[win] = np.where(inside & ~left & (d <= pc['front']), np.minimum(H[win], np.interp(s, along, pc['low'])), H[win])
     return out

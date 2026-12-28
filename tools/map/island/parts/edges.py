@@ -143,6 +143,7 @@ def plan_stairs_walls(t, blds):
     lane_tree = STRtree(lane_boxes)
     walked = [i for i, w in enumerate(ways) if not w.get('closed')]                 # a way that nobody walks takes no wall from the lane beside it: the hall lane had an open drop to one
     shrines = [f.xy for f in t.get('finds', ()) if f.prop == 'shrine']
+    alone = unary_union([LineString(pc['p']) for pc in t['cut_walls'] if pc.get('alone')]).buffer(0.9)      # where a wall of the cuts is the flight's too (land.CUT_WALL placed)
     out = []
     for w in ways:                 # stairs: one solid each (blocks.stair_solid), narrowed where a house is near; the cheek walls beside it
         if w['kind'] != 'stair' or w.get('aloft'):
@@ -184,6 +185,8 @@ def plan_stairs_walls(t, blds):
                 return None
             if any(ways[k] is not w and lane_boxes[k].contains(Point(*q)) for k in lane_tree.query(Point(*q))):
                 return None                                                    # nor across another way: a lane that crosses the head of a stair is walked through
+            if alone.contains(Point(*q)):
+                return None
             if foot.contains(Point(*q)) or seat.intersects(LineString([q - tv / 2, q + tv / 2])):              # nor before the bench beside the stair
                 return None
             under = [float(T.height_at(H, *(q + tv * f + nrm * o))) for f in (-0.5, 0.0, 0.5) for o in (-0.5, -0.15, 0.15, 0.5)]

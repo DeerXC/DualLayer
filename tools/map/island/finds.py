@@ -95,9 +95,9 @@ def harbour():
     a(F('crane', 'landmark', 37.4, -26.2, 'AB', 'the crane of the slipway'))
     a(F('east stair cat', 'story', 42.0, -23.4, 'AB', 'the lamp at the foot of the east stair: a cat on the step (A); its saucer (B)', prop='cat_saucer'))
     # ---- the warehouse lane
-    a(F('lane nets', 'story', -11.8, -11.08, 'A', "nets hung across the lane from wall to wall, drying: the way runs under them", prop='nets_hung', span=3.0))
+    a(F('lane nets', 'story', -12.6, -10.2, 'A', "nets hung across the lane from wall to wall, drying: the way runs under them", prop='nets_hung', span=5.2))
     a(F('warehouse doors', 'story', 40.0, -9.3, 'AB', 'barrels of the fair (A); the doors burst by the sea, salt on the stone (B)', prop='barrels'))
-    a(F('mule trough', 'story', -12.3, -10.0, 'AB', 'a trough and a ring for the mules against the bank: the mule road begins', prop='trough', against_wall=True, over=-0.05))
+    a(F('mule trough', 'story', -12.5, -8.7, 'AB', 'a trough and a ring for the mules against the bank: the mule road begins', prop='trough', against_wall=True, over=-0.05))
     return f
 
 
@@ -119,7 +119,7 @@ def market():
     a(F('orchard ladders', 'story', 39.6, -7.0, 'A', "olive pickers' ladders and baskets", on='orchard1', prop='ladders_baskets', district=d))
     a(F('mason wall', 'reward', 40.0, -2.4, 'B', "the mason's stone garden wall, standing, his mark cut in its cap", 'Q2', on='orchard2', look='cap stone', read="THE MASON'S WALL HOLDS. HIS MARK IS ON THE CAP: A SQUARE WITH A CROSS. HE BUILT WELL.", district=d))
     a(F('orchard view', 'view', 40.0, 0.8, 'AB', 'the top of the orchard: the east cove and the sea', on='orchard3', district=d))
-    a(F('niche', 'story', -6.4, -6.6, 'AB', 'a niche with a candle half way up the west steps', prop='shrine', district=d))
+    a(F('niche', 'story', -9.3, -6.2, 'AB', 'a niche with a candle at the first turn of the west steps, over the net-loft passage', prop='shrine', face=(0.0, -1.0), district=d))
     a(F('orchard gate', 'story', 37.6, 4.2, 'AB', 'a gate into the orchard: open (A), off its hinges (B)', prop='gate', district=d))
     return f
 

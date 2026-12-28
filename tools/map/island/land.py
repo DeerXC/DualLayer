@@ -126,7 +126,7 @@ FORM_AT = dict(region=[(-48.0, -10.0), (-50.0, -30.0), (-28.0, -30.0), (-27.0, -
 COURTS = dict(
     east=dict(at=[(24.4, 5.2), (24.3, 3.5), (28.2, 2.5), (30.8, 1.6), (34.3, 0.4), (36.3, 0.4), (36.3, 2.8), (39.0, 4.0), (39.6, 6.6), (38.2, 9.6), (36.3, 11.2), (32.7, 11.5), (29.4, 12.1), (28.2, 12.6), (23.5, 8.9)], z=13.2, ease=2.0, hold=0.6,
               houses=[(24.4, 12.6, 5.4, 5.0, 38.0, 'sayo'), (33.0, 13.9, 6.0, 5.2, -8.0, 'ana')]),
-    west=dict(at=[(-12.6, -7), (-11.2, -7.6), (-9.9, -7), (-9.2, -5.9), (-7.2, -5.5), (-5.2, -5.3), (-3.3, -3.8), (-3.6, -2.1), (-5.4, -1.4), (-10.7, 0), (-11, 1.7), (-12.5, 1.7), (-12.7, -0.4), (-12.1, -1.5)], z=11.5, ease=2.5, hold=0.6,
+    west=dict(at=[(-12.6, -7), (-11.2, -7.6), (-11.3, -5.5), (-8.6, -5.3), (-6.8, -5.2), (-6.7, -4.7), (-4.6, -4.5), (-3.3, -3.8), (-3.6, -2.1), (-5.4, -1.4), (-10.7, 0), (-11, 1.7), (-12.5, 1.7), (-12.7, -0.4), (-12.1, -1.5)], z=11.5, ease=2.5, hold=0.6,
          houses=[(-14.3, -4.0, 5.2, 5.0, 86.0, 'aji'), (-7.8, 0.9, 5.0, 3.8, -14.0, 'buri')]),
     mule=dict(at=[(-29.8, -12.8), (-31.4, -14.65), (-34.6, -15.2), (-37, -15), (-38.4, -15.1), (-39.2, -9.8), (-38.7, -8.5), (-34.7, -4.9), (-33.4, -5.9), (-31, -6.2), (-31.4, -8.6), (-29.8, -10.2)], z=13.8, ease=2.5, hold=0.6,
          houses=[(-38.0, -6.6, 5.0, 3.8, 36.0, 'iwa'), (-41.2, -13.6, 5.0, 4.8, 98.0, 'masu')]),
@@ -134,17 +134,19 @@ COURTS = dict(
          houses=[(-22.4, 41.4, 4.8, 4.6, 90.0, 'tobi'), (-10.9, 44.6, 6.4, 4.8, 3.0, 'hamo')]),
     north_east=dict(at=[(11.2, 34.4), (17, 33.7), (24.2, 34), (25, 36), (21.4, 38.2), (18.2, 38.6), (12.2, 39.8), (11.2, 37.4)], z=13.2, ease=2.5, hold=0.6,
          houses=[(15.6, 41.4, 6.0, 4.8, -10.0, 'shira')]),
+    loft=dict(at=[(-13.2, -10.2), (-8.4, -10.2), (-8.2, -8.9), (-8.4, -8.6), (-10.9, -8.6), (-11.0, -8.4), (-13.2, -8.4)], z=6.96, ease=2.0, hold=0.3, houses=[]),      # the landing of the net-loft passage in the lower lane
     well=dict(at=[(5.4, 30.0), (5.4, 26.3), (11.4, 26.3), (11.4, 30.0)], z=20.1, ease=2.5, hold=0.6, houses=[]),      # the well of the upper lane
 )
 
-# the floors of the courts (parts/floors.py): `ways`: the middle lines of the flagged ways, from every way in to every door
+# the floors of the courts (parts/floors.py): `ways`: the middle lines of the flagged ways, from every way in to every door; `wide`, `tilt`, `proud`: a floor's own in place of FLAGGED's (the landing of the passage lies in a lane that rises)
 COURT_FLOORS = dict(
     east=dict(ways=[[(23.4, 7.25), (27.1, 6.3), (30.0, 6.3), (35.0, 6.6), (37.6, 6.95), (39.6, 7.15)],      # the hall lane to the olive path
                     [(30.0, 4.2), (30.0, 6.3)], [(35.0, 4.2), (34.95, 6.6)], [(38.8, 6.2), (37.6, 6.95)],      # the stall stair, the great stair, the orchard
                     [(25.94, 10.63), (27.6, 8.6), (28.4, 6.3)], [(32.64, 11.33), (32.3, 9.0), (32.2, 6.4)],    # sayo, ana
                     [(26.33, 2.93), (26.8, 4.4), (27.6, 6.3)], [(32.37, 1.74), (32.7, 3.6), (32.8, 6.4)]]),    # the two stall houses
     west=dict(ways=[[(-3.3, -2.15), (-6.5, -4.1), (-9.0, -4.35), (-11.81, -4.17)],                             # the hall lane to aji
-                    [(-8.4, -5.0), (-8.3, -4.3)], [(-8.26, -0.94), (-8.5, -2.6), (-8.6, -4.3)]]),              # the stair, buri
+                    [(-5.0, -4.2), (-5.2, -3.4)], [(-8.26, -0.94), (-8.5, -2.6), (-8.6, -4.3)]]),              # the stair, buri
+    loft=dict(ways=[[(-9.7, -10.25), (-9.6, -8.65)], [(-11.3, -9.6), (-8.0, -9.55)]], wide=2.4, tilt=0.25, proud=0.1),                     # the passage to the west steps; the lane across them
     mule=dict(ways=[[(-29.6, -11.45), (-32.4, -11.2), (-34.6, -11.2), (-36.6, -12.2), (-38.82, -13.27)],       # the mule road to masu
                     [(-30.9, -7.0), (-33.0, -8.5), (-34.1, -9.8), (-34.6, -11.2)], [(-36.88, -8.14), (-36.0, -9.7), (-35.2, -11.3)]]),     # its climb, iwa
     north_west=dict(ways=[[(-7.2, 37.3), (-10.3, 38.9), (-14.0, 40.6), (-17.0, 41.4), (-20.1, 41.4)], [(-10.77, 42.2), (-11.0, 40.6), (-11.6, 39.5)]]),     # the lane to tobi; hamo
@@ -343,7 +345,7 @@ PLANTS = dict(
           ('shrub', -34.1, 7.95, 0.42, 'planter', 90), ('shrub', -35.9, 1.4, 0.5, 'pot', 0),           # the tower's east foot; the corner of the porch
           ('pine', -28.9, 0.6, 0.72, 'pit', 0),
           # one large tree in each court (DESIGN 7.2)
-          ('pine', 37.0, 8.6, 1.2, 'seat', 0), ('pine', -10.2, -6.2, 1.0, 'seat', 0), ('pine', -31.85, -13.8, 1.25, 'seat', 0), ('pine', -18.3, 38.2, 1.12, 'seat', 0),
+          ('pine', 37.0, 8.6, 1.2, 'seat', 0), ('pine', -9.9, -2.3, 1.0, 'seat', 0), ('pine', -31.85, -13.8, 1.25, 'seat', 0), ('pine', -18.3, 38.2, 1.12, 'seat', 0),
           ('pine', 13.0, 35.2, 1.12, 'seat', 0),
           ('shrub', -2.75, 18.75, 0.42, 'pot', 0)),      # the lighthouse's court, past the bench
     # metres. A pot: its radius at the rim and its height; a planter: long, wide and high, with plants at `at` along it; a pit: the side of its kerb and its height; a seat: a pit whose kerb is wide and high enough to sit on
@@ -471,10 +473,17 @@ TERRACE_WALL = dict(front=0.3, back=0.3, batter=0.1, foot=0.3, shade=0.3, cap=0.
 # where a way is cut into a bank a wall of the same make holds it (parts/cutwalls.py), its line `off` m past the edge of the way, rounded over `round` m and then straight within `simplify`, a point at least
 # every `every` m, in pieces of at least `length`: where the ground rises `rise` m or more within `reach` m, and at most `most` m high; behind it a ledge `ledge` m deep; `house`, `flight`, `plant`: metres kept
 # off each, `ground`: off a house, whose floor is laid on the ground round it, the ground keeps its height; `placed`: the walls the rule does not find, from a to b with the bank on the left, the ground level `front` m
-# before them, `low` and `top` one height or that at each end; `batter`: less than a terrace's, for its face is higher and its foot must stay off the way
+# before them, `low` and `top` one height or that at each end, `ledge` where there is no room for the common one, `alone` where it is the wall of a flight too, which gets none of its own before it, `flush` where its cap is level with the way it holds, whose edge it is; `batter`: less than a terrace's, for its face is higher and its foot must stay off the way
 CUT_WALL = dict(off=0.75, sag=1.5, round=0.8, simplify=0.3, every=1.6, length=2.2, rise=1.2, reach=1.6, most=4.2, ledge=1.0, house=0.3, ground=1.3, flight=0.45, plant=1.8, batter=0.06,
                 placed=(dict(a=(29.0, -12.45), b=(33.8, -12.45), low=5.1, top=7.1, front=1.3),        # the lane over the roofs of the sheds, left of the little stair
-                        dict(a=(-5.2, -7.3), b=(-2.0, -4.7), low=8.6, top=11.6, front=2.2),          # the court over the west steps
+                        dict(a=(-3.5, -5.8), b=(-2.0, -4.9), low=8.6, top=11.6, front=1.2),          # the court over the west steps
+                        dict(a=(-14.2, -7.95), b=(-11.15, -7.85), low=7.0, top=11.2, front=0.6),       # the house over the landing of the net-loft passage
+                        dict(a=(-11.15, -7.85), b=(-11.1, -5.4), low=(7.0, 7.9), top=11.6, front=0.7, alone=True),      # the court over the first of the west steps
+                        dict(a=(-11.1, -5.45), b=(-6.5, -5.45), low=(7.9, 9.8), top=11.6, front=0.7, alone=True),
+                        dict(a=(-8.18, -8.17), b=(-3.55, -8.0), low=(7.05, 8.15), top=(9.65, 10.6), front=0.8, ledge=0.3),
+                        dict(a=(-3.55, -8.0), b=(-3.5, -5.8), low=(8.15, 8.7), top=(10.5, 11.2), front=1.2, ledge=0.3),      # the turn of the west steps over the lane
+                        dict(a=(-7.95, -10.4), b=(-7.6, -12.9), low=(6.7, 5.4), top=(7.25, 7.35), front=0.6, flush=True),      # the lane beside the last treads of the passage, right and left
+                        dict(a=(-11.15, -12.3), b=(-11.2, -10.35), low=(5.8, 6.6), top=7.03, front=0.6, flush=True),
                         dict(a=(19.0, 33.94), b=(13.0, 33.56), low=13.2, top=17.5, front=0.3),        # the flight over the path to the north landing
                         dict(a=(-30.7, -4.05), b=(-25.4, -0.65), low=(15.7, 18.3), top=24.6, front=0.6),     # the church square over the mule road
                         dict(a=(-4.3, 2.2), b=(0.8, 2.6), low=13.2, top=17.2, front=1.2),        # the lane over the court of the west steps

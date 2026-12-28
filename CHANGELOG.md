@@ -978,6 +978,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The blow of the surge is heard as the water reaches the quay, 2.15 s later than before (2026-12-28, DESIGN 5.1, `tools/sound/sounds.toml`).
 - `dlmap clash` finds what runs through walls, rock and ground, and one measure of detail holds for the whole island (2026-12-28, DESIGN 6.9 and 7.10).
 - A sheer bank beside a way is a wall of laid stone with a coping, and no longer a stripe of grass or earth (2026-12-28, DESIGN 7.13, `island/parts/banks.py`).
+- The net-loft passage goes straight on into the west steps, with the lane passing between them as a flagged landing: its open top was taken for a dead end (2026-12-28, DESIGN 7.3).
 
 ## m1-models (done, 2026-11-17)
 

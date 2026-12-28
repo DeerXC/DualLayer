@@ -398,7 +398,8 @@ class IslandTest(unittest.TestCase):
             if k < len(walls) - len(c["placed"]):                                       # (those set by hand come last)
                 self.assertLessEqual(high.max(), c["most"] + 0.5, pc["p"][0])
             foot = LineString(pc["p"] - terraces.normals(pc["p"]) * (face["front"] + c["batter"] * c["most"]))
-            self.assertLess(foot.intersection(paved).length, 0.1 * foot.length, pc["p"][0])
+            if not pc.get("flush"):                                                     # (a wall under the edge of a way stands in nobody's way)
+                self.assertLess(foot.intersection(paved).length, 0.1 * foot.length, pc["p"][0])
         lines = unary_union([LineString(pc["p"]) for pc in walls])
         mid = self.t["rock"].tris.mean(axis=1)
         over = mid[:, 2] - beds.at_grid(self.t["Hc"], mid[:, 0], mid[:, 1]) > 0.3
