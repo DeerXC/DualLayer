@@ -29,15 +29,15 @@ windmills	point	effects	*		sounds/windmills.wav	the rack of paper windmills in t
 # played once
 bell	once	effects	noon	4	sounds/bell.wav	the opening bell, rung at noon and heard over the island
 gulls	once	effects	noon	12-35	sounds/gulls.wav	two gulls, far off
-ferry_horn	once	effects	noon	45-90	sounds/ferry_horn.wav	the ferry at the mole sounds its horn
+ferry_horn	once	effects	noon	45-90	recorded/ferry_horn.wav	the ferry at the mole sounds its horn
 thunder	once	effects	night	25-60	sounds/thunder.wav	thunder, far off
 waves	once	effects	*		sounds/waves.wav	the waves before the opening (DESIGN 5.1, beat 0)
-shutter	once	effects	*		sounds/shutter.wav	the instant camera's shutter, and the motor that rolls the print out
+shutter	once	effects	*		recorded/shutter.wav	the instant camera's shutter, and the motor that rolls the print out
 enter_photo	once	effects	*		sounds/enter_photo.wav	stepping into a photo
 back_to_night	once	effects	*		sounds/back_to_night.wav	holding Tab back to the night
 viewfinder_match	once	effects	*		sounds/viewfinder_match.wav	the moment leaking in when the viewfinder lines up (3.1)
 page_turn	once	effects	*		sounds/page_turn.wav	a page of the notebook (4)
-pencil	once	effects	*		sounds/pencil.wav	the pencil on the notebook (4)
+pencil	once	effects	*		recorded/pencil.wav	the pencil on the notebook (4)
 photo_hand	once	effects	*		sounds/photo_hand.wav	the photos fanned in the hand (3.11)
 photo_show	once	effects	*		sounds/photo_show.wav	a photo shown (3.11)
 untie	once	effects	*		sounds/untie.wav	a rope untied
@@ -46,14 +46,14 @@ put_down	once	effects	*			a lamp put down on stone (8.6)
 door	once	effects	*		sounds/door.wav	a door or a gate opened
 lamp_hung	once	effects	*		sounds/tie.wav	the lantern hung under the eaves (a rope tied, for now)
 lights_out	once	effects	*		sounds/back_to_night.wav	the lights of the island going out (the breath back to the night, for now)
-knock	once	effects	*			a knock at a door (5.2)
+knock	once	effects	*		recorded/knock.wav	a knock at a door (5.2)
 clockwork	once	effects	*			the clockwork of the lighthouse wound (5.4)
 cart	once	effects	*			the cart pushed (not in the core version)
 surge	once	effects	*		sounds/surge.wav	the storm surge over the quay (5.1, beat 5)
-stair_collapse	once	effects	*		sounds/stair_collapse.wav	the stair falling (5.1, beat 6)
+stair_collapse	once	effects	*		recorded/stair_collapse.wav	the stair falling (5.1, beat 6)
 lighthouse_out	once	effects	*		sounds/lighthouse_out.wav	the lighthouse going dark (5.1)
-boat_horn	once	effects	*		sounds/boat_horn.wav	a fishing boat's horn at sea (5.1)
-boat_crash	once	effects	*		sounds/boat_crash.wav	the boat striking the rocks (5.1)
+boat_horn	once	effects	*		recorded/boat_horn.wav	a fishing boat's horn at sea (5.1)
+boat_crash	once	effects	*		recorded/boat_crash.wav	the boat striking the rocks (5.1)
 # footsteps, 8 of a walk and 8 of a run in a file (sound/Steps.h); in the rain the ground is wet
 step_stone	step	effects	*		recorded/step_stone.wav	footsteps on dry stone
 step_stone_wet	step	effects	*		recorded/step_stone_wet.wav	footsteps on stone in the rain

@@ -468,20 +468,6 @@ def gulls(p, rng):
 
 
 @recipe
-def ferry_horn(p, rng):
-    return s.room(whistle(p["seconds"], p["notes"], p, rng), 2.8, p["wet"], 1400.0, rng)
-
-
-@recipe
-def boat_horn(p, rng):
-    """A small boat's horn, twice, thin and far off in the storm."""
-    out = np.zeros(s.count(p["at"][-1] + p["seconds"]))
-    for at in p["at"]:
-        s.lay(out, whistle(p["seconds"], p["notes"], p, rng), at)
-    return s.room(out, 2.5, p["wet"], 1800.0, rng)
-
-
-@recipe
 def waves(p, rng):
     """The waves on the black screen: a stretch of sea that comes up out of silence and goes back into it."""
     n = s.count(p["seconds"])
@@ -509,30 +495,6 @@ def surge(p, rng):
 
 
 @recipe
-def stair_collapse(p, rng):
-    """Stone that gives way: a crack, blocks that fall one on another, the small stones after them, and dust."""
-    n = s.count(p["seconds"])
-    out = np.zeros((2, n))
-    s.lay(out, crack(0.4, dict(hz=[300, 420], ring=0.12, snap=0.09, noise=1.6), rng), 0.0, 0.8)
-    for _ in range(p["blocks"]):
-        at = rng.gamma(2.2, 0.33) + 0.12
-        size = rng.uniform(0.3, 1.0)
-        hz = 58.0 / size ** 0.5
-        thud = s.struck(0.5, [[hz, 0.35, 1.0], [hz * 2.3, 0.18, 0.6], [hz * 4.1, 0.08, 0.4]])
-        thud += 0.9 * s.burst(0.5, [[80, -4], [350, 0], [1500, -6], [6000, -18]], 0.001, 0.22 * size + 0.05, rng)
-        s.lay(out, thud, at, size, rng.uniform(-0.6, 0.6))
-    k = s.count(0.02)
-    pebbles = [s.struck(0.02, [[hz, 0.005, 1.0], [hz * 1.9, 0.003, 0.6]]) for hz in np.exp(rng.uniform(6.6, 8.2, 14))]
-    t = np.arange(n) / s.RATE
-    fall = np.where(t < 0.5, t / 0.5, np.exp(-(t - 0.5) / p["pebbles_fall"]))
-    for side in range(2):
-        small = s.grains(n, p["pebbles"], pebbles, rng, 0.9, fall + 1e-6)
-        dust = s.noise(n, [[60, -4], [250, 0], [2000, -14], [9000, -30]], rng) * fall
-        out[side] += 0.35 * small[:n] + p["dust"] * dust
-    return s.room(out, 1.1, p["wet"], 2500.0, rng) * s.ease(n + s.count(1.1) + s.count(0.012), 0.0, 0.8)
-
-
-@recipe
 def lighthouse_out(p, rng):
     """The great lamp fails: the hum of its motor winds down, a switch falls, the glass ticks as it cools."""
     n = s.count(p["seconds"])
@@ -550,39 +512,7 @@ def lighthouse_out(p, rng):
     return s.room(out * s.ease(n, 0.2, 0.4), 1.8, p["wet"], 2800.0, rng)
 
 
-@recipe
-def boat_crash(p, rng):
-    """A wooden boat on the rocks: the blow, planks that break, and the wave that lifts it again."""
-    n = s.count(p["seconds"])
-    out = np.zeros((2, n))
-    for at, size in p["blows"]:
-        blow = s.struck(0.9, [[48, 0.7, 1.0], [77, 0.45, 0.8], [131, 0.25, 0.5]])
-        s.lay(out, blow + 0.7 * s.burst(0.9, [[60, 0], [300, -3], [1500, -14]], 0.002, 0.35, rng), at, 1.5 * size)
-        for _ in range(int(p["planks"] * size)):
-            s.lay(out, crack(0.6, p["crack"], rng), at + rng.exponential(0.22), rng.uniform(0.2, 0.8), rng.uniform(-0.5, 0.5))
-    wash = sea(n, p["sea"], rng) * s.ease(n, 2.0, 1.6)
-    return s.room(out + s.db(p["wash_db"]) * wash, 1.6, p["wet"], 2200.0, rng) * s.ease(n + s.count(1.6) + s.count(0.012), 0, 1.0)
-
-
 # ---- played once: the hands -------------------------------------------------------------------------------------------
-
-@recipe
-def shutter(p, rng):
-    """The instant camera: the button, the shutter's two clicks, then the motor that rolls the print out."""
-    out = np.zeros(s.count(p["seconds"]))
-    for at, gain, hz in p["clicks"]:
-        click = s.struck(0.06, [[hz, 0.03, 1.0], [hz * 1.83, 0.02, 0.7], [hz * 3.2, 0.012, 0.5]])
-        s.lay(out, click + 0.9 * s.burst(0.06, [[500, -8], [2500, 0], [9000, -6], [18000, -20]], 0.0003, 0.02, rng), at, gain)
-    n = s.count(p["motor_seconds"])
-    t = np.arange(n) / n
-    speed = p["motor_hz"] * (0.55 + 0.45 * np.minimum(t / 0.12, 1.0)) * (1.0 - 0.15 * np.sin(np.pi * t)) * (1 + 0.03 * np.sin(2 * np.pi * 9 * t))
-    phase = 2 * np.pi * np.cumsum(speed * (1 + 0.01 * s.slow(n, 0.04, -1, 1, rng))) / s.RATE
-    gears = sum(g * np.sin(k * phase + 0.4 * np.sin(phase / 7)) for k, g in ((1, 1.0), (2, 0.7), (3, 0.45), (5, 0.4), (9, 0.2)))
-    teeth = s.noise(n, [[600, -12], [2200, 0], [6000, -6], [14000, -22]], rng) * (0.45 + 0.55 * np.maximum(np.sin(phase / 2), 0) ** 3)
-    s.lay(out, (s.unit(gears) + 0.4 * teeth) * (1 + 0.35 * np.sin(2 * np.pi * 18 * p["motor_seconds"] * t)) * s.ease(n, 0.03, 0.05), p["motor_at"], p["motor"])
-    slide = paper(p["motor_seconds"], dict(moves=[[0.55, 0.3, 1.0]], creases=900, air=0.6, high_hz=7000.0), rng)
-    s.lay(out, slide, p["motor_at"] + 0.04, p["print"])
-    return s.round_filter(out, 180.0, 13000.0, 1)
 
 
 def breath(seconds, p, rng, back):
@@ -636,25 +566,6 @@ def photo_hand(p, rng):
 @recipe
 def photo_show(p, rng):
     return photo_hand(p, rng)
-
-
-@recipe
-def pencil(p, rng):
-    """Strokes of a pencil on paper: each a rasp as long as the stroke, brighter as the hand is faster."""
-    out = np.zeros(s.count(p["seconds"]))
-    at = 0.02
-    while at < p["seconds"] - 0.25:
-        length = rng.uniform(*p["stroke"])
-        n = s.count(length)
-        u = np.arange(n) / n
-        grit = s.noise(n, [[250, -16], [1200, -4], [3200, 0], [7000, -5], [16000, -24]], rng)
-        rough = 0.35 + 0.65 * np.clip(s.noise(n, [[20, 0], [150, 0], [400, -30]], rng) * 0.6 + 0.5, 0, 1.5)
-        table = s.noise(n, [[150, -10], [300, 0], [700, -4], [1500, -24]], rng)      # the desk under the paper sounds along
-        hand = np.sin(np.pi * u ** rng.uniform(0.6, 1.5)) ** 0.8
-        s.lay(out, (grit * rough + 0.4 * table) * hand, at, rng.uniform(0.5, 1.0))
-        s.lay(out, s.struck(0.04, [[380, 0.03, 1.0], [900, 0.015, 0.5]]), at, 1.2)
-        at += length + rng.uniform(*p["gap"])
-    return out
 
 
 @recipe

@@ -18,11 +18,22 @@ the numbers of tools/sound/recorded.toml. Each is at https://freesound.org/s/NUM
   640655  barkenov              Soft rain                                                    amb_night
   664162  bruno.auzet           soft rain drops                                              amb_night
   398740  Anthousai             rain - drops on porch                                        amb_night
-  574542  TRP                   Waves crashing on rocks spray CU storm at sea Irving Nature  amb_night
+  574542  TRP                   Waves crashing on rocks spray CU storm at sea Irving Nature  amb_night, boat_crash
                                 Park 190929
   838025  bruno.auzet           bubble lapping wave on concrete pier                         quay_sea
   616596  TRP                   120703 Waves on rocks, light crashing, water, Goderich       rock_sea
+  331709  tomschuetz            polaroid_600                                                 shutter
+  683677  B.Harkins             Pencil Circling on Paper                                     pencil
+  494569  775noise              Wooden door knock                                            knock
+  398415  bone666138            Ferry Horn                                                   ferry_horn
+  577494  TRP                   120616 Boat horn, harbour tour, NYC                          boat_horn
+  487142  craigsmith            R29-04-Crashing Collapse of Wood Building                    stair_collapse, boat_crash
+  869103  ozymandias37          Tall dead tree splintering then falling to ground with       boat_crash
+                                crashing Impact
 
 Worked on, not as recorded: the run of every ground is made out of its walk (the blow alone, more weight, a short tail);
 step_wood_wet is the dry boards with the splash of the wet stone over them; step_grass was wet and has its highs lowered;
-step_sand is the two recordings over each other. All have the rumble under 90 Hz and the steady hiss of the place taken off.
+step_sand is the two recordings over each other. The steps have the rumble under 90 Hz and the steady hiss of the place taken off.
+shutter leaves out the middle of the motor; boat_horn is raised 1.4 times and cut into two blasts; stair_collapse has the computed
+fall of stone blocks under it; boat_crash is three recordings after and over each other; the horns, the falls and the knock have
+an echo added.

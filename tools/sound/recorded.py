@@ -10,6 +10,7 @@ from scipy import signal
 from scipy.io import wavfile
 from scipy.ndimage import maximum_filter1d, uniform_filter1d
 
+import recipes
 import synth as s
 
 
@@ -222,4 +223,67 @@ def bed(p, load, loud):
     return out
 
 
-RECIPES = {"steps": steps, "bed": bed}
+def blocks(p, rng):
+    """Stone that gives way: a crack, blocks that fall one on another, the small stones after them, and dust."""
+    n = s.count(p["seconds"])
+    out = np.zeros((2, n))
+    s.lay(out, recipes.crack(0.4, dict(hz=[300, 420], ring=0.12, snap=0.09, noise=1.6), rng), 0.0, 0.8)
+    for _ in range(p["blocks"]):
+        at = rng.gamma(2.2, 0.33) + 0.12
+        size = rng.uniform(0.3, 1.0)
+        hz = 58.0 / size ** 0.5
+        thud = s.struck(0.5, [[hz, 0.35, 1.0], [hz * 2.3, 0.18, 0.6], [hz * 4.1, 0.08, 0.4]])
+        thud += 0.9 * s.burst(0.5, [[80, -4], [350, 0], [1500, -6], [6000, -18]], 0.001, 0.22 * size + 0.05, rng)
+        s.lay(out, thud, at, size, rng.uniform(-0.6, 0.6))
+    pebbles = [s.struck(0.02, [[hz, 0.005, 1.0], [hz * 1.9, 0.003, 0.6]]) for hz in np.exp(rng.uniform(6.6, 8.2, 14))]
+    t = np.arange(n) / s.RATE
+    fall = np.where(t < 0.5, t / 0.5, np.exp(-(t - 0.5) / p["pebbles_fall"]))
+    for side in range(2):
+        small = s.grains(n, p["pebbles"], pebbles, rng, 0.9, fall + 1e-6)
+        dust = s.noise(n, [[60, -4], [250, 0], [2000, -14], [9000, -30]], rng) * fall
+        out[side] += 0.35 * small[:n] + p["dust"] * dust
+    return s.room(out, 1.1, p["wet"], 2500.0, rng) * s.ease(n + s.count(1.1) + s.count(0.012), 0.0, 0.8)
+
+
+def side(x, kind, hz):
+    return signal.sosfiltfilt(signal.butter(2, hz, kind, fs=s.RATE, output="sos"), x, axis=-1)
+
+
+def once(p, load, loud):
+    """A sound played once, out of `pieces` of recordings, each at its own second."""
+    parts = []
+    for piece in p["pieces"]:
+        if "blocks" in piece:
+            x = blocks(piece["blocks"], np.random.default_rng(piece["blocks"]["seed"]))
+        else:
+            x = load(piece["from"])
+            x = np.broadcast_to(x, (2, x.shape[1]))
+        n = s.count(piece["seconds"])
+        if piece.get("loudest"):
+            power = np.convolve(np.mean(x ** 2, axis=0)[::480], np.ones(n // 480), "valid")     # to 10 ms
+            first = int(np.argmax(power)) * 480
+        else:
+            first = s.count(piece["first"])
+        x = x[:, first:first + n]
+        if "pitch" in piece:
+            x = signal.resample_poly(x, 1000, int(1000 * piece["pitch"]), axis=-1)
+        if "high" in piece:
+            x = side(x, "low", piece["high"])
+        x = x * s.ease(x.shape[1], piece.get("rise", 0.001), piece.get("fall", 0.05))
+        if p.get("even"):
+            x = x / np.sqrt(max(np.mean(x[:, i:i + 4800] ** 2) for i in range(0, max(x.shape[1] - 4800, 1), 1200)))
+        parts.append((s.count(piece["at"]), x * s.db(piece.get("db", 0.0))))
+    out = np.zeros((2, max(at + x.shape[1] for at, x in parts)))
+    for at, x in parts:
+        out[:, at:at + x.shape[1]] += x
+    if "hiss_db" in p:
+        out = clean(out, p["low"], p["hiss_db"])
+    out = side(out, "high", p["low"])
+    if "high" in p:
+        out = side(out, "low", p["high"])
+    if "room" in p:
+        out = s.room(out, p["room"][0], p["room"][1], 2500.0, np.random.default_rng(1))
+    return s.mono(out) if p["channels"] == 1 else out
+
+
+RECIPES = {"steps": steps, "bed": bed, "once": once}

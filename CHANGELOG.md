@@ -989,6 +989,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - A cliff hard beside a way is cut back so that the rock has room before it, the made crag under the stair of the lighthouse gives way to it, and a block of rock takes its chances from its place (2026-12-28, DESIGN 7.13, `island/parts/setback.py`).
 - The rock beside a way goes back in steps over the head of a walker, and the broken ends of its leaves are smaller (2026-12-29, DESIGN 7.13, `land.ROCKSKIN` higher).
 - The crown of a tree stays off a way and off the wall of its stair, or hangs 2 m over it (2026-12-29, DESIGN 6.13, `island/parts/planting.py`).
+- The shutter, the pencil, both horns, the stair's fall and the boat's crash cut from recordings, and a knock at the doors (2026-12-29, DESIGN 10.8, `tools/sound/recorded.toml`).
 
 ## m1-models (done, 2026-11-17)
 
