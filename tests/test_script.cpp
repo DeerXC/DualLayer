@@ -72,6 +72,7 @@ void TestParse()
     refused("10 wheel\n20 close\n", "line 1: wheel N");
     refused("10 click 5\n20 close\n", "line 1: click X Y");
     refused("10 report\n20 close\n", "line 1: report LABEL");
+    refused("10 costs\n20 close\n", "line 1: costs LABEL");
     refused("10 picture\n20 close\n", "line 1: picture FILE");
     refused("10 close\nten tap W\n", "line 2: no frame");
     refused("-5 tap W\n20 close\n", "line 1: a frame of 0 or more");

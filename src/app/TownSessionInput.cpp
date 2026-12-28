@@ -225,7 +225,8 @@ void TownSession::PlayInput()
         case script::Step::Kind::Wait:    // the run's own (PlayedRun::Look)
         case script::Step::Kind::Overlay: // a state of the run (PlayedRun::Overlay)
         case script::Step::Kind::Report:
-        case script::Step::Kind::Picture: // both once the frame is drawn (PlayReports, Render)
+        case script::Step::Kind::Costs:
+        case script::Step::Kind::Picture: // all once the frame is drawn (PlayReports, Render)
             break;
         }
     }
@@ -284,6 +285,12 @@ void TownSession::PlayReports(const Frame& frame)
 {
     while (const script::Step* step = m_run.NextReport())
     {
+        if (step->kind == script::Step::Kind::Costs)
+        {
+            std::fprintf(m_playOut, "%d %s costs | %s\n", m_run.Frame(), step->label.c_str(), CostText().c_str());
+            std::fflush(m_playOut);
+            continue;
+        }
         const std::wstring state = StateText(frame, L"fixed step", L"");
         std::string utf8(static_cast<std::size_t>(WideCharToMultiByte(CP_UTF8, 0, state.c_str(), -1, nullptr, 0, nullptr, nullptr)), '\0');
         WideCharToMultiByte(CP_UTF8, 0, state.c_str(), -1, utf8.data(), static_cast<int>(utf8.size()), nullptr, nullptr);

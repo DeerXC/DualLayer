@@ -94,7 +94,7 @@ class PlayedRun
         while (!m_waiting && m_report < m_steps.size() && m_steps[m_report].frame <= m_frame)
         {
             const Step& step = m_steps[m_report++];
-            if (step.kind == Step::Kind::Report)
+            if (step.kind == Step::Kind::Report || step.kind == Step::Kind::Costs)
             {
                 return &step;
             }

@@ -21,6 +21,9 @@
 //            FRAME wait            the script's clock stands from here until the game lets her walk: a scene may grow or shrink, and the
 //                                 steps after it need no new numbers. Not before a key that a scene waits for. After 30 s it goes on, and the log says so as an error
 //            FRAME report LABEL   one line `FRAME LABEL | state` is written to OUT (the state is the title bar's text)
+//            FRAME costs LABEL    one line `FRAME LABEL costs | parts` is written to OUT: the milliseconds of the GPU and the CPU, as
+//                                 --perf has them (tools/perf.ps1), of a page or a scene that only a run
+//                                 reaches; the median of the last 240 frames, so it stands that long first
 //            FRAME picture FILE   the picture of that frame is written to FILE (PNG): a strip of a motion in one run
 //            FRAME trace FILE     from then on every frame writes her joints in the world to FILE (Gpu::TracePlayer): a motion as
 //                                 the game shows it, with every layer over the clips (tools/skin/review.py measures it)
@@ -62,6 +65,7 @@ struct Step
         Walk,
         Wait,
         Report,
+        Costs,
         Picture,
         Trace,
         Eye,
@@ -258,9 +262,10 @@ inline bool Parse(const std::string& text, std::vector<Step>& steps, std::string
             }
             steps.push_back(step);
         }
-        else if (what == "report" || what == "picture" || what == "walk" || what == "trace")
+        else if (what == "report" || what == "costs" || what == "picture" || what == "walk" || what == "trace")
         {
             step.kind = what == "report" ? Step::Kind::Report
+                        : what == "costs" ? Step::Kind::Costs
                         : what == "walk" ? Step::Kind::Walk
                         : what == "trace" ? Step::Kind::Trace
                                           : Step::Kind::Picture;
@@ -271,7 +276,7 @@ inline bool Parse(const std::string& text, std::vector<Step>& steps, std::string
             }
             if (step.label.empty())
             {
-                error = "line " + std::to_string(number) + (what == "report" ? ": report LABEL" : ": " + what + " FILE");
+                error = "line " + std::to_string(number) + (what == "report" || what == "costs" ? ": " + what + " LABEL" : ": " + what + " FILE");
                 return false;
             }
             steps.push_back(step);
