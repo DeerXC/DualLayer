@@ -11,7 +11,7 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
 from .. import ground as G, land as L, sight, spec, terrain as T
-from ..geo import seeded
+from ..geo import length_along, seeded
 from . import beacon, houses as houses_, terraces, tubs
 
 
@@ -81,6 +81,7 @@ class Room:
         self.soil = t['land'] & ~t['lane'] & ~t['hole'] & (rock < t['Hc'] + 0.05)
         self.walls = unary_union([b['poly'] for b in blds] + [beacon.taken()])
         self.ways = unary_union([LineString(w['p']).buffer(w['w'] / 2) for w in t['ways']])
+        self.lines = [(LineString(w['p']), w['w'] / 2, length_along(w['p']), w['z']) for w in t['ways']]
         self.open = unary_union([Point(*spec.CHURCH_SQUARE).buffer(p['square']), Point(*spec.LIGHTHOUSE).buffer(p['lighthouse'])]
                                 + [Point(*o['xy']).buffer(p['bench']) for o in t['overlooks'].values()] + [Point(*at).buffer(p['bench']) for at in L.LOOKOUT['at'].values()])
         self.finds = unary_union([Point(*f.xy).buffer(p['find']) for f in t['finds']])
@@ -101,11 +102,20 @@ class Room:
         if under(self.t['Hc'], plant.kind, plant.x, plant.y, plant.size)[1] > L.STEEP:
             return False
         r, base, top = plant.crown()
+        if plant.kind != 'shrub' and self.in_a_way(at, r, base):
+            return False
         if plant.kind != 'shrub' and (self.open.contains(at) or self.views.contains(at)):
             return False
         if any(math.hypot(q.x - plant.x, q.y - plant.y) < L.PLANTS['apart'] * (r + q.crown()[0]) and base < q.crown()[2] and top > q.crown()[1] for q in self.plants):
             return False
         return not any(sight.crosses(eye, target, plant.x, plant.y, r + L.PLANTS['sight'], top + L.PLANTS['sight']) for eye, target in self.sights)
+
+    def in_a_way(self, at, r, base):
+        """True when a crown at `at` comes over a way, or into the wall beside it, lower than a head may pass under it."""
+        for line, half, along, z in self.lines:
+            if line.distance(at) < half + r + L.PLANTS['beside'] and base < np.interp(line.project(at), along, z) + L.PLANTS['head']:
+                return True
+        return False
 
     def add(self, plant):
         """Puts the plant if it fits; says whether it did."""

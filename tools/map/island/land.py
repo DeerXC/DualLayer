@@ -329,7 +329,7 @@ PLANTS = dict(
             ('shrub', 4.1, 16.7, 0.65), ('shrub', 4.5, 19.0, 0.6), ('shrub', 13.9, 15.8, 0.65),
             ('shrub', 41.2, 9.1, 0.7), ('shrub', 43.0, 10.6, 0.8),      # the slope beside the top of the olive path, where `bare` keeps the trees off
             # olives where the banks of the courts (DESIGN 7.2) and the north valley are gentle enough
-            ('olive', -40.7, -0.7, 0.93), ('olive', -42.7, -1.2, 0.87), ('olive', -1.6, 41.7, 0.93), ('olive', -5.6, 39.7, 0.9), ('olive', -2.9, 45.4, 1.0),
+            ('olive', -40.7, -0.7, 0.93), ('olive', -42.7, -1.2, 0.87), ('olive', -1.6, 41.7, 0.93), ('olive', -5.65, 40.2, 0.9), ('olive', -2.9, 45.4, 1.0),
             ('olive', -5.6, 46.9, 1.07), ('olive', 11.7, 46.8, 1.0),
             ('olive', 54.4, 13.6, 1.0)),        # in place of the one taken from `bare`
     # places the groves leave bare, so a view from a way keeps what it shows: (x, y, metres round it)
@@ -355,6 +355,7 @@ PLANTS = dict(
     herbs=0.28,                    # the size of a shrub in a pot of a scene (parts/scenes.py planters)
     tries=8,
     apart=0.75,                    # two crowns stand at least this part of the sum of their radii apart
+    head=2.0, beside=0.35,         # the crown of a tree hangs this high over a way, or stays this far off its edge, where the wall of a stair is
     find=1.4,                      # metres from a find to a trunk, so nothing to be looked at is grown over
     square=8.5, lighthouse=6.5, bench=3.8,     # metres kept open round the church square, the lighthouse and a bench
     sight=0.4,                     # metres a crown stays under or beside a line of sight that an overlook promises (sight.promised)

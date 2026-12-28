@@ -118,6 +118,14 @@ class IslandTest(unittest.TestCase):
         bare = {k: v for k, v in self.t.items() if k != "plants"}
         self.assertEqual(sight.promised(bare, self.blds), sight.promised(self.t, self.blds))
 
+    def test_no_crown_of_a_tree_grows_into_a_way(self):
+        """A crown hangs over a way as high as a head needs, or stays off it and off the wall of a stair: an olive grew through the wall beside the steps of the sheds."""
+        room = planting.Room(self.t, self.blds)
+        for p in self.t["plants"]:
+            if p.kind != "shrub" and not p.key.startswith("tub"):
+                r, base, _top = p.crown()
+                self.assertFalse(room.in_a_way(Point(p.x, p.y), r, base), p.key)
+
     def test_the_prototypes_fill_their_crowns(self):
         """Each prototype of art/plants/look.py keeps to the crown of land.PLANTS that the planting and the sight lines count with, but for the leaves that stand off it."""
         for name, (v, _tri, _solid) in plants.prototypes().items():
