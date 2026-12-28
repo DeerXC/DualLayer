@@ -7,9 +7,9 @@
 // Opening: the dark comes and the page rises the last bit to its place in kOpenSeconds; only as the book opens, a turned page is
 //          there at once. The map only gets the dark: its ink is the caller's and would stay behind.
 // Seen:    the facts of the open sheet lose their pencil dot the next time the page is shown.
-// Icon:    a line added to the page of facts, or help grown exact (10.9), shows in the corner with the line, for as long as
-//          it takes to read (IconSeconds). Lines that come together are shown one after the other. It waits while the book is open:
-//          the line is then on the page itself; and while somebody speaks, for two texts at once are neither of them read.
+// Icon:    a line added to the page of facts, a photo that shows something else now, or help grown exact (10.9): the pencil writes on a slip
+//          in the corner with the key of the notebook, and the notebook then opens at that page. The line itself is not on it. It waits while the
+//          book is open and while somebody speaks.
 // Plain C++, no Windows: tested without a window (tests/test_book.cpp).
 #pragma once
 
@@ -25,7 +25,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <deque>
 #include <map>
 #include <string>
 #include <vector>
@@ -33,19 +32,11 @@
 namespace dl::notepage
 {
 
-inline constexpr float kIconSeconds = 3.0f; ///< UNITS: seconds the icon of a new line stays at least (DESIGN 4)
+inline constexpr float kIconSeconds = 3.0f; ///< UNITS: seconds the slip of a new line stays (DESIGN 4). TUNE: 2 .. 4
 inline constexpr float kIconFade = 0.4f;    ///< UNITS: seconds it takes to come and to go, inside kIconSeconds
-inline constexpr std::size_t kIconCells = 28; ///< the width of the line beside it; a longer one goes on in the next row
-
 inline constexpr float kOpenSeconds = 0.2f; ///< UNITS: seconds the book takes to open. TUNE: 0.15 .. 0.35
 inline constexpr float kOpenRise = 0.04f;   ///< how far below its place it begins, of the window's height. TUNE
 inline constexpr float kBookDim = 0.55f;    ///< the alpha of the dark over the view behind the book. TUNE
-
-/// How long the icon stays with `line`, UNITS: seconds.
-inline float IconSeconds(const std::string& line)
-{
-    return std::max(kIconSeconds, text::ReadSeconds(line));
-}
 
 class Book
 {
@@ -61,12 +52,6 @@ class Book
             return false;
         }
         std::string questions;
-        std::map<std::string, std::string> threads;
-        for (const help::Clue& c : m_clues.Rows())
-        {
-            threads[c.fact] = c.thread;
-        }
-        m_pages.AddThreads(std::move(threads));
         if (!tsv::ReadFile("data/questions.tsv", questions, error) || !m_pages.ParseQuestions(questions, error))
         {
             return false;
@@ -76,6 +61,12 @@ class Book
         {
             return false;
         }
+        std::map<std::string, std::string> threads;
+        for (const help::Clue& c : m_clues.Rows())
+        {
+            threads[c.fact] = c.thread;
+        }
+        m_pages.AddThreads(std::move(threads));
         m_pages.SetBacks(spots.Backs());
         m_pages.SetPlaces(spots.Places());
         std::map<std::string, std::string> pictures;
@@ -152,10 +143,10 @@ class Book
         return m_turned;
     }
 
-    /// Opens at the page last read.
+    /// Opens at the page of what is new and was not looked at, else at the page last read.
     void Open(const day::Day& day)
     {
-        Show(m_pages.Last(), 0, day);
+        Show(m_unread ? m_newsPage : m_pages.Last(), 0, day);
     }
     /// Opens at `page`, or turns to it.
     void OpenAt(pages::Page page, const day::Day& day)
@@ -240,25 +231,18 @@ class Book
                 m_pages.RingedSeen(day); // the pencil does not go round them again as the list is opened
             }
         }
-        for (const std::string& line : back ? m_pages.ChangedNow(day) : std::vector<std::string>{})
+        if (back && !m_pages.ChangedNow(day).empty())
         {
-            m_news.push_back({line, {}});
+            Tell(pages::Page::Album);
         }
-        for (const pages::FactLine& f : m_pages.Added(day))
+        const std::vector<pages::FactLine> added = m_pages.Added(day);
+        // WHY not for a question alone: it thinks in the player's place; the page has it
+        const bool learned = std::any_of(added.begin(), added.end(), [](const pages::FactLine& f) { return f.fact.rfind(pages::kAsks, 0) != 0; });
+        if (learned || help::IconNow(m_hint, now))
         {
-            if (f.fact.rfind(pages::kAsks, 0) != 0) // WHY not the questions: read out unasked, they think in the player's place; the page has them
-            {
-                m_news.push_back({f.text, ThreadOf(f.fact)});
-            }
-        }
-        if (help::IconNow(m_hint, now))
-        {
-            m_news.push_back({now.line, {}});
+            Tell(pages::Page::Knows);
         }
         m_hint = now;
-        // a slip that still waits as its thread is done would send her back to what she has just mended; the page has the line
-        const auto shown = m_news.begin() + (m_newsSeen > 0.0f && !m_news.empty() ? 1 : 0);
-        m_news.erase(std::remove_if(shown, m_news.end(), [&](const Slip& s) { return !s.thread.empty() && day.Has(s.thread); }), m_news.end());
         PassNews(dt, quiet && m_saved.empty());
     }
 
@@ -269,7 +253,8 @@ class Book
         m_stuck = help::Stuck{};
         m_hint = m_clues.For(day, 0.0f, m_help);
         m_saved.clear();
-        m_news.clear();
+        m_newsWaits = false;
+        m_unread = false;
         m_newsFor = 0.0f;
         m_newsSeen = 0.0f;
     }
@@ -286,10 +271,10 @@ class Book
         return m_hint;
     }
 
-    /// The line beside the icon; "" while there is none, or while it waits.
-    std::string_view News() const
+    /// The slip of a new line is in the corner.
+    bool News() const
     {
-        return m_news.empty() || m_newsSeen <= 0.0f ? std::string_view() : std::string_view(m_news.front().line);
+        return m_newsWaits && m_newsSeen > 0.0f;
     }
 
     Layout Place() const
@@ -344,42 +329,16 @@ class Book
         {
             savednames::Draw(batch, m_width, m_height, m_saved, m_savedFor);
         }
-        if (News().empty())
+        if (News())
         {
-            return;
-        }
-        const float alpha =
-            std::min(m_newsSeen, std::clamp(std::min(m_newsFor, SlipSeconds() - m_newsFor) / kIconFade, 0.0f, 1.0f));
-        const float scale = subtitle::ScaleFor(LinePixel(m_height, false)); // as large as what is said
-        const std::vector<std::string> rows = WrapText(m_news.front().line, kIconCells);
-        const float text = OverlayBatch::TextHeight(scale);
-        const float row = std::round(1.3f * text);
-        float wide = 0.0f;
-        for (const std::string& line : rows)
-        {
-            wide = std::max(wide, OverlayBatch::TextWidth(line.c_str(), scale));
-        }
-        const float tall = text + row * static_cast<float>(std::max<std::size_t>(rows.size(), 1) - 1);
-        const float spine = std::round(0.35f * text); // the red edge of the notebook the slip is a page of
-        const float pad = std::round(0.7f * text);
-        const float w = spine + wide + 2.0f * pad;
-        const float h = tall + 1.6f * pad;
-        const float x = m_width - w - pad;
-        const float y = pad;
-        const float shade = std::round(0.12f * text);
-        batch.AddRect(x + shade, y + shade, w, h, {0.0f, 0.0f, 0.0f, 0.35f * alpha});
-        OverlayColor paper = Paper(1.0f);
-        paper.a = 0.96f * alpha;
-        batch.AddRect(x, y, w, h, paper);
-        batch.AddRect(x, y, spine, h, {0.45f, 0.25f, 0.20f, alpha});
-        for (std::size_t i = 0; i < rows.size(); ++i)
-        {
-            const float at = y + std::round((h - tall) * 0.5f) + row * static_cast<float>(i);
-            batch.AddText(x + spine + pad, at, scale, rows[i].c_str(), Pencil(0.95f * alpha));
+            DrawSlip(batch);
         }
     }
 
   private:
+    static constexpr int kScrawls = 2;  // rows on the slip
+    static constexpr int kStrokes = 22; // of the pencil in a row
+
     /// The keys of the open page, on a strip under the paper: at the church's board the notebook opens by itself, before any key of it was told.
     void DrawKeys(OverlayBatch& batch) const
     {
@@ -401,54 +360,77 @@ class Book
         }
     }
 
-    /// The slip in the corner, one frame on. A line that begins over it sends it away; after the line it comes again from its start, unless
-    /// most of its time was over: then it was read.
+    /// The slip in the corner: rows that the pencil is writing, the red dot of what is new, and the key. WHY not the line: read out as she came
+    /// up to a thing it told what the thing means before the player had looked, and after a talk it was the same words again.
+    void DrawSlip(OverlayBatch& batch) const
+    {
+        const float alpha = std::min(m_newsSeen, std::clamp(std::min(m_newsFor, kIconSeconds - m_newsFor) / kIconFade, 0.0f, 1.0f));
+        const float scale = subtitle::ScaleFor(LinePixel(m_height, false)); // as large as what is said
+        const prompttag::Key key{"Q", "NOTEBOOK"};
+        const float text = OverlayBatch::TextHeight(scale);
+        const float hair = std::max(1.0f, std::round(m_height / 360.0f));
+        const float edge = std::round(1.6f * text); // left of the rows: the binding and the dot
+        const float w = edge + std::round(prompttag::KeyWidth(key, scale) + 0.6f * text);
+        const float h = std::round(3.3f * text);
+        const float x = m_width - w - std::round(0.7f * text);
+        const float y = std::round(0.7f * text);
+        OverlayColor paper = Paper(1.0f);
+        paper.a = alpha;
+        ink::AddSheet(batch, x, y, w, h, 2.0f * hair, paper);
+        batch.AddRect(x, y, std::round(0.3f * text), h, {0.45f, 0.25f, 0.20f, alpha}); // the red edge of the notebook it is a page of
+        const float left = x + edge;
+        const float whole = x + w - std::round(0.5f * text) - left;
+        const float written = std::clamp(m_newsFor / (0.6f * kIconSeconds), 0.0f, 1.0f) * static_cast<float>(kScrawls);
+        for (int row = 0; row < kScrawls; ++row)
+        {
+            const float base = y + std::round((0.75f + 0.62f * static_cast<float>(row)) * text);
+            batch.AddRect(left, base + std::round(0.22f * text), whole, 1.0f, ink::Rule(0.55f * alpha));
+            const float length = whole * (row + 1 == kScrawls ? 0.6f : 0.95f);
+            const int steps = static_cast<int>(std::clamp(written - static_cast<float>(row), 0.0f, 1.0f) * static_cast<float>(kStrokes));
+            const auto point = [&](int k, float& px, float& py)
+            {
+                const float t = static_cast<float>(k);
+                px = left + length * t / static_cast<float>(kStrokes);
+                py = base + 0.16f * text * std::sin(2.1f * t + static_cast<float>(row)) * (0.6f + 0.4f * std::sin(0.9f * t)); // a hand, too small to read
+            };
+            for (int k = 0; k < steps; ++k)
+            {
+                float x0 = 0.0f, y0 = 0.0f, x1 = 0.0f, y1 = 0.0f;
+                point(k, x0, y0);
+                point(k + 1, x1, y1);
+                batch.AddLine(x0, y0, x1, y1, hair, Pencil(0.85f * alpha));
+            }
+        }
+        const float dot = std::round(0.3f * text);
+        batch.AddRect(x + std::round(0.85f * text), y + std::round(0.6f * text), dot, dot, ink::Red(alpha));
+        prompttag::AddKey(batch, left, y + h - std::round(1.35f * text), scale, key, alpha);
+    }
+
+    /// Something new stands on `page`.
+    void Tell(pages::Page page)
+    {
+        m_newsWaits = true;
+        m_unread = true;
+        m_newsPage = page;
+    }
+
+    /// The slip, one frame on: all that is new at once has one. A line that begins over it sends it away; after the line it comes again from
+    /// its start, unless most of its time was over: then it was seen.
     void PassNews(float dt, bool quiet)
     {
-        if (m_news.empty())
+        if (!m_newsWaits)
         {
             return;
         }
         m_newsSeen = std::clamp(m_newsSeen + (quiet ? dt : -dt) / kIconFade, 0.0f, 1.0f);
         m_newsFor += quiet ? dt : 0.0f;
         const bool sentAway = !quiet && m_newsSeen <= 0.0f && m_newsFor > 0.0f;
-        const bool read = m_newsFor >= (sentAway ? 0.5f : 1.0f) * SlipSeconds();
-        if (read)
-        {
-            m_news.pop_front();
-        }
-        if (read || sentAway)
+        m_newsWaits = m_newsFor < (sentAway ? 0.5f : 1.0f) * kIconSeconds;
+        if (!m_newsWaits || sentAway)
         {
             m_newsFor = 0.0f;
         }
-        if (m_news.empty())
-        {
-            m_newsSeen = 0.0f;
-        }
-    }
-
-    /// A line beside the icon, and the flag that marks its thread done; "" for a line of none.
-    struct Slip
-    {
-        std::string line;
-        std::string thread;
-    };
-
-    std::string ThreadOf(const std::string& fact) const
-    {
-        for (const help::Clue& c : m_clues.Rows())
-        {
-            if (c.fact == fact)
-            {
-                return c.thread;
-            }
-        }
-        return {};
-    }
-
-    float SlipSeconds() const
-    {
-        return IconSeconds(m_news.front().line);
+        m_newsSeen = m_newsWaits ? m_newsSeen : 0.0f;
     }
 
     std::string LineOver() const
@@ -472,8 +454,10 @@ class Book
     float m_openFor = 0.0f;  ///< UNITS: seconds since the book was opened
     std::vector<std::string> m_saved; ///< the names that the pencil goes through now (render/SavedNames.h)
     float m_savedFor = 0.0f; ///< UNITS: seconds they have been on the screen
-    std::deque<Slip> m_news;
-    float m_newsFor = 0.0f; ///< UNITS: seconds the first of m_news has shown
+    bool m_newsWaits = false; ///< the slip is to be shown, or shows
+    bool m_unread = false;    ///< something is new since the book was last open
+    pages::Page m_newsPage = pages::Page::Knows; ///< where the newest of it stands
+    float m_newsFor = 0.0f; ///< UNITS: seconds the slip has shown
     float m_newsSeen = 0.0f; ///< 0 .. 1: 0 while it waits for somebody's words (PassNews)
 
     static bool Inside(const Box& b, float x, float y)
@@ -484,6 +468,11 @@ class Book
     void Show(pages::Page page, int sheet, const day::Day& day)
     {
         m_pages.Show(page, day, sheet);
+        if (page == m_newsPage)
+        {
+            m_unread = false;
+            m_newsWaits = false;
+        }
         m_openFor = m_open ? m_openFor : 0.0f; // a turned page does not rise again
         m_open = true;
         m_turned = -1;

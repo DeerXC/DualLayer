@@ -37,12 +37,12 @@ void TownSession::BookKeys(Frame& frame)
     const bool scene = m_book.TellsNames() ? m_beat.HoldsCamera() : m_beat.Playing();
     m_book.Update(frame.dt, day, !m_opening && m_ending.empty() && day.Has(pages::kCopied),
                   m_scene.Returned() && m_scene.Moment() == day::Moment::Night && m_ending.empty(),
-                  !LineShown() && m_wordsLeft <= 0.0f && !scene && !m_gpu.models.Switching() && m_ending.empty() && m_scene.Camera().Reach() <= 0.0f); // no clue beside a scene, over a print or the raised camera, and none once Sora is found
-    if (const std::string_view news = m_book.News(); news != m_newsHeard)
+                  !LineShown() && m_wordsLeft <= 0.0f && !scene && !AtWork() && !m_gpu.models.Switching() && m_ending.empty() && m_scene.Camera().Reach() <= 0.0f); // no clue beside a scene or her hands at work, over a print or the raised camera, and none once Sora is found
+    if (const bool news = m_book.News(); news != m_newsHeard)
     {
-        if (!news.empty())
+        if (news)
         {
-            m_sound.Play("pencil"); // a new line beside the icon in the corner
+            m_sound.Play("pencil"); // the slip in the corner
         }
         m_newsHeard = news;
     }

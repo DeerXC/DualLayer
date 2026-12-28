@@ -633,7 +633,7 @@ class TownSession
     // ---- the map page
     static constexpr float kBookOfferSeconds = 10.0f; ///< TUNE: 10 .. 40: a prompt that never goes is not read any more
     float m_offerBookLeft = 0.0f;     ///< UNITS: seconds the prompt of Q still stays after the names were copied; 0 once the notebook was opened
-    std::string m_newsHeard;          ///< the line beside the icon in the frame before: the pencil is heard as a new one comes
+    bool m_newsHeard = false;         ///< the slip of a new line was in the corner in the frame before: the pencil is heard as it comes
     int m_strokesHeard = 0; ///< of the pencil through the names of the saved
     bool m_mapOpened = false;         ///< the player has opened it at least once (the prompt of M goes)
     bool m_wasCaptured = false;       ///< the mouse was captured when the notebook opened: it is again when it closes

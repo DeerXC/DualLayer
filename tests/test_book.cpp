@@ -5,7 +5,7 @@
 //   2. A and D: through the four pages and no further; the pointer: each tab, a photo to its back and again, beside them
 //      nothing; a photo turned over is turned back when the page is shown again
 //   3. the album draws the photos that have a picture as pictures
-//   4. a fact learned shows the icon once for kIconSeconds, one after the other, never of a save; its dot is gone once
+//   4. facts learned show the slip once for kIconSeconds, never of a save, and the notebook then opens at their page; its dot is gone once
 //      the page with it was seen
 //      while somebody speaks it waits; a line that begins over it sends it away, and it comes again unless most of it was read
 //   5. help grows exact after its seconds and shows the icon once; the seconds stand still while the book is open
@@ -58,7 +58,7 @@ void TestPages()
     Day day;
     CHECK(!b.Click(800.0f, 450.0f, day) && !b.IsOpen());
     b.Turn(1, day);
-    CHECK(!b.IsOpen() && b.News().empty());
+    CHECK(!b.IsOpen() && !b.News());
     b.Open(day);
     CHECK(b.IsOpen() && Now(b) == Page::List && !b.OnMap());
     b.Turn(-1, day);
@@ -120,28 +120,22 @@ void TestIcon()
     day.Learn("radio_noise");
     b.Settle(day);
     b.Update(0.1f, day);
-    CHECK(b.News().empty()); // of a save
+    CHECK(!b.News()); // of a save
     day.Learn("aerial_bent");
     day.Learn("bunting_tied");
     float shown = 0.0f;
-    float reading = 0.0f;
-    std::string last;
     for (int i = 0; i < 200; ++i)
     {
         b.Update(0.1f, day);
-        if (b.News() != last)
-        {
-            last = b.News();
-            reading += last.empty() ? 0.0f : dl::notepage::IconSeconds(last);
-        }
-        shown += b.News().empty() ? 0.0f : 0.1f;
+        shown += b.News() ? 0.1f : 0.0f;
         auto batch = std::make_unique<OverlayBatch>();
         b.Draw(*batch);
-        CHECK(b.News().empty() == (batch->Count() == 0));
+        CHECK(b.News() == (batch->Count() > 0));
     }
-    CHECK(shown > 2.0f * kIconSeconds - 0.35f && shown < reading + 0.35f); // one after the other, each as long as it takes to read
+    CHECK(shown > kIconSeconds - 0.35f && shown < kIconSeconds + 0.35f); // two facts at once, one slip
 
-    b.OpenAt(Page::Knows, day);
+    b.Open(day);
+    CHECK(Now(b) == Page::Knows); // where the new lines are
     // the two facts and the question that the first opened and the second answered (data/questions.tsv)
     const auto dots = [&b]
     {
@@ -193,30 +187,16 @@ void TestNewsWaits()
         }
     };
     pass(5.0f, false);
-    CHECK(b.News().empty());
+    CHECK(!b.News());
     pass(0.5f, true);
-    const std::string line{b.News()};
-    const float whole = dl::notepage::IconSeconds(line);
-    CHECK(!line.empty());
+    CHECK(b.News());
     pass(1.0f, false); // sent away soon after it came
-    CHECK(b.News().empty());
-    pass(whole - 0.3f, true); // its whole time again
-    CHECK(b.News() == line);
-    pass(1.0f, false); // sent away near its end: it was read
+    CHECK(!b.News());
+    pass(kIconSeconds - 0.3f, true); // its whole time again
+    CHECK(b.News());
+    pass(1.0f, false); // sent away near its end: it was seen
     pass(1.0f, true);
-    CHECK(b.News() != line); // the question that the fact opened may follow
-
-    Book done = Loaded(); // a slip that waits as its thread is done is not told any more
-    Day mended;
-    done.Settle(mended);
-    mended.Learn("gou_timber");
-    done.Update(0.1f, mended, true, true, false);
-    mended.Set("stair");
-    for (int i = 0; i < 300; ++i)
-    {
-        done.Update(0.1f, mended, true, false, true);
-        CHECK(done.News() != "ゴウさんは、祭りが終わるまで木の柱で支えておくつもりだ");
-    }
+    CHECK(!b.News());
 }
 
 void TestHelp()
@@ -231,7 +211,7 @@ void TestHelp()
     {
         b.Update(0.5f, day, false); // the opening: not stuck, nothing is asked of the player yet
     }
-    CHECK(b.News().empty());
+    CHECK(!b.News());
     b.Open(day);
     for (int i = 0; i < 30; ++i)
     {
@@ -239,15 +219,14 @@ void TestHelp()
     }
     b.Close();
     b.Update(0.5f, day);
-    CHECK(b.News().empty());
+    CHECK(!b.News());
     float shown = 0.0f;
     for (int i = 0; i < 60; ++i)
     {
         b.Update(0.5f, day);
-        shown += b.News().empty() ? 0.0f : 0.5f;
+        shown += b.News() ? 0.5f : 0.0f;
     }
-    const float whole = dl::notepage::IconSeconds(b.Help().line);
-    CHECK(shown >= whole - 0.6f && shown <= whole + 0.6f);
+    CHECK(shown >= kIconSeconds - 0.6f && shown <= kIconSeconds + 0.6f);
     b.OpenAt(Page::Knows, day);
     CHECK(!b.Place().helpRows.empty());
 }

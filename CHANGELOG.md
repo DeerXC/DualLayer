@@ -1005,6 +1005,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - A game controller: the whole game with it, and the prompts name its buttons while it is the last thing touched, 2026-12-29 (DESIGN 10.6; `src/core/Gamepad.h`, `src/app/TownSessionPad.cpp`).
 - The view turns to Sora as Nagi says whom she keeps away from, and Sora waits for it where she took the photo, 2026-12-29 (DESIGN 3.15).
 - The pages of the notebook put first what is still open, and what is done with goes down, fainter, 2026-12-29 (DESIGN 10.1).
+- The slip of a new clue no longer tells the clue, and the notebook opens at it, 2026-12-29 (DESIGN 4).
 
 ## m1-models (done, 2026-11-17)
 
