@@ -1,6 +1,8 @@
 # The try of docs/DESIGN.md 8.10 that fails: the crate of apples pushed under the lintel at noon, crushed in the night. Played by
 # tools/playthrough.py from the chapter of the first thread, beside the one run.
 790 put 27.6 8.3 -9.2 0.1396 0.419
+# the glance at the lit church may come here, where it is first seen: she aims again after it
+845 put 27.6 8.3 -9.2 0.1396 0.419
 850 down MOUSERIGHT
 950 tap MOUSELEFT
 960 up MOUSERIGHT

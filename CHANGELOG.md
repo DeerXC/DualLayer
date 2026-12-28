@@ -980,6 +980,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - A sheer bank beside a way is a wall of laid stone with a coping, and no longer a stripe of grass or earth (2026-12-28, DESIGN 7.13, `island/parts/banks.py`).
 - The net-loft passage goes straight on into the west steps, with the lane passing between them as a flagged landing: its open top was taken for a dead end (2026-12-28, DESIGN 7.3).
 - The harbour office has no windows in its back wall, which stands in the earth under the lane: shelves of ledgers in their place (2026-12-28, DESIGN 6.12, `spec.OFFICE` shelves).
+- The view goes to what it shows from where the player looks, turned no faster than 86 degrees a second; no cut is left in play, the mouse takes it over at any moment, and what a wall hides waits until it is seen (2026-12-28; DESIGN 3.7, `src/scene/ViewTurn.h`).
 
 ## m1-models (done, 2026-11-17)
 

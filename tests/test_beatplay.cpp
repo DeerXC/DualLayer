@@ -63,8 +63,10 @@ void TestReal()
     CHECK(play.Playing() && out.empty());
     Run(play, 0.1f, out, {"tin_box"});
     Run(play, 0.1f, out, {"tin_box"}, {"use"});
-    CHECK(play.Prompt().empty() && !play.Locked()); // what she says of the photos holds nobody
-    Run(play, 12.0f, out);
+    CHECK(play.Prompt().empty() && play.Locked()); // held while the view is on the box, under which she is put on the spot of the photo
+    Run(play, 6.0f, out);
+    CHECK(play.Playing() && !play.Locked()); // what she says of the photos holds nobody
+    Run(play, 6.0f, out);
     CHECK(!play.Playing());
     int opened = 0;
     for (const Step* s : out)

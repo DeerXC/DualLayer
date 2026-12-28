@@ -435,14 +435,15 @@ void TestFramedShot()
     const CameraPose b{{10.0f, 0.0f, 0.0f}, -3.0f, 0.0f};
     const CameraPose half = dl::Mix(a, b, 0.5f);
     CHECK(Near(half.eye.x, 5.0f) && Near(std::fabs(half.yaw), 3.1416f, 1e-2f));
-    // the shot: 1 s in, 2 s held, 1 s out; no weight before, the whole pose while held, back to the follow pose after
+    // the shot: 2 s in, 2 s held, 2 s out; no weight before, the whole pose while held, back to the follow pose after
     dl::FramedShot shot;
     CHECK(!shot.Active() && Near(shot.Weight(), 0.0f));
-    shot.Start(b, 1.0f, 2.0f, 1.0f);
+    shot.Start(b, 2.0f, 2.0f, 2.0f);
+    shot.View(a);
     CHECK(shot.Active() && Near(shot.Weight(), 0.0f));
     float last = 0.0f;
     float biggestStep = 0.0f;
-    for (int i = 0; i < 20; ++i) // easing in: the weight only grows, in small steps (no jump at the start)
+    for (int i = 0; i < 40; ++i) // easing in: the weight only grows, in small steps (no jump at the start)
     {
         shot.Update(0.05f);
         biggestStep = std::fmax(biggestStep, shot.Weight() - last);
@@ -455,7 +456,7 @@ void TestFramedShot()
     CHECK(Near(held.eye.x, 10.0f) && Near(std::remainder(held.yaw + 3.0f, 6.2831853f), 0.0f)); // -3.0 reached the short way (as 3.283)
     shot.Update(1.0f); // into the ease out
     CHECK(shot.Active() && shot.Weight() < 1.0f);
-    shot.Update(1.0f);
+    shot.Update(1.6f);
     CHECK(!shot.Active() && Near(shot.View(a).eye.x, 0.0f));
     // a scene that puts her elsewhere hands it back at once, held or not
     shot.Start(b, 1.0f, 5.0f, 1.0f);
@@ -477,10 +478,6 @@ void TestFramedShot()
     shot.Update(1.0f);
     CHECK(!shot.Coming());
     shot.HandBack();
-    shot.Start(near, 0.5f, 2.0f, 0.5f, dl::FramedShot::Way::Turn); // seen from where the camera is: she stays
-    shot.Update(1.0f);
-    CHECK(!shot.HidesHer({0.1f, 0.0f, 0.0f}));
-    shot.HandBack();
     // a scene's picture has her in it on purpose, before the studio's door, in the darkroom
     shot.Start(near, 0.0f, 2.0f, 0.0f);
     shot.KeepHer();
@@ -494,164 +491,78 @@ void TestFramedShot()
     shot.HandBack();
 }
 
-/// The largest step of the eye and of the yaw between two pictures, 60 a second, until the shot is over; under black a jump is not seen.
-void Jumps(dl::FramedShot& shot, const dl::CameraPose& follow, float& eye, float& yaw)
+/// The fastest the eye and the view go between two pictures, 60 a second, until the shot is over or `seconds` have passed.
+void Fastest(dl::FramedShot& shot, const dl::CameraPose& follow, dl::CameraPose& last, float& eye, float& turn, float seconds = 60.0f)
 {
-    dl::CameraPose last = shot.View(follow);
-    float black = shot.Black();
-    eye = yaw = 0.0f;
-    for (int i = 0; i < 1200 && shot.Active(); ++i)
+    for (float t = 0.0f; t < seconds && shot.Active(); t += 1.0f / 60.0f)
     {
         shot.Update(1.0f / 60.0f);
         const dl::CameraPose now = shot.View(follow);
-        if (std::fmax(black, shot.Black()) < 0.9f)
-        {
-            eye = std::fmax(eye, std::hypot(now.eye.x - last.eye.x, now.eye.y - last.eye.y, now.eye.z - last.eye.z));
-            yaw = std::fmax(yaw, std::fabs(std::remainder(now.yaw - last.yaw, 6.2831853f)));
-        }
+        eye = std::fmax(eye, 60.0f * std::hypot(now.eye.x - last.eye.x, now.eye.y - last.eye.y, now.eye.z - last.eye.z));
+        turn = std::fmax(turn, 60.0f * dl::view::Between(last.yaw, last.pitch, now.yaw, now.pitch));
         last = now;
-        black = shot.Black();
     }
 }
 
-// Broken off before it arrived, a shot that took over from another goes back from the picture on the screen.
-/// What is told over a view holds it (Stay): past its own time, until nobody asks, and never against the player.
-void TestStay()
+/// However short the time asked for: no way of a shot turns the view faster than the player's own is turned, nor lets the eye fly.
+void TestShotPace()
 {
-    for (const dl::FramedShot::Way way : {dl::FramedShot::Way::Fly, dl::FramedShot::Way::Blink})
-    {
-        const auto play = [&](dl::FramedShot& shot, float seconds, bool stay)
-        {
-            for (float t = 0.0f; t < seconds; t += 1.0f / 60.0f)
-            {
-                if (stay)
-                {
-                    shot.Stay();
-                }
-                shot.Update(1.0f / 60.0f);
-            }
-        };
-        dl::FramedShot shot;
-        shot.Start(dl::LookAt({5.0f, 4.0f, 3.0f}, {9.0f, 1.0f, 3.0f}), 0.5f, 1.0f, 0.5f, way);
-        play(shot, 6.0f, true);
-        CHECK(shot.Active() && Near(shot.Weight(), 1.0f));
-        play(shot, 1.0f, false);
-        CHECK(!shot.Active());
-        shot.Start(dl::LookAt({5.0f, 4.0f, 3.0f}, {9.0f, 1.0f, 3.0f}), 0.5f, 3.0f, 0.5f, way);
-        play(shot, 1.0f, true);
-        shot.Release();
-        play(shot, 1.5f, true);
-        CHECK(!shot.Active());
-    }
-}
-
-void TestChainedRelease()
-{
-    using Way = dl::FramedShot::Way;
     const dl::CameraPose follow{{0.0f, 2.0f, 0.0f}, 0.0f, 0.0f};
-    for (const Way way : {Way::Fly, Way::Turn, Way::Blink})
+    for (const float yaw : {0.3f, 1.6f, 3.0f, -2.5f})
     {
-        dl::FramedShot shot;
-        shot.Start(dl::LookAt({3.0f, 2.0f, 0.0f}, {4.0f, 1.0f, 0.0f}), 0.5f, 5.0f, 0.5f);
-        (void)shot.View(follow);
-        shot.Update(2.0f);
-        (void)shot.View(follow);
-        shot.Start(dl::LookAt({5.0f, 4.0f, 3.0f}, {9.0f, 1.0f, 3.0f}), 0.6f, 2.0f, 0.6f, way);
-        dl::CameraPose before = shot.View(follow);
-        for (int i = 0; i < 80; ++i)
+        for (const float away : {0.5f, 3.0f, 20.0f})
         {
-            shot.Update(1.0f / 60.0f);
-            if (i == 12)
-            {
-                shot.Release();
-            }
-            const dl::CameraPose now = shot.View(follow);
-            const float step = std::hypot(now.eye.x - before.eye.x, now.eye.y - before.eye.y, now.eye.z - before.eye.z);
-            CHECK(step < 0.5f || shot.Black() > 0.9f);
-            before = now;
+            dl::FramedShot shot;
+            float eye = 0.0f;
+            float turn = 0.0f;
+            dl::CameraPose last = follow;
+            shot.Start({{away, 2.0f, 0.0f}, yaw, -0.5f, 2.0f}, 0.1f, 1.0f, 0.1f);
+            last = shot.View(follow);
+            CHECK(Near(last.yaw, 0.0f) && Near(last.eye.x, 0.0f)); // from the picture of now
+            Fastest(shot, follow, last, eye, turn);
+            CHECK(!shot.Active() && Near(last.eye.x, 0.0f, 0.02f) && Near(last.yaw, 0.0f, 0.02f));
+            CHECK(turn < 1.02f * dl::view::kMost && eye < 1.02f * dl::FramedShot::kFastest && turn > 0.0f);
         }
-        CHECK(!shot.Active() && before.eye.x == follow.eye.x);
     }
 }
 
-void TestShotWays()
+/// The player breaks a shot off, on its way and while held, begun from play or over another shot: the eye goes back from the picture on the screen,
+/// and the view stays turned as it is.
+void TestShotRelease()
 {
-    using Way = dl::FramedShot::Way;
-    const dl::CameraPose follow{{0.0f, 2.0f, 0.0f}, 0.0f, 0.0f};
-    const dl::CameraPose away = dl::LookAt({40.0f, 20.0f, 10.0f}, {30.0f, 2.0f, 0.0f}); // looks at a point 30 m to her right
-    float eye = 0.0f;
-    float yaw = 0.0f;
-    dl::FramedShot shot;
-    // turned to: the eye stays, the view ends on the point
-    shot.Start(away, 1.0f, 2.0f, 1.0f, Way::Turn);
-    (void)shot.View(follow);
-    shot.Update(1.5f);
-    const dl::CameraPose there = shot.View(follow);
-    CHECK(Near(there.eye.x, 0.0f) && Near(there.yaw, 1.5708f) && Near(there.pitch, 0.0f) && shot.Black() == 0.0f);
-    shot.Start(away, 1.0f, 2.0f, 1.0f, Way::Turn);
-    Jumps(shot, follow, eye, yaw);
-    CHECK(eye < 0.001f && yaw < 0.06f);
-    // broken off on the way there and while held: it goes back from where it stands, once
-    for (const float at : {0.4f, 1.8f})
+    for (const bool chained : {false, true})
     {
-        shot.HandBack();
-        shot.Start(away, 1.0f, 2.0f, 1.0f, Way::Turn);
-        (void)shot.View(follow);
-        shot.Update(at);
-        const float before = shot.View(follow).yaw;
-        shot.Release();
-        CHECK(Near(shot.View(follow).yaw, before, 0.001f));
-        shot.Update(0.2f);
-        shot.Release(); // the hand still moves the mouse: it does not start over
-        CHECK(shot.Active() && shot.Weight() < 0.6f);
-        shot.Update(0.21f);
-        CHECK(!shot.Active());
-    }
-    // the blink: the pose is on the screen only behind the black, there and back, also broken off at any time
-    for (const float at : {-1.0f, 0.1f, 0.35f, 1.0f, 2.2f})
-    {
-        shot.HandBack();
-        shot.Start(away, 0.3f, 2.0f, 0.3f, Way::Blink);
-        if (at > 0.0f)
+        for (const float at : {0.2f, 0.7f, 2.0f})
         {
-            (void)shot.View(follow);
-            shot.Update(at);
-            const float black = shot.Black();
-            shot.Release();
-            CHECK(Near(shot.Black(), black, 0.02f));
+            dl::CameraPose follow{{0.0f, 2.0f, 0.0f}, 0.0f, 0.0f};
+            dl::FramedShot shot;
+            dl::CameraPose last = shot.View(follow);
+            float eye = 0.0f;
+            float turn = 0.0f;
+            if (chained)
+            {
+                shot.Start({{2.0f, 2.0f, 0.0f}, 0.8f, 0.0f, 2.0f}, 0.5f, 9.0f, 0.5f);
+                shot.View(follow);
+                Fastest(shot, follow, last, eye, turn, 2.0f);
+            }
+            shot.Start({{3.0f, 3.0f, 1.0f}, 1.4f, -0.4f, 2.0f}, 0.6f, 9.0f, 0.6f);
+            shot.View(follow);
+            Fastest(shot, follow, last, eye, turn, at);
+            const dl::CameraPose shown = shot.Last();
+            follow.yaw = shown.yaw;
+            follow.pitch = shown.pitch;
+            shot.Release(follow);
+            CHECK(shot.GoesBack() && Near(shot.View(follow).yaw, shown.yaw) && Near(shot.Last().eye.x, shown.eye.x));
+            shot.Update(0.1f);
+            const float weight = shot.Weight();
+            shot.Release(follow); // the hand still moves: it does not start over
+            CHECK(Near(shot.Weight(), weight));
+            eye = turn = 0.0f;
+            last = shot.View(follow);
+            Fastest(shot, follow, last, eye, turn);
+            CHECK(!shot.Active() && turn < 0.01f && eye < 1.02f * dl::FramedShot::kFastest && Near(last.eye.x, 0.0f, 0.02f));
         }
-        Jumps(shot, follow, eye, yaw);
-        CHECK(eye < 0.001f && yaw < 0.001f && !shot.Active());
     }
-    // back under a black, from a shot, from one on its way, and from none: no jump in sight, and black after kBlink
-    for (const float at : {-1.0f, 0.2f, 1.0f})
-    {
-        shot.HandBack();
-        if (at > 0.0f)
-        {
-            shot.Start(away, 0.6f, 5.0f, 0.6f);
-            (void)shot.View(follow);
-            shot.Update(at);
-        }
-        const dl::CameraPose before = at > 0.0f ? shot.View(follow) : follow;
-        shot.BlinkBack(follow);
-        CHECK(Near(shot.View(follow).eye.x, before.eye.x) && Near(shot.View(follow).yaw, before.yaw) && Near(shot.Black(), 0.0f, 0.01f));
-        shot.Update(dl::FramedShot::kBlink);
-        CHECK(Near(shot.Black(), 1.0f, 0.01f));
-        shot.Update(0.01f);
-        CHECK(Near(shot.View(follow).eye.x, follow.eye.x) && shot.Active());
-        shot.Update(dl::FramedShot::kBlink);
-        CHECK(!shot.Active());
-    }
-    // one after the other: from the first shot's view, not by way of hers
-    shot.Start(away, 0.01f, 2.0f, 1.0f);
-    (void)shot.View(follow);
-    shot.Update(1.0f);
-    const dl::CameraPose first = shot.View(follow);
-    shot.Start(dl::LookAt(first.eye, {30.0f, 2.0f, 4.0f}), 1.0f, 1.0f, 1.0f, Way::Turn);
-    CHECK(Near(shot.View(follow).eye.x, first.eye.x));
-    shot.Update(0.1f);
-    CHECK(Near(shot.View(follow).eye.x, first.eye.x));
 }
 
 // In a talk the view stands beside the line of the two: far enough off it from either end, on the side it was on.
@@ -699,9 +610,8 @@ int main()
     TestBeside();
     TestPicture();
     TestFramedShot();
-    TestShotWays();
-    TestChainedRelease();
-    TestStay();
+    TestShotPace();
+    TestShotRelease();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

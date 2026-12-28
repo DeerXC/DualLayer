@@ -18,6 +18,7 @@
 //                                   picture stays black until a fade_in
 //                        fade_out   the picture to black in `arg` seconds; fade_in: back from black in `arg` seconds
 //                        shot       the framed shot `arg` (a pose of the map data, scene/FramedShot.h)
+//                        turn       the player's own view turns to what the shot `arg` looks at: how play goes over into a scene
 //                        props      one thing as `arg` says, THING=STATE ("state=festival_night", "stage=broken")
 //                        sound      the sound `arg`, once
 //                        silence    the sound `arg` breaks off, at once
@@ -61,6 +62,7 @@ enum class Act
     FadeOut,
     FadeIn,
     Shot,
+    Turn,
     Props,
     Sound,
     Silence,
@@ -309,7 +311,7 @@ class Beats
             const char* word;
             Act act;
         } kActs[] = {{"card", Act::Card},   {"caption", Act::Caption}, {"fade_out", Act::FadeOut}, {"fade_in", Act::FadeIn},
-                     {"shot", Act::Shot},   {"props", Act::Props},      {"sound", Act::Sound},
+                     {"shot", Act::Shot},   {"turn", Act::Turn},      {"props", Act::Props},      {"sound", Act::Sound},
                      {"line", Act::Line},   {"prompt", Act::Prompt},    {"lock", Act::Lock},
                      {"free", Act::Free},   {"silence", Act::Silence}};
         for (const auto& a : kActs)
@@ -349,6 +351,7 @@ class Beats
             why = "a fade is its seconds in arg, and nothing else";
             return ParseSeconds(step.arg, step.fade) && noSpeaker && noLine;
         case Act::Shot:
+        case Act::Turn:
         case Act::Sound:
         case Act::Silence:
             why = "a shot or a sound is a name in arg, and nothing else";
@@ -444,7 +447,7 @@ class Beats
         if (!ParseAct(cells[kDo], step.act))
         {
             return tsv::Fail(error, number,
-                             "do is card, fade_out, fade_in, shot, props, sound, silence, line, prompt, lock or free");
+                             "do is card, fade_out, fade_in, shot, turn, props, sound, silence, line, prompt, lock or free");
         }
         if (step.wait == Wait::Key && !Prompted(sequences.back().steps, step.waitName))
         {

@@ -93,6 +93,7 @@ void TownSession::StartEnding(const char* sequence)
         DL_LOG_ERROR("Stage", "data/beats.tsv has no %s", sequence);
         return;
     }
+    ForgetLooks();
     m_ending = sequence;
     m_clock = town::Clockwork{};
     m_boxShut = true; // no photo is entered any more
@@ -107,17 +108,9 @@ bool TownSession::DoEnding(const beats::Step& step)
         const beats::Shot* shot = m_endPlaces.FindShot(step.arg);
         if (shot != nullptr)
         {
-            // the scenes cut from picture to picture; the one after which she walks gives the view back as in play
-            const CameraPose pose = LookAt(shot->eye, shot->at);
-            if (step.arg == "square_calm")
-            {
-                LookTo(pose, shot->in, shot->hold, shot->out);
-            }
-            else
-            {
-                m_shot.Start(pose, shot->in, shot->hold, shot->out);
-                m_shot.KeepHer();
-            }
+            m_look.Stop();
+            m_shot.Start(LookAt(shot->eye, shot->at), shot->in, shot->hold, shot->out);
+            m_shot.KeepHer();
         }
         return shot != nullptr;
     }
@@ -207,7 +200,6 @@ bool TownSession::DoEnding(const beats::Step& step)
 void TownSession::UpdateEnding(float dt)
 {
     m_endPhotos.Update(dt);
-    m_things.Update(dt);
 }
 
 void TownSession::TakeLastPhoto()

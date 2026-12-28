@@ -208,6 +208,7 @@ class BeatPlay
             m_locked = s.act == Act::Lock;
             break;
         case Act::Shot:
+        case Act::Turn:
         case Act::Props:
         case Act::Sound:
         case Act::Silence:

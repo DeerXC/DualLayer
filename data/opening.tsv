@@ -39,8 +39,8 @@ figure	crowd_d	2.85 0.24 -32.01	270	afloat
 # Nishi before the festival's drum (tools/map/island/spec.py STAGE drum); a group of his own, since she is on the stage from the start and he comes with the sail
 figure	crowd_f	-1.97 1.42 -34.33	40	player:stand:drum
 
-# 3: the propped stair with Gou, who is still at his prop as it breaks (6) and gone with the blink; from before the arch and 3 m over the paving, so that the flight behind him is seen (6 has the same picture)
-shot	stair_lintel	27.7 11.4 -8.6	28.5 11.8 -3.6	0.3 3.7 0.3
+# 3: the propped stair with Gou, who is still at his prop as it breaks (6) and gone under the black; from before the arch and 3 m over the paving, so that the flight behind him is seen (6 has the same picture)
+shot	stair_lintel	27.7 11.4 -8.6	28.5 11.8 -3.6	0.3 8 0.3
 figure	gou	28.55 9.92 -3.7	250	mason
 
 # 4: the cottage on the summit, the box on the child's bed
@@ -62,7 +62,7 @@ place	stair_foot	25.5 8.3 -7	4.5
 place	stair_foot	3 8.3 -8	4	
 place	stair_foot	15 3.5 -17	4	
 shot	stair_fall	27.7 11.4 -8.6	28.5 11.8 -3.6	0.3 4.4 0.3
-# on the upper flight, above the prop: those who come up from the lower town are past it as it breaks, and gone with the blink; on the open side of the flight, since the pillar of the prop hides the other from the shot
+# on the upper flight, above the prop: those who come up from the lower town are past it as it breaks, and gone under the black; on the open side of the flight, since the pillar of the prop hides the other from the shot
 figure	crowd_g	28.3 10.27 -1.6	20	stair_crowd
 figure	crowd_j	28.65 11.39 0.7	14	stair_crowd
 figure	crowd_i	29.65 12.27 2.3	10	stair_crowd

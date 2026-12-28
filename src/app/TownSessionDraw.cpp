@@ -248,8 +248,8 @@ void TownSession::BuildDrawTable(const Frame& frame)
     m_gpu.washing.Place(m_gpu.models, frame.still ? 0.0f : frame.dt, seenAt, shown);
     SoakFigures(feet, frame.still ? 0.0f : frame.dt);
     m_handsSeen = m_handsSeen && m_shot.Active();
-    m_gpu.cast.ClearView(m_gpu.models, m_camera.Position(), m_shot.Turns() ? m_shot.At() : herEyes,
-                          frame.orbit && !m_talk.Running() && (!m_shot.Active() || m_shot.Turns() || m_handsSeen), frame.dt);
+    m_gpu.cast.ClearView(m_gpu.models, m_camera.Position(), m_look.Looks() ? m_look.At() : herEyes,
+                          frame.orbit && !m_talk.Running() && (!m_shot.Active() || m_handsSeen), frame.dt);
     m_costs.End(CostMeter::kPeople);
     drawn = AddPlaceholders(people, table, drawn);
     std::vector<Models::Feet> feetOfAll;

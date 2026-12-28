@@ -79,7 +79,6 @@ void TownSession::ReadKeys(Frame& frame)
 
 void TownSession::LookWithMouse(float notches, float dt)
 {
-    constexpr float kMouseStill = 0.15f; // UNITS: seconds the hand has rested since a shot began, before a turn breaks the shot off
     if (m_film.Active()) // the player's own view goes on under the film's, so she walks and raises the camera as she would without it
     {
         const CameraPose& own = m_film.Under();
@@ -108,23 +107,22 @@ void TownSession::LookWithMouse(float notches, float dt)
         m_mouseStill += dt;
         return;
     }
-    if (framed && (m_beat.Locked() || m_passage.Climbs()))
+    if ((framed || m_look.Active()) && (m_beat.Locked() || m_passage.Climbs()))
     {
         return; // she cannot walk: the scene has the view too, and a hand resting on the mouse does not end it
     }
-    if (framed)
+    const bool rested = m_mouseStill >= view::Glance::kRests;
+    m_mouseStill = 0.0f;
+    if (m_look.Looks() || (framed && rested)) // a hand that was turning as a shot began has not seen it yet: it turns the view beneath
     {
-        if (m_mouseStill < kMouseStill)
-        {
-            m_mouseStill = 0.0f;
-            return; // the hand was turning as the shot began: it has not seen it yet
-        }
-        m_shot.Release();
+        m_looksDeclined = m_look.Looks() && m_beat.Playing();
+        LetViewGo();
     }
     m_talkView.HandBack(); // the view is the player's from the first turn on
     const float sensitivity =
         std::clamp(m_config.GetFloat("mouse", "sensitivity", kDefaultMouseSensitivity), 0.0002f, 0.02f);
     const float invert = m_config.GetBool("mouse", "invert_y", false) ? -1.0f : 1.0f;
+    m_heldWay.ByHand(static_cast<float>(mouseDx) * sensitivity);
     m_camera.SetPose(m_camera.Position(), m_camera.Yaw() + static_cast<float>(mouseDx) * sensitivity,
                      m_camera.Pitch() - invert * static_cast<float>(mouseDy) * sensitivity);
 }
@@ -150,7 +148,7 @@ void TownSession::SkipPlay(int frame)
 
 void TownSession::PlayInput()
 {
-    const bool free = !PictureElsewhere() && !m_beat.Locked() && !m_gpu.models.Switching() && !m_wayBack.Sinking();
+    const bool free = !m_beat.Locked() && !m_gpu.models.Switching() && !m_wayBack.Sinking();
     if (!m_run.Look(free))
     {
         DL_LOG_ERROR("Main", "--play: she was not let go in the wait at frame %d", m_run.Frame());
@@ -250,17 +248,18 @@ void TownSession::PlayWalk()
     using State = script::GuidedWalk::State;
     const Vec3 feet = m_player.Feet();
     const std::size_t points = m_guided.Points();
-    if (PictureElsewhere() && !m_beat.Locked()) // a scene that stops her may put her elsewhere: a walk begun before it ends there
-    {
-        m_guided.Waits(m_run.Frame());
-    }
     const script::GuidedWalk::Step step = m_guided.Update(feet, m_run.Frame());
     switch (step.state)
     {
     case State::None:
         return;
     case State::On:
-        m_camera.SetPose(m_camera.Position(), step.yaw, m_camera.Pitch());
+        if (!m_look.Active()) // else the view is turned to something, and she walks on her way under it
+        {
+            m_camera.SetPose(m_camera.Position(), step.yaw, m_camera.Pitch());
+            m_walkTurns = true;
+        }
+        m_heldWay.Point(m_camera.Yaw(), step.yaw);
         m_followPose.yaw = step.yaw; // under a framed shot the keys follow the view beneath it (LookWithMouse)
         return;
     case State::There:

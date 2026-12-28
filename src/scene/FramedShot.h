@@ -1,9 +1,10 @@
-// FramedShot.h - a shot the camera frames by itself and then hands back (docs/DESIGN.md 3.7): it eases from the
-// follow camera to a pose of the scenes' tables (scene/BeatPlaces.h: an eye and a point it looks at), holds it, and eases back. A turn of the
-// mouse breaks it off, and the view eases back from where it stands; walking is never taken away.
-// Ways:   in play the picture never jumps. What can be seen from here is turned to, the eye in its place; what cannot is shown between two
-//         short blacks; only what is looked at from close moves the eye. Which one it is: app/TownSessionBeats.cpp LookTo. Plain maths, no DirectX, so it is tested without a
-// window (tests/test_camera.cpp).
+// FramedShot.h - a shot the camera frames by itself and then hands back (docs/DESIGN.md 3.7): the scenes of chapter 5, and in play what is
+// looked at from close: a sheet she reads, the work of her hands, the photo she shows. The eye goes from the picture of now to a pose
+// (scene/BeatPlaces.h: an eye and a point it looks at), holds it, and goes back to the follow camera. What is only turned to is scene/ViewTurn.h.
+// Time:   a way takes the time asked for, and longer where the view would turn faster than view::kMost or the eye go faster than kFastest.
+//         A way of 0 s is a cut: for the scenes, and under black.
+// Back:   the player breaks it off (Release) and the eye goes to hers; the caller has turned her view to that of the shot, so the
+//         picture does not swing back. Plain maths, no DirectX, so it is tested without a window (tests/test_camera.cpp).
 // Space:  left-handed, +Y up; yaw = 0 looks along +Z, a positive pitch looks up (scene/Camera.h).
 // UNITS:  metres, radians, seconds.
 // Blend:  the weight of the shot goes 0 -> 1 -> 0 along a smoothstep (3w^2 - 2w^3: no jump in speed at either end); the
@@ -12,6 +13,7 @@
 #pragma once
 
 #include "scene/Camera.h"
+#include "scene/ViewTurn.h"
 
 #include <algorithm>
 #include <cmath>
@@ -64,48 +66,31 @@ inline bool StandsBefore(const CameraPose& pose, const Vec3& feet, float radius)
 class FramedShot
 {
   public:
-    enum class Way
+    static constexpr float kRelease = 0.4f;  ///< UNITS: seconds, at least, of the way back for a player who breaks the shot off. TUNE: 0.2 .. 0.6
+    static constexpr float kFastest = 8.0f;  ///< UNITS: metres a second: the fastest the eye goes. TUNE: 5 .. 12
+    static constexpr float kPeak = 1.5f;     ///< the greatest speed of a smoothstep over its mean one
+
+    /// UNITS: seconds that the way between two poses needs at least.
+    static float Least(const CameraPose& a, const CameraPose& b)
     {
-        Fly,  ///< the eye moves to the pose and back: for what is looked at from close, a step or two away
-        Turn, ///< the eye stays where it is and turns to what the pose looks at
-        Blink ///< to the pose and back under a short black: for what cannot be seen from here
-    };
-    static constexpr float kBlink = 0.3f;   ///< UNITS: seconds from the picture to black, and from black to the picture. TUNE: 0.2 .. 0.5
-    static constexpr float kStay = 0.3f; ///< UNITS: seconds that a view stays after the last frame that asked for it (Stay)
-    static constexpr float kRelease = 0.4f; ///< UNITS: seconds of the way back for a player who breaks the shot off. TUNE: 0.2 .. 0.6
+        const float way = std::hypot(b.eye.x - a.eye.x, b.eye.y - a.eye.y, b.eye.z - a.eye.z);
+        return kPeak * std::max(view::Between(a.yaw, a.pitch, b.yaw, b.pitch) / view::kMost, way / kFastest);
+    }
 
     /// Starts the shot toward `pose`: `easeIn` seconds to it, `hold` on it, `easeOut` back. A shot that is still on hands over from its view of now.
-    void Start(const CameraPose& pose, float easeIn, float hold, float easeOut, Way way = Way::Fly)
+    void Start(const CameraPose& pose, float easeIn, float hold, float easeOut)
     {
-        m_chained = Weight() > 0.0f;
+        m_chained = m_active;
         m_from = m_last;
         m_pose = pose;
-        m_way = way;
-        m_in = std::max(easeIn, 0.01f);
-        m_keepsHer = false;
-        m_letGo = false;
+        m_in = easeIn > 0.0f ? easeIn : kCut;
         m_hold = std::max(hold, 0.0f);
-        m_out = std::max(easeOut, 0.01f);
-        m_most = 1.0f;
+        m_outAsked = easeOut > 0.0f ? easeOut : kCut;
+        m_out = m_outAsked;
         m_time = 0.0f;
+        m_keepsHer = false;
         m_fresh = true;
         m_active = true;
-    }
-
-    /// It stands on its pose for this frame too, however long it was to hold: what is told over it is not over. Nothing once it goes back.
-    void Stay()
-    {
-        if (m_active && !m_letGo && m_time >= m_in && m_time <= m_in + m_hold)
-        {
-            m_hold = std::max(m_hold, m_time - m_in + kStay);
-        }
-    }
-
-    /// The view goes back now, eased as at the end of the shot.
-    void LetGo()
-    {
-        m_letGo = true;
-        m_time = std::max(m_time, m_in + m_hold);
     }
 
     /// Hands the view back at once: a scene that puts her somewhere else.
@@ -114,63 +99,23 @@ class FramedShot
         m_active = false;
     }
 
-    /// The player breaks the shot off: it goes back from where it stands, in kRelease.
-    void Release()
+    /// The player breaks the shot off: the eye goes back from where it stands, to `follow`.
+    void Release(const CameraPose& follow)
     {
-        const float end = m_in + m_hold;
-        if (!m_active || m_time >= end)
+        if (!m_active || GoesBack())
         {
             return; // on its way back already
         }
-        m_letGo = true;
-        if (m_way == Way::Blink)
-        {
-            const bool cut = m_time >= m_in;
-            const float black = Black();
-            m_out = kBlink;
-            if (cut) // the pose is on the screen: to black first
-            {
-                m_hold = m_time - m_in + kBlink * (1.0f - black);
-            }
-            else if (m_chained) // the view of the shot before is still on the screen: to black, and open on hers
-            {
-                m_hold = 0.0f;
-            }
-            else // not there yet: the black only opens again
-            {
-                m_in = m_hold = 0.0f;
-                m_time = kBlink * (1.0f - black);
-            }
-            return;
-        }
-        m_most = std::min(m_time / m_in, 1.0f);
-        if (m_chained && m_time < m_in) // it came from the shot before: what is on the screen is all of the way back
-        {
-            m_pose = m_last;
-            m_most = 1.0f;
-        }
-        m_in = m_hold = m_time = 0.0f;
-        m_out = kRelease;
-    }
-
-    /// From the view of now, `now` where no shot is on, to hers under a black that is whole after kBlink: what changes then is not seen to jump.
-    void BlinkBack(const CameraPose& now)
-    {
-        const bool shown = Weight() > 0.0f;
-        const float reach = shown ? m_pose.reach : 0.0f;
-        m_keepsHer = shown && m_keepsHer;
-        m_pose = shown ? m_last : now;
+        const float reach = m_pose.reach;
+        m_pose = m_last;
         m_pose.reach = reach;
-        m_way = Way::Blink;
-        m_in = 0.01f;
-        m_time = m_in + kBlink; // the picture is open
-        m_hold = 2.0f * kBlink; // and black again at the end of this
-        m_out = kBlink;
-        m_most = 1.0f;
+        m_in = kCut;
+        m_time = m_in;
+        m_hold = 0.0f;
+        m_outAsked = kRelease;
+        m_out = std::max(kRelease, Least(m_last, follow));
         m_chained = false;
         m_fresh = false;
-        m_letGo = false;
-        m_active = true;
     }
 
     /// Advances the clock; the shot ends by itself after its three parts.
@@ -199,12 +144,18 @@ class FramedShot
     bool HidesHer(const Vec3& feet) const
     {
         constexpr float kBody = 0.55f; // UNITS: metres: her body with an arm. TUNE: 0.4 .. 0.7
-        return m_way == Way::Fly && !m_keepsHer && m_pose.reach > 0.0f && Weight() > 0.2f && StandsBefore(m_pose, feet, kBody);
+        return !m_keepsHer && m_pose.reach > 0.0f && Weight() > 0.2f && StandsBefore(m_pose, feet, kBody);
     }
 
     bool Active() const
     {
         return m_active;
+    }
+
+    /// On its way back to the follow camera.
+    bool GoesBack() const
+    {
+        return m_active && m_time >= m_in + m_hold;
     }
 
     /// 0 .. 1: how much of the view is the shot's now.
@@ -215,26 +166,8 @@ class FramedShot
             return 0.0f;
         }
         const float left = m_time - m_in - m_hold; // of the way back
-        if (m_way == Way::Blink)
-        {
-            return m_time >= m_in && left < 0.0f ? 1.0f : 0.0f;
-        }
-        const float t = left >= 0.0f ? m_most * (1.0f - left / m_out) : m_time < m_in ? m_time / m_in : 1.0f;
-        const float w = std::clamp(t, 0.0f, 1.0f);
+        const float w = std::clamp(left >= 0.0f ? 1.0f - left / m_out : m_time / m_in, 0.0f, 1.0f);
         return w * w * (3.0f - 2.0f * w);
-    }
-
-    /// 0 .. 1: the black of a Blink over the picture.
-    float Black() const
-    {
-        if (!m_active || m_way != Way::Blink)
-        {
-            return 0.0f;
-        }
-        const float end = m_in + m_hold;
-        const float in = m_time < m_in ? m_time / m_in : 1.0f - (m_time - m_in) / kBlink; // to the cut, and open again
-        const float out = m_time < end ? 1.0f - (end - m_time) / kBlink : 1.0f - (m_time - end) / m_out;
-        return std::clamp(std::max(m_time < end ? in : 0.0f, out), 0.0f, 1.0f);
     }
 
     /// Metres from the shot's own place to what it looks at; 0: none is known.
@@ -247,20 +180,6 @@ class FramedShot
     bool Coming() const
     {
         return m_active && m_chained && m_time < m_in;
-    }
-
-    /// Whether the eye is still the one that follows her, only turned: who stands close before it then hides the picture as in play.
-    bool Turns() const
-    {
-        return m_active && m_way == Way::Turn;
-    }
-
-    /// The point the shot looks at.
-    Vec3 At() const
-    {
-        const float level = std::cos(m_pose.pitch) * m_pose.reach;
-        return {m_pose.eye.x + std::sin(m_pose.yaw) * level, m_pose.eye.y + std::sin(m_pose.pitch) * m_pose.reach,
-                m_pose.eye.z + std::cos(m_pose.yaw) * level};
     }
 
     /// The view given last.
@@ -276,11 +195,11 @@ class FramedShot
         {
             m_fresh = false;
             m_from = m_chained ? m_from : follow;
-            if (m_way == Way::Turn)
-            {
-                // from the place of now: her steps meanwhile do not carry the eye along, or the shot would swing with her heading
-                m_pose = LookAt(m_from.eye, At());
-            }
+            m_in = m_in > kCut ? std::max(m_in, Least(m_from, m_pose)) : m_in;
+        }
+        if (m_time < m_in + m_hold && m_outAsked > kCut) // she walks meanwhile: the way back is measured until it begins
+        {
+            m_out = std::max(m_outAsked, Least(m_pose, follow));
         }
         const bool coming = Coming(); // from one shot to the next, the view of her does not come between
         m_last = Mix(coming ? m_from : follow, m_pose, Weight());
@@ -288,18 +207,18 @@ class FramedShot
     }
 
   private:
+    static constexpr float kCut = 0.01f; ///< UNITS: seconds of a way that is none
+
     CameraPose m_pose{};
-    CameraPose m_from{};    ///< the view as the shot began
-    CameraPose m_last{};    ///< the view given last
-    Way m_way = Way::Fly;
+    CameraPose m_from{};     ///< the view as the shot began
+    CameraPose m_last{};     ///< the view given last
     float m_in = 1.0f;
     float m_hold = 0.0f;
     float m_out = 1.0f;
-    float m_most = 1.0f;    ///< the share the way back begins with
+    float m_outAsked = 1.0f;
     float m_time = 0.0f;
-    bool m_chained = false; ///< begun while another was on
-    bool m_letGo = false;   ///< by the player or by a scene: Stay holds it no more
-    bool m_fresh = false;   ///< no picture of it yet
+    bool m_chained = false;  ///< begun while another was on
+    bool m_fresh = false;    ///< no picture of it yet
     bool m_active = false;
     bool m_keepsHer = false;
 };

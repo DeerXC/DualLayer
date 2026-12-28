@@ -50,7 +50,7 @@ inline Body BodyOf(const Player& player)
 class Shove
 {
   public:
-    static constexpr float kSettleSpeed = 1.0f; ///< UNITS: m/s onto its goal over the last kPushNear: as long as the view needs to go black (FramedShot::kBlink)
+    static constexpr float kSettleSpeed = 1.0f; ///< UNITS: m/s onto its goal over the last kPushNear: it is let into its place, no push of hers
     static constexpr float kPushSpeed = 1.3f; ///< UNITS: m/s a heavy thing is pushed ahead at, once under way (a slow walk)
     static constexpr float kSideSpeed = 1.05f; ///< UNITS: m/s it is moved sideways at: the body steps across, leaning on it less
     static constexpr float kPullSpeed = 1.0f; ///< UNITS: m/s it is pulled at: walking backward

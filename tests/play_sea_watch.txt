@@ -11,6 +11,8 @@
 2240 report hall
 # into N3: Suzu practises; the secret, then E1 shown, and what Nagi says once she has read the letters
 2250 put 11.4 16 0.4 1.955 -0.052
+# a glance may have begun here: she aims again
+2305 put 11.4 16 0.4 1.955 -0.052
 2310 down MOUSERIGHT
 2350 tap MOUSELEFT
 2360 up MOUSERIGHT

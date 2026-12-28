@@ -177,10 +177,10 @@ class GuidedWalk
         return m_way.size();
     }
 
-    /// The game holds her in this frame: no time is counted against her.
-    void Waits(int frame)
+    /// A walk is on.
+    bool Walks() const
     {
-        m_moved = m_tried = frame;
+        return !m_way.empty();
     }
 
     Step Update(const Vec3& feet, int frame)

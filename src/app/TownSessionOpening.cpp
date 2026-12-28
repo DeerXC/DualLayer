@@ -39,6 +39,7 @@ bool TownSession::OpeningDue() const
 
 void TownSession::StartOpening()
 {
+    ForgetLooks();
     m_rememberedAt = {m_player.Feet(), m_camera.Yaw(), m_camera.Pitch()};
     m_opening = true;
     m_boxShut = true; // that evening she had no camera
@@ -103,6 +104,7 @@ bool TownSession::PutOn(const char* stand)
     if (at != nullptr)
     {
         PutBody({at->feet, at->yaw, at->pitch});
+        m_shot.HandBack(); // the view is with her again; a step after this one may frame it
     }
     return at != nullptr;
 }
@@ -114,7 +116,7 @@ bool TownSession::DoOpening(const beats::Step& step)
         const beats::Shot* shot = m_places.FindShot(step.arg);
         if (shot != nullptr)
         {
-            LookTo(LookAt(shot->eye, shot->at), shot->in, shot->hold, shot->out);
+            ShowShot(*shot);
         }
         return shot != nullptr;
     }

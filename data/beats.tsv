@@ -9,7 +9,8 @@
 # quote is a draft, for the author to correct.
 # 0: from the lantern that burns to the dark town, and in the same picture back four hours
 opening	0		lock				
-opening	0		fade_out	0.4			
+opening	0		turn	harbour			
+opening	0	time:0.6	fade_out	0.4			
 opening	0	time:0.5	shot	harbour			
 opening	0		fade_in	0.6			
 opening	0	time:0.5	line		nagi		……四時間前は、みんな、あそこにいた
@@ -98,23 +99,30 @@ opening	5	time:0.55	props	stage=brace
 opening	5		props	player=brace			
 opening	5		silence	song_drum			
 opening	5	time:1.1	silence	song_quay			
-# the water takes the stage under the black between two pictures (scene/FramedShot.h kBlink): the lights, the stage and who was there go out of sight
-opening	5	time:1.7	shot	quay_from_market			
-opening	5	time:0.3	props	light=night			
+# the water takes the stage under the black between two pictures: the lights, the stage and who was there go out of sight
+opening	5	time:1.7	fade_out	0.3			
+opening	5	time:0.35	shot	quay_from_market			
+opening	5		props	light=night			
 opening	5		props	stage=broken			
 opening	5		props	player=gone			
 opening	5		props	audience=gone			
 opening	5		props	afloat=gone			
 opening	5		props	sail=down			
+opening	5		fade_in	0.3			
 opening	5	time:0.6	line		nagi	surprise	歌が……スズ！
-opening	5	time:2.7	free				
+# the picture is with her again before she may walk
+opening	5	time:2.7	fade_out	0.3			
+opening	5	time:0.35	props	nagi=market_high			
+opening	5		fade_in	0.3			
+opening	5	time:0.3	free				
 opening	5		line		nagi	surprise	海が……！ みんな、上へ！
-# 6: the foot of the stair: the prop breaks and the stair falls, set off there. The picture blinks as it falls: the standing stair
+# 6: the foot of the stair: the prop breaks and the stair falls, set off there. The picture goes black for a moment as it falls: the standing stair
 # and the fallen one change place in one frame. From here to the gallery it is one run of pictures, without a walk between them: she
 # looks up to where her father is, and the light goes out; a horn, a crash
 opening	6	place:stair_foot	lock				
-opening	6		fade_out	0.3			
-opening	6	time:0.35	shot	stair_fall			
+opening	6		turn	stair_fall			
+opening	6	time:0.5	fade_out	0.4			
+opening	6	time:0.45	shot	stair_fall			
 opening	6		fade_in	0.3			
 opening	6	time:1.4	sound	stair_collapse			
 opening	6		fade_out	0.1			
@@ -122,8 +130,10 @@ opening	6	time:0.15	props	stair=collapsed
 opening	6		props	stair_crowd=gone			
 opening	6		props	mason=gone			
 opening	6		fade_in	0.5			
-opening	6	time:1.6	props	boat_lights=on			
+opening	6	time:1.3	fade_out	0.3			
+opening	6	time:0.35	props	boat_lights=on			
 opening	6		shot	lighthouse_dark			
+opening	6		fade_in	0.3			
 opening	6	time:0.9	line		nagi		石段が……。父さん、灯台に、いて
 opening	6	time:3.6	props	lighthouse=dark			
 opening	6		sound	lighthouse_out			
@@ -149,8 +159,11 @@ chapter_finale	1	key:shutter	free
 # the finale (DESIGN 5.2), started by E at the studio's door in the evening once the three threads are done (3.15)
 # 1: she knocks
 finale	1		lock				
-finale	1		props	nagi=studio_door			
+finale	1		turn	studio_door			
+finale	1	time:0.5	fade_out	0.4			
+finale	1	time:0.45	props	nagi=studio_door			
 finale	1		shot	studio_door			
+finale	1		fade_in	0.5			
 finale	1	time:1.2	line		nagi	sorrow	ソラ
 # 2: the door opens; the photos of the tin box fade to white one by one
 finale	2	time:4	props	studio=open			
@@ -239,15 +252,22 @@ ending	4		props	people=calm
 ending	4		props	nagi=lighthouse_door			
 ending	4	time:3	shot	square_calm			
 ending	4		fade_in	2			
-ending	4	time:5.5	free				
+# the picture is with her again before she may walk
+ending	4	time:4.6	fade_out	0.5			
+ending	4	time:0.55	props	nagi=lighthouse_door			
+ending	4		fade_in	0.6			
+ending	4	time:0.6	free				
 # draft (2026-12-25), for the author to correct: where to go
 ending	4	time:1.5	line		nagi		ソラが、上で待ってる
 # 5: the lighthouse gallery, Sora waiting: the last shutter
 ending	5	place:lighthouse_gallery	prompt	aim			
 ending	5	key:aim	lock				
-ending	5		props	nagi=last_photo			
+ending	5		turn	last_photo			
+ending	5	time:0.5	fade_out	0.4			
+ending	5	time:0.45	props	nagi=last_photo			
 ending	5		props	people=photo			
 ending	5		shot	last_photo			
+ending	5		fade_in	0.5			
 ending	5		props	face=smile			
 ending	5		props	finder=up			
 ending	5	time:0.8	prompt	shutter			
@@ -276,13 +296,15 @@ gallery	8		fade_in	1
 gallery	8	time:1	free				
 gallery	8		line		nagi		灯台まで、来たのに……父さんも、いない
 gallery	8	place:tin_box	prompt	use			
-gallery	8	key:use	props	tin_box=open			
+gallery	8	key:use	lock				
+gallery	8		props	tin_box=open			
 gallery	8		shot	tin_close			
 # whose camera it is, and what is on the back of the first photo (DESIGN 5.1; drafts). Under the shot she is turned to the harbour, so
 # that the photo shows as soon as the camera is up, and only the last degrees are the player's
 gallery	8	time:0.4	line		nagi		ごめん、ソラ。……先に、開けるね
 gallery	8	time:4.1	line		nagi		母さんのカメラ……。写真は、ぜんぶソラが撮ったんだ
 gallery	8	time:1.2	props	nagi=first_photo			
+gallery	8		free				
 gallery	8	time:4.4	line		nagi		『ここから船が見える』……ここだ。この場所で、撮ったんだ
 
 # the first time in a game that she has been within reach of Sora's sight at noon (app/TownSessionBeats.cpp SayInPassing): why she keeps
@@ -292,11 +314,9 @@ near_sora	14		line		nagi	sorrow	ソラに見つかったら、写真が消える
 # The memory is over, and the night goes on where it stood (DESIGN 5.1): the answer to the first words of the game, by the lantern she hung, or
 # without it. Drafts (2026-12-27)
 remembered_lit	11		fade_out	0			
-remembered_lit	11		lock				
 remembered_lit	11		shot	lantern_night			
 remembered_lit	11		fade_in	0.8			
 remembered_lit	11	time:0.8	line		nagi		……ひとつは、間に合った。まだ、間に合う
-remembered_lit	11	time:4.4	free				
 remembered_dark	11		fade_out	0			
 remembered_dark	11		fade_in	0.8			
 remembered_dark	11	time:0.8	line		nagi		写真の中は、まだ昼だった。……まだ、間に合う
@@ -309,11 +329,9 @@ first_return	11	time:0.5	line		nagi		教会に、灯りが……
 missed	10		line		nagi		……ずれてる。写真と景色を、重ねないと
 
 # The return after the lantern at the lighthouse door was hung (DESIGN 10.6): the first result, a draft of a line with it
-lantern_saved	12	time:2	lock				
-lantern_saved	12		shot	lantern_night			
+lantern_saved	12	time:2	shot	lantern_night			
 # what the lantern was for: the rule of the game in her words, before the first name
 lantern_saved	12	time:1.4	line		nagi	surprise	昼を変えたら、夜も……！
-lantern_saved	12	time:3.6	free				
 
 # The return that finds the aerial straight (DESIGN 8.8): what she changed, before she walks on
 aerial_saved	12	time:1.2	shot	aerial_pole			

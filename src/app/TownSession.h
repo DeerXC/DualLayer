@@ -75,6 +75,7 @@
 #include "scene/Stands.h"
 #include "scene/TalkPlay.h"
 #include "scene/TalkView.h"
+#include "scene/ViewTurn.h"
 #include "scene/Things.h"
 #include "scene/Town.h"
 #include "scene/TriMesh.h"
@@ -349,14 +350,22 @@ class TownSession
     void KeepAim(const Frame& frame);
     const beats::Shot* ShotOf(const std::string& name) const; ///< by name from the tables of the ending and of the opening
     const aim::Aim* NoteAim(); ///< the aim of now, written over the list; nullptr for none
-    bool PictureElsewhere() const;         ///< a framed shot shows something without her: she stands meanwhile
     void SayInPassing(const Frame& frame); ///< a line of data/passing.tsv where she comes past, while it is quiet
     bool LineShown() const;                ///< somebody speaks, or she thinks aloud: the words are on the screen
     bool Quiet(const Frame& frame) const;  ///< she is free to walk, and nothing else is said or shown
     /// Whether the eye can go from one place to the other in sight: a few metres, nothing solid on the way, and not through her.
     bool GlidesTo(const Vec3& from, const Vec3& to) const;
-    /// A shot in play: gone to when it is near, turned to when it is seen from here, else shown between two short blacks (scene/FramedShot.h).
-    void LookTo(const CameraPose& pose, float in, float hold, float out);
+    Vec3 TurnsRound() const;                        ///< what the view behind her turns round: at the height of her eye
+    bool InSight(const Vec3& at, float away) const; ///< seen from where she stands, and near enough for a thing framed from `away` metres
+    /// She walks on and has `at` behind her: no look turns her view that way, or she would run toward the player.
+    bool WalksFrom(const Vec3& at) const;
+    /// Her view turns to `at` for `hold` seconds, if it is in sight (scene/ViewTurn.h); else that is due when she comes to where it is.
+    void LookTo(const Vec3& at, float away, float hold);
+    void LookAtDue(const Frame& frame); ///< the first of m_looksDue that has come in sight, while nothing else goes on
+    void ForgetLooks();                 ///< another moment, or a scene of chapter 5
+    void ShowShot(const beats::Shot& shot); ///< a picture of a scene that has stopped her; under black it is a cut
+    void LetViewGo();                   ///< the view is the player's from here, looking the way it looks now
+    void WatchTurn(const Frame& frame); ///< a played run reports a view that turned by itself faster than view::kMost
     void LookAtSheet(const std::string& read); ///< a sheet or a mark is shown from close as it is read (scene/SheetView.h)
     /// The sound of the running game (TownSessionSound.cpp).
     void StartSound();
@@ -467,7 +476,7 @@ class TownSession
     std::string m_recalled;        ///< the photo she thinks of as she speaks, shown beside the line; "" for none
     float m_recallUp = 0.0f;       ///< 0 .. 1: how far it is up
     std::string m_leadLine;        ///< her word of it as it changes,
-    float m_mouseStill = 0.0f;     ///< UNITS: seconds the mouse has rested since the last framed shot began (LookWithMouse)
+    float m_mouseStill = 0.0f;     ///< UNITS: seconds since the mouse last moved (LookWithMouse)
     bool m_raiseWasHeld = false; ///< the button of the camera, a frame ago
     std::string m_studioTold;      ///< what she has said last at the studio, in this moment, of why it is not yet time
     float m_airSeconds = 0.0f;     ///< UNITS: seconds of the breeze round her (render/Breeze.h)
@@ -476,8 +485,6 @@ class TownSession
     beats::BeatPlaces m_places;   ///< data/opening.tsv: where the opening happens
     beats::Beats m_beats;         ///< data/beats.tsv, read once: m_beat points into it
     beats::BeatPlay m_beat;       ///< the scene that plays by itself, if any
-    bool m_atSheet = false;       ///< the view is on a sheet she reads (LookAtSheet)
-    Vec3 m_sheetFeet{};           ///< where she stood as it began
     bool m_opening = false;       ///< beats 0 to 7 play: no moment of the Day is on the screen, no book, no camera
     ScenePlay::Place m_rememberedAt;      ///< where she stands in the night meanwhile
     beats::BeatPlaces m_endPlaces; ///< data/ending.tsv
@@ -524,9 +531,6 @@ class TownSession
     photofan::Fan m_fan;           ///< the photos in her hand during a talk
     link::Links m_links;           ///< data/links.tsv
     link::Passage m_passage;       ///< the link being taken
-    const link::View* m_climbView = nullptr; ///< the one of m_links that shows her on a ladder
-    bool m_climbEnds = false;                ///< E broke the climb off: the black before the end is on its way
-    bool m_climbSkips = false;               ///< a second view of the ladder is on its way: its cut leaves out a part
     tie::KnotWork m_knotWork;      ///< from E at a knot to the line changed (scene/KnotWork.h)
     tie::LanternWork m_lanternWork; ///< from E at the lantern to the lantern on its hook (scene/LanternWork.h)
     Swing m_lanternSwing;
@@ -625,6 +629,19 @@ class TownSession
     std::string m_shotPath; ///< --shot: where the picture goes; empty in a normal run
     FramedShot m_shot;          ///< a shot the camera frames by itself (scene/FramedShot.h): for the `shot` of a beat (scene/Beats.h)
     CameraPose m_followPose{};  ///< the follow camera's own pose of the last frame, under the shot
+    view::Glance m_look;        ///< the player's own view turns to something (scene/ViewTurn.h)
+    view::HeldWay m_heldWay;    ///< the way of the keys on the ground meanwhile
+    /// What a scene names and cannot be seen from where she stands.
+    struct DueLook
+    {
+        Vec3 at{};
+        float away = 0.0f; ///< UNITS: metres it was framed from
+    };
+    std::vector<DueLook> m_looksDue; ///< of this moment
+    bool m_looksDeclined = false;    ///< the mouse ended a look of the scene that plays: its others are left out
+    CameraPose m_viewLast{};         ///< WatchTurn: the view of the last frame
+    bool m_walkTurns = false;        ///< the walk of a script turned the view in this frame, as a hand would
+    bool m_viewPut = true;           ///< she was put elsewhere in this frame, or it is the first
     int m_shotFrames = 0;   ///< --shot: frames to run before the picture
     int m_frameIndex = 0;   ///< frames drawn so far (only --shot counts them)
     int m_fpsFrames = 0;

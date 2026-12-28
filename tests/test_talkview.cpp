@@ -62,9 +62,9 @@ void TestEase()
     CHECK(view.Yaw(0.3f, true, kStep) == 0.3f); // no talk has begun
     view.Begin(kHer, kAt, 0.0f, open);
     const float first = view.Yaw(0.0f, true, kStep);
-    CHECK(first > 0.0f && first < 0.2f);
+    CHECK(first > 0.0f && first <= dl::view::kGather * kStep * kStep * 1.01f); // a soft start
     view.HandBack();
-    CHECK(view.Yaw(first, true, kStep) == first);
+    CHECK(std::fabs(view.Yaw(first, true, kStep) - first) < 1.0e-3f);
     view.Begin(kHer, kAt, 0.0f, open);
     CHECK(view.Yaw(0.1f, false, kStep) == 0.1f && view.Yaw(0.1f, true, kStep) == 0.1f); // over: it does not go on
 

@@ -1,6 +1,6 @@
 // TalkView.h - the view of a talk (docs/DESIGN.md 3.11): it steps aside so that both are seen, and turns round the middle of the two
 // in place of her alone.
-// Aside:   as a talk begins one yaw is chosen (Begin), and the view goes there in about half a second. A turn of the mouse ends it:
+// Aside:   as a talk begins one yaw is chosen (Begin), and the view turns there at the pace of scene/ViewTurn.h. A turn of the mouse ends it:
 //          the view is then the player's for the rest of the talk.
 // Choice:  the view as it is, if both are seen in it; else the least turn that shows them, on this side of the line between the two and
 //          on the other; the same again with less room for the camera, and last from behind the other one, whose face is then unseen.
@@ -12,6 +12,7 @@
 
 #include "scene/Camera.h"
 #include "scene/FollowCamera.h"
+#include "scene/ViewTurn.h"
 
 #include <algorithm>
 #include <cmath>
@@ -27,7 +28,7 @@ class TalkView
     static constexpr float kBeside = 0.70f;                         ///< UNITS: radians (40 degrees) off the line between the two. TUNE: under 0.45 she hides the other
     static constexpr float kTurns[] = {0.0f, 0.30f, 0.60f, 0.87f};  ///< UNITS: radians past kBeside, to 90 degrees: the two from the side
     static constexpr float kRooms[] = {2.0f, 1.4f};                 ///< UNITS: metres the camera needs behind the middle of the two; the second one, tight, before a back
-    static constexpr float kEase = 5.0f;                            ///< UNITS: 1 / seconds: there in about half a second. TUNE
+    static constexpr float kEase = 5.0f;                            ///< UNITS: 1 / seconds: at the middle of the two in about half a second. TUNE
 
     /// A talk begins between `her` and the one at `at`, the view looking along `yaw`. `sees(yaw, room)`: with the camera at least `room`
     /// behind the middle of the two, nothing stands before either.
@@ -64,7 +65,16 @@ class TalkView
     float Yaw(float yaw, bool on, float dt)
     {
         m_aside = m_aside && on;
-        return m_aside ? yaw + std::remainder(m_yaw - yaw, kRound) * Eased(dt) : yaw;
+        float level = 0.0f; // the pitch stays the player's
+        if (m_aside)
+        {
+            m_pace.Toward(yaw, level, m_yaw, level, dt);
+        }
+        else
+        {
+            m_pace.RunOut(yaw, level, dt);
+        }
+        return yaw;
     }
 
     /// What the view turns round, level with `eye`: her eye, and in a talk the middle between it and the one at `at`.
@@ -93,6 +103,7 @@ class TalkView
   private:
     static constexpr float kRound = 6.2831853f;
 
+    view::Pace m_pace;      ///< of the turn to m_yaw
     bool m_aside = false;   ///< the view still turns to m_yaw
     float m_yaw = 0.0f;     ///< UNITS: radians
     float m_between = 0.0f;

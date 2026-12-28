@@ -473,10 +473,10 @@ float TownSession::StairShare(int gait) const
 
 void TownSession::WalkAndUse(const Frame& frame)
 {
-    if (m_passage.Carries())
+    if (m_passage.Climbs())
     {
-        m_player.Carry(m_passage.Feet()); // on a ladder
-        m_avatarYaw = m_passage.Taken().from.yaw;
+        m_player.Carry(m_passage.Feet()); // to a ladder and on it
+        m_avatarYaw += std::remainder(m_passage.Taken().from.yaw - m_avatarYaw, 6.2831853f) * m_passage.Stepped();
         return;
     }
     const bool sinking = m_wayBack.Sinking();
@@ -497,7 +497,7 @@ void TownSession::WalkAndUse(const Frame& frame)
     LookForStair(frame);
     m_player.SetPace(StairShare(move.sprint ? 2 : move.stroll ? 0 : 1));
     const float toWork = m_lanternWork.Busy() ? m_lanternWork.Heading(m_player.Feet()) : atWork ? m_knotWork.Heading(m_player.Feet()) : 0.0f;
-    const Vec3 ahead = atWork ? Vec3{std::sin(toWork), 0.0f, std::cos(toWork)} : m_camera.Forward();
+    const Vec3 ahead = atWork ? Vec3{std::sin(toWork), 0.0f, std::cos(toWork)} : follow::Forward(m_heldWay.Yaw(m_camera.Yaw()), 0.0f);
     m_player.Update(move, ahead, frame.solidState, frame.dt);
     const Vec3 wish = m_player.Facing();
     // from a stand she turns quickly; moving, her heading and her way (Player::Settings::turnRate) bend together
@@ -559,15 +559,15 @@ void TownSession::ShowShove(float dt)
     if (m_shove.Settling() != m_shoveSettles)
     {
         m_shoveSettles = m_shove.Settling();
-        if (m_shoveSettles) // WHY a black: the last stone is laid under it, and from behind her stone, beam and crack are in one picture
+        if (m_shoveSettles)
         {
-            m_shot.BlinkBack({m_camera.Position(), m_camera.Yaw(), m_camera.Pitch()});
+            m_shot.Release(m_followPose); // from behind her stone, beam and crack are in one picture; the mason's last stone slides in meanwhile
             m_shoveShown = kStands;
         }
     }
     if (m_shoveShown > 0.0f && !holds)
     {
-        m_shot.Release(); // let go of; on its way back already once it stands
+        m_shot.Release(m_followPose); // let go of; on its way back already once it stands
         m_shoveShown = m_wordsLeft > 0.0f ? std::max(0.0f, m_shoveShown - dt) : 0.0f; // let go of before it stands: nothing to look at
     }
 }
@@ -698,8 +698,22 @@ void TownSession::PlaceEye(const Frame& frame)
     s.distance = m_viewEased;
     // the camera holds the pitch it looks at; the player's own pitch is that plus the swing of the last frame, so the
     // mouse keeps turning what the player turned and the swing never piles up
-    const float playerPitch = std::clamp(m_camera.Pitch() + m_swing, s.pitchMin, s.pitchMax);
-    const float yaw = m_talkView.Yaw(m_camera.Yaw(), m_talk.Running() && frame.orbit, frame.dt);
+    float playerPitch = std::clamp(m_camera.Pitch() + m_swing, s.pitchMin, s.pitchMax);
+    float yaw = m_talkView.Yaw(m_camera.Yaw(), m_talk.Running() && frame.orbit, frame.dt);
+    const bool steps = frame.keys.moveForward != 0.0f || frame.keys.moveRight != 0.0f;
+    if (steps)
+    {
+        m_look.Touch();
+    }
+    if (m_look.Looks() && !m_beat.Locked() && WalksFrom(m_look.At()))
+    {
+        m_look.LetGo();
+    }
+    if (frame.orbit)
+    {
+        m_look.Update(yaw, playerPitch, TurnsRound(), m_mouseStill, s.pitchMin, s.pitchMax, frame.dt);
+    }
+    m_heldWay.Turned(yaw - m_camera.Yaw(), steps);
     if (frame.orbit)
     {
         const int left = m_gpu.models.OnScreen().state; // during a ripple the state that is left; else the solid one
@@ -715,9 +729,12 @@ void TownSession::PlaceEye(const Frame& frame)
         const Vec3 level{pivot.x, pivot.y + follow::Lift(s, s.distance, follow::RestFovDeg(s)), pivot.z};
         const float levelClear = town::CameraClearDistance(m_moments, level, follow::Forward(yaw, playerPitch),
                                                            s.distance, frame.solidState, left);
-        m_pull += (follow::Pull(s, levelClear) - m_pull) * (1.0f - std::exp(-s.pullEase * frame.dt));
+        m_pull += (follow::Pull(s, levelClear) - m_pull) * (m_viewPut ? 1.0f : 1.0f - std::exp(-s.pullEase * frame.dt)); // put elsewhere: as it is there
         m_fovDeg = follow::FovDeg(s, m_pull);
-        const float viewPitch = follow::ViewPitch(s, playerPitch, m_pull);
+        // no swing at her eye; on the way there it goes with the camera
+        const float wanted = (playerPitch - follow::ViewPitch(s, playerPitch, m_pull)) * (1.0f - AtEye());
+        const float most = m_viewPut ? view::kRound : follow::kSwing * frame.dt;
+        const float viewPitch = std::max(s.pitchMin, playerPitch - m_swing - std::clamp(wanted - m_swing, -most, most));
         m_swing = playerPitch - viewPitch;
         // the orbit centre is lifted over the pivot so the head sits under the centre of the frame (the boom of the
         // last frame: the lift is a few centimetres, a frame late is not seen)
@@ -739,7 +756,6 @@ void TownSession::PlaceEye(const Frame& frame)
     {
         // the camera goes to her eye: from the orbit in a straight line, turned back to where the player looks
         const Vec3 from = m_camera.Position();
-        m_swing *= 1.0f - raised;
         m_fovDeg += (photo::kFinderFovDeg - m_fovDeg) * raised;
         m_camera.SetPose({from.x + (eye.x - from.x) * raised, from.y + (eye.y - from.y) * raised, from.z + (eye.z - from.z) * raised},
                          yaw, playerPitch - m_swing);
@@ -759,20 +775,33 @@ void TownSession::PlaceEye(const Frame& frame)
     }
     if (m_shot.Active()) // a framed shot (scene/FramedShot.h): the follow pose is kept under it, the view mixed toward it
     {
-        if (m_book.TellsNames() && !m_beat.Playing())
-        {
-            m_shot.Stay(); // on the saved until their names are ringed: she goes on with the next aim, and stands nowhere in between
-        }
         m_shot.Update(frame.dt);
         m_followPose = {m_camera.Position(), m_camera.Yaw(), m_camera.Pitch()};
         const CameraPose view = m_shot.View(m_followPose);
         m_camera.SetPose(view.eye, view.yaw, view.pitch);
     }
+    WatchTurn(frame);
     MoveFilmCamera(frame.dt);
     // what E may be offered: only what this picture shows (scene/Picture.h)
     m_picture = {m_camera.Position(), m_camera.Yaw(), m_camera.Pitch(), m_fovDeg,
                  static_cast<float>(m_gpu.device->Width()) / static_cast<float>(m_gpu.device->Height())};
     m_things.SeenFrom(m_picture);
+}
+
+void TownSession::WatchTurn(const Frame& frame)
+{
+    constexpr float kMost = 1.02f * (view::kMost + follow::kSwing); // UNITS: radians a second: a look, and a wall that swings the view meanwhile
+    const CameraPose now{m_camera.Position(), m_camera.Yaw(), m_camera.Pitch()};
+    const float turned = view::Between(m_viewLast.yaw, m_viewLast.pitch, now.yaw, now.pitch);
+    // not of itself: the mouse, a walk of the script, a body put elsewhere under black, the scenes that stop her
+    const bool own = m_viewPut || m_mouseStill <= 0.0f || m_walkTurns || m_beat.Locked();
+    if (m_run.Active() && frame.walking && !own && turned > kMost * frame.dt)
+    {
+        DL_LOG_ERROR("Main", "--play: the view turned by %.3f in one frame of %.3f s at frame %d", turned, frame.dt, m_run.Frame());
+    }
+    m_viewLast = now;
+    m_viewPut = false;
+    m_walkTurns = false;
 }
 
 void TownSession::MoveFilmCamera(float dt)

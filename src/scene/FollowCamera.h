@@ -168,6 +168,8 @@ inline float ViewPitch(const Settings& s, float playerPitch, float pull)
     return std::max(s.pitchMin, playerPitch - s.pulledRise * pull);
 }
 
+constexpr float kSwing = 0.75f; ///< UNITS: radians a second: a wall swings the view no faster, half the pace of a look (scene/ViewTurn.h). TUNE: 0.5 .. 1
+
 /// How far the orbit centre is lifted over the pivot so that the pivot sits HeadBelow of the frame under the centre, for
 /// a camera `boom` metres away with a vertical lens of fovDeg. The picture is 2 * boom * tan(fov / 2) high at the
 /// pivot's distance; lifting the camera by a part of that moves the pivot down by the same part of the frame.

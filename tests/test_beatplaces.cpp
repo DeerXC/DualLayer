@@ -55,6 +55,61 @@ void TestRows()
     CHECK(!p.Parse(shot + shot, error)); // one name, two poses
 }
 
+/// The picture never jumps where the player has the view (docs/DESIGN.md 3.7). A scene of chapter 5 that stops her begins with the view of now: a turn or a
+/// flight. She is put elsewhere, and a shot cuts, only under black, and as she may walk again no black is left. Any other scene stops nobody.
+void CheckJoins(const dl::beats::Sequence& s, const BeatPlaces& places, const BeatPlaces& end)
+{
+    const bool chapter5 = s.name == "opening" || s.name == "finale" || s.name == "ending" || s.name == "gallery";
+    bool locked = s.name == "ending"; // it goes on from the finale's black
+    bool entering = false;            // stopped, and the picture is still that of play
+    bool black = locked;
+    for (const Step& step : s.steps)
+    {
+        const dl::beats::Shot* shot = step.act != Act::Shot ? nullptr : places.FindShot(step.arg) != nullptr ? places.FindShot(step.arg) : end.FindShot(step.arg);
+        bool good = true;
+        if (step.act == Act::Lock)
+        {
+            good = chapter5 || s.name == "chapter_finale";
+            entering = !locked && !black;
+            locked = true;
+        }
+        else if (step.act == Act::Free)
+        {
+            good = !black;
+            locked = false;
+        }
+        else if (step.act == Act::FadeOut || step.act == Act::Card)
+        {
+            good = !entering || step.act == Act::FadeOut;
+            good = good && !(entering && step.fade > 0.0f); // the turn comes first
+            black = true;
+        }
+        else if (step.act == Act::FadeIn)
+        {
+            black = false;
+        }
+        else if (step.act == Act::Turn)
+        {
+            good = locked && !black;
+            entering = false;
+        }
+        else if (step.act == Act::Shot)
+        {
+            good = !locked || black || !entering || shot == nullptr || shot->in > 0.0f;
+            entering = false;
+        }
+        else if (step.act == Act::Props && step.arg.rfind("nagi=", 0) == 0)
+        {
+            good = black || step.arg == "nagi=first_photo"; // under the view of the box
+        }
+        CHECK(good);
+        if (!good)
+        {
+            std::printf("  data/beats.tsv line %d: %s: a jump of the picture between play and a scene\n", step.row, s.name.c_str());
+        }
+    }
+}
+
 /// Every place, shot, stand, prompt and group of people that the sequence `name` asks for has its row in `file`.
 void CheckNames(const dl::beats::Beats& beats, const char* name, const BeatPlaces& places, const char* file)
 {
@@ -69,7 +124,7 @@ void CheckNames(const dl::beats::Beats& beats, const char* name, const BeatPlace
         const bool put = s.act == Act::Props && s.arg.rfind("nagi=", 0) == 0;
         const bool group = s.act == Act::Props && s.arg.rfind("people=", 0) == 0;
         const bool known = (s.wait != Wait::Place || places.FindPlace(s.waitName) != nullptr) &&
-                           (s.act != Act::Shot || places.FindShot(s.arg) != nullptr) &&
+                           ((s.act != Act::Shot && s.act != Act::Turn) || places.FindShot(s.arg) != nullptr) &&
                            (!put || places.FindStand(s.arg.substr(5)) != nullptr) &&
                            (!group || std::any_of(places.Figures().begin(), places.Figures().end(),
                                                   [&](const dl::beats::Figure& f) { return f.with == s.arg.substr(7); })) &&
@@ -102,9 +157,10 @@ void TestData()
     // a scene between them takes its shots from either table; two are worked out from the thing they show
     for (const dl::beats::Sequence& s : beats.Sequences())
     {
+        CheckJoins(s, places, end);
         for (const Step& step : s.steps)
         {
-            const bool known = step.act != Act::Shot || step.arg == "tin_close" || step.arg == "church_light" ||
+            const bool known = (step.act != Act::Shot && step.act != Act::Turn) || step.arg == "tin_close" || step.arg == "church_light" ||
                                places.FindShot(step.arg) != nullptr || end.FindShot(step.arg) != nullptr;
             CHECK(known);
         }

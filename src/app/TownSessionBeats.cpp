@@ -21,10 +21,9 @@ constexpr char kTinBox[] = "tin box"; // the thing of the map
 constexpr float kTinReach = 1.4f;     // UNITS: metres from the feet to the box, on the ground. TUNE: 1 .. 2
 constexpr float kCloseBack = 0.55f;   // UNITS: metres: the eye of the close view stands off the box, toward her
 constexpr float kCloseUp = 0.75f;     // and above it
-constexpr float kSheetLeave = 0.15f;  // UNITS: metres she walks before the view is hers again
-constexpr float kChurchOut = 8.0f;    // UNITS: metres: the eye of the view of the church stands off the box, toward the church. TUNE
-constexpr float kChurchUp = 1.5f;     // above the box
-constexpr float kChurchAt = 4.5f;     // it looks at the front this far above the board at the door
+constexpr float kChurchAt = 4.5f;     // UNITS: metres: the look at the church goes at the front this far above the board at the door
+
+constexpr float kLong = 60.0f;        // UNITS: seconds: a turn of a scene stays until its next picture
 
 } // namespace
 
@@ -92,19 +91,17 @@ bool TownSession::ThingAt(const char* name, Vec3& at) const
 
 void TownSession::PlayBeats(Frame& frame)
 {
-    if (m_atSheet)
+    m_looksDeclined = m_looksDeclined && m_beat.Playing(); // of one scene, no longer
+    // a view from close never holds her: with the first step it goes back to hers. A work of her hands ends by itself, and a photo is up
+    const bool walks = frame.keys.moveForward != 0.0f || frame.keys.moveRight != 0.0f;
+    if (walks && m_shot.Active() && !m_beat.Locked() && !m_passage.Climbs() && !m_handsSeen && !m_fan.OnScreen())
     {
-        const Vec3 now = m_player.Feet();
-        if (m_shot.Active() && std::hypot(now.x - m_sheetFeet.x, now.z - m_sheetFeet.z) > kSheetLeave)
-        {
-            m_shot.Release(); // she walks on: the view goes with her
-        }
-        m_atSheet = m_shot.Active();
+        m_shot.Release(m_followPose);
     }
     // who raises the camera wants to look for herself: a view that is shown lets go, as at a turn of the mouse (LookWithMouse)
-    if (frame.raiseHeld && !m_raiseWasHeld && m_shot.Active() && !m_beat.Locked() && !m_passage.Climbs())
+    if (frame.raiseHeld && !m_raiseWasHeld && !m_beat.Locked() && !m_passage.Climbs())
     {
-        m_shot.Release();
+        LetViewGo();
     }
     m_raiseWasHeld = frame.raiseHeld;
     if (frame.usePressed && AtStudio())
@@ -116,6 +113,7 @@ void TownSession::PlayBeats(Frame& frame)
     KeepAim(frame);
     AskWhere(frame);
     SayInPassing(frame);
+    LookAtDue(frame);
     if (!m_beat.Playing() && m_beat.Line() == nullptr && !m_beat.Locked())
     {
         return;
@@ -195,24 +193,26 @@ void TownSession::PlayBeats(Frame& frame)
         else if (const beats::Standing* stand = s->arg == "nagi=first_photo" ? m_endPlaces.FindStand("first_photo") : nullptr; stand != nullptr)
         {
             PutBody({stand->feet, stand->yaw, stand->pitch});
+            m_shot.Release({m_camera.Position(), m_camera.Yaw(), m_camera.Pitch()}); // from the box to the view behind her
         }
         else if (s->act == beats::Act::Shot && s->arg == "tin_close" && hasBox)
         {
             const float away = std::max(0.01f, std::hypot(feet.x - box.x, feet.z - box.z));
             const Vec3 eye{box.x + kCloseBack * (feet.x - box.x) / away, box.y + kCloseUp,
                            box.z + kCloseBack * (feet.z - box.z) / away};
-            m_shot.Start(LookAt(eye, box), 0.6f, 2.0f, 0.6f);
+            m_shot.Start(LookAt(eye, box), m_beat.Black() > 0.99f ? 0.0f : 0.6f, m_things.IsOpen(kTinBox) ? kLong : 2.0f, 0.6f);
         }
         else if (Vec3 church; s->act == beats::Act::Shot && s->arg == "church_light" && hasBox && ThingAt("church board", church))
         {
-            // from the air before the gallery: its floor and its railing hide the lit window from where she stands
-            const float away = std::max(0.01f, std::hypot(church.x - box.x, church.z - box.z));
-            const Vec3 eye{box.x + kChurchOut * (church.x - box.x) / away, box.y + kChurchUp, box.z + kChurchOut * (church.z - box.z) / away};
-            LookTo(LookAt(eye, {church.x, church.y + kChurchAt, church.z}), 1.0f, beats::BeatPlay::kLineSeconds, 1.0f);
+            LookTo({church.x, church.y + kChurchAt, church.z}, std::hypot(church.x - box.x, church.z - box.z), beats::BeatPlay::kLineSeconds);
         }
         else if (const beats::Shot* shot = s->act == beats::Act::Shot ? ShotOf(s->arg) : nullptr; shot != nullptr)
         {
-            LookTo(LookAt(shot->eye, shot->at), shot->in, shot->hold, shot->out);
+            m_beat.Locked() ? ShowShot(*shot) : LookTo(shot->at, LookAt(shot->eye, shot->at).reach, shot->hold);
+        }
+        else if (const beats::Shot* next = s->act == beats::Act::Turn ? ShotOf(s->arg) : nullptr; next != nullptr)
+        {
+            m_look.Start(next->at, kLong, true);
         }
         else if (s->act == beats::Act::Sound)
         {
@@ -239,20 +239,11 @@ void TownSession::PlayBeats(Frame& frame)
         frame.shutterPressed = false;
         frame.returnHeld = false;
     }
-    else if (PictureElsewhere())
-    {
-        frame.keys = CameraInput{}; // the picture is elsewhere: she stands, so that nobody walks her blind; E ends it (Hurry)
-    }
-}
-
-bool TownSession::PictureElsewhere() const
-{
-    return m_shot.Active() && m_shot.Weight() > 0.0f && !m_shot.KeepsHer();
 }
 
 bool TownSession::Quiet(const Frame& frame) const
 {
-    return frame.walking && m_beat.Line() == nullptr && !m_beat.Locked() && !m_talk.Running() && !m_shot.Active() && (m_opening || (!m_boxShut && !m_beat.Playing() && !m_churchDue && !m_openingDue)) &&
+    return frame.walking && m_beat.Line() == nullptr && !m_beat.Locked() && !m_talk.Running() && !m_shot.Active() && !m_look.Active() && (m_opening || (!m_boxShut && !m_beat.Playing() && !m_churchDue && !m_openingDue)) &&
            !m_book.IsOpen() && !m_fan.OnScreen() && !m_gpu.models.Switching() && !m_wayBack.Sinking() && m_leadLeft <= 0.0f && m_wordsLeft <= 0.0f &&
            m_scene.Camera().Reach() <= 0.0f;
 }
@@ -308,7 +299,7 @@ void TownSession::KeepAim(const Frame& frame)
         const bool hint = line == now->stuck;
         if (const beats::Shot* there = hint ? m_endPlaces.FindShot(now->shot) : nullptr; there != nullptr)
         {
-            LookTo(LookAt(there->eye, there->at), there->in, there->hold, there->out); // the place that she names
+            LookTo(there->at, LookAt(there->eye, there->at).reach, there->hold); // the place that she names
         }
         m_leadLine = std::move(line);
         m_leadLeft = std::max(kLeadSeconds, text::ReadSeconds(m_leadLine));
@@ -341,53 +332,107 @@ bool TownSession::GlidesTo(const Vec3& from, const Vec3& to) const
     return true;
 }
 
-void TownSession::LookTo(const CameraPose& pose, float in, float hold, float out)
+Vec3 TownSession::TurnsRound() const
 {
-    constexpr float kClose = 3.0f;  // UNITS: metres: looked at from nearer than this the eye moves there, a step or two from her
-    constexpr float kEase = 1.0f;   // UNITS: seconds, at least, of a turn there and of one back. TUNE: 0.7 .. 1.5
-    constexpr float kSpares = 2.5f; // UNITS: metres before the point that may be solid: it lies in a wall, or on what is shown
-    constexpr float kFarther = 2.0f; // times the shot's own distance: from farther away it is too small to be made out. TUNE: 1.5 .. 3
-    constexpr float kNearer = 0.6f;  // and from nearer she stands before it, or it fills the picture
-    constexpr float kBeside = 6.0f; // UNITS: metres from the eye of now: farther off, the way there would lead through the town
-    constexpr float kTall = 1.6f;   // UNITS: metres: her height
-    constexpr float kBody = 0.3f;   // UNITS: metres from her middle
-    using Way = FramedShot::Way;
-    m_mouseStill = 0.0f;
-    const Vec3 eye = m_shot.Weight() > 0.0f ? m_shot.Last().eye : m_camera.Position();
-    const Vec3 there{pose.eye.x - eye.x, pose.eye.y - eye.y, pose.eye.z - eye.z};
-    if (pose.reach < kClose && there.x * there.x + there.y * there.y + there.z * there.z < kBeside * kBeside)
-    {
-        m_shot.Start(pose, std::max(in, 0.5f), hold, std::max(out, 0.5f));
-        return;
-    }
-    if (m_beat.Black() > 0.99f) // it is there as the picture comes
-    {
-        m_shot.Start(pose, 0.01f, hold, FramedShot::kBlink, Way::Blink);
-        return;
-    }
-    if (GlidesTo(eye, pose.eye)) // near enough to go there in sight: neither a black nor a look from afar
-    {
-        m_shot.Start(pose, std::max(in, kEase), hold, std::max(out, kEase));
-        m_shot.KeepHer();
-        return;
-    }
-    const Vec3 forward{std::sin(pose.yaw) * std::cos(pose.pitch), std::sin(pose.pitch), std::cos(pose.yaw) * std::cos(pose.pitch)};
-    const Vec3 way{pose.eye.x + forward.x * pose.reach - eye.x, pose.eye.y + forward.y * pose.reach - eye.y, pose.eye.z + forward.z * pose.reach - eye.z};
+    return {m_groundFollow.X(), m_player.Eye().y, m_groundFollow.Z()};
+}
+
+bool TownSession::InSight(const Vec3& at, float away) const
+{
+    constexpr float kFarther = 2.0f; // times the distance it was framed from: from farther away it is too small to be made out. TUNE: 1.5 .. 3
+    constexpr float kSpares = 2.5f;  // UNITS: metres before the point that may be solid: it lies in a wall, or on what is shown
+    constexpr float kSlim = 0.12f;   // UNITS: metres round the line that have to be free
+    const Vec3 eye = TurnsRound(); // the camera turns round her: the target lies behind her head in the picture, on this line
+    const Vec3 way{at.x - eye.x, at.y - eye.y, at.z - eye.z};
     const float length = std::sqrt(way.x * way.x + way.y * way.y + way.z * way.z);
-    const Vec3 feet = m_player.Feet();
-    bool seen = length > kNearer * pose.reach && length < kFarther * pose.reach;
-    for (float d = 0.3f; d < length - 0.3f && seen; d += 0.2f)
+    if (length > kFarther * away)
+    {
+        return false;
+    }
+    for (float d = 0.3f; d < length - kSpares; d += 0.2f)
     {
         Vec3 ball{eye.x + way.x * d / length, eye.y + way.y * d / length, eye.z + way.z * d / length};
-        const bool hers = ball.y > feet.y && ball.y < feet.y + kTall && std::hypot(ball.x - feet.x, ball.z - feet.z) < kBody; // she hides it herself
-        seen = !hers && (d >= length - kSpares || m_moments.PushOut(ball, 0.12f, m_gpu.models.Target().state) <= 0.0f);
+        if (m_moments.PushOut(ball, kSlim, m_gpu.models.Target().state) > 0.0f)
+        {
+            return false;
+        }
     }
-    if (seen)
+    return true;
+}
+
+bool TownSession::WalksFrom(const Vec3& at) const
+{
+    constexpr float kWalks = 0.5f;  // UNITS: m/s
+    constexpr float kBehind = 1.7f; // UNITS: radians off her way: just behind her shoulder. TUNE: 1.4 .. 2
+    const Vec3 eye = TurnsRound();
+    return m_gaitSpeed > kWalks && view::Between(std::atan2(at.x - eye.x, at.z - eye.z), 0.0f, m_avatarYaw, 0.0f) > kBehind;
+}
+
+void TownSession::LookTo(const Vec3& at, float away, float hold)
+{
+    if (m_looksDeclined)
     {
-        m_shot.Start(pose, std::max(in, kEase), hold, std::max(out, kEase), Way::Turn);
+        return; // the player has taken the view back in this scene
+    }
+    if (AtEye() <= 0.0f && !WalksFrom(at) && InSight(at, away))
+    {
+        m_look.Start(at, hold);
         return;
     }
-    m_shot.Start(pose, FramedShot::kBlink, hold, FramedShot::kBlink, Way::Blink);
+    m_looksDue.push_back({at, away});
+}
+
+void TownSession::LookAtDue(const Frame& frame)
+{
+    constexpr float kHeld = 1.6f;    // UNITS: seconds on it. TUNE: 1 .. 3
+    constexpr float kInView = 0.35f; // UNITS: radians from the middle of the picture: seen already
+    if (m_looksDue.empty() || m_shove.Holding() || m_passage.Busy() || AtWork() || !Quiet(frame))
+    {
+        return;
+    }
+    const auto due = std::find_if(m_looksDue.begin(), m_looksDue.end(), [this](const DueLook& d) { return !WalksFrom(d.at) && InSight(d.at, d.away); });
+    if (due == m_looksDue.end())
+    {
+        return;
+    }
+    const CameraPose there = LookAt(TurnsRound(), due->at);
+    if (view::Between(m_camera.Yaw(), m_camera.Pitch(), there.yaw, there.pitch) > kInView)
+    {
+        m_look.Start(due->at, kHeld);
+    }
+    m_looksDue.erase(due);
+}
+
+void TownSession::ForgetLooks()
+{
+    m_look.Stop();
+    m_looksDue.clear();
+    m_looksDeclined = false;
+}
+
+void TownSession::ShowShot(const beats::Shot& shot)
+{
+    constexpr float kClose = 3.0f; // UNITS: metres: looked at from nearer than this she would stand in the picture
+    const CameraPose pose = LookAt(shot.eye, shot.at);
+    m_look.Stop();
+    m_shot.Start(pose, m_beat.Black() > 0.99f ? 0.0f : shot.in, shot.hold, shot.out);
+    if (pose.reach >= kClose)
+    {
+        m_shot.KeepHer();
+    }
+}
+
+void TownSession::LetViewGo()
+{
+    m_look.LetGo();
+    if (m_shot.Active() && !m_shot.GoesBack())
+    {
+        const follow::Settings s = FollowSettingsFrom(m_config);
+        m_followPose.yaw = m_shot.Last().yaw; // from what is on the screen: only the eye goes back to her
+        m_followPose.pitch = std::clamp(m_shot.Last().pitch, s.pitchMin, s.pitchMax);
+        m_camera.SetPose(m_followPose.eye, m_followPose.yaw, m_followPose.pitch);
+        m_shot.Release(m_followPose);
+    }
 }
 
 void TownSession::LookAtSheet(const std::string& read)
@@ -403,8 +448,6 @@ void TownSession::LookAtSheet(const std::string& read)
             continue;
         }
         m_shot.Start(LookAt(eye, looksAt), 0.4f, 3.0f, 0.5f);
-        m_atSheet = true;
-        m_sheetFeet = feet;
         return;
     }
 }
@@ -414,7 +457,7 @@ void TownSession::DrawBeats()
     const float width = static_cast<float>(m_gpu.device->Width());
     const float height = static_cast<float>(m_gpu.device->Height());
     const float enter = 1.0f - photofan::Ease(m_enterSeconds / menuscreen::kEnterSeconds); // a scene with a black of its own hides it
-    if (const float black = std::max({m_beat.Black(), m_shot.Black(), m_passage.Black(), enter}); black > 0.0f)
+    if (const float black = std::max({m_beat.Black(), m_passage.Black(), enter}); black > 0.0f)
     {
         m_hud->AddRect(0.0f, 0.0f, width, height, {0.0f, 0.0f, 0.0f, black});
     }

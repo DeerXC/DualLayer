@@ -117,6 +117,7 @@ void TownSession::PlayScene(Frame& frame)
     {
         frame.usePressed = false; // her hands are at a knot or the lantern
     }
+    m_things.Update(frame.dt);
     PlayBeats(frame);
     LearnClues(frame.dt);
     TalkToPeople(frame); // before the lines: a talk that runs has every press of E
@@ -130,7 +131,7 @@ void TownSession::PlayScene(Frame& frame)
     in.camera.dt = frame.dt;
     in.camera.raiseHeld = frame.raiseHeld;
     in.camera.shutterPressed = frame.shutterPressed;
-    in.camera.allowed = frame.walking && m_player.Grounded() && !m_wayBack.Sinking() && !m_shove.Holding() && !m_shot.Active() &&
+    in.camera.allowed = frame.walking && m_player.Grounded() && !m_wayBack.Sinking() && !m_shove.Holding() && (!m_shot.Active() || m_shot.GoesBack()) &&
                         !m_gpu.models.Switching() && !m_talk.Running() && !m_boxShut && !sceneOfNight && !AtWork();
     in.camera.feet = here.feet;
     in.camera.yaw = here.yaw;
@@ -225,6 +226,7 @@ void TownSession::PlayScene(Frame& frame)
     }
     m_leadLeft = out.to != day::Moment::Night ? 0.0f : m_leadLeft; // and so was her aim; what the way back took from her hands is said there
     // no switch runs: `allowed` asks for it. In through the print in the viewfinder, back out by the circle round her
+    ForgetLooks();
     const bool entersPhoto = out.to != day::Moment::Night;
     m_printCaption = entersPhoto ? m_book.PhotoCaption(framed) : std::string();
     m_gpu.models.GoTo(scene::SceneryOf(out.to), m_gpu.models.RippleSeconds() * (entersPhoto ? LayerRipple::kPrintLonger : 1.0f),
@@ -252,7 +254,7 @@ void TownSession::TakeLink(Frame& frame)
 {
     if (const link::Way* way = frame.usePressed ? WayHere(frame) : nullptr; way != nullptr)
     {
-        m_passage.Begin(*way);
+        m_passage.Begin(*way, m_player.Feet());
         m_links.Take(*way);
         DL_LOG_INFO("Stage", "link %s: %s", way->name.c_str(), way->verb.c_str());
     }
@@ -277,49 +279,26 @@ void TownSession::TakeLink(Frame& frame)
     frame.resetPressed = false;
 }
 
-/// The views of a ladder (data/links.tsv), and its end; her body goes with it in WalkAndUse.
+/// The view of a ladder (data/links.tsv), and its end; her body goes with it in WalkAndUse.
 void TownSession::ClimbOn(bool up, bool skip)
 {
     const link::Way& way = m_passage.Taken();
     if (up)
     {
         PutBody({way.to.feet, way.to.yaw, 0.0f}); // the picture is black now
-        m_climbView = nullptr;
-        m_climbEnds = false;
+        m_shot.HandBack();
         return;
     }
-    if (m_climbEnds)
+    if (skip && m_shot.Weight() >= 1.0f)
     {
-        if (m_shot.Weight() <= 0.0f) // the picture is black
-        {
-            m_passage.Arrive();
-        }
+        m_passage.Leave();
         return;
     }
-    if (skip && m_climbView != nullptr && m_shot.Weight() >= 1.0f)
+    if (const link::View* seen = m_links.ViewOf(way.name); seen != nullptr && !m_shot.Active() && m_passage.Climbs())
     {
-        m_climbEnds = true;
-        m_shot.Release();
-        return;
-    }
-    if (m_passage.Leaves())
-    {
-        m_shot.Release(); // under a short black to the view behind her; the first call counts
-        return;
-    }
-    if (m_climbSkips && m_shot.Weight() >= 1.0f) // the black of the second view is whole: the cut leaves out the middle of the ladder
-    {
-        constexpr int kLoops = 2; // UNITS: loops of the climb: 0.96 m, 4.4 s in which nothing new is seen
-        m_climbSkips = false;
-        m_passage.Skip(kLoops);
-    }
-    const link::View* view = m_links.ViewAt(way.name, m_passage.Height());
-    if (view != nullptr && view != m_climbView)
-    {
-        m_climbSkips = m_climbView != nullptr;
-        constexpr float kLong = 60.0f; // UNITS: seconds: until the next view, or until she is up
-        m_climbView = view;
-        m_shot.Start(LookAt(view->eye, view->at), FramedShot::kBlink, kLong, FramedShot::kBlink, FramedShot::Way::Blink);
+        constexpr float kLong = 60.0f; // UNITS: seconds: until she is up
+        m_shot.Start(LookAt(seen->eye, seen->at), 0.8f, kLong, 0.0f);
+        m_shot.KeepHer();
     }
 }
 
@@ -347,7 +326,7 @@ void TownSession::TieLines(Frame& frame)
     {
         if (m_knotShot)
         {
-            m_shot.Release();
+            m_shot.Release(m_followPose);
             m_knotShot = false;
         }
         m_knotWork.Stop(); // fallen, or gone from the moment: the line stays as it is, the lantern on its stone
@@ -361,9 +340,8 @@ void TownSession::TieLines(Frame& frame)
         {
             ChangeLine(feet);
         }
-        if (!m_knotWork.Busy() && m_knotShot) // WHY not to its own end: while a shot is on she can neither go back nor raise the camera
+        if (!m_knotWork.Busy() && m_knotShot) // WHY not to its own end: until the shot goes back she can neither return nor raise the camera
         {
-            m_shot.Release();
             m_knotShot = false;
             float yaw = m_knotYaw; // tied, the view from before looks at her through the post, with the knot over her face
             if (const Vec3* next = m_scene.Ties().NextKnot(feet, m_scene.Moment(), m_scene.Progress()); m_scene.Ties().Held() != nullptr && next != nullptr)
@@ -374,6 +352,7 @@ void TownSession::TieLines(Frame& frame)
                 yaw += off - std::clamp(off, -kInView, kInView);
             }
             m_followPose.yaw = yaw;
+            m_shot.Release(m_followPose);
             m_camera.SetPose(m_camera.Position(), yaw, m_camera.Pitch());
         }
         return;
@@ -684,6 +663,8 @@ Focus TownSession::FocusNow(const std::vector<cast::Placed>& people) const
 
 void TownSession::PutBody(const ScenePlay::Place& at)
 {
+    m_look.Stop();
+    m_viewPut = true;
     m_player.Place({at.feet.x, at.feet.y + m_player.GetSettings().eyeHeight, at.feet.z});
     m_camera.SetPose(m_player.Eye(), at.yaw, at.pitch);
     m_eyeFollow.Reset(m_player.Eye().y);
