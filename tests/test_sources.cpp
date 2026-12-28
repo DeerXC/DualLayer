@@ -136,6 +136,8 @@ void TestFloors()
             CHECK(false);
         }
     }
+    // between two boards of the timber stair, where the ground shows (a step of a played run)
+    CHECK(floors.Under({-10.46f, 21.38f, 31.05f}, dl::scene::kStateNoon, false) == Sole::Wood);
     // it is asked at every step: how long that takes is printed, and must stay far under a frame
     const auto from = std::chrono::steady_clock::now();
     for (int i = 0; i < 20; ++i)

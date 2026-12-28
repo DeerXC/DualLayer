@@ -14,6 +14,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -275,40 +276,22 @@ class Floors
         {
             return Sole::Stone;
         }
-        struct Found
+        int sole = FaceUnder(feet, state);
+        // WHY beside her too on a stair: between the boards of the timber stair the bare ground shows, and the middle of the foot
+        // falls there in one step of thirty; the map knows a stair, and not of what.
+        constexpr Vec3 kSides[] = {{kFoot, 0.0f, 0.0f}, {-kFoot, 0.0f, 0.0f}, {0.0f, 0.0f, kFoot}, {0.0f, 0.0f, -kFoot}};
+        for (std::size_t i = 0; sole < 0 && KindAt(m_town->ground, feet) == kStair && i < std::size(kSides); ++i)
         {
-            float off = 2.0f; ///< the least yet
-            int sole = -1;    ///< below 0: none yet
-        };
-        Found drawn;
-        Found solid;
-        const std::uint64_t cell = CellOf(Square(feet.x), Square(feet.z));
-        auto face = std::lower_bound(m_faces.begin(), m_faces.end(), cell, [](const Face& f, std::uint64_t c) { return f.cell < c; });
-        for (; face != m_faces.end() && face->cell == cell; ++face)
-        {
-            Vec3 corners[3];
-            float y = 0.0f;
-            Found& found = face->drawn ? drawn : solid;
-            if ((face->states & scene::StateBit(state)) == 0u || !LevelOver(Corners(*face, corners), face->count, feet.x, feet.z, y) ||
-                std::fabs(y - feet.y) >= kNear)
-            {
-                continue;
-            }
-            // the topmost up to kLies over the feet (boards on a slab); what lies higher is beside the foot and comes last
-            const float over = y - feet.y;
-            const float off = over <= kLies ? kLies - over : 1.0f + over;
-            if (off < found.off)
-            {
-                found = {off, face->sole};
-            }
+            sole = FaceUnder({feet.x + kSides[i].x, feet.y, feet.z + kSides[i].z}, state);
         }
-        const Found& found = drawn.sole >= 0 ? drawn : solid;
-        return found.sole >= 0 ? static_cast<Sole>(found.sole) : OfTheMap(m_town->ground, feet, roofed);
+        return sole >= 0 ? static_cast<Sole>(sole) : OfTheMap(feet, roofed);
     }
 
   private:
     static constexpr float kNear = 0.2f; ///< UNITS: metres: a floor this far above or below the feet is the one stood on
     static constexpr float kLies = 0.06f; ///< UNITS: metres: boards and slabs are drawn a little over the floor that is walked
+    static constexpr float kFoot = 0.15f; ///< UNITS: metres: half a foot's length
+    static constexpr int kStair = 6;      ///< its place among the kinds of the ground (data/soles.tsv)
     static constexpr float kCell = 2.0f; ///< UNITS: metres
 
     /// A level polygon of the town, or a triangle of an art mesh, in one square; one in several squares stands in each.
@@ -372,17 +355,56 @@ class Floors
         }
     }
 
-    Sole OfTheMap(const GroundMap& g, const Vec3& feet, bool roofed) const
+    /// The sole of the topmost level face drawn at the height of `feet`, else of a solid one that is not drawn; below 0: none.
+    int FaceUnder(const Vec3& feet, int state) const
+    {
+        struct Found
+        {
+            float off = 2.0f; ///< the least yet
+            int sole = -1;    ///< below 0: none yet
+        };
+        Found drawn;
+        Found solid;
+        const std::uint64_t cell = CellOf(Square(feet.x), Square(feet.z));
+        auto face = std::lower_bound(m_faces.begin(), m_faces.end(), cell, [](const Face& f, std::uint64_t c) { return f.cell < c; });
+        for (; face != m_faces.end() && face->cell == cell; ++face)
+        {
+            Vec3 corners[3];
+            float y = 0.0f;
+            Found& found = face->drawn ? drawn : solid;
+            if ((face->states & scene::StateBit(state)) == 0u || !LevelOver(Corners(*face, corners), face->count, feet.x, feet.z, y) ||
+                std::fabs(y - feet.y) >= kNear)
+            {
+                continue;
+            }
+            // the topmost up to kLies over the feet (boards on a slab); what lies higher is beside the foot and comes last
+            const float over = y - feet.y;
+            const float off = over <= kLies ? kLies - over : 1.0f + over;
+            if (off < found.off)
+            {
+                found = {off, face->sole};
+            }
+        }
+        return drawn.sole >= 0 ? drawn.sole : solid.sole;
+    }
+
+    /// The kind of the ground at `feet`; -1 off the map.
+    static int KindAt(const GroundMap& g, const Vec3& feet)
     {
         const float i = g.Valid() ? (feet.x - g.x0) / g.texel : -1.0f;
         const float j = g.Valid() ? (feet.z - g.z0) / g.texel : -1.0f;
         if (i < 0.0f || j < 0.0f || i >= static_cast<float>(g.nx) || j >= static_cast<float>(g.nz))
         {
-            return Sole::Stone;
+            return -1;
         }
         const std::size_t texel = static_cast<std::size_t>(j) * static_cast<std::size_t>(g.nx) + static_cast<std::size_t>(i);
-        const std::uint8_t kind = g.texels[2 * texel];
-        const Sole sole = kind < kGroundKinds ? m_kinds[kind] : Sole::Stone;
+        return g.texels[2 * texel];
+    }
+
+    Sole OfTheMap(const Vec3& feet, bool roofed) const
+    {
+        const int kind = KindAt(m_town->ground, feet);
+        const Sole sole = kind >= 0 && kind < kGroundKinds ? m_kinds[static_cast<std::size_t>(kind)] : Sole::Stone;
         return roofed && sole != Sole::Stone ? Sole::Wood : sole;
     }
 
