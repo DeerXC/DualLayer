@@ -1013,6 +1013,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - A photo of the evening that has changed is told by its red dot in the album alone, 2026-12-29 (DESIGN 3.13).
 - Clues close after one another have one slip, and the slip of help stays 10 s, 2026-12-29 (DESIGN 4, 10.9).
 - Another aim begins the wait between two slips of the notebook anew, 2026-12-29 (DESIGN 4).
+- The sound of a photo grows louder and clearer with the photo in the viewfinder, 2026-12-29 (DESIGN 3.1).
 
 ## m1-models (done, 2026-11-17)
 

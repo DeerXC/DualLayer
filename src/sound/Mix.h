@@ -222,6 +222,38 @@ inline float RoomGain(float lead)
     return std::pow(10.0f, -kRoomDecibels * std::sqrt(std::clamp(lead, 0.0f, 1.0f)) / 20.0f);
 }
 
+/// What is heard of the moment behind the photo in the viewfinder (DESIGN 3.1): the clearer the photo, the louder and the less dull, and
+/// open only at the match. The duller part is what a wall or a distance does to a sound: the highs go first.
+class PhotoHeard
+{
+  public:
+    /// Once a frame. `clear`: photo::Viewfinder::Clear of the photo shown, 0 for none.
+    void Follow(float clear, bool matched, float seconds)
+    {
+        const float part = 1.0f - std::exp(-seconds / kFollows);
+        m_clear += (std::clamp(clear, 0.0f, 1.0f) - m_clear) * part;
+        m_open += ((matched ? 1.0f : 0.0f) - m_open) * part;
+    }
+    float Gain() const
+    {
+        const float gain = std::pow(m_clear, 0.8f) * (0.6f + 0.4f * m_open); // UNITS: of the whole at the match
+        return gain > 0.002f ? gain : 0.0f;
+    }
+    /// UNITS: Hz; along octaves, as the ear counts them.
+    float Cutoff() const
+    {
+        constexpr float kDull = 700.0f;  // TUNE: 400 .. 1000
+        constexpr float kLast = 3500.0f; // just before the match
+        const float shut = kDull * std::pow(kLast / kDull, m_clear);
+        return shut * std::pow(8000.0f / shut, m_open);
+    }
+
+  private:
+    static constexpr float kFollows = 0.25f; ///< UNITS: seconds: no click as the camera comes down, and none at the match
+    float m_clear = 0.0f;
+    float m_open = 0.0f;
+};
+
 /// How long the ambience takes to change as she comes under a roof or leaves it.
 constexpr float kRoofSeconds = 0.6f;
 

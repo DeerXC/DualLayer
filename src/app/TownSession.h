@@ -396,6 +396,7 @@ class TownSession
     /// The rain on her and on the people (render/Wet.h), after they are placed.
     void SoakFigures(const Vec3& feet, float dt);
     bool StormHeard() const;         ///< it rains: the night's ambience, wet steps, the festival silent
+    void HearPhoto(float seconds);   ///< the moment behind the photo in the viewfinder (3.1)
     void PlaySounds(float seconds);
     bool ThingAt(const char* name, Vec3& at) const; ///< where the thing of the map stands; false when the town has none
     bool FathersLamp(Vec3& foot) const; ///< where it stands beside him in the night, once he was asked to take it (teru_light)
@@ -546,6 +547,10 @@ class TownSession
     day::Moment m_soundMoment = day::Moment::Night; ///< the moment whose ambience plays
     std::string m_soundsHeard;    ///< the point sounds that reached her in the frame before
     bool m_wasMatched = false;    ///< the viewfinder lined up in the frame before
+    bool m_photoBell = false;     ///< the bell of the photo has rung since the camera was raised
+    bool m_photoTold = false;     ///< the log has it that the photo is heard
+    sound::PhotoHeard m_noonHeard;    ///< of the photo in the viewfinder, by its moment
+    sound::PhotoHeard m_eveningHeard;
     talk::TalkPlay m_talk;         ///< the talk that runs, if any
     crowd::Bodies m_bodies;        ///< the people she does not walk through (scene/Crowd.h)
     std::string m_cardOf;          ///< whose portrait is beside the line

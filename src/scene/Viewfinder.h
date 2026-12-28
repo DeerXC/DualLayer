@@ -140,6 +140,11 @@ class Viewfinder
     {
         return m_opacity;
     }
+    /// 0 .. 1: the same without the setting: 1 at the match (what is heard of the photo, sound/Mix.h PhotoHeard).
+    float Clear() const
+    {
+        return m_opacity / m_settings.opacity;
+    }
     /// The photo and the world line up: the frame turns warm, and the shutter works.
     bool Matched() const
     {

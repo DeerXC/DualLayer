@@ -91,6 +91,9 @@ class Sound
     /// (`outer`), in metres; `bearing`: on which side it lies. Far off and behind it loses its highs (PointCutoff).
     void SetDistance(const std::string& name, float distance, float inner, float outer, const Bearing& bearing = {});
 
+    /// The point source `name` at a gain and with its highs cut at `cutoff` Hz, wherever it lies: what is heard of a photo (PhotoHeard).
+    void SetHeard(const std::string& name, float gain, float cutoff);
+
     /// Plays step `slot` (0 .. kStepsInFile - 1) of the footsteps `name`, at `gain` and `pitch` (1: as in the file).
     void Step(const std::string& name, int slot, float gain, float pitch);
 

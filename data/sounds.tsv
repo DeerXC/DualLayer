@@ -26,7 +26,14 @@ rock_sea	point	ambience	*		recorded/rock_sea.wav	the sea on the rocks: by the di
 gulls_fish	point	ambience	*		sounds/gulls_fish.wav	gulls over the fish that dries on the way to the church
 pot_boil	point	effects	*		sounds/pot_boil.wav	the pot of the evening market simmers
 windmills	point	effects	*		sounds/windmills.wav	the rack of paper windmills in the wind of the evening
+# of the moment behind the photo in the viewfinder, by how clear the photo is (3.1; sound/Mix.h PhotoHeard). On the music's bus, as the
+# ambience makes room for what is heard there
+photo_noon	point	music	*		sounds/amb_noon.wav	the noon behind its photo
+photo_drums	point	music	*		sounds/festival_music.wav	the festival's drums behind a photo of the noon
+photo_gulls	point	music	*		sounds/gulls_fish.wav	gulls behind a photo of the noon
+photo_evening	point	music	*		sounds/amb_evening.wav	the evening behind its photo
 # played once
+photo_bell	once	effects	*		sounds/bell.wav	the opening bell, as a photo of the noon lines up
 bell	once	effects	noon	4	sounds/bell.wav	the opening bell, rung at noon and heard over the island
 gulls	once	effects	noon	12-35	sounds/gulls.wav	two gulls, far off
 ferry_horn	once	effects	noon	45-90	recorded/ferry_horn.wav	the ferry at the mole sounds its horn

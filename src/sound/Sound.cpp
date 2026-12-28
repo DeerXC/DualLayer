@@ -346,6 +346,17 @@ void Sound::SetDistance(const std::string& name, float distance, float inner, fl
     }
 }
 
+void Sound::SetHeard(const std::string& name, float gain, float cutoff)
+{
+    Voice* v = Find(name);
+    if (v != nullptr)
+    {
+        v->distanceGain = gain;
+        v->bearing = {};
+        v->cutoffAsked = cutoff;
+    }
+}
+
 void Sound::Place(Voice& voice, float seconds)
 {
     const float part = 1.0f - std::exp(-seconds / kTurnSeconds); // the same turn at any rate of frames

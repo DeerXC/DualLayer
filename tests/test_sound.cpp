@@ -405,6 +405,39 @@ void TestList()
     }
 }
 
+/// What is heard of a photo: nothing without one, more and brighter with every step nearer, open only at the match, and gone soon after.
+void TestPhotoHeard()
+{
+    const auto settled = [](float clear, bool matched)
+    {
+        dl::sound::PhotoHeard h;
+        for (int i = 0; i < 180; ++i)
+        {
+            h.Follow(clear, matched, 1.0f / 60.0f);
+        }
+        return h;
+    };
+    CHECK(settled(0.0f, false).Gain() == 0.0f);
+    float gain = 0.0f;
+    float cutoff = 600.0f;
+    for (const float clear : {0.1f, 0.3f, 0.6f, 1.0f})
+    {
+        const dl::sound::PhotoHeard h = settled(clear, false);
+        CHECK(h.Gain() > gain && h.Cutoff() > cutoff);
+        gain = h.Gain();
+        cutoff = h.Cutoff();
+    }
+    dl::sound::PhotoHeard h = settled(1.0f, true);
+    CHECK(gain < 0.61f && cutoff < 3600.0f && h.Gain() > 0.99f && h.Cutoff() > 7900.0f); // the match still opens it
+    h.Follow(0.0f, false, 1.0f / 60.0f);
+    CHECK(h.Gain() > 0.8f); // no click
+    for (int i = 0; i < 150; ++i)
+    {
+        h.Follow(0.0f, false, 1.0f / 60.0f);
+    }
+    CHECK(h.Gain() == 0.0f);
+}
+
 void TestTimer()
 {
     std::mt19937 random(1);
@@ -615,6 +648,7 @@ int main()
     TestTones();
     TestWav();
     TestList();
+    TestPhotoHeard();
     TestTimer();
     TestFeet();
     TestGround();

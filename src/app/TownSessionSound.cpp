@@ -83,6 +83,43 @@ void TownSession::SetSoundVolumes()
     m_sound.SetVolumes(volumes);
 }
 
+void TownSession::HearPhoto(float seconds)
+{
+    const photo::Viewfinder& finder = m_scene.Camera();
+    const bool matched = finder.Matched();
+    const bool noon = finder.Shown() != nullptr && finder.Shown()->moment == day::Moment::Noon;
+    if (matched && !m_wasMatched)
+    {
+        m_sound.Play("viewfinder_match");
+        if (noon && !m_photoBell) // once: the match comes and goes while the hand is not still
+        {
+            m_sound.Play("photo_bell");
+        }
+        m_photoBell = m_photoBell || noon;
+    }
+    m_wasMatched = matched;
+    m_photoBell = m_photoBell && finder.Reach() > 0.0f;
+    m_noonHeard.Follow(noon ? finder.Clear() : 0.0f, noon && matched, seconds);
+    m_eveningHeard.Follow(noon ? 0.0f : finder.Clear(), !noon && matched, seconds);
+    struct Part
+    {
+        const char* name;
+        const sound::PhotoHeard& heard;
+        float gain; // of the file, at the match
+    };
+    const Part parts[] = {{"photo_noon", m_noonHeard, 0.94f}, {"photo_drums", m_noonHeard, 0.44f}, {"photo_gulls", m_noonHeard, 0.9f}, {"photo_evening", m_eveningHeard, 0.94f}};
+    for (const Part& p : parts)
+    {
+        m_sound.SetHeard(p.name, p.gain * p.heard.Gain(), p.heard.Cutoff());
+    }
+    const bool told = m_noonHeard.Gain() + m_eveningHeard.Gain() > 0.0f;
+    if (told && !m_photoTold)
+    {
+        DL_LOG_INFO("Sound", "from the photo: %s", noon ? "noon" : "evening");
+    }
+    m_photoTold = told;
+}
+
 void TownSession::PlaySounds(float seconds)
 {
     if (!m_sound.Running())
@@ -99,12 +136,7 @@ void TownSession::PlaySounds(float seconds)
         StartSound();
         return;
     }
-    const bool matched = m_scene.Camera().Matched();
-    if (matched && !m_wasMatched)
-    {
-        m_sound.Play("viewfinder_match");
-    }
-    m_wasMatched = matched;
+    HearPhoto(seconds);
     if (HeardMoment() != m_soundMoment)
     {
         m_soundMoment = HeardMoment();
