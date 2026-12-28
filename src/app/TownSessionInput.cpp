@@ -39,11 +39,6 @@ void TownSession::ReadKeys(Frame& frame)
     {
         m_gpu.models.ToggleStorm();
     }
-    if (input::PressedOnce(VK_F7, m_recordingsDown, focused)) // in the story too: the two are judged in play
-    {
-        m_sound.UseRecordings(!m_sound.Recordings());
-        DL_LOG_INFO("Sound", "heard: %s", m_sound.Recordings() ? "recorded" : "computed");
-    }
     if (input::PressedOnce('N', m_collideDown, workshop))
     {
         m_collide = !m_collide;

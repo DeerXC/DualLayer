@@ -358,16 +358,17 @@ void TestList()
         }
         CHECK(loops == 1);
     }
-    int notMade = 0; // the WAVs are not in git (tools/sound/make.py): one that is there must be read, one that is not is told
+    int notMade = 0; // the computed WAVs are not in git (tools/sound/make.py): one that is there must be read, one that is not is told
     for (const dl::sound::SoundInfo& s : list.Sounds())
     {
         dl::sound::Wave wave;
-        if (!s.file.empty() && !std::filesystem::exists("data/sounds/" + s.file))
+        const bool computed = s.file.starts_with("sounds/"); // one cut from a recording is in git and must be there
+        if (computed && !std::filesystem::exists("data/" + s.file))
         {
             ++notMade;
             continue;
         }
-        if (!s.file.empty() && !dl::sound::LoadWav("data/sounds/" + s.file, wave, error))
+        if (!s.file.empty() && !dl::sound::LoadWav("data/" + s.file, wave, error))
         {
             std::printf("  line %d: %s\n", s.row, error.c_str());
             CHECK(false);
@@ -375,20 +376,6 @@ void TestList()
         // a file of footsteps splits into its steps with nothing left over
         CHECK(s.kind != dl::sound::SoundInfo::Kind::Step ||
               wave.samples.size() % static_cast<std::size_t>(dl::sound::kStepsInFile * wave.channels) == 0);
-    }
-    // one cut from a recording fits the voice of the computed one: listed, of the same format, split into its steps the same way
-    for (const auto& file : std::filesystem::directory_iterator("data/recorded"))
-    {
-        const std::string name = file.path().filename().string();
-        dl::sound::Wave recorded;
-        dl::sound::Wave computed;
-        CHECK(dl::sound::LoadWav("data/recorded/" + name, recorded, error));
-        const auto row = std::find_if(list.Sounds().begin(), list.Sounds().end(), [&name](const dl::sound::SoundInfo& s) { return s.file == name; });
-        CHECK(row != list.Sounds().end());
-        CHECK(row == list.Sounds().end() || row->kind != dl::sound::SoundInfo::Kind::Step ||
-              recorded.samples.size() % static_cast<std::size_t>(dl::sound::kStepsInFile * recorded.channels) == 0);
-        CHECK(!std::filesystem::exists("data/sounds/" + name) || (dl::sound::LoadWav("data/sounds/" + name, computed, error) &&
-              computed.rate == recorded.rate && computed.channels == recorded.channels));
     }
     if (notMade > 0)
     {

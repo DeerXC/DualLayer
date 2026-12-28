@@ -18,7 +18,6 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
-#include <filesystem>
 #include <thread>
 
 namespace dl::sound
@@ -67,7 +66,7 @@ Sound::~Sound()
 
 Sound::Sound() = default;
 
-bool Sound::Start(const SoundList& list, const std::string& folder, std::string& error, bool tones, const std::string& recordings)
+bool Sound::Start(const SoundList& list, const std::string& folder, std::string& error, bool tones)
 {
     Stop();
     m_noDevice = false;
@@ -123,20 +122,6 @@ bool Sound::Start(const SoundList& list, const std::string& folder, std::string&
         {
             unread += "\n  " + fault;
             info.file.clear(); // from here on a sound without a file
-        }
-        const std::string other = recordings + "/" + info.file;
-        if (!recordings.empty() && !info.file.empty() && std::filesystem::exists(other))
-        {
-            if (!LoadWav(other, voice->recorded, fault))
-            {
-                unread += "\n  " + fault;
-                voice->recorded = {};
-            }
-            else if (voice->recorded.rate != voice->wave.rate || voice->recorded.channels != voice->wave.channels)
-            {
-                unread += "\n  " + other + " has another rate or other channels than the computed one";
-                voice->recorded = {}; // one voice plays both, and its format is fixed
-            }
         }
         if (info.file.empty() && !tones)
         {
@@ -238,25 +223,6 @@ void Sound::SetVolumes(const Volumes& volumes)
     SetAmbience();
     m_buses[static_cast<int>(Bus::Music)]->SetVolume(volumes.music);
     m_buses[static_cast<int>(Bus::Effects)]->SetVolume(volumes.effects);
-}
-
-void Sound::UseRecordings(bool on)
-{
-    if (on == m_recordings)
-    {
-        return;
-    }
-    m_recordings = on;
-    for (const std::unique_ptr<Voice>& v : m_voices)
-    {
-        const bool goesOn = v->info.kind == SoundInfo::Kind::Loop || v->info.kind == SoundInfo::Kind::Point;
-        if (goesOn && !v->recorded.samples.empty())
-        {
-            v->source->Stop(0);
-            v->source->FlushSourceBuffers();
-            v->retry = !SubmitAndStart(*v);
-        }
-    }
 }
 
 void Sound::JumpToMoment(day::Moment moment)
@@ -509,10 +475,9 @@ bool Sound::AddLimiter()
 
 bool Sound::SubmitAndStart(Voice& voice, int slot)
 {
-    const Wave& wave = m_recordings && !voice.recorded.samples.empty() ? voice.recorded : voice.wave;
     XAUDIO2_BUFFER buffer{};
-    buffer.AudioBytes = static_cast<UINT32>(wave.samples.size() * sizeof(std::int16_t));
-    buffer.pAudioData = reinterpret_cast<const BYTE*>(wave.samples.data());
+    buffer.AudioBytes = static_cast<UINT32>(voice.wave.samples.size() * sizeof(std::int16_t));
+    buffer.pAudioData = reinterpret_cast<const BYTE*>(voice.wave.samples.data());
     buffer.Flags = XAUDIO2_END_OF_STREAM;
     if (voice.info.kind == SoundInfo::Kind::Loop || voice.info.kind == SoundInfo::Kind::Point)
     {
@@ -520,7 +485,7 @@ bool Sound::SubmitAndStart(Voice& voice, int slot)
     }
     if (voice.info.kind == SoundInfo::Kind::Step && !voice.info.file.empty())
     {
-        const std::size_t frames = wave.samples.size() / static_cast<std::size_t>(wave.channels);
+        const std::size_t frames = voice.wave.samples.size() / static_cast<std::size_t>(voice.wave.channels);
         buffer.PlayLength = static_cast<UINT32>(frames / kStepsInFile);
         buffer.PlayBegin = buffer.PlayLength * static_cast<UINT32>(slot);
     }
@@ -532,7 +497,7 @@ int RunSoundTest(const Config& config)
     SoundList list;
     std::string error;
     Sound sound;
-    if (!list.Load("data/sounds.tsv", error) || !sound.Start(list, "data/sounds", error, true, "data/recorded"))
+    if (!list.Load("data/sounds.tsv", error) || !sound.Start(list, "data", error))
     {
         DL_LOG_ERROR("Sound", "sound test: %s", error.c_str());
         return 1;
@@ -553,7 +518,6 @@ int RunSoundTest(const Config& config)
     {
         if (step % 25 == 0)
         {
-            sound.UseRecordings(step == 25); // changed while everything plays, and back
             sound.ShowMoment(moments[step / 25]);
             for (const SoundInfo& s : list.Sounds())
             {

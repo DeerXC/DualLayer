@@ -1,11 +1,10 @@
 """cut.py - cuts the recorded sounds of the game (docs/DESIGN.md 10.8) out of the recordings, by the numbers of recorded.toml.
 
     python tools/sound/cut.py FOLDER [name ...]    cut them (all without a name) into data/recorded/ and check them
-    python tools/sound/cut.py --check              measure the files that are there, beside the computed ones; change nothing
+    python tools/sound/cut.py --check              measure the files that are there, change nothing
 
 FOLDER holds the recordings as they were downloaded, NUMBER_*.wav (third_party/recordings/SOURCE.txt lists them); they stay out of
-git, and the small files cut from them are in it. A file has the rate, the channels and the loudness of the computed sound of the
-same name (sounds.toml), so that the game changes from one to the other and nothing else does.
+git, and the small files cut from them are in it.
 """
 import glob
 import os
@@ -18,19 +17,14 @@ import make
 import recorded
 
 OUT = os.path.join(make.ROOT, "data", "recorded")
-SLACK = 1.5    # LU between the walk (the run) of a recorded file and that of the computed one
 APART = 4.0    # LU between the softest and the loudest step of a walk or a run
 LATE = 0.04    # UNITS: seconds from the start of a slot to the blow of a run's step
 HISS = -20.0   # dB of the end of a slot against the blow
 
 
 def numbers():
-    """The computed sound's numbers with those of recorded.toml over them."""
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "recorded.toml"), "rb") as f:
-        own = tomllib.load(f)
-    computed = make.numbers()
-    shared = ("loop", "loud", "rate", "channels", "slot", "steps")
-    return {name: {k: computed[name][k] for k in shared if k in computed[name]} | p for name, p in own.items()}
+        return tomllib.load(f)
 
 
 def loader(folder):
@@ -54,18 +48,12 @@ def feet(path, p):
     return np.mean(walk), np.mean(run), max(np.ptp(walk), np.ptp(run)), max(blows[p["steps"]:]) / 48000.0, np.median(hiss)
 
 
-def beside(name, p):
-    """Whether a file fits where the computed one stands."""
+def check(name, p):
     good = make.measure(name, p, OUT)
-    other = os.path.join(make.SOUNDS, name + ".wav")
     if "slot" in p:
         walk, run, apart, late, hiss = feet(os.path.join(OUT, name + ".wav"), p)
         good = good and apart <= APART and late <= LATE and hiss <= HISS
         print("    walk %.1f run %.1f LUFS, steps %.1f apart, a run's blow by %.0f ms, the end of a slot %.0f dB" % (walk, run, apart, 1000.0 * late, hiss))
-        if os.path.isfile(other):
-            walk_was, run_was = feet(other, p)[:2]
-            good = good and max(abs(walk - walk_was), abs(run - run_was)) <= SLACK
-            print("    computed: walk %.1f run %.1f LUFS" % (walk_was, run_was))
     return good
 
 
@@ -84,7 +72,7 @@ def main():
     else:
         print(__doc__)
         return 1
-    good = [beside(name, sounds[name]) for name in names]
+    good = [check(name, sounds[name]) for name in names]
     print("%d of %d recorded sounds pass, %.1f MB" % (sum(good), len(good), sum(os.path.getsize(f) for f in glob.glob(OUT + "/*.wav")) / 1e6))
     return 0 if all(good) else 1
 

@@ -55,31 +55,6 @@ def sea(n, p, rng):
     return out / np.sqrt(np.mean(out ** 2))
 
 
-def drop_kernels(p, rng):
-    """The small sounds that a drop makes on a surface: a click of noise, and the tones of what it falls on."""
-    out = []
-    for _ in range(p["kinds"]):
-        n = s.count(p["seconds"])
-        t = np.arange(n) / s.RATE
-        hz = np.exp(rng.uniform(np.log(p["tone_hz"][0]), np.log(p["tone_hz"][1])))
-        tone = np.sin(2 * np.pi * hz * (t + p["rise"] * t * t)) * np.exp(-6.91 * t / p["tone_fall"])
-        click = rng.normal(size=n) * np.exp(-6.91 * t / p["click_fall"])
-        click = s.round_filter(np.pad(click, (0, n)), p["click_hz"][0], p["click_hz"][1], 1)[:n]
-        out.append((p["tone"] * tone + p["click"] * click) * s.ease(n, 0.0002, p["seconds"] / 3))
-    return out
-
-
-def rain(n, p, rng):
-    """Rain on one surface: the drops near by one at a time, and the hiss of the many far ones."""
-    out = np.zeros((2, n))
-    gust = s.db(-p["gust_db"] * (1.0 - s.slow(n, 6.0, 0.0, 1.0, rng)))   # it comes in sheets
-    near = drop_kernels(p, rng)
-    for side in range(2):
-        drops = s.grains(n, p["rate"], near, rng, p["spread"])
-        out[side] = gust * (s.unit(drops) * s.db(p["drops_db"]) + s.db(p["hiss_db"]) * s.noise(n, p["hiss"], rng))
-    return out / np.sqrt(np.mean(out ** 2))
-
-
 def cricket(p, rng):
     """One call of a bell cricket: a tone that trembles, swelling over the call."""
     n = s.count(p["call"])
@@ -259,52 +234,7 @@ def amb_evening(p, rng):
     return out + s.db(p["crickets_db"]) * calls / np.sqrt(np.mean(calls ** 2))
 
 
-def drips(n, p, rng):
-    """Water that falls from the eaves, each spout at a place and a beat of its own: what the ear follows in the rain."""
-    out = np.zeros((2, n))
-    for _ in range(p["spouts"]):
-        pan, gain, beat = rng.uniform(-0.9, 0.9), rng.uniform(0.3, 1.0), rng.uniform(*p["every"])
-        pitch = rng.uniform(*p["hz"])
-        at = rng.uniform(0.0, beat)
-        while at < n / s.RATE:
-            drop = bubble(pitch * 0.9, pitch * 1.1, rng)
-            s.lay(out, drop, at, gain * rng.uniform(0.5, 1.0), pan, loop=True)
-            at += beat * rng.uniform(0.75, 1.3)
-    return out / np.sqrt(np.mean(out ** 2))
-
-
-@recipe
-def amb_night(p, rng):
-    n = s.count(p["seconds"])
-    return (s.db(p["drips_db"]) * drips(n, p["drips"], rng) + s.db(p["stone_db"]) * rain(n, p["stone"], rng) + s.db(p["wood_db"]) * rain(n, p["wood"], rng)
-            + s.db(p["wind_db"]) * wind(n, p["wind"], rng) + s.db(p["sea_db"]) * sea(n, p["sea"], rng))
-
-
 # ---- heard from their places ------------------------------------------------------------------------------------------
-
-@recipe
-def quay_sea(p, rng):
-    """Water against a quay wall: slaps, and the gurgle of the air it traps."""
-    n = s.count(p["seconds"])
-    out = s.db(p["swell_db"]) * s.mono(sea(n, p["sea"], rng))
-    slaps = np.zeros(n)
-    at = 0.3
-    while at < p["seconds"]:
-        size = rng.uniform(0.15, 1.0)
-        length = rng.uniform(0.5, 1.0)
-        s.lay(slaps, s.burst(length, [[60, -8], [180, 0], [600, -4], [1500, -14], [4000, -26], [9000, -48]],
-                             rng.uniform(0.06, 0.16), length, rng), at,
-              size, loop=True)
-        for _ in range(rng.poisson(p["bubbles"] * size)):
-            s.lay(slaps, bubble(260.0, 1100.0, rng), at + rng.uniform(0.05, 0.9), size * rng.uniform(0.1, 0.5), loop=True)
-        at += rng.uniform(*p["every"])
-    return out + s.unit(slaps)
-
-
-@recipe
-def rock_sea(p, rng):
-    """The sea on rock: the wave breaks with a thud and falls back as spray."""
-    return s.mono(sea(s.count(p["seconds"]), p["sea"], rng))
 
 
 @recipe
@@ -755,59 +685,3 @@ def door(p, rng):
     stop = s.struck(0.4, [[88, 0.25, 1.0], [171, 0.15, 0.7], [330, 0.08, 0.4]])
     s.lay(out, stop + 0.5 * s.burst(0.4, [[80, 0], [600, -8], [4000, -26]], 0.002, 0.1, rng), 0.22 + p["swing"], 1.1)
     return s.room(out, 0.5, p["wet"], 3000.0, rng)
-
-
-# ---- footsteps: a loafer with a thick sole and a low heel. One WAV holds 8 steps of a walk and 8 of a run, each in a slot
-# of the same length (sound/Steps.h) -------------------------------------------------------------------------------------
-
-def blow(n, seconds, modes, rng):
-    """One contact of the sole: a push of half a sine, `seconds` long, on a body of `modes` [hz, fall, gain]. The longer the
-    push, the fewer highs it has: a heel on stone is over in 2 ms, on grass in 12."""
-    m = max(s.count(seconds * rng.uniform(0.85, 1.15)), 4)
-    push = np.sin(np.pi * np.arange(m) / m) ** 2
-    own = [[hz * rng.uniform(0.94, 1.06), fall * rng.uniform(0.85, 1.15), gain * rng.uniform(0.7, 1.3)] for hz, fall, gain in modes]
-    return np.convolve(push / push.sum(), s.struck(n / s.RATE, own))[:n]
-
-
-def press(n, at, rise, fall):
-    """How hard the sole presses over time: up in `rise` seconds from `at`, away in `fall`."""
-    t = np.arange(n) / s.RATE - at
-    return np.where(t < 0, 0.0, np.minimum(t / rise, 1.0) * np.exp(-np.maximum(t - rise, 0.0) / fall))
-
-
-def loafer(p, rng, run):
-    """One step. A walk: the heel, the sole rolling down, the flat ball. A run: the two nearly at once, and harder."""
-    n = s.count(p["slot"])
-    late = rng.uniform(*(p["ball_run"] if run else p["ball_walk"]))
-    heel_at, ball_at = 0.003, 0.003 + late
-    harder = 0.8 if run else 1.0                                     # a harder blow is a shorter one
-    heel, ball = np.zeros(n), np.zeros(n)
-    shoe = p["shoe"] + p["ground"]
-    s.lay(heel, blow(n, p["heel_push"] * harder, shoe, rng), heel_at)
-    s.lay(ball, blow(n, p["ball_push"] * harder, shoe, rng), ball_at, p["ball"] * rng.uniform(0.8, 1.2))
-    out = s.unit(heel + ball)
-    # what lies between the sole and the ground: grit, blades, grains or water, moved while the sole presses
-    weight = press(n, heel_at, 0.003, p["heel_rub"]) + p["ball_rub_gain"] * press(n, ball_at, 0.008, p["ball_rub"])
-    if p["grains_db"] > -60.0:
-        kernels = drop_kernels(p["grain"], rng)
-        out = out + s.db(p["grains_db"]) * s.unit(s.grains(n, p["grain"]["rate"], kernels, rng, p["grain"]["spread"], weight + 1e-9))
-    rub = s.noise(n, p["rub"], rng) * weight
-    out = out + s.db(p["rub_db"]) * s.unit(rub)
-    for _ in range(rng.poisson(p.get("bubbles", 0.0))):              # mud and puddles let go of the sole
-        s.lay(out, bubble(240.0, 900.0, rng), ball_at + rng.uniform(0.02, 0.12), rng.uniform(0.4, 1.4))
-    return out * rng.uniform(0.85, 1.0)
-
-
-def steps(p, rng):
-    """Eight walked, eight run, with the first answer of the walls beside the way and nothing at the end of a slot."""
-    slot = s.count(p["slot"])
-    out = np.zeros(slot * 2 * p["steps"])
-    for i in range(2 * p["steps"]):
-        one = loafer(p, rng, i >= p["steps"])
-        one = s.mono(s.room(one, p["room_seconds"], p["room"], 3500.0, rng, before=0.006))[:slot]
-        out[i * slot:(i + 1) * slot] = one * s.ease(slot, 0.0, 0.08)
-    return out
-
-
-for _name in ("step_stone", "step_stone_wet", "step_wood", "step_wood_wet", "step_grass", "step_earth", "step_sand", "step_mud"):
-    RECIPES[_name] = steps

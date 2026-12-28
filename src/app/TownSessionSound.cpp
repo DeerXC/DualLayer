@@ -29,7 +29,7 @@ void TownSession::StartSound()
         return;
     }
     const bool told = m_sound.NoDevice(); // a try after the first one that found no device: the log has it already
-    if (!m_sound.Start(m_sounds, "data/sounds", error, m_config.GetBool("sound", "test_tones", false), "data/recorded"))
+    if (!m_sound.Start(m_sounds, "data", error, m_config.GetBool("sound", "test_tones", false)))
     {
         if (!told || !m_sound.NoDevice())
         {
@@ -45,7 +45,6 @@ void TownSession::StartSound()
     }
     m_sound.Ground().Build(m_town, soles);
     SetSoundVolumes();
-    m_sound.UseRecordings(m_config.GetBool("sound", "recordings", true));
     m_soundMoment = HeardMoment();
     m_sound.JumpToMoment(m_soundMoment);
 }

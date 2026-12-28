@@ -185,7 +185,7 @@ def ran(step):
 
 
 def steps(p, load, loud):
-    """Eight steps of a walk and eight of a run in slots, as recipes.py steps lays them."""
+    """Eight steps of a walk and eight of a run, each at the start of a slot."""
     def level(some):
         """All by one gain, and a step that stands out brought to 1.5 LU from the middle. WHY not all alike: that sounds like a machine."""
         each = np.array([loud(x) for x in some]) - np.median([loud(x) for x in some])

@@ -9,7 +9,7 @@
 //            moment  night, noon or evening when it belongs to one, * when not
 //            plays   empty: when the game says so; 3: by itself, 3 seconds after its moment is shown; 25-60: again and
 //                    again, 25 to 60 seconds apart, while its moment is shown (a sound played once, of one moment)
-//            file    the WAV under data/sounds/, or empty while none is chosen
+//            file    the WAV under data/ (sounds/ computed, recorded/ cut from a recording), or empty while none is chosen
 //            what    what it is, in words, for whoever chooses the file
 //          A line that starts with # is a comment. A fault is refused with its line number, and nothing is kept.
 // Plain C++, no Windows: tested without a sound device (tests/test_sound.cpp).
@@ -180,7 +180,7 @@ class SoundList
         const std::size_t dot = s.file.rfind('.');
         if (!s.file.empty() && (dot == std::string::npos || s.file.substr(dot) != ".wav"))
         {
-            return tsv::Fail(error, number, "a file is a .wav under data/sounds/, or empty");
+            return tsv::Fail(error, number, "a file is a .wav under data/, or empty");
         }
         s.what = cells[6];
         if (s.what.empty())

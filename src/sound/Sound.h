@@ -46,14 +46,7 @@ class Sound
     /// with `error` said, when XAudio2 cannot start: nothing plays then.
     /// `tones`: a sound with no file has its test tone; without it such a sound has no voice, and Play of it does nothing.
     /// A listed file that is missing or cannot be read counts as no file: the others play, and one warning names them all.
-    /// `recordings`: a second folder. A file of the same name there, of the same rate and channels, is the other version of the
-    /// sound (UseRecordings); empty: there is none.
-    bool Start(const SoundList& list, const std::string& folder, std::string& error, bool tones = true, const std::string& recordings = {});
-
-    /// Whether the sounds that were cut from recordings are heard so, or as computed; what plays goes on in the other version from
-    /// its start.
-    void UseRecordings(bool on);
-    bool Recordings() const { return m_recordings; }
+    bool Start(const SoundList& list, const std::string& folder, std::string& error, bool tones = true);
 
     /// Every voice gone and the engine closed (also on destruction).
     void Stop();
@@ -129,7 +122,6 @@ class Sound
     {
         SoundInfo info;
         Wave wave;                            ///< the samples XAudio2 reads: kept here while the voice lives
-        Wave recorded;                        ///< the same sound cut from a recording; empty: it has none
         IXAudio2SourceVoice* source = nullptr;
         float distanceGain = 0.0f;            ///< a point source: DistanceGain of the last SetDistance; a step: its gain
         Bearing bearing;                      ///< a point source: of the last SetDistance
@@ -167,7 +159,6 @@ class Sound
     Volumes m_volumes;
     Crossfade m_fade;
     std::mt19937 m_random{1980}; ///< the waits of the sounds that play by themselves: the same in every run
-    bool m_recordings = false;   ///< UseRecordings
     bool m_roofed = false;
     float m_room = 1.0f;         ///< what the ambience is turned down by for a sound that leads (RoomGain)
     float m_roof = 0.0f;         ///< 0 in the open .. 1 under a roof, on its way to m_roofed

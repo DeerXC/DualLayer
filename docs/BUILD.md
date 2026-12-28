@@ -127,7 +127,6 @@ What a step printed, its log and its reports stay in `build/check/NAME` until it
 | Z / X | debug, outside the story: wireframe / level of detail |
 | F8 | debug, outside the story: a ripple from the evening to the storm night, or back |
 | F5 | reload `config/default.ini` and read the shaders again, compiling those that changed (a shader that does not compile keeps the old one) |
-| F7 | the footsteps, the rain and the sea as recorded or as computed (DESIGN 10.8); `[sound] recordings` says which at the start |
 | F9 | debug: rebuild every GPU object (with `--reset-key` or `[debug] device_reset_key = 1`) |
 
 ## Configuration
