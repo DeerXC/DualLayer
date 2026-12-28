@@ -980,6 +980,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - A sheer bank beside a way is a wall of laid stone with a coping, and no longer a stripe of grass or earth (2026-12-28, DESIGN 7.13, `island/parts/banks.py`).
 - The net-loft passage goes straight on into the west steps, with the lane passing between them as a flagged landing: its open top was taken for a dead end (2026-12-28, DESIGN 7.3).
 - The harbour office has no windows in its back wall, which stands in the earth under the lane: shelves of ledgers in their place (2026-12-28, DESIGN 6.12, `spec.OFFICE` shelves).
+- The walls of the west steps close at their corners: one parapet with one coping round the turn, masonry where the flight turns north, and the hall lane held up to its own wall (2026-12-29, DESIGN 7.3, `land.CUT_WALL` placed).
 - The view goes to what it shows from where the player looks, turned no faster than 86 degrees a second; no cut is left in play, the mouse takes it over at any moment, and what a wall hides waits until it is seen (2026-12-28; DESIGN 3.7, `src/scene/ViewTurn.h`).
 - The mason lays his last stone out of the picture, the view low on the cart meanwhile (2026-12-28; DESIGN 8.10, `scene/Things.h` Closing)
 - The night's results are seen first and then said: each picture of a result waits with its line until she stands where it can be seen, names and sounds come at once; the memory ends with the lit church in the picture (2026-12-28; DESIGN 3.7, 8.10, 10.1, 10.6; `data/beats.tsv` `seen`, `scene/InSight.h`)

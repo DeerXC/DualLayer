@@ -476,12 +476,14 @@ TERRACE_WALL = dict(front=0.3, back=0.3, batter=0.1, foot=0.3, shade=0.3, cap=0.
 # before them, `low` and `top` one height or that at each end, `ledge` where there is no room for the common one, `alone` where it is the wall of a flight too, which gets none of its own before it, `flush` where its cap is level with the way it holds, whose edge it is; `batter`: less than a terrace's, for its face is higher and its foot must stay off the way
 CUT_WALL = dict(off=0.75, sag=1.5, round=0.8, simplify=0.3, every=1.6, length=2.2, rise=1.2, reach=1.6, most=4.2, ledge=1.0, house=0.3, ground=1.3, flight=0.45, plant=1.8, batter=0.06,
                 placed=(dict(a=(29.0, -12.45), b=(33.8, -12.45), low=5.1, top=7.1, front=1.3),        # the lane over the roofs of the sheds, left of the little stair
-                        dict(a=(-3.5, -5.8), b=(-2.0, -4.9), low=8.6, top=11.6, front=1.2),          # the court over the west steps
+                        dict(a=(-3.42, -6.15), b=(-2.0, -4.9), low=(8.6, 9.6), top=11.6, front=1.2),          # the court over the west steps
+                        dict(a=(-2.0, -4.95), b=(-1.96, -3.25), low=(9.6, 10.9), top=(11.6, 11.95), front=0.3, ledge=0.3),      # the hall lane, up to its own wall: a gutter is left before the house across the market path
                         dict(a=(-14.2, -7.95), b=(-11.15, -7.85), low=7.0, top=11.2, front=0.6),       # the house over the landing of the net-loft passage
                         dict(a=(-11.15, -7.85), b=(-11.1, -5.4), low=(7.0, 7.9), top=11.6, front=0.7, alone=True),      # the court over the first of the west steps
-                        dict(a=(-11.1, -5.45), b=(-6.5, -5.45), low=(7.9, 9.8), top=11.6, front=0.7, alone=True),
-                        dict(a=(-8.18, -8.17), b=(-3.55, -8.0), low=(7.05, 8.15), top=(9.65, 10.6), front=0.8, ledge=0.3),
-                        dict(a=(-3.55, -8.0), b=(-3.5, -5.8), low=(8.15, 8.7), top=(10.5, 11.2), front=1.2, ledge=0.3),      # the turn of the west steps over the lane
+                        dict(a=(-11.1, -5.45), b=(-6.05, -5.45), low=(7.9, 9.9), top=11.6, front=0.7, alone=True),
+                        dict(a=(-6.3, -5.9), b=(-6.3, -4.8), low=(9.8, 11.0), top=11.6, front=0.3, alone=True, flush=True),      # and beside the last of them, where the flight turns north
+                        dict(a=(-8.18, -8.0), b=(-3.9, -7.9), low=(7.05, 8.15), top=(9.7, 10.65), front=0.95, ledge=0.3, alone=True),
+                        dict(a=(-3.9, -8.35), b=(-3.42, -6.15), low=(8.15, 8.6), top=(10.65, 11.2), front=1.5, ledge=0.3, alone=True),      # the turn of the west steps over the lane
                         dict(a=(-7.95, -10.4), b=(-7.6, -12.9), low=(6.7, 5.4), top=(7.25, 7.35), front=0.6, flush=True),      # the lane beside the last treads of the passage, right and left
                         dict(a=(-11.15, -12.3), b=(-11.2, -10.35), low=(5.8, 6.6), top=7.03, front=0.6, flush=True),
                         dict(a=(19.0, 33.94), b=(13.0, 33.56), low=13.2, top=17.5, front=0.3),        # the flight over the path to the north landing
