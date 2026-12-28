@@ -88,8 +88,8 @@ class Sound
     bool Playing(const std::string& name) const;
 
     /// The listener's distance to the point source `name`, and where it is heard fully (`inner`) and not at all
-    /// (`outer`), in metres.
-    void SetDistance(const std::string& name, float distance, float inner, float outer);
+    /// (`outer`), in metres; `bearing`: on which side it lies. Far off and behind it loses its highs (PointCutoff).
+    void SetDistance(const std::string& name, float distance, float inner, float outer, const Bearing& bearing = {});
 
     /// Plays step `slot` (0 .. kStepsInFile - 1) of the footsteps `name`, at `gain` and `pitch` (1: as in the file).
     void Step(const std::string& name, int slot, float gain, float pitch);
@@ -123,6 +123,10 @@ class Sound
         Wave wave;                            ///< the samples XAudio2 reads: kept here while the voice lives
         IXAudio2SourceVoice* source = nullptr;
         float distanceGain = 0.0f;            ///< a point source: DistanceGain of the last SetDistance; a step: its gain
+        Bearing bearing;                      ///< a point source: of the last SetDistance
+        float ear = 0.0f;                     ///< its Bearing::right as heard now, on its way there
+        float cutoff = 8000.0f;               ///< UNITS: Hz: where its highs are cut now (PointCutoff)
+        float cutoffAsked = 8000.0f;          ///< of the last SetDistance
         Timer timer;                          ///< a sound that plays by itself
         int count = -1;                       ///< PlayWhenMore's last count; below 0: none yet
         bool playing = false;                 ///< a point source that Play started and Silence has not ended
@@ -137,6 +141,8 @@ class Sound
     bool SubmitAndStart(Voice& voice, int slot = 0);
     /// The waits of the sounds that play by themselves in `moment` begun, all the others ended.
     void BeginTimers(day::Moment moment);
+    /// The two ears and the highs of a point source moved on by `seconds` toward its bearing, and handed to XAudio2.
+    void Place(Voice& voice, float seconds);
     /// The filter and the volume of the ambience's bus for m_roof.
     void SetAmbience();
 

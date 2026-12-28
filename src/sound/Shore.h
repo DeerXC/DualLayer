@@ -22,6 +22,8 @@ namespace dl::sound
 class Shore
 {
   public:
+    static constexpr float kFar = 1.0e6f;
+
     /// The coast of the two maps: a texel of the land beside one of the water, a quay's when the ground within kLook of
     /// it is a quay. `sea`: the height of the water.
     void Build(const ShoreMap& shore, const GroundMap& ground, float sea)
@@ -44,14 +46,19 @@ class Shore
         }
     }
 
-    /// How far `ears` are from the nearest quay wall and from the nearest rock of the coast; kFar when there is none.
-    float Quay(const Vec3& ears) const { return Nearest(m_quay, ears); }
-    float Rock(const Vec3& ears) const { return Nearest(m_rock, ears); }
+    /// The coast as `ears` hear it: how far its nearest point is (kFar when there is none), and the mean of the ways to all
+    /// its points, each by its share of the power: long where the sea lies on one side, short where it is all round.
+    /// WHY not the way to the nearest point: that point jumps from one side of a pier to the other at one step.
+    struct Heard
+    {
+        float distance = kFar;
+        Vec3 toward{};
+    };
+    Heard Quay(const Vec3& ears) const { return Hear(m_quay, ears); }
+    Heard Rock(const Vec3& ears) const { return Hear(m_rock, ears); }
 
     std::size_t QuayPoints() const { return m_quay.size(); }
     std::size_t RockPoints() const { return m_rock.size(); }
-
-    static constexpr float kFar = 1.0e6f;
 
   private:
     static constexpr float kLook = 2.0f;
@@ -75,17 +82,29 @@ class Shore
         return false;
     }
 
-    static float Nearest(const std::vector<Vec3>& points, const Vec3& ears)
+    static Heard Hear(const std::vector<Vec3>& points, const Vec3& ears)
     {
         float least = kFar * kFar;
+        float sum = 0.0f;
+        Vec3 mean{};
         for (const Vec3& p : points)
         {
             const float dx = p.x - ears.x;
             const float dy = p.y - ears.y;
             const float dz = p.z - ears.z;
-            least = std::min(least, dx * dx + dy * dy + dz * dz);
+            const float squared = dx * dx + dy * dy + dz * dz;
+            least = std::min(least, squared);
+            const float power = 1.0f / std::max(squared, 1.0f);
+            const float flat = std::sqrt(std::max(dx * dx + dz * dz, 1.0f));
+            mean.x += power * dx / flat;
+            mean.z += power * dz / flat;
+            sum += power;
         }
-        return std::sqrt(least);
+        if (sum <= 0.0f)
+        {
+            return {};
+        }
+        return {std::sqrt(least), {mean.x / sum, 0.0f, mean.z / sum}};
     }
 
     std::vector<Vec3> m_quay;

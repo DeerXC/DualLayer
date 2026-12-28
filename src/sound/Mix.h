@@ -6,6 +6,7 @@
 #pragma once
 
 #include "core/Config.h"
+#include "scene/Camera.h"
 #include "scene/Day.h"
 
 #include <algorithm>
@@ -140,8 +141,7 @@ class Crossfade
 /// The gain of a source heard `distance` away (Suzu's song, the radio, the loudspeaker): 1 within `inner`, 0 from
 /// `outer` on, and between them ((outer - distance) / (outer - inner))^2. It falls fastest near the source, as a voice
 /// does when one walks off, and comes to 0 at `outer` with no step, so the source can be stopped there without a
-/// click. X3DAudio's direction and Doppler are left out of the core version (DESIGN 10.8). (Not "near" and "far":
-/// the Windows headers make those two words empty.)
+/// click. (Not "near" and "far": the Windows headers make those two words empty.)
 inline float DistanceGain(float distance, float inner, float outer)
 {
     if (distance <= inner)
@@ -155,6 +155,62 @@ inline float DistanceGain(float distance, float inner, float outer)
     const float t = (outer - distance) / (outer - inner);
     return t * t;
 }
+
+/// Where a source lies for the listener.
+struct Bearing
+{
+    float right = 0.0f;  ///< -1 at the left .. 1 at the right
+    float behind = 0.0f; ///< 0 ahead or beside .. 1 right behind
+};
+
+/// The bearing of a source that lies `toward` the ears (seen from above; its length 0 .. 1 says how much of one direction it
+/// has), for a view whose unit vector to the right is `viewRight`.
+/// WHY the view's and not her own: the player turns the view to look for a sound, and left and right are those of the screen.
+/// The distance is measured from her, so that the camera's boom does not change the loudness.
+inline Bearing BearingOf(const Vec3& toward, const Vec3& viewRight)
+{
+    const float right = toward.x * viewRight.x + toward.z * viewRight.z;
+    const float ahead = toward.z * viewRight.x - toward.x * viewRight.z; // forward is the right turned by a quarter
+    return {std::clamp(right, -1.0f, 1.0f), std::clamp(-ahead, 0.0f, 1.0f)};
+}
+
+/// The way from `ears` to a point `at` for BearingOf. Within kBeside metres it shortens to nothing, so a source that she
+/// stands on is in the middle and does not jump from ear to ear at one step past it.
+inline constexpr float kBeside = 2.0f;
+inline Vec3 TowardPoint(const Vec3& ears, const Vec3& at)
+{
+    const float dx = at.x - ears.x;
+    const float dz = at.z - ears.z;
+    const float scale = 1.0f / std::max(std::sqrt(dx * dx + dz * dz), kBeside);
+    return {dx * scale, 0.0f, dz * scale};
+}
+
+/// The gains of the two ears for a source at `right` (-1 .. 1): cos and sin of an angle, whose squares add up to the same
+/// power everywhere, so a source that passes by does not swell or dip; 1 and 1 in the middle, as without a direction.
+/// WHY not to the very end (kWidest): a sound in one ear alone is unnatural with headphones, since a head never hides all of
+/// it; at 0.7 the far ear is 12 dB down. Rejected: X3DAudio, which does the same sums for loudspeakers all round and hides them.
+struct Ears
+{
+    float left = 1.0f;
+    float right = 1.0f;
+};
+inline constexpr float kWidest = 0.7f;
+inline Ears EarsOf(float right)
+{
+    const float angle = (1.0f + kWidest * right) * 0.5f * kHalfPi;
+    return {std::cos(angle) * 1.41421356f, std::sin(angle) * 1.41421356f};
+}
+
+/// Where the highs of a point source are cut (UNITS: Hz): what is far loses them on the way, 2.5 octaves at `outer`, and what
+/// is behind loses one more to the head. 8000 lets everything through (Sound::SetAmbience).
+inline float PointCutoff(float distance, float inner, float outer, float behind)
+{
+    const float far01 = std::clamp((distance - inner) / (outer - inner), 0.0f, 1.0f);
+    return 8000.0f * std::pow(0.5f, 2.5f * far01 + behind);
+}
+
+/// How long a bearing takes to follow most of the way (UNITS: seconds): a cut of the camera makes no click.
+inline constexpr float kTurnSeconds = 0.08f;
 
 /// How long the ambience takes to change as she comes under a roof or leaves it.
 constexpr float kRoofSeconds = 0.6f;

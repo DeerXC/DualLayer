@@ -122,8 +122,11 @@ void TownSession::PlaySounds(float seconds)
     const scene::Scenery shown = m_gpu.models.Target();
     const sound::SeaReach sea = sound::ReadSeaReach(m_config);
     m_sound.SetRoofed(!InMenu() && RoofOver(feet));
-    m_sound.SetDistance("quay_sea", InMenu() ? sea.outer : m_sound.Coast().Quay(ears), sea.inner, sea.outer);
-    m_sound.SetDistance("rock_sea", InMenu() ? sea.outer : m_sound.Coast().Rock(ears), sea.inner, sea.outer);
+    const Vec3 viewRight = m_camera.Right();
+    const sound::Shore::Heard quay = m_sound.Coast().Quay(ears);
+    const sound::Shore::Heard rock = m_sound.Coast().Rock(ears);
+    m_sound.SetDistance("quay_sea", InMenu() ? sea.outer : quay.distance, sea.inner, sea.outer, sound::BearingOf(quay.toward, viewRight));
+    m_sound.SetDistance("rock_sea", InMenu() ? sea.outer : rock.distance, sea.inner, sea.outer, sound::BearingOf(rock.toward, viewRight));
     const bool left = m_gpu.playerSteps.Fell(0); // of the frame before: this one's pose is not made yet
     const bool right = m_gpu.playerSteps.Fell(1);
     if (!InMenu() && !m_book.IsOpen() && m_sound.Feet().Take(left, right))
@@ -155,7 +158,7 @@ void TownSession::PlaySounds(float seconds)
         {
             distance += (s.outer - distance) * sunk; // as if they went away: the dark is quiet before the song begins
         }
-        m_sound.SetDistance(s.sound, distance, s.inner, s.outer);
+        m_sound.SetDistance(s.sound, distance, s.inner, s.outer, sound::BearingOf(sound::TowardPoint(ears, at), viewRight));
     }
     m_sound.Update(seconds, sound::ReadCrossfadeSeconds(m_config));
     std::string heard; // the log tells which point sounds reach her, when that changes

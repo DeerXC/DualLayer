@@ -142,7 +142,8 @@ bool Sound::Start(const SoundList& list, const std::string& folder, std::string&
         format.nAvgBytesPerSec = format.nSamplesPerSec * format.nBlockAlign;
         XAUDIO2_SEND_DESCRIPTOR send{0, m_buses[static_cast<int>(info.bus)]};
         const XAUDIO2_VOICE_SENDS sends{1, &send};
-        if (FAILED(m_engine->CreateSourceVoice(&voice->source, &format, 0, XAUDIO2_DEFAULT_FREQ_RATIO, nullptr,
+        const UINT32 flags = info.kind == SoundInfo::Kind::Point ? XAUDIO2_VOICE_USEFILTER : 0u; // its highs (Place)
+        if (FAILED(m_engine->CreateSourceVoice(&voice->source, &format, flags, XAUDIO2_DEFAULT_FREQ_RATIO, nullptr,
                                                &sends)))
         {
             error = "no voice for the sound " + info.name;
@@ -334,12 +335,30 @@ bool Sound::Playing(const std::string& name) const
     return v != nullptr && v->playing;
 }
 
-void Sound::SetDistance(const std::string& name, float distance, float inner, float outer)
+void Sound::SetDistance(const std::string& name, float distance, float inner, float outer, const Bearing& bearing)
 {
     Voice* v = Find(name);
     if (v != nullptr)
     {
         v->distanceGain = DistanceGain(distance, inner, outer);
+        v->bearing = bearing;
+        v->cutoffAsked = PointCutoff(distance, inner, outer, bearing.behind);
+    }
+}
+
+void Sound::Place(Voice& voice, float seconds)
+{
+    const float part = 1.0f - std::exp(-seconds / kTurnSeconds); // the same turn at any rate of frames
+    voice.ear += (voice.bearing.right - voice.ear) * part;
+    voice.cutoff += (voice.cutoffAsked - voice.cutoff) * part;
+    // the filter of a source voice runs after its samples are brought to the rate of the bus it feeds
+    const XAUDIO2_FILTER_PARAMETERS filter{LowPassFilter, XAudio2CutoffFrequencyToRadians(voice.cutoff, kRate), 1.0f};
+    voice.source->SetFilterParameters(&filter);
+    if (voice.wave.channels == 1)
+    {
+        const Ears ears = EarsOf(voice.ear);
+        const float matrix[2] = {ears.left, ears.right}; // one channel of the file into the two of the bus
+        voice.source->SetOutputMatrix(nullptr, 1, 2, matrix);
     }
 }
 
@@ -374,10 +393,6 @@ void Sound::Update(float seconds, float fadeSeconds)
     m_fade.Advance(seconds, fadeSeconds);
     const float step = seconds / kRoofSeconds;
     m_roof = m_roofed ? std::min(m_roof + step, 1.0f) : std::max(m_roof - step, 0.0f);
-    if (Running())
-    {
-        SetAmbience();
-    }
     for (const std::unique_ptr<Voice>& v : m_voices)
     {
         if (v->retry)
@@ -389,7 +404,16 @@ void Sound::Update(float seconds, float fadeSeconds)
         {
             Play(v->info.name);
         }
-        v->source->SetVolume(VoiceGain(v->info, m_fade, v->distanceGain));
+        const float gain = VoiceGain(v->info, m_fade, v->distanceGain);
+        v->source->SetVolume(gain);
+        if (v->info.kind == SoundInfo::Kind::Point)
+        {
+            Place(*v, seconds);
+        }
+    }
+    if (Running())
+    {
+        SetAmbience();
     }
 }
 

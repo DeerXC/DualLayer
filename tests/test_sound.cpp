@@ -20,7 +20,8 @@
 //   8. the feet: a fall heard once however long its frame lasts, a landing on both feet as one step; the eight steps of a
 //      file each taken once before one comes again
 //   9. the ground: a polygon of wood under the feet, the map of the ground elsewhere, stone wet in the rain
-//  10. the coast: found between land and water, quay and rock apart; the roof's gain and filter
+//  10. the coast: found between land and water, quay and rock apart, and on which side it lies; the roof's gain and filter
+//  11. the direction: the ear on the side of the source louder at the same power, the highs lost by distance and behind
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -489,6 +490,35 @@ void TestGround()
     CHECK(StepOn(town, {500.0f, 0.0f, 0.0f}, 0, false, false) == "step_stone"); // off the map
 }
 
+void TestBearing()
+{
+    using namespace dl::sound;
+    const dl::Vec3 right{1, 0, 0}; // a view to the north (+Z)
+    const dl::Vec3 ears{0, 1.5f, 0};
+    const Bearing east = BearingOf(TowardPoint(ears, {10, 0, 0}), right);
+    CHECK(Near(east.right, 1.0f) && Near(east.behind, 0.0f));
+    CHECK(Near(BearingOf(TowardPoint(ears, {-10, 9, 0}), right).right, -1.0f)); // the height does not turn it
+    const Bearing south = BearingOf(TowardPoint(ears, {0, 0, -10}), right);
+    CHECK(Near(south.right, 0.0f) && Near(south.behind, 1.0f));
+    CHECK(Near(BearingOf(TowardPoint(ears, {0, 0, 10}), right).behind, 0.0f));
+    // the view turned east: what lies south is at the right
+    CHECK(Near(BearingOf(TowardPoint(ears, {0, 0, -10}), {0, 0, -1}).right, 1.0f));
+    CHECK(BearingOf(TowardPoint(ears, {0.5f, 0, 0}), right).right < 0.3f); // stood upon: the middle
+    // the ears: even in the middle, the right one louder for the right, the power the same everywhere
+    CHECK(Near(EarsOf(0.0f).left, 1.0f) && Near(EarsOf(0.0f).right, 1.0f));
+    for (float at = -1.0f; at <= 1.0f; at += 0.25f)
+    {
+        const Ears e = EarsOf(at);
+        CHECK(Near(e.left * e.left + e.right * e.right, 2.0f) && e.left > 0.2f && e.right > 0.2f);
+        CHECK(at == 0.0f || (e.right > e.left) == (at > 0.0f));
+    }
+    // the highs: all of them close by, fewer far off, fewer still behind
+    CHECK(Near(PointCutoff(2.0f, 3.0f, 45.0f, 0.0f), 8000.0f));
+    CHECK(PointCutoff(30.0f, 3.0f, 45.0f, 0.0f) < PointCutoff(10.0f, 3.0f, 45.0f, 0.0f));
+    CHECK(Near(PointCutoff(2.0f, 3.0f, 45.0f, 1.0f), 4000.0f));
+    CHECK(PointCutoff(99.0f, 3.0f, 45.0f, 1.0f) > 600.0f);
+}
+
 void TestShore()
 {
     // land in the west, water in the east; the ground is a quay in the south
@@ -511,10 +541,13 @@ void TestShore()
         ground.texels.push_back(0);
     }
     dl::sound::Shore coast;
-    CHECK(coast.Quay({0, 0, 0}) >= dl::sound::Shore::kFar * 0.99f); // no coast yet: far
+    CHECK(coast.Quay({0, 0, 0}).distance >= dl::sound::Shore::kFar * 0.99f); // no coast yet: far
     coast.Build(shore, ground, 0.0f);
     CHECK(coast.QuayPoints() == 9 && coast.RockPoints() == 9); // rows 1 .. 9 (a quay is seen 2 m off), 10 .. 18
-    CHECK(Near(coast.Quay({2.5f, 3.0f, 5.5f}), 3.0f) && Near(coast.Rock({2.5f, 0.0f, 5.5f}), 5.0f));
+    CHECK(Near(coast.Quay({2.5f, 3.0f, 5.5f}).distance, 3.0f) && Near(coast.Rock({2.5f, 0.0f, 5.5f}).distance, 5.0f));
+    const dl::Vec3 toward = coast.Quay({-20.0f, 0.0f, 5.5f}).toward; // the whole coast lies to the east
+    CHECK(toward.x > 0.9f && toward.x <= 1.001f && std::fabs(toward.z) < 0.1f);
+    CHECK(std::fabs(coast.Quay({2.5f, 0.0f, 5.5f}).toward.z) < 0.2f); // on the coast it runs to both sides
     CHECK(Near(dl::sound::RoofGain(0.0f), 1.0f) && Near(dl::sound::RoofGain(1.0f), 0.5f));
     CHECK(Near(dl::sound::RoofCutoff(0.0f), 8000.0f) && Near(dl::sound::RoofCutoff(1.0f), 900.0f, 0.01f));
 }
@@ -542,6 +575,7 @@ int main()
     TestTimer();
     TestFeet();
     TestGround();
+    TestBearing();
     TestShore();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
