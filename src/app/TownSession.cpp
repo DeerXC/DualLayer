@@ -377,6 +377,7 @@ void TownSession::ReloadConfig()
     LoadTalks();
     m_menu.SetVolumes(menu::LoadSettingsFile(m_settingsFile, sound::ReadVolumes(m_config)));
     SetSoundVolumes();
+    m_sound.UseRecordings(m_config.GetBool("sound", "recordings", true));
     LogShaderCache();
     m_gpu.device->SetVsync(m_config.GetBool("render", "vsync", true));
     ApplyPlayerConfig(m_config, m_player);

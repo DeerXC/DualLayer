@@ -985,6 +985,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The mason lays his last stone out of the picture, the view low on the cart meanwhile (2026-12-28; DESIGN 8.10, `scene/Things.h` Closing)
 - The night's results are seen first and then said: each picture of a result waits with its line until she stands where it can be seen, names and sounds come at once; the memory ends with the lit church in the picture (2026-12-28; DESIGN 3.7, 8.10, 10.1, 10.6; `data/beats.tsv` `seen`, `scene/InSight.h`)
 - E, doors and ladders answer from the first moment a shot goes back to her (2026-12-28; `scene/FramedShot.h` Holds)
+- On trial: the footsteps, the night's rain and the sea at the quay and on the rocks cut from 14 recordings under CC0; F7 changes to the computed ones and back (2026-12-29, DESIGN 10.8, `tools/sound/cut.py`, `third_party/recordings/SOURCE.txt`).
 
 ## m1-models (done, 2026-11-17)
 

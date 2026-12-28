@@ -376,6 +376,20 @@ void TestList()
         CHECK(s.kind != dl::sound::SoundInfo::Kind::Step ||
               wave.samples.size() % static_cast<std::size_t>(dl::sound::kStepsInFile * wave.channels) == 0);
     }
+    // one cut from a recording fits the voice of the computed one: listed, of the same format, split into its steps the same way
+    for (const auto& file : std::filesystem::directory_iterator("data/recorded"))
+    {
+        const std::string name = file.path().filename().string();
+        dl::sound::Wave recorded;
+        dl::sound::Wave computed;
+        CHECK(dl::sound::LoadWav("data/recorded/" + name, recorded, error));
+        const auto row = std::find_if(list.Sounds().begin(), list.Sounds().end(), [&name](const dl::sound::SoundInfo& s) { return s.file == name; });
+        CHECK(row != list.Sounds().end());
+        CHECK(row == list.Sounds().end() || row->kind != dl::sound::SoundInfo::Kind::Step ||
+              recorded.samples.size() % static_cast<std::size_t>(dl::sound::kStepsInFile * recorded.channels) == 0);
+        CHECK(!std::filesystem::exists("data/sounds/" + name) || (dl::sound::LoadWav("data/sounds/" + name, computed, error) &&
+              computed.rate == recorded.rate && computed.channels == recorded.channels));
+    }
     if (notMade > 0)
     {
         std::printf("  %d sounds have no file yet and were not read: python tools/sound/make.py\n", notMade);

@@ -10,7 +10,7 @@
 //           L looks at the light in parts (everything, no shadows, no lamps, only the shadow
 //           of the sun, only the lamps, plain: docs/DESIGN.md 6.3), M opens the map (docs/DESIGN.md 10.4), R goes back to the last way the body stood
 //           still on, F5 reloads config/default.ini and compiles the shaders again, F walking / flying, N collision on / off, Z wireframe, X the next
-//           level of detail, Q / E down / up (flying), F8 a ripple from the evening to the storm night or back, the right button holds
+//           level of detail, Q / E down / up (flying), F7 the recorded sounds or the computed ones, F8 a ripple from the evening to the storm night or back, the right button holds
 //           the camera to the eye, the left one presses its shutter, Tab held goes back to the night (docs/DESIGN.md 3.1). F9 (only with [debug] device_reset_key = 1) throws the GPU
 //           objects away and builds them again: the test of the recovery.
 // Notebook: Q opens it over the frozen game, M at its map; the mouse is free; on the map E puts a marker where the pointer
@@ -671,6 +671,7 @@ class TownSession
     bool m_detailDown = false;
     bool m_collideDown = false;
     bool m_stormDown = false;
+    bool m_recordingsDown = false;
     bool m_walkDown = false;
     bool m_turnOverDown = false;
     bool m_strollDown = false;
