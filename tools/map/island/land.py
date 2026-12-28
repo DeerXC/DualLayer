@@ -482,6 +482,10 @@ CUT_WALL = dict(off=0.75, sag=1.5, round=0.8, simplify=0.3, every=1.6, length=2.
                         dict(a=(29.6, -8.7), b=(29.6, -6.4), low=(7.1, 8.8), top=(9.0, 9.8), front=0.8),      # the stair to the stalls, over the bank beside it
                         dict(a=(10.5, 34.4), b=(8.45, 33.1), low=(13.2, 14.4), top=16.8, front=0.5),      # on from the path to the north landing, round to its stair
                         dict(a=(8.45, 33.1), b=(8.45, 31.6), low=14.6, top=(16.8, 17.8), front=0.4)))
+# where the ground itself is the face of a bank beside a way (parts/banks.py): steeper than `steep` degrees, within `reach` m of the way in plan and `up` m in height, the ground rising less
+# than `most` m within `window` m, in pieces of `area` m2 and `high` m or more,
+# the share `sheer` of them steeper than `upright` degrees, bent no more than `bend` (0 a plane, 1 a ring). Its coping, on a brim that falls less than `fall` m to a metre, `clear` m off a way that is not `high` m under it: slabs `thick` m, `over` m over the brim, `proud` m before it and `deep` m behind, on brims of `length` m or more, straight within `simplify` m
+BANKS = dict(steep=52.0, reach=2.5, up=6.0, most=6.0, window=1.0, area=4.0, high=1.2, upright=70.0, sheer=0.70, bend=0.25, clear=0.3, fall=0.7, thick=0.14, over=0.07, proud=0.06, deep=0.28, length=1.5, simplify=0.12)
 # the hillside between gentle ground and cliff (too steep to walk or build on, too gentle to be a cliff) is stepped too, except beside a way
 STEEP_TERRACE = dict(lo=28.0, hi=56.0, rise=1.7, above=3.0, blur=2.0, grow=2.0, road_reach=3.5)
 

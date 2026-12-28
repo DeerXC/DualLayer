@@ -977,6 +977,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The footsteps are a loafer's, walked and run, on what the town draws under it: stone, wood, grass, a path and sand, dry and wet (2026-12-28, DESIGN 10.8, `data/soles.tsv`).
 - The blow of the surge is heard as the water reaches the quay, 2.15 s later than before (2026-12-28, DESIGN 5.1, `tools/sound/sounds.toml`).
 - `dlmap clash` finds what runs through walls, rock and ground, and one measure of detail holds for the whole island (2026-12-28, DESIGN 6.9 and 7.10).
+- A sheer bank beside a way is a wall of laid stone with a coping, and no longer a stripe of grass or earth (2026-12-28, DESIGN 7.13, `island/parts/banks.py`).
 
 ## m1-models (done, 2026-11-17)
 

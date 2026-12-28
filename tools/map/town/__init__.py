@@ -19,7 +19,7 @@ from island import fleet, ground as G, land as L, mesh as M, palette as P, rules
 from island.geo import spline
 from island.parts import flights as flights_
 from island.parts.stonework import footprint
-from island.parts import aerial, beacon, beacon_steps, beds, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, lintel, looks, planting, quayside, radio_room, scenes, sea_watch, seagate, stage, studio, wreck
+from island.parts import aerial, banks, beacon, beacon_steps, beds, blocks, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, lintel, looks, planting, quayside, radio_room, scenes, sea_watch, seagate, stage, studio, wreck
 
 from . import art, dds, png
 from .tufts import grass_of
@@ -283,7 +283,9 @@ def make_town(record=None):
     cut[~low] = under[:(~low).sum()]
     drawn = np.concatenate([drawn, fine[~under[(~low).sum():]]])
     indoors = in_house(blds, t['Hc'], gv) & G.drawn_as_rock(kinds, gv)       # the hill inside a house of the art is not drawn, or it stands in the room
-    soup.add(gv, ground, np.where(cut | indoors, dlt.COLLIDER, dlt.TERRAIN))
+    laid_stone = mats.many([M.ROLE_ID["masonry"]], [blocks.tone(M.P["stone"], L.TERRACE_WALL["tone"]["face"])])[0]
+    wall = banks.bank_faces(gv, t)                                           # the ground that stands beside a way as a wall (parts/banks.py)
+    soup.add(gv, np.where(wall, laid_stone, ground), np.where(cut | indoors, dlt.COLLIDER, np.where(wall, dlt.SOLID, dlt.TERRAIN)))
     faces = np.asarray(t["cliffs"]["tris"], np.float64)                # the faces of the cliffs are drawn as the ground is, smooth, by the map of the kinds
     faces = faces[~in_house(blds, t['Hc'], faces)]                     # (their colliders are world.objects')
     soup.add(faces, ground, dlt.TERRAIN)
@@ -302,7 +304,13 @@ def make_town(record=None):
     soup.add(rock_v, mats.many([M.ROLE_ID["rock"]], [M.P["rock"]])[0], dlt.COLLIDER)     # the rocks: they stop the body and the camera
     soup.add(np.concatenate([footings(t, sh.plan), beacon.stair_feet()]), ground, dlt.FOOTING)
     sea(mats, soup)
-    soup.add(np.concatenate([drawn, walls]), ground, dlt.TERRAIN)
+    drawn = np.concatenate([drawn, walls])
+    face = banks.bank_faces(drawn, t)
+    soup.add(drawn, np.where(face, laid_stone, ground), np.where(face, dlt.OVERLAY, dlt.TERRAIN))
+    caps = M.Mesh()
+    banks.lay_coping(caps, gv, wall, t)
+    cv, cc, _e, _k, _s, crole, _solid = caps.arrays()
+    soup.add(cv, mats.many(crole, cc), dlt.OVERLAY)
     art_ground(soup, ground, flights)                                  # the ground that is art, through the shader of the terrain (DESIGN 7.13)
     V, ids, kinds = soup.arrays()
     scree = M.Mesh()
