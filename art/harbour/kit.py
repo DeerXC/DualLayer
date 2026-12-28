@@ -17,7 +17,7 @@ from island import spec          # (every look.py puts tools/map on the path bef
 # the materials whose faces take the occlusion map (tools/art/export.py): the large faces, where a darker foot, reveal or eave shows: walls, the undersides
 # of the eaves, steps, doors, walls and floors of boards. The many small boxes (tiles, painted frames, sills, louvres, leaves, iron) would fill the map
 # with the margins of their islands and are finer than its pixels; they do without it.
-MAPPED = ("wash", "lining", "base", "roof_under", "step", "door", "store_door", "rubble", "terrace", "boards")
+MAPPED = ("wash", "base", "roof_under", "step", "door", "store_door", "rubble", "terrace", "boards")
 
 
 def sides(m, both):

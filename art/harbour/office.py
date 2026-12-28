@@ -36,7 +36,7 @@ WASH, TILE, TRIM, _SHUTTERS = planhouse.quay_look("office")       # its mint wal
 WOOD_IN = (0.62, 0.40, 0.21)                                      # what stands in the room
 WOOD_DARK = (0.42, 0.25, 0.14)                                    # its frame: beams, panels of the wall, plinths and cornices
 FLOOR = (0.72, 0.52, 0.31)                                        # the planks, lighter than what stands on them
-LINING = (0.99, 0.87, 0.665)
+LINING = (0.97, 0.88, 0.74)
 ACCENT = (0.18, 0.43, 0.43)
 HATCH = dict(x=((0.02, 1.02), (2.70, 3.58)), v=(0.15, 0.50), open=100.0)      # the roof lights, over the floor and over the table: x of each, from and to of the way up the front slope, degrees a lid stands open
 PANEL = 0.86                                                      # UNITS: metres: how high the wood on the walls of the upper room is
@@ -178,12 +178,13 @@ def materials(M):
                 trim=kit.flat("trim_office_A", TRIM), roof=kit.flat("tile_office_A", TILE),
                 roof_under=kit.flat("roof_under_office", kit.ROOF_UNDER, both=True), ridge=kit.flat("tile_office_ridge_A", kit.lighter(TILE, 0.2)),
                 **planhouse.mouldings("office_A", WASH),
-                wood_in=kit.flat("trim_office_wood_A", WOOD_IN), wood_dark=kit.flat("trim_office_dark_A", WOOD_DARK), floor=kit.flat("lining_office_floor_A", FLOOR),
-                lining=kit.flat("trim_office_lining_A", LINING), panel=kit.flat("lining_office_panel_A", WOOD_DARK), chart=kit.flat("office_chart_A", CHART), chart_sea=kit.flat("office_chart_sea", CHART_SEA),
+                wood_in=kit.flat("indoor_office_wood_A", WOOD_IN), wood_dark=kit.flat("indoor_office_dark_A", WOOD_DARK), floor=[kit.flat("indoor_office_floor_%d_A" % k, tuple(c * s for c in FLOOR)) for k, s in enumerate((0.90, 0.97, 1.05))],
+                lining=kit.flat("lining_office_A", LINING), panel=kit.flat("indoor_office_panel_A", WOOD_DARK), chart=kit.flat("office_chart_A", CHART), chart_sea=kit.flat("office_chart_sea", CHART_SEA),
                 paper=kit.flat("office_paper_A", PAPER), lit=kit.flat("lamp_glass_office", LIT),
-                rug=kit.flat("trim_office_rug_A", RUG[0]), rug_edge=kit.flat("trim_office_rug_edge_A", RUG[1]),
-                navy=kit.flat("trim_office_navy_A", NAVY), globe=kit.flat("trim_office_globe_A", ACCENT), rug_warm=kit.flat("trim_office_rug_warm_A", RUG_WARM), brass=kit.flat("office_brass", BRASS),
-                spines=[kit.flat("trim_office_spine_%d_A" % k, c) for k, c in enumerate(SPINES)],
+                rug=kit.flat("lining_office_rug_A", RUG[0]), rug_edge=kit.flat("lining_office_rug_edge_A", RUG[1]),
+                navy=kit.flat("trim_office_navy_A", NAVY), globe=kit.flat("lining_office_globe_A", ACCENT), rug_warm=kit.flat("lining_office_rug_warm_A", RUG_WARM), brass=kit.flat("office_brass", BRASS),
+                spines=[kit.flat("lining_office_spine_%d_A" % k, c) for k, c in enumerate(SPINES)],
+                worn_spines=[[kit.flat("lining_office_spine_%d_%d_A" % (k, j), tuple(x * s for x in c)) for j, s in enumerate((0.84, 0.94, 1.06))] for k, c in enumerate(SPINES)],
                 radio=kit.flat("trim_office_radio_A", RADIO), radio_panel=kit.flat("office_radio_panel_A", RADIO_PANEL),
                 belt_red=kit.flat("office_belt_red_A", BELT[0]), belt_white=kit.flat("office_belt_white_A", BELT[1]))
 
@@ -312,11 +313,11 @@ def ledger_sets(Mm, v0, v1, rng):
     noise and a few broad blocks are read at once; a gap between two sets, and the last ledger of a set now and then drawn out a little."""
     v = v0
     while v < v1:
-        mat, t, h, n = Mm["spines"][rng.choice(ROW)], rng.uniform(0.07, 0.10), rng.uniform(0.23, 0.29), rng.randint(4, 7)
+        shades, t, h, n = Mm["worn_spines"][rng.choice(ROW)], rng.uniform(0.07, 0.10), rng.uniform(0.23, 0.29), rng.randint(4, 7)
         for k in range(n):
             if v + t > v1:
                 return
-            yield v, t, h, mat, 0.05 if k == n - 1 else 0.02
+            yield v, t, h - rng.uniform(0.0, 0.012), rng.choice(shades), 0.05 if k == n - 1 else rng.uniform(0.015, 0.03)
             v += t + 0.006
         v += rng.choice((0.0, 0.05, 0.14))
 
@@ -463,8 +464,8 @@ def rooms(b, Mm, xm):
     b.box(dark, *blk["upper floor"])
     u = e0
     while u < e1 - 1e-3:
-        uu = min(u + 0.34, e1)
-        b.box(Mm["floor"], u + 0.004, uu - 0.004, f0, back, sill - 0.004, sill + 0.006)
+        uu, k = min(u + 0.34, e1), (int(round((u - e0) / 0.34)) * 7 + 3) % 5 % 3            # (no two planks beside each other alike)
+        b.box(Mm["floor"][k], u + 0.004, uu - 0.004, f0, back, sill - 0.004, sill + 0.006)
         u = uu
     tanp, ov = math.tan(math.radians(O["pitch"])), O["eave_out"]
     under = eave + (d / 2 + ov) * tanp - 0.06                                     # the roof's underside at the ridge (OS.roof), less a little
@@ -725,7 +726,7 @@ def build(M, reveal, frame_w):
     leaf = Matrix.Translation((gd[0] + 0.03, W + (gd[1] - gd[0]) / 2, PAD + O["door_h"] / 2 - 0.01))
     b.cube(Mm["trim"], leaf, (0.05, gd[1] - gd[0] - 0.04, O["door_h"] - 0.04))
     b.objects("office_front_A")
-    worn = {Mm[k]: kit.flat("trim_office_%s_rim_A" % k, kit.lighter(c, 0.3)) for k, c in (("wood_in", WOOD_IN), ("wood_dark", WOOD_DARK))}
+    worn = {Mm[k]: kit.flat("indoor_office_%s_rim_A" % k, kit.lighter(c, 0.12)) for k, c in (("wood_in", WOOD_IN), ("wood_dark", WOOD_DARK))}
     r = kit.Builder(F["south"], soft=0.025, rims=worn)                                                 # ---- inside: the two rooms
     rooms(r, Mm, xm)
     r.objects("office_rooms_A")
