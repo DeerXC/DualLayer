@@ -185,6 +185,10 @@ inline float WindowDraw(int window)
     return static_cast<float>(x - std::floor(x));
 }
 
+/// The place in that sequence of the first window of the town. A front that gains or loses glass moves every window after it to another draw, and with it which windows
+/// of the clear night are lit (looked at and chosen, DESIGN 6.11); this number takes up the change. 6: the six windows the harbour office lost with its back wall in the bank.
+constexpr int kFirstWindow = 6;
+
 /// A halo is drawn after the water, added to what is behind it (kMatHaloOver also covers it), not lit, and casts no shadow.
 constexpr bool IsHalo(float checker)
 {

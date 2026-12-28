@@ -7,6 +7,7 @@ are the plan's.
 """
 import importlib.util
 import os
+import re
 import sys
 import unittest
 
@@ -690,9 +691,9 @@ class ArtTest(unittest.TestCase):
         glass = [w for w in cut if w.role == M.ROLE_ID["glass"]]
         self.assertEqual(sum(len(w.indices) for w in glass), sum(len(m.indices) for m in office if m.role == M.ROLE_ID["glass"]))   # no triangle lost
         widths = [np.ptp(w.positions[:, :2], axis=0).max() for w in glass]
-        self.assertEqual(len(glass), 19)                                          # 16 windows of panes, two dormers and a lamp's glass
+        self.assertEqual(len(glass), 13)                                          # 10 windows of panes, two dormers and a lamp's glass
         self.assertTrue(max(widths) < 3.0, max(widths))
-        self.assertTrue(sum(w > 0.8 for w in widths) >= 14, widths)               # the panes of a window kept together
+        self.assertTrue(sum(w > 0.8 for w in widths) >= 8, widths)                # the panes of a window kept together
         night = art.night_glass("office", cut)
         self.assertEqual(sum(night), 1)
         lit = cut[night.index(True)].positions.mean(axis=0)
@@ -703,7 +704,7 @@ class ArtTest(unittest.TestCase):
     def test_cafe_window_lit(self):
         """The cafe by the pier (plan.HOUSES quay_pier) keeps a lit window on the clear night (DESIGN 6.11): of its tall glass, the doors onto its
         balcony, at least one has a draw under that night's share (config/default.ini [light.clear] windows). The draw of a window is the
-        golden-ratio sequence over the glass of the town file in its order (scene/SceneData.h WindowDraw), so a piece that adds or splits glass
+        golden-ratio sequence over the glass of the town file in its order (scene/SceneData.h WindowDraw, from kFirstWindow), so a piece that adds or splits glass
         before the cafe moves it; this catches that."""
         import configparser
         import town
@@ -713,11 +714,12 @@ class ArtTest(unittest.TestCase):
         cafe = art_plan().HOUSES["quay_pier"]
         glass = [w for _n, meshes, _ao in town.art_pieces() for m in meshes for w in art.window_meshes(m, spec.WINDOWS["join"])
                  if w.role == M.ROLE_ID["glass"]]
+        first = int(re.search(r"kFirstWindow = (\d+);", (ROOT / "src" / "scene" / "SceneData.h").read_text(encoding="utf-8")).group(1))
         draws = []
         for number, w in enumerate(glass):
             x, y, _z = w.positions.mean(axis=0)
             if cafe["x0"] < x < cafe["x1"] and abs(y - cafe["front_y"]) < 0.5 and np.ptp(w.positions[:, 2]) > 1.8:
-                golden = (number + 1) * 0.6180339887498949
+                golden = (first + number + 1) * 0.6180339887498949
                 draws.append(golden - np.floor(golden))
         self.assertEqual(len(draws), 2, draws)                                   # two doors onto the balcony
         self.assertTrue(min(draws) < share, (draws, share))

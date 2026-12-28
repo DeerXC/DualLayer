@@ -320,7 +320,7 @@ def office(mesh, rng):
     for (xa, za, h) in O['windows']:                                         # windows on the south wall
         drawn(mesh, 'glass', (xa - 0.5, y0 - 0.04, za), (xa + 0.5, y0 - 0.04, za), (xa + 0.5, y0 - 0.04, za + h), (xa - 0.5, y0 - 0.04, za + h), glass, 0, 0.2, 0.3)
     lit_p = spec.HOUSE['window']['lit']
-    for a_, b_, n_ in (((x1, y0), (x1, y1), (1.0, 0.0)), ((x1, y1), (x0, y1), (0.0, 1.0)), ((x0, y1), (x0, y0), (-1.0, 0.0))):
+    for a_, b_, n_ in (((x1, y0), (x1, y1), (1.0, 0.0)), ((x0, y1), (x0, y0), (-1.0, 0.0))):      # (none on the north wall: it stands in the bank under the lane)
         windows(mesh, a_, b_, np.array(n_), QUAY_Z, 2, rng, lit_p, False, bay=2.4, ground_h=O['sill'], upper_h=O['sill'])
 
 

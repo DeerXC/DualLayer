@@ -461,7 +461,7 @@ inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m, int window) cons
     if (IsGlass(mat)) // a window (the map tool writes one art mesh a window): the glass code, its draw in the place of the shine
     {
         params[0] = scene::kMatGlass;
-        params[1] = scene::WindowDraw(window);
+        params[1] = scene::WindowDraw(scene::kFirstWindow + window);
     }
     // the window of a room has a curtain: its glass knows how high in the window it lies. A shop's glass, a door's or the church's is taller, a pane
     // over a door lower, a slit of a tower narrower; they have none, nor has the glass that glows of its own in the storm night

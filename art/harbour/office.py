@@ -57,9 +57,15 @@ def frames():
 
 def side_windows(name):
     """The windows of the walls the plan only paints (harbour.office windows: two floors): (u, sill, height) in the wall's frame, as tall as the front's. None on
-    the west, which stands 0.3 m from the corner house."""
-    rows = dict(east=(-2.4, 0.0, 2.4), north=(-3.0, 0.0, 3.0), west=())[name]
+    the west, which stands 0.3 m from the corner house, and none on the north, which holds the bank (spec.OFFICE shelves)."""
+    rows = dict(east=(-2.4, 0.0, 2.4), north=(), west=())[name]
     return [(u, z, h) for (z, h) in ((PAD + 0.9, 1.6), (PAD + O["sill"] + 1.0, 1.4)) for u in rows]
+
+
+def shelves():
+    """The shelves of the north wall (spec.OFFICE shelves): (u, from, high, how far into the wall), u from the middle of the house: the same in the frame of the
+    front and of the back."""
+    return [(u, PAD + floor + z, h, into) for (floor, z, h, into) in O["shelves"]["floors"] for u in O["shelves"]["at"]]
 
 
 def treads():
@@ -277,6 +283,30 @@ def books(b, Mm, v0, v1, u0, u1, z, rng, fill=0.8):
         v += t + 0.006
 
 
+def ledger_shelves(b, Mm, wall):
+    """The shelves of the north wall, whose inner face is `wall`: a sill, boards, ledgers in rows of uneven length, a box of papers here and there; two sides and a top
+    where they hang on the wall."""
+    N, rng = O["shelves"], random.Random(59)
+    for k, (u, z, h, into) in enumerate(shelves()):
+        back = wall + into - N["deep"]                                             # the front edge of the boards
+        u0, u1, step = u - N["wide"] / 2, u + N["wide"] / 2, h / N["boards"]
+        b.box(Mm["timber"], u0 - 0.06, u1 + 0.06, back - 0.05, back + 0.02 if into else wall, z - 0.06, z)
+        if not into:
+            b.box(Mm["timber"], u0 - 0.06, u1 + 0.06, back - 0.03, wall, z + h, z + h + 0.05)
+            for a in (u0 - 0.04, u1):
+                b.box(Mm["timber"], a, a + 0.04, back, wall, z, z + h)
+        for row in range(N["boards"]):
+            zz = z + step * row
+            b.box(Mm["wood_in"], u0, u1, back + 0.01, back + N["deep"], zz, zz + 0.03)
+            if (k + row) % 4 == 2:
+                b.box(Mm["crate"], u1 - 0.55, u1 - 0.12, back + 0.03, back + N["deep"] - 0.02, zz + 0.03, zz + 0.29)
+            at, end = u0 + 0.04, u0 + N["wide"] * (0.38 if (k + row) % 4 == 2 else rng.uniform(0.6, 0.95))
+            while at < end:
+                t, tall = rng.uniform(0.05, 0.09), rng.uniform(0.24, 0.34)
+                b.box(rng.choice(Mm["spines"]), at, at + t, back + rng.uniform(0.02, 0.06), back + N["deep"] - 0.02, zz + 0.03, zz + 0.03 + tall)
+                at += t + 0.006
+
+
 def rooms(b, Mm, xm):
     """The ground floor and the upper room on their solids (OS.rooms, OS.floors), in the front's frame. Few large things, one warm
     lamp, one focus: the desk under the lit lamp."""
@@ -289,6 +319,7 @@ def rooms(b, Mm, xm):
     wood, timber = Mm["wood_in"], Mm["timber"]
     iron = Mm["iron"]
 
+    ledger_shelves(b, Mm, back)
     # ---- the ground floor: planks, the beams of the ceiling
     u = e0
     while u < e1 - 1e-3:
@@ -328,7 +359,7 @@ def rooms(b, Mm, xm):
         r2 = random.Random(7 + k)
         books(b, Mm, g0 + 0.05, g1 - 0.05, h0, h1, zz + 0.03, r2, fill=0.55)
         b.box(Mm["crate"], h0 + 0.03, h1 - 0.04, g1 - 0.9, g1 - 0.45, zz + 0.03, zz + 0.3)   # a box of papers
-    # the chart of the harbour on the north wall between its windows; the lifebelt on the east wall
+    # the chart of the harbour on the north wall between its shelves; the lifebelt on the east wall
     c0, c1, cz0, cz1 = -2.3, -0.7, PAD + 1.45, PAD + 2.55
     # the sea of the chart, the island's coast and the mole on it, the soundings
     b.box(Mm["door"], c0 - 0.05, c1 + 0.05, back - 0.008, back, cz0 - 0.05, cz1 + 0.05)
@@ -560,7 +591,8 @@ def build(M, reveal, frame_w):
             (Matrix.Translation(((ud[0] + ud[1]) / 2, W / 2, (sill + up_top) / 2)) @ Matrix.Diagonal((ud[1] - ud[0], W + 1.0, up_top - sill, 1)), 0.0)]
     cuts += [win_cut(*wn) for wn in front_windows]
     kit.cut_block("office_south_A", wash, F["south"], -hw, hw, 0.0, W, z0, eave, cuts)
-    kit.cut_block("office_north_A", wash, F["north"], -hw, hw, 0.0, W, z0, eave, [win_cut(*wn) for wn in side_windows("north")])
+    kit.cut_block("office_north_A", wash, F["north"], -hw, hw, 0.0, W, z0, eave,
+                  [(Matrix.Translation((u, W - into / 2 + 0.25, z + h / 2)) @ Matrix.Diagonal((O["shelves"]["wide"], into + 0.5, h, 1)), 0.0) for (u, z, h, into) in shelves() if into])
     for name in ("east", "west"):
         kit.cut_block("office_%s_A" % name, wash, F[name], -d / 2 + W, d / 2 - W, 0.0, W, z0, eave,
                       [win_cut(*wn) for wn in side_windows(name)])

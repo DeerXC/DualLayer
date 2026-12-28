@@ -979,6 +979,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - `dlmap clash` finds what runs through walls, rock and ground, and one measure of detail holds for the whole island (2026-12-28, DESIGN 6.9 and 7.10).
 - A sheer bank beside a way is a wall of laid stone with a coping, and no longer a stripe of grass or earth (2026-12-28, DESIGN 7.13, `island/parts/banks.py`).
 - The net-loft passage goes straight on into the west steps, with the lane passing between them as a flagged landing: its open top was taken for a dead end (2026-12-28, DESIGN 7.3).
+- The harbour office has no windows in its back wall, which stands in the earth under the lane: shelves of ledgers in their place (2026-12-28, DESIGN 6.12, `spec.OFFICE` shelves).
 
 ## m1-models (done, 2026-11-17)
 
