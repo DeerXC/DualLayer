@@ -239,17 +239,17 @@ CONTACT = dict(steps=(0.15, 0.4, 0.9, 1.8), weights=(0.3, 0.3, 0.25, 0.15), leas
 # `stand` m more, a soft bed `worn_back` m less; it leans back `lean` degrees. Metres cut off: `corner` at its ends, `broken` there with the chance `broken_share`, `worn` at its upper edge.
 # `drop`: the least height of a cliff; `shown`: the share of a front that must stand free, or the block is left out; `least`: m2 of rock that shows in one piece, a smaller one is left out; nearer than `near` m to what it keeps clear of a block is `near_part` as long;
 # `lap`, `foot`: how far it reaches into the bed below, or into the soil; `way`, `house`, `find`, `seat`, `plant`, `wall`: metres kept clear of each (a wall of a cut, from its line), but only by rock that
-# rises to `below` m under its ground, counted in storeys of `storey` m (`root` m more under a plant, a bench or a find); `kerb`: how far under a way behind it its top ends; `cell`: the lattice its surface is taken from, whose cells are joined where
+# rises to `below` m under its ground, counted in storeys of `storey` m (`root` m more under a plant, a bench or a find); `higher`: (metres over a way, metres kept clear of it from there up); `kerb`: how far under a way behind it its top ends; `cell`: the lattice its surface is taken from, whose cells are joined where
 # the rock is within `flat` m of flat; `tones` of the beds, `spread` between blocks, `facing` for what looks up; what looks up by more than `green` has grass on `green_share` of the blocks and on ledges over `green_wide` m2
 # `leaf`: a block whose front stands within `near` m of what the rock keeps clear of is split along its bed into leaves `high` m thick. Its front first comes out by up to `out` m where there is room,
 # or the smooth ground behind it would show in the hollows. The leaves stand back by one of `back` m, each by another than the one under it, along the whole bed; between joints `long` m apart one by
-# chance gone[0] has lost another gone[1] m. A step is no less than `cell`, or the lattice loses it. `worn`: the metres broken off the upper edge, the lower edge and the ends of a leaf
+# chance `gone` a piece that stands out is broken off as far back. A step is no less than one and a half of `cell`, the width of a cell across: two edges in one cell come out as spikes. `worn`: the metres broken off the upper edge, the lower edge and the ends of a leaf
 # `hang`: no underside reaches farther than `over` m over the air from what holds it (rockskin.hanging). A block with `few` points of the lattice or more that do has its foot put down
 # by `down` m, `rounds` times at most, until rock or ground stands under it; one that still hangs is left out
 ROCKSKIN = dict(seed=73, span=(-3.0, 60.0), joints=12.0, dip=(0.05, 0.03), bed=(2.4, 4.4), soft=(0.65, 0.9), soft_share=0.35, long=(4.5, 9.0), least_long=2.4, shelf=1.8, turn=1.5, steep=40.0, blur=0.8, proud=0.12, sheer=1.6,
                 stand=(0.0, 0.0, 0.35, 0.7), worn_back=0.35, lean=5.0, corner=0.10, broken=0.55, broken_share=0.25, worn=0.10, drop=2.5, shown=0.5, least=5.0, near=4.0, near_part=0.6, wall=0.6, storey=0.5, below=0.1, root=1.0, lap=0.8, foot=1.6,
-                way=0.3, kerb=0.6, house=0.8, find=1.1, seat=1.8, plant=1.2, cell=0.3, flat=0.02,
-                leaf=dict(near=6.0, high=(0.6, 1.15), out=0.3, back=(0.0, 0.34), long=(1.2, 3.4), gone=(0.4, 0.2), worn=((0.05, 0.16), (0.10, 0.34), (0.15, 0.7))),
+                way=0.3, higher=((2.5, 0.7), (4.5, 1.1)), kerb=0.6, house=0.8, find=1.1, seat=1.8, plant=1.2, cell=0.3, flat=0.02,
+                leaf=dict(near=6.0, high=(0.6, 1.15), out=0.3, back=(0.0, 0.45), long=(1.2, 3.4), gone=0.4, worn=((0.05, 0.16), (0.05, 0.14), (0.1, 0.35))),
                 hang=dict(over=0.6, few=3, down=0.9, rounds=4),
                 tones=(0.94, 1.0, 1.06), spread=0.12, facing=0.1, green=0.9, green_share=0.6, green_wide=2.0, colour="#968D81")
 
@@ -329,7 +329,7 @@ PLANTS = dict(
             ('shrub', 4.1, 16.7, 0.65), ('shrub', 4.5, 19.0, 0.6), ('shrub', 13.9, 15.8, 0.65),
             ('shrub', 41.2, 9.1, 0.7), ('shrub', 43.0, 10.6, 0.8),      # the slope beside the top of the olive path, where `bare` keeps the trees off
             # olives where the banks of the courts (DESIGN 7.2) and the north valley are gentle enough
-            ('olive', -40.7, -0.7, 0.93), ('olive', -42.7, -1.2, 0.87), ('olive', -1.6, 41.7, 0.93), ('olive', -5.65, 40.2, 0.9), ('olive', -2.9, 45.4, 1.0),
+            ('olive', -40.7, -0.7, 0.93), ('olive', -42.7, -1.2, 0.87), ('olive', -1.6, 41.7, 0.93), ('olive', -6.3, 40.45, 0.9), ('olive', -2.9, 45.4, 1.0),
             ('olive', -5.6, 46.9, 1.07), ('olive', 11.7, 46.8, 1.0),
             ('olive', 54.4, 13.6, 1.0)),        # in place of the one taken from `bare`
     # places the groves leave bare, so a view from a way keeps what it shows: (x, y, metres round it)

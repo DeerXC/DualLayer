@@ -172,8 +172,8 @@ def leaves(P, turned, bare, ahead, rows, cap, side, mid, grown, low, high, rng):
         cuts.append(grown)
         for k, (u0, u1) in enumerate(zip(cuts[:-1], cuts[1:])):
             Q = P.copy()
-            gone = rng.random() < c['gone'][0]
-            behind = back + (c['gone'][1] if gone else 0.0)
+            gone = back == min(c['back']) and rng.random() < c['gone']
+            behind = max(c['back']) if gone else back           # (one step for all: a narrower one than a cell of the lattice comes out as spikes)
             Q[turned, 3] += ahead - behind
             Q[bare, 3] -= behind
             on = hidden if gone or back > min(c['back']) else 0.0
@@ -557,7 +557,9 @@ class Clearance:
             keep_off(b['poly'], min(b['low'], ground(*b['poly'].centroid.coords[0])), c['house'])
         for w in t['ways']:
             for i in range(len(w['p']) - 1):
-                keep_off(LineString(w['p'][i:i + 2]).buffer(w['w'] / 2), min(w['z'][i:i + 2]), c['way'])
+                body, level = LineString(w['p'][i:i + 2]).buffer(w['w'] / 2), min(w['z'][i:i + 2])
+                for up, off in ((0.0, c['way']), *c['higher']):
+                    keep_off(body, level + up, off)
         for shape, level in beacon.stands():
             keep_off(shape, level, c['house'])
         way = t['lane'] | t['quay']
