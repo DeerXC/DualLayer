@@ -264,6 +264,8 @@ class TownSession
     /// Its light, where it is now: in the evenings at both places, in the storm night under the hood only.
     void LightDoorLantern();
     /// Her feet and her hands are at a knot or at the lantern, not the player's.
+    /// She cannot walk now, and the picture is the scene's: a key or the mouse does not end it.
+    bool SceneHoldsView() const { return m_beat.Locked() || m_passage.Climbs() || m_things.Closing(); }
     bool AtWork() const { return m_knotWork.Busy() || m_lanternWork.Busy(); }
     /// The lines as they hang at noon and in the evening, the
     /// line in her hands from `hand`; nullptr: every line where it is tied (a photo). The new count of `table`.

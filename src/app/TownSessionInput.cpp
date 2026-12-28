@@ -107,7 +107,7 @@ void TownSession::LookWithMouse(float notches, float dt)
         m_mouseStill += dt;
         return;
     }
-    if ((framed || m_look.Active()) && (m_beat.Locked() || m_passage.Climbs()))
+    if ((framed || m_look.Active()) && SceneHoldsView())
     {
         return; // she cannot walk: the scene has the view too, and a hand resting on the mouse does not end it
     }

@@ -481,7 +481,7 @@ void TownSession::WalkAndUse(const Frame& frame)
     }
     const bool sinking = m_wayBack.Sinking();
     ShowShove(frame.dt);
-    if (Shoving(frame, sinking))
+    if (Shoving(frame, sinking) || m_things.Closing())
     {
         return; // the hands are on a thing to push: the body goes with it, it does not walk
     }
@@ -561,13 +561,21 @@ void TownSession::ShowShove(float dt)
         m_shoveSettles = m_shove.Settling();
         if (m_shoveSettles)
         {
-            m_shot.Release(m_followPose); // from behind her stone, beam and crack are in one picture; the mason's last stone slides in meanwhile
+            constexpr float kLowOut = 1.9f;  // UNITS: metres from the hands to the eye
+            constexpr float kLowOver = 0.6f; // UNITS: metres the eye is over them: the upper edge of the picture stays under the top of the stack
+            const Vec3 feet = m_player.SolidFeet();
+            const Vec3 axis = m_shove.Axis();
+            const Vec3 hands{feet.x + 0.7f * axis.x, feet.y + 0.8f, feet.z + 0.7f * axis.z};
+            if (!m_things.LaysMore(static_cast<std::size_t>(m_shove.Thing())) || !ShowHands(hands, feet, kLowOut, kLowOver, kLong))
+            {
+                m_shot.Release(m_followPose);
+            }
             m_shoveShown = kStands;
         }
     }
-    if (m_shoveShown > 0.0f && !holds)
+    if (m_shoveShown > 0.0f && !holds && !m_things.Closing())
     {
-        m_shot.Release(m_followPose); // let go of; on its way back already once it stands
+        m_shot.Release(m_followPose); // from behind her stone, beam and crack are in one picture, the mason's last stone in its place
         m_shoveShown = m_wordsLeft > 0.0f ? std::max(0.0f, m_shoveShown - dt) : 0.0f; // let go of before it stands: nothing to look at
     }
 }

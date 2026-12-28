@@ -198,6 +198,25 @@ class Things
         return dx * dx + dz * dz <= kPushNear * kPushNear;
     }
 
+    /// Somebody lays more on the thing once it is at its goal. It is done out of the picture (Closing), so nobody has to be seen lifting it.
+    bool LaysMore(std::size_t i) const
+    {
+        for (std::size_t k = 0; k < m_town->things[i].boxes.size(); ++k)
+        {
+            if (Added(i, k) > 0)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// The seconds in which that is done: the view stays low on the hands (TownSession::ShowShove).
+    bool Closing() const
+    {
+        return m_closing >= 0;
+    }
+
     /// Moves the thing to `to` (from Slide, or its goal): its movers stand there in every state; on its goal it is open,
     /// off it shut. Returns true when this move opened it.
     bool MoveTo(std::size_t i, const Vec3& to, Moments& moments)
@@ -207,7 +226,7 @@ class Things
         const bool opened = goal && !m_open[i];
         if (opened)
         {
-            m_closing = static_cast<int>(i);
+            m_closing = LaysMore(i) ? static_cast<int>(i) : -1;
             m_closed = 0.0f;
         }
         if (goal != m_open[i])
@@ -570,13 +589,14 @@ class Things
                         out[count++] = LookBox(b, m_town->materials[b.material], states);
                         continue;
                     }
-                    for (const ThingPart& part : t.boxes[k].parts) // its look: drawn in place of the box, which stays what is solid
+                    const std::size_t laid = b.parts.size() - (static_cast<int>(i) == m_closing && m_closed < kLaid ? Added(i, k) : 0);
+                    for (std::size_t part = 0; part < laid; ++part) // its look: drawn in place of the box, which stays what is solid
                     {
                         if (count >= capacity)
                         {
                             break;
                         }
-                        out[count++] = LookPart(b, Laid(i, k, part), states);
+                        out[count++] = LookPart(b, t.boxes[k].parts[part], states);
                         if (carried)
                         {
                             Lean(out[count - 1], {b.centre.x, b.centre.y + b.half.y, b.centre.z}, m_carriedLean);
@@ -622,26 +642,20 @@ class Things
     std::vector<Vec3> m_goal;      ///< ... and from where it started to its goal
     std::vector<std::vector<bool>> m_mover; ///< [thing][box]: a box that moves with a thing to push
 
-    static constexpr float kCloses = 0.7f; ///< UNITS: seconds in which the last stone of a stack is slid in. TUNE: 0.4 .. 1
-    int m_closing = -1;       ///< the thing just pushed to its goal, or -1
-    float m_closed = 1.0f;    ///< 0 .. 1: how far what it has more there is in its place, in time
+    static constexpr float kCloses = 1.3f; ///< UNITS: seconds the view stays low while the last stone of a stack is laid. TUNE: 1 .. 2
+    static constexpr float kLaid = 0.85f;  ///< 0 .. 1: of them: from here on it is there, before the view goes up to it
+    int m_closing = -1;       ///< the thing just pushed to its goal on which more is laid now, or -1
+    float m_closed = 1.0f;    ///< 0 .. 1: how far, in time
     int m_swinging = -1;      ///< the thing that turns on its hinge now (Swing), or -1
     float m_swung = 1.0f;     ///< 0 .. 1: how far, in time
     float m_swingRate = 1.0f; ///< UNITS: 1 / seconds
 
-    /// `part` of box `k`: what the look of the goal has more than that of the shut box (the mason's stone and plate) slides in along the box, from the side of the hands.
-    ThingPart Laid(std::size_t i, std::size_t k, const ThingPart& part) const
+    /// How many of the parts of box `k` are more than the shut box has while it is pushed: what somebody lays on it at the goal (the mason's stone and plate).
+    std::size_t Added(std::size_t i, std::size_t k) const
     {
-        constexpr float kFrom = 0.45f; // UNITS: metres
         const std::vector<ThingBox>& boxes = m_town->things[i].boxes;
-        ThingPart laid = part;
-        const std::size_t which = static_cast<std::size_t>(&part - boxes[k].parts.data());
-        if (static_cast<int>(i) == m_closing && boxes[k].state == 1 && which >= boxes.front().parts.size())
-        {
-            const float left = 1.0f - m_closed;
-            laid.at.x -= kFrom * left * left;
-        }
-        return laid;
+        const bool pushed = boxes[k].state == 1 && scene::HasState(boxes[k].states, scene::kStateNoon); // what lies there in the night alone is another thing
+        return pushed ? std::max(boxes[k].parts.size(), boxes.front().parts.size()) - boxes.front().parts.size() : 0;
     }
 
     /// Box `k` of the open state of `t`, as far as it has swung from the shut box at its height in the same moment.

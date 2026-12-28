@@ -1210,6 +1210,21 @@ void TestSheetView()
     CHECK(!town::SheetEye(box, {5.0f, 35.0f, 8.0f}, 55.0f, 1.78f, eye, at)); // a stand or a crate: no sheet
 }
 
+/// The mason lays more on his stack at its goal, and the view is held for it; nobody lays anything on the crate.
+void TestLaid()
+{
+    town::Things things;
+    things.Init(Town());
+    int laid = 0;
+    for (std::size_t i = 0; i < Town().things.size(); ++i)
+    {
+        laid += things.LaysMore(i) ? 1 : 0;
+        CHECK(!things.LaysMore(i) || Town().things[i].name == "lintel block" || !things.IsPush(i));
+        CHECK(Town().things[i].name != "lintel block" || things.LaysMore(i));
+    }
+    CHECK(laid > 0 && !things.Closing());
+}
+
 int main(int argc, char** argv)
 {
     g_showWay = argc > 1 && std::string(argv[1]) == "way"; // test_things way: print the way found to a place that the test says is closed
@@ -1224,6 +1239,7 @@ int main(int argc, char** argv)
     TestMendedStair();
     TestSeen();
     TestSheetView();
+    TestLaid();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

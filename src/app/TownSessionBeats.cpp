@@ -94,12 +94,12 @@ void TownSession::PlayBeats(Frame& frame)
     m_looksDeclined = m_looksDeclined && m_beat.Playing(); // of one scene, no longer
     // a view from close never holds her: with the first step it goes back to hers. A work of her hands ends by itself, and a photo is up
     const bool walks = frame.keys.moveForward != 0.0f || frame.keys.moveRight != 0.0f;
-    if (walks && m_shot.Active() && !m_beat.Locked() && !m_passage.Climbs() && !m_handsSeen && !m_fan.OnScreen())
+    if (walks && m_shot.Active() && !SceneHoldsView() && !m_handsSeen && !m_fan.OnScreen())
     {
         m_shot.Release(m_followPose);
     }
     // who raises the camera wants to look for herself: a view that is shown lets go, as at a turn of the mouse (LookWithMouse)
-    if (frame.raiseHeld && !m_raiseWasHeld && !m_beat.Locked() && !m_passage.Climbs())
+    if (frame.raiseHeld && !m_raiseWasHeld && !SceneHoldsView())
     {
         LetViewGo();
     }
