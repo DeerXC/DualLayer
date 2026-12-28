@@ -64,7 +64,7 @@ PARTS = [
     Part("aerial", "play_aerial", "the aerial's thread, start to end", 3020, chapter="first_thread",
          save=dict(flags="aerial names_copied remembered", facts="shelter_radio radio_noise aerial_bent bunting_tied aerial_askew kochi_noise", photos="N1 E2 N2"),
          # the photos (docs/DESIGN.md 12.1): drawn as she reads the board, and again in the night after the line was tied elsewhere at noon
-         log=[(WALKED, 7, 7), ("in vain: bunting_line_late", 1, 1), ("seen in the night: aerial_saved", 1, 1), ("log paper clear: read", 1, None), ("the photos show the world as it is", 2, None)]),
+         log=[(WALKED, 7, 7), ("in vain: bunting_line_late", 1, 1), ("seen in the night: aerial_saved", 1, 1), ("said at .* by aji", 2, None), ("log paper clear: read", 1, None), ("the photos show the world as it is", 2, None)]),
     # E1 is entered after the change: Suzu is off the stage by then, so her dress cannot be seen there (data/clues.tsv)
     Part("sea_watch", "play_sea_watch", "the sea watch, start to end", 300, start=RADIO_ROOM,
          save=dict(flags="sea_watch", facts="suzu_letters suzu_practice suzu_sea sea_from_square", talked="suzu:noon", photos="N3 N6 E1"),

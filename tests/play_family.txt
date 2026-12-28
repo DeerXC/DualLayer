@@ -7,6 +7,7 @@
 540 tap E
 610 tap E
 680 tap E
+715 tap E
 740 report night
 750 put 9.5 38.21 16.47 -1.9199 0.3142
 790 down MOUSERIGHT

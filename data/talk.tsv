@@ -67,6 +67,7 @@ storm.dusk					nagi	sorrow	……本当なのに
 night.teru	teru	night	!talked:noon !talked:evening !talked:night !flag:teru_light	learn:teru_studio	teru	surprise	ナギ！？　……無事だったか
 night.teru					teru	sorrow	ソラが、いないんだ。……どこにも
 night.teru					teru	sorrow	嵐の前に、写真館も見た。鍵がかかってた
+night.teru					teru		開けようにも、合い鍵が……うちの鍵かけに、ないんだ
 night.teru					nagi		……見つける。必ず
 short.suzu.noon	suzu	noon	first flag:secret_told		suzu	surprise	ナギ！？　……いつ着いたの
 short.suzu.noon					nagi		しーっ。……ソラには、まだ内緒
@@ -143,6 +144,7 @@ found.teru	teru	night	flag:teru_light !talked:night	learn:teru_studio	teru	sorro
 found.teru					teru		……この灯りなら、あの子からも見える
 word.teru	teru	night	flag:aerial talked:night		teru		港が閉まったそうだ
 studio.teru	teru	night		learn:teru_studio	teru	sorrow	嵐の前に、写真館も見た。鍵がかかってた
+studio.teru					teru		開けようにも、合い鍵が……うちの鍵かけに、ないんだ
 # draft (2026-12-25), for the author to correct:
 light.teru	teru	evening			teru		灯は入れた。……ソラは、まだ外か
 # lines of the threads that DESIGN quotes (10.6 the shelter, 8.8 the aerial, 8.10 the stair, 9 Teru at the market)
@@ -150,6 +152,9 @@ light.teru	teru	evening			teru		灯は入れた。……ソラは、まだ外か
 again.aji.noon	aji	noon	again !flag:sea_watch		aji	smile	スズちゃんの歌は、沖まで聞こえるんだ
 sail.aji	aji	noon	!flag:aerial		aji		昼のうちに、沖へ出る。帰りの合図は、いつも無線さ
 light.aji	aji	noon	flag:aerial		aji	smile	お、柱がまっすぐだ。……よし、出るか
+# whoever passed the four without waiting for his word hears from him where Suzu was at noon. A draft (2026-12-29)
+hall.aji	aji	night	flag:aerial !flag:sea_watch		aji	smile	あの声がなかったら、岩のところだった。……よかったよ、陸は
+hall.aji					aji	sorrow	スズちゃんも、昼は広間で、楽しそうに歌ってたのにな
 home.aji	aji	night	flag:aerial		aji	smile	あの声がなかったら、岩のところだった。……よかったよ、陸は
 # the student of the crossing, Haya: she says his name, as she knows him and the player may not yet
 boats.shelter	shelter	night	!flag:aerial	learn:shelter_radio	nagi		ハヤ。……ここにいたんだ

@@ -73,14 +73,17 @@
 11750 down TAB
 11820 up TAB
 12000 report back3
+# toward the four who came home, no nearer than 8 m: they are seen, and one of them speaks
+12060 put 1 1 -26.3 -1.55 -0.08
+13900 report crew
 # the radio again: the warning, then the list, after the look at the hall that comes with the next aim
-12630 walk build/check/way_back.txt
-13560 put 3.7 5.0 -17.7 0.4 -0.3
-13650 tap E
-13690 report clear
-13740 tap Q
-13840 tap D
-13870 tap D
-13940 tap Q
-13990 report end
-14000 close
+14130 walk build/check/way_back.txt
+15060 put 3.7 5.0 -17.7 0.4 -0.3
+15150 tap E
+15190 report clear
+15240 tap Q
+15340 tap D
+15370 tap D
+15440 tap Q
+15490 report end
+15500 close

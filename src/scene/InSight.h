@@ -10,6 +10,7 @@
 #include "scene/Camera.h"
 #include "scene/Moments.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace dl::view
@@ -18,6 +19,9 @@ namespace dl::view
 inline constexpr float kFarther = 2.0f; ///< times the distance it was framed from: from farther away it is too small to be made out. TUNE: 1.5 .. 3
 
 /// `eye`: hers; `away`: the distance `at` was framed from; `state`: the props of the moment.
+inline constexpr float kNearest = 5.0f; ///< UNITS: metres: what was framed from nearer counts as framed from here. WHY: four people framed from 2.8 m were in the picture at 8 m
+                                       ///< and she passed them without a word. TUNE: 4 .. 6
+
 inline bool InSight(const town::Moments& moments, const Vec3& eye, const Vec3& at, float away, int state)
 {
     constexpr float kStep = 0.2f;
@@ -25,7 +29,7 @@ inline bool InSight(const town::Moments& moments, const Vec3& eye, const Vec3& a
     constexpr float kSlim = 0.12f;  // round the line
     const Vec3 way{at.x - eye.x, at.y - eye.y, at.z - eye.z};
     const float length = std::sqrt(way.x * way.x + way.y * way.y + way.z * way.z);
-    if (length > kFarther * away)
+    if (length > kFarther * std::max(away, kNearest))
     {
         return false;
     }
