@@ -333,7 +333,8 @@ missed	10		line		nagi		……ずれてる。写真と景色を、重ねないと
 # The return after the lantern at the lighthouse door was hung (DESIGN 10.6): the first result, a draft of a line with it
 lantern_saved	12	seen	shot	lantern_night			
 # what the lantern was for: the rule of the game in her words, before the first name
-lantern_saved	12	time:0.4	line		nagi	surprise	昼を変えたら、夜も……！
+lantern_saved	12	time:1.4	line		nagi	surprise	……ついてる
+lantern_saved	12	time:3.6	free				
 
 # The return that finds the aerial straight (DESIGN 8.8): what she changed, before she walks on
 aerial_saved	12	time:0.4	props	mast_lamps=on			
@@ -344,19 +345,20 @@ aerial_saved	12	time:0.4	line		nagi	surprise	柱が、まっすぐだ
 aerial_saved	12	seen	shot	boats_night			
 # drafts (2026-12-25, 2026-12-27)
 # and those who were in them: a name crossed off the list has a face
-aerial_saved	12	seen	shot	crew_night			
-aerial_saved	12	time:0.4	line		aji	smile	無線が、帰れって言ってな。……命拾いしたよ
+aerial_saved	12	time:3.3	shot	crew_night			
+aerial_saved	12	time:1	line		aji	smile	無線が、帰れって言ってな。……命拾いしたよ
+aerial_saved	12	time:5	line		aji	sorrow	網を片づけてたら、スズちゃんの歌が……途中で、切れてな
 
 # The tries that do not help (DESIGN 8.8): the bunting let go of, which somebody ties to the pole again, and tied elsewhere in the evening,
 # when the pole is bent already. She says what she sees; what follows from it is the player's to find. Drafts (2026-12-27)
-bunting_line_loose	12	seen	shot	aerial_pole			
-bunting_line_loose	12	time:0.4	line		nagi	sorrow	旗が、また柱に……。誰かが、結び直したんだ
+bunting_line_loose	12	time:0.4	shot	aerial_pole			
+bunting_line_loose	12	time:0.5	line		nagi	sorrow	……ほどいたのに。旗が、また
 # the awning's rope on the wall, the side the wind blows to: she sees that it is slack, and says no more: from where it blew is seen in the evening (8.6)
-awning_rope_lee	12	seen	shot	awning_night			
-awning_rope_lee	12	seen	shot	rope_night			
-awning_rope_lee	12	time:0.4	line		nagi	sorrow	結んだのに……。綱が、たるんだままだ
-bunting_line_late	12	seen	shot	aerial_pole			
-bunting_line_late	12	time:0.4	line		nagi	sorrow	柱は、夕方にはもう曲がってたんだ。……遅かった
+awning_rope_lee	12	time:0.4	shot	awning_night			
+awning_rope_lee	12	time:1.8	shot	rope_night			
+awning_rope_lee	12	time:0.6	line		nagi	sorrow	結んだのに……。綱が、たるんだままだ
+bunting_line_late	12	time:0.4	shot	aerial_pole			
+bunting_line_late	12	time:0.5	line		nagi	sorrow	……だめだ。まだ、曲がってる
 # the crate of apples pushed under the lintel (DESIGN 8.10): crushed, and the stair is down. A draft (2026-12-28)
 apple_crate_late	12	seen	shot	crate_night			
 apple_crate_late	12	time:0.4	line		nagi	sorrow	りんごの箱が、つぶれてる。……木じゃ、もたないんだ
@@ -400,8 +402,8 @@ studio_faces	13		line		nagi		……その前に、みんなの顔を見ておこ
 # In passing: what data/passing.tsv has said on the ways that are walked again and again (docs/DESIGN.md 10.1). At most 6 s each. Drafts (2026-12-25)
 pass_lamp	14		shot	lantern_out			
 pass_lamp	14		line		nagi		このランプ、出しっぱなしだ。……夜には、雨で消えてしまう
-pass_pole	14		props	recall=E2			
-pass_pole	14		line		nagi		この柱、ソラの写真にあった。……どこから撮ったんだろう
+pass_pole	14		line		nagi		祭りの旗だ。……こんなに、ちぎれて
+pass_names	14		line		nagi	sorrow	スズまで……
 pass_mum	14		line		nagi		母さんだ。……雨でも、消えてない
 pass_no_boats	14		shot	harbour_again			
 pass_no_boats	14	time:2.6	shot	radio_window			

@@ -309,6 +309,7 @@ class TownSession
     void DrawPhotos();      ///< the one whose turn it is, before the frame is drawn
     bool DrawPhoto(int index, const photo::Spot& spot, bool goesOn); ///< false: somebody in it does not stand still yet (Cast::PlaceInPhoto)
     int ShownPhoto() const; ///< the number of the photo in the viewfinder, -1 for none
+    std::string m_lineLogged; ///< the last line written to the log, for the times of a played run
     /// The line said now, as a film's subtitle.
     void DrawTalk(const Frame& frame);
     void LearnClues(float dt); ///< from what she has read, entered and looked at from near
@@ -489,6 +490,7 @@ class TownSession
     sight::Watch m_watch;          ///< the step taken back, the photo's fade and the line of the stop (scene/Sight.h)
     home::Homes m_homes;           ///< the houses of the people on the list (scene/Homes.h)
     home::Doors m_doors;           ///< and where they stand
+    bool m_aimsAloud = false;      ///< [help] aims_aloud: she says it too; else the notebook alone has it
     aim::Aims m_aims;              ///< what she is about (scene/Aims.h)
     std::vector<mapnames::Name> m_mapNames; ///< data/mapnames.tsv, printed on the map page
     passing::Passings m_passings;  ///< what is said as she comes past a place (scene/Passing.h)

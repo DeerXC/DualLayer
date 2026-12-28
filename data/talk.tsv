@@ -56,7 +56,7 @@ storm.dusk					nagi		私が帰ったこと、ソラには内緒にしてて
 storm.dusk					kochi	smile	……わかった。ソラには言わないよ
 storm.dusk					nagi		コチさん。……今夜、嵐が来る
 storm.dusk					kochi	smile	この空でか？　予報じゃ、真夜中だ。……祭りは、とっくに終わってる
-storm.dusk					nagi	sorrow	……言うだけじゃ、信じてもらえない
+storm.dusk					nagi	sorrow	……本当なのに
 # in the night, before what he tells of his search
 night.teru	teru	night	!talked:noon !talked:evening !talked:night !flag:teru_light	learn:teru_studio	teru	surprise	ナギ！？　……無事だったか
 night.teru					teru	sorrow	ソラが、いないんだ。……どこにも
@@ -123,6 +123,7 @@ home.aji	aji	night	flag:aerial		aji	smile	あの声がなかったら、岩の�
 # the student of the crossing, Haya: she says his name, as she knows him and the player may not yet
 boats.shelter	shelter	night	!flag:aerial	learn:shelter_radio	nagi		ハヤ。……ここにいたんだ
 boats.shelter					shelter	sorrow	船が、戻らないんだ。港の無線も、夕方にはもう、雑音ばっかりで……
+boats.shelter					shelter	sorrow	コチさんは、天気のせいだって。……でも、あのとき、まだ晴れてたんだ
 # draft (2026-12-25), for the author to correct:
 home.shelter	shelter	night	flag:aerial		shelter	smile	船、みんな戻ってた。……よかった、ほんとに
 # once he has said the noise (his first talk is the secret), a gap: the author ties the noise to the pole of the aerial, which no one names yet

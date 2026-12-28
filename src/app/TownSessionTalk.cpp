@@ -346,6 +346,11 @@ void TownSession::DrawTalk(const Frame& frame)
 
 void TownSession::DrawLine(const std::string& who, talk::Face face, const std::string& text, float alpha, float next, bool nextDown)
 {
+    if (text != m_lineLogged)
+    {
+        m_lineLogged = text;
+        DL_LOG_INFO("Stage", "said at %.1f by %s: %s", m_gpu.models.Time(), who.c_str(), text.c_str());
+    }
     if (who == "nagi")
     {
         m_herFace = face;

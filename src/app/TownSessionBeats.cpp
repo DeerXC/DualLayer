@@ -293,7 +293,7 @@ void TownSession::KeepAim(const Frame& frame)
         return; // before the first photo there is no aim yet; later one changes in the night, where the change is seen, and not at the deed
     }
     const aim::Aim* now = NoteAim();
-    if (now == nullptr || !Quiet(frame) || m_book.TellsNames()) // a new aim comes with a return, a scene or a talk, after the names of the saved
+    if (now == nullptr || !m_aimsAloud || !Quiet(frame) || m_book.TellsNames()) // a new aim comes with a return, a scene or a talk, after the names of the saved
     {
         return;
     }

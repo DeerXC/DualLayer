@@ -11,11 +11,11 @@ pass_lamp	noon !names_copied !door_lantern=eaves	1.15 40.9 15.75	4
 # the bent pole, met before any photo of it is entered: that the other photos have their places too (a draft of 2026-12-27)
 pass_pole	night radio_noise aerial_bent !aerial !aerial_askew !bunting_tied	1.3 1 -25	10
 # the upper north lane, from the lighthouse to the church: Sora's chalk mother on the wall of the bell house
-pass_mum	night !sora	-36.3 24.8 14	2.5
+pass_mum	night aerial !sora	-36.3 24.8 14	2.5
 # the father's bench on its shelf by the timber stair, at noon, before the storm takes it (a draft of 2026-12-27)
 pass_bench_noon	noon	-14.58 24.03 28.30	2.5
 # the father's bench, blown down in the storm night from the timber stair to the lane
-pass_bench	night !sea_watch	-17.6 20.2 34.1	2.5
+pass_bench	night aerial !sea_watch	-17.6 20.2 34.1	2.5
 # the same bend of the lane once the sea watch is back: Tobi counts from his house below it
 pass_tobi	night sea_watch !sora	-17.6 20.2 34.1	2.5
 # the bend of the slope road over the harbour
@@ -29,3 +29,5 @@ pass_stair	night stair !sora	28.5 10.74 -1.6	2
 # the ways of the first hour of the night, from the lighthouse to the church and down to the office (drafts of 2026-12-27)
 pass_no_boats	night !aerial	-21 21.5 4	3
 # out of the lane on to the quay, where the arch opens on what the wave left of the stage (a draft of 2026-12-27)
+# the names just copied: whose name stopped her, and not what is to be done about it
+pass_names	night names_copied !aerial !sea_watch	-37.2 24.6 2.8	4

@@ -19,6 +19,7 @@
 5830 tap E
 5890 tap E
 5960 tap E
+5980 tap E
 5990 report shelter
 # upstairs at the radio: the noise; the bent pole on the quay
 6020 walk build/check/way_radio.txt
