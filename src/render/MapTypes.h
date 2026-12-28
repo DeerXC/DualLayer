@@ -8,6 +8,7 @@
 #include "scene/MapMarkers.h"
 #include "scene/Town.h"
 
+#include <algorithm>
 #include <array>
 #include <memory>
 #include <string>
@@ -38,9 +39,9 @@ struct MapScene
     MapPage page{};
     const town::TownData* town = nullptr;
     const town::MapMarkers* markers = nullptr;
-    float zoom = 1.0f;  ///< 1 = the whole plan; up to 4 (MapFrame clamps it)
-    float panX = 0.0f;  ///< UNITS: metres: the window's centre east of the plan's centre
-    float panZ = 0.0f;  ///< UNITS: metres: the window's centre north of the plan's centre
+    float zoom = 1.0f;  ///< 1 = the whole island; up to 4 (MapFrame clamps it)
+    float panX = 0.0f;  ///< UNITS: metres: the window's centre east of the island's middle
+    float panZ = 0.0f;  ///< UNITS: metres: the window's centre north of the island's middle
     int markerType = 0; ///< the shape the next marker will have (shown on its button)
     Vec3 player{};
     float yaw = 0.0f; ///< where the camera looks (0 = north, + toward east)
@@ -60,14 +61,25 @@ struct MapFrame
     MapPage page{};  ///< the page, or the whole window
     float px = 0.0f; ///< the paper of the plan, in pixels
     float py = 0.0f;
-    float size = 0.0f;
+    float size = 0.0f;   ///< its width
+    float high = 0.0f;   ///< its height
     float wx0 = 0.0f;    ///< the west edge of the window on the plan, metres
     float wz1 = 0.0f;    ///< the north edge
-    float extent = 1.0f; ///< metres across (the window is square)
+    float extent = 1.0f; ///< metres across, from west to east
 
     float Scale() const
     {
         return size / extent;
+    }
+    /// UNITS: pixels: one unit of the marks (the arrow, the rings, the markers), about 4.4 at 1080 rows.
+    float Unit() const
+    {
+        return std::max(1.0f, high / 195.0f);
+    }
+    /// Metres from the north edge to the south edge.
+    float Down() const
+    {
+        return high / Scale();
     }
     void ToScreen(float x, float z, float& sx, float& sy) const
     {
@@ -76,7 +88,7 @@ struct MapFrame
     }
     bool Inside(float sx, float sy) const
     {
-        return valid && sx >= px && sx <= px + size && sy >= py && sy <= py + size;
+        return valid && sx >= px && sx <= px + size && sy >= py && sy <= py + high;
     }
     /// The place of the plan under a point of the screen; false when the point is not on the paper.
     bool ToWorld(float sx, float sy, float& x, float& z) const
@@ -105,7 +117,7 @@ enum MapOption : int
 struct MapCacheKey
 {
     const void* plan = nullptr;
-    float px = 0.0f, py = 0.0f, size = 0.0f, wx0 = 0.0f, wz1 = 0.0f, extent = 0.0f;
+    float px = 0.0f, py = 0.0f, size = 0.0f, high = 0.0f, wx0 = 0.0f, wz1 = 0.0f, extent = 0.0f;
     bool operator==(const MapCacheKey&) const = default;
 };
 

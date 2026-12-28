@@ -120,7 +120,7 @@ inline void DrawThings(OverlayBatch& b, const MapScene& s, const MapFrame& f, fl
     }
     const std::size_t n = std::min(s.town->things.size(), s.thingOpen.size());
     const auto clampX = [&](float x) { return std::clamp(x, f.px, f.px + f.size); };
-    const auto clampY = [&](float y) { return std::clamp(y, f.py, f.py + f.size); };
+    const auto clampY = [&](float y) { return std::clamp(y, f.py, f.py + f.high); };
     for (std::size_t i = 0; i < n; ++i)
     {
         const town::ThingDef& thing = s.town->things[i];

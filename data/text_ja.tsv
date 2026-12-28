@@ -110,14 +110,16 @@ the fish shop	魚屋
 # the fixed words of the screen (scene/Words.h)
 HANDS FULL	手がふさがっている
 HOLDING:	持ち物：
-ZOOM +	拡大
-ZOOM -	縮小
-CENTER	中央
-MARK	印
-TYPE	種類
-ZOOM	拡大・縮小
+CLOSER	拡大
+FARTHER	縮小
+CENTER	現在地
+MARK	印をつける
+TYPE	印の形
 CLOSE	閉じる
-A D PAGE   Q CLOSE	A D ページをめくる　　Q 閉じる
+TURN THE PAGE	ページをめくる
+SEE THE BACK	裏を見る
+CLICK	クリック
+ARROWS	矢印キー
 
 # what the prompt calls each thing (island/parts/looks.py LABELS)
 keeper	灯台守

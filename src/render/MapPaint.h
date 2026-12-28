@@ -13,18 +13,11 @@ namespace dl::map_detail
 {
 inline constexpr float kMinExtent = 90.0f;     ///< UNITS: metres: an unzoomed window is never smaller than this
 inline constexpr float kMinZoomExtent = 24.0f; ///< UNITS: metres: the closest zoom
-inline constexpr float kPlanMargin = 2.0f;     ///< UNITS: metres of paper round the plan
 inline constexpr float kMargin = 14.0f;        ///< UNITS: metres round the player and the markers (no plan)
 inline constexpr float kMaxZoom = 4.0f;
 inline constexpr float kInkLevel = 0.46f; ///< the ink is cut where the averaged coverage is at least this
 inline constexpr float kCliffLevel =
     0.64f; ///< the cliff is cut higher: the thin streaks of steep ground the plan holds vanish
-
-/// The warm colour of the frame of the paper.
-inline OverlayColor Warm(float a)
-{
-    return {0.86f, 0.38f, 0.10f, a};
-}
 
 /// The ink of a class of the plan.
 inline OverlayColor Neutral(int cls)
@@ -32,11 +25,11 @@ inline OverlayColor Neutral(int cls)
     switch (cls)
     {
     case town::kPlanWater:
-        return {0.38f, 0.52f, 0.62f, 0.62f};
+        return {0.36f, 0.62f, 0.72f, 0.62f};
     case town::kPlanCliff:
-        return {0.52f, 0.44f, 0.34f, 0.50f};
+        return {0.60f, 0.52f, 0.40f, 0.42f};
     case town::kPlanBuilding:
-        return {0.25f, 0.22f, 0.20f, 0.88f};
+        return {0.36f, 0.31f, 0.31f, 0.86f};
     case town::kPlanStreet:
         return {0.60f, 0.48f, 0.30f, 0.72f};
     default:
@@ -64,7 +57,7 @@ struct Painter
     float Y(float cj) const
     {
         const float y = f->py + (f->wz1 - (plan->z0 + cj * plan->cell)) * f->Scale();
-        return std::clamp(y, f->py, f->py + f->size);
+        return std::clamp(y, f->py, f->py + f->high);
     }
 };
 

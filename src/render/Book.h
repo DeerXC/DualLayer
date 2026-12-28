@@ -15,6 +15,7 @@
 
 #include "render/NotebookPage.h"
 #include "render/PhotoFan.h"
+#include "render/PromptTag.h"
 #include "render/SavedNames.h"
 #include "scene/Day.h"
 #include "scene/Help.h"
@@ -34,7 +35,7 @@ namespace dl::notepage
 
 inline constexpr float kIconSeconds = 3.0f; ///< UNITS: seconds the icon of a new line stays at least (DESIGN 4)
 inline constexpr float kIconFade = 0.4f;    ///< UNITS: seconds it takes to come and to go, inside kIconSeconds
-inline constexpr std::size_t kIconCells = 24; ///< the width of the line beside it; a longer one goes on in the next row
+inline constexpr std::size_t kIconCells = 28; ///< the width of the line beside it; a longer one goes on in the next row
 
 inline constexpr float kOpenSeconds = 0.2f; ///< UNITS: seconds the book takes to open. TUNE: 0.15 .. 0.35
 inline constexpr float kOpenRise = 0.04f;   ///< how far below its place it begins, of the window's height. TUNE
@@ -323,12 +324,7 @@ class Book
             const notepage::Layout layout = Place();
             const float rise = Rise();
             notepage::Draw(batch, Lowered(layout, rise), m_pages.Current(), m_shownFor, m_settings, m_turned);
-            // the keys, under the paper: at the church's board the notebook opens by itself, before any key of it was told
-            const char* keys = text::Say("A D PAGE   Q CLOSE");
-            const float below = m_height - layout.page.Bottom();
-            const float x = std::round(layout.page.x + 0.5f * (layout.page.w - OverlayBatch::TextWidth(keys, layout.lineScale)));
-            const float y = std::round(layout.page.Bottom() + std::max(0.0f, 0.5f * (below - OverlayBatch::TextHeight(layout.lineScale))));
-            batch.AddText(x, y + rise, layout.lineScale, keys, {1.0f, 0.97f, 0.90f, 0.75f});
+            DrawKeys(batch);
             return;
         }
         if (m_savedFor > 0.0f)
@@ -341,7 +337,7 @@ class Book
         }
         const float alpha =
             std::min(m_newsSeen, std::clamp(std::min(m_newsFor, SlipSeconds() - m_newsFor) / kIconFade, 0.0f, 1.0f));
-        const float scale = subtitle::ScaleFor(std::max(1.0f, std::round(m_height / 270.0f))); // larger than what is said: it stands off the middle of the picture
+        const float scale = subtitle::ScaleFor(LinePixel(m_height, false)); // as large as what is said
         const std::vector<std::string> rows = WrapText(m_news.front().line, kIconCells);
         const float text = OverlayBatch::TextHeight(scale);
         const float row = std::round(1.3f * text);
@@ -371,6 +367,27 @@ class Book
     }
 
   private:
+    /// The keys of the open page, on a strip under the paper: at the church's board the notebook opens by itself, before any key of it was told.
+    void DrawKeys(OverlayBatch& batch) const
+    {
+        const int width = static_cast<int>(m_width);
+        const int height = static_cast<int>(m_height);
+        const prompttag::Key turn{"A D", "TURN THE PAGE"};
+        const prompttag::Key close{"Q", "CLOSE"};
+        switch (m_pages.Current().page)
+        {
+        case pages::Page::Album:
+            prompttag::AddStrip(batch, width, height, {turn, {"CLICK", "SEE THE BACK"}, close}, "", 1.0f, false);
+            break;
+        case pages::Page::Map:
+            prompttag::AddStrip(batch, width, height, {turn, {"ARROWS", "MOVE"}, {"E", words::kOptMark}, close}, "", 1.0f, false);
+            break;
+        default:
+            prompttag::AddStrip(batch, width, height, {turn, close}, "", 1.0f, false);
+            break;
+        }
+    }
+
     /// The slip in the corner, one frame on. A line that begins over it sends it away; after the line it comes again from its start, unless
     /// most of its time was over: then it was read.
     void PassNews(float dt, bool quiet)

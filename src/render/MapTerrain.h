@@ -27,7 +27,7 @@ inline void BuildTerrain(OverlayBatch& out, const MapScene& s, const MapFrame& f
     const int margin = 2 * lod;
     const int wi0 = plan.CellX(f.wx0) - margin;
     const int wi1 = plan.CellX(f.wx0 + f.extent) + margin;
-    const int wj0 = plan.CellZ(f.wz1 - f.extent) - margin;
+    const int wj0 = plan.CellZ(f.wz1 - f.Down()) - margin;
     const int wj1 = plan.CellZ(f.wz1) + margin;
     const int W = wi1 - wi0 + 1;
     const int H = wj1 - wj0 + 1;
@@ -53,7 +53,7 @@ inline void BuildTerrain(OverlayBatch& out, const MapScene& s, const MapFrame& f
         {
             const int i = wi0 + x;
             const int j = wj0 + y;
-            const std::uint8_t code = plan.In(i, j) ? plan.At(i, j) : 0;
+            const std::uint8_t code = plan.In(i, j) ? plan.At(i, j) : static_cast<std::uint8_t>(town::kPlanWater); // the sea goes on past the plan
             codes[static_cast<std::size_t>(y) * W + x] = code;
             present[code] = true;
         }

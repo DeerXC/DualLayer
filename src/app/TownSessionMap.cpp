@@ -37,7 +37,7 @@ void TownSession::BookKeys(Frame& frame)
     const bool scene = m_book.TellsNames() ? m_beat.HoldsCamera() : m_beat.Playing();
     m_book.Update(frame.dt, day, !m_opening && m_ending.empty() && day.Has(pages::kCopied),
                   m_scene.Returned() && m_scene.Moment() == day::Moment::Night && m_ending.empty(),
-                  !LineShown() && m_wordsLeft <= 0.0f && !scene && !m_gpu.models.Switching() && m_ending.empty()); // no clue beside a scene or over a print, and none once Sora is found
+                  !LineShown() && m_wordsLeft <= 0.0f && !scene && !m_gpu.models.Switching() && m_ending.empty() && m_scene.Camera().Reach() <= 0.0f); // no clue beside a scene, over a print or the raised camera, and none once Sora is found
     if (const std::string_view news = m_book.News(); news != m_newsHeard)
     {
         if (!news.empty())
@@ -182,11 +182,13 @@ void TownSession::ApplyMapOption(const Frame& frame, int option)
         break;
     case kOptCentre:
     {
-        // the window on the body (at zoom 1 the whole town is in it anyway)
-        const town::Plan& plan = m_town.plan;
+        // the window on the body (at zoom 1 the whole island is in it anyway)
+        MapScene scene = MakeMapScene(frame);
+        scene.zoom = 1.0f;
+        const MapFrame whole = ComputeMapFrame(m_gpu.device->Width(), m_gpu.device->Height(), scene);
         const Vec3 at = frame.walking ? m_player.Feet() : m_camera.Position();
-        m_mapPanX = at.x - (plan.x0 + 0.5f * static_cast<float>(plan.nx) * plan.cell);
-        m_mapPanZ = at.z - (plan.z0 + 0.5f * static_cast<float>(plan.nz) * plan.cell);
+        m_mapPanX = at.x - (whole.wx0 + 0.5f * whole.extent);
+        m_mapPanZ = at.z - (whole.wz1 - 0.5f * whole.Down());
         if (m_mapZoom <= 1.0f)
         {
             m_mapZoom = 2.0f;

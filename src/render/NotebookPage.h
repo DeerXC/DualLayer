@@ -18,8 +18,8 @@
 //          pages::Pages::Seen). Facts past the last column
 //          run on to the next sheet of the page: Arrange places the sheet Shown::sheet names and counts the sheets,
 //          and Turn leads through them before the next page.
-// Album:   5 by 2 instant photos (the paper of render/Subtitle.h's card), the number on the paper below, circled in
-//          pencil once the photo was entered. A photo with no picture yet is a flat colour, light for noon and
+// Album:   5 by 2 instant photos (the paper of render/Subtitle.h's card), the number on the paper below, underlined in
+//          red once the photo was entered. A photo with no picture yet is a flat colour, light for noon and
 //          amber for the evening. A turned photo shows its back: plain paper and the
 //          line in pencil.
 // Map:     the paper and the tabs; the map view draws into `content`, the whole paper (its tab is its title).
@@ -55,7 +55,7 @@ using subtitle::Box;
 struct NotebookSettings
 {
     float height = 0.86f;      ///< 0.8 .. 1: the paper's height, of the window's
-    float aspect = 1.4f;       ///< 0.8 .. 2: the paper's width over its height (narrower when the window is)
+    float aspect = 1.55f;      ///< 0.8 .. 2: the paper's width over its height (narrower when the window is)
     float fadeSeconds = 1.5f;  ///< 0.2 .. 10: how long a saved name takes to fade
     int columns = 2;           ///< 2 .. 4: the columns of the facts
 };
@@ -118,6 +118,8 @@ struct Layout
     float listScale = 1.0f;  ///< of the list, as large as its sheet allows
     float rowHeight = 0.0f;  ///< from one row's top to the next one's
     float columnWidth = 0.0f;
+    float rulesFrom = 0.0f;  ///< the first printed rule of the paper, under the page's first row
+    float rulesApart = 0.0f; ///< from one rule to the next; 0: a page without (the map)
     Box page;
     Box tabs[pages::kPageCount];
     Box title;
@@ -144,6 +146,8 @@ inline constexpr float kPageShadowAlpha = 0.30f;      ///< TUNE
 inline constexpr float kPhotoShadowAlpha = 0.18f;     ///< TUNE
 inline constexpr float kRuleBelow = 5.0f; ///< UNITS: font pixels (3 screen pixels at 1080) from the title to the rule under it, one thick. TUNE
 inline constexpr float kRuleAlpha = 0.35f; ///< TUNE
+
+constexpr int kHoles = 9; ///< of the binding, down the left edge of a page. TUNE
 
 /// The photos of the album in a row, and its rows.
 constexpr int kAlbumColumns = 5;
@@ -224,10 +228,10 @@ inline std::size_t CellsIn(float width, float scale)
     return static_cast<std::size_t>(std::max(4.0f, std::floor(width / OverlayBatch::CellWidth(scale))));
 }
 
-/// Lays the list: each heading at the left edge, its names in rows beside it, `row` and `gap` (between two groups) in letters.
+/// Lays the list: each heading at the left edge, its names in rows beside it, `row` in letters. One distance for all rows: they stand on the rules.
 /// False when a line did not fit; those are counted in `hidden`.
 /// WHY not one name under the other: the names stood in the letters of the facts, half of the paper stayed empty, and in blind reviews of a filmed run the page was passed over.
-inline bool Roll(Layout& l, const std::vector<pages::ListLine>& list, float scale, float row, float gap)
+inline bool Roll(Layout& l, const std::vector<pages::ListLine>& list, float scale, float row)
 {
     const float letter = OverlayBatch::TextHeight(scale);
     float headings = 0.0f; // the widest of the groups that need the width: those of more than one name
@@ -249,6 +253,8 @@ inline bool Roll(Layout& l, const std::vector<pages::ListLine>& list, float scal
     l.rows.clear();
     l.hidden = 0;
     l.listScale = scale;
+    l.rulesApart = std::round(row * letter);
+    l.rulesFrom = l.content.y + std::round(0.5f * (letter + l.rulesApart));
     l.columnWidth = l.content.w;
     float y = l.content.y;
     int in = 0; // the names of this group so far, and the columns its heading takes
@@ -258,7 +264,7 @@ inline bool Roll(Layout& l, const std::vector<pages::ListLine>& list, float scal
         const std::string word = heading ? text::Say(list[i].text.c_str()) : list[i].text;
         if (heading)
         {
-            y += i > 0 ? std::round((row + gap) * letter) : 0.0f;
+            y += i > 0 ? std::round(row * letter) : 0.0f;
             // WHY: one long heading of a single name took a column of names from every group, and with it a row from the photo of the ending
             in = std::max(0, static_cast<int>(std::ceil((OverlayBatch::TextWidth(word.c_str(), scale) + 0.6f * letter - left) / cell)));
         }
@@ -312,7 +318,7 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
     const float tabW = std::round(tabWord + 2.0f * pad);
     l.page.w = std::round(std::min(l.page.h * s.aspect, width * 0.94f - tabW));
     l.page.x = std::max(0.0f, std::round((width - l.page.w - tabW) * 0.5f));
-    l.page.y = std::round((height - l.page.h) * 0.5f);
+    l.page.y = std::round((height - l.page.h) * 0.25f); // over the middle: the strip of the keys stands under it
     const float margin = std::round(l.page.h * 0.07f);
     const float tabH = std::round(l.page.h * 0.14f);
     const float tabGap = std::round(l.page.h * 0.02f);
@@ -336,23 +342,26 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
     l.content.w = l.page.w - 2.0f * margin;
     l.content.h = l.page.Bottom() - margin - l.content.y;
     l.columnWidth = detail::ColumnWidth(l, s.columns);
+    l.rulesApart = l.rowHeight;
+    l.rulesFrom = l.content.y + std::round(0.5f * (lineHeight + l.rowHeight));
 
     if (shown.page == pages::Page::Map)
     {
         l.title = {l.page.x, l.page.y, 0.0f, 0.0f};
         l.content = l.page;
+        l.rulesApart = 0.0f;
     }
     else if (shown.page == pages::Page::List)
     {
         // the largest letters with which the whole list is on its sheet
         for (float size = std::round(1.7f * pixel); size > pixel; size -= 1.0f)
         {
-            if (detail::Roll(l, shown.list, subtitle::ScaleFor(size), 1.5f, 0.35f))
+            if (detail::Roll(l, shown.list, subtitle::ScaleFor(size), 1.75f))
             {
                 return l;
             }
         }
-        detail::Roll(l, shown.list, l.lineScale, 1.35f, 0.0f);
+        detail::Roll(l, shown.list, l.lineScale, 1.35f);
     }
     else if (shown.page == pages::Page::Knows)
     {
@@ -385,7 +394,7 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
     }
     else if (shown.page == pages::Page::Album)
     {
-        const float gap = std::round(l.content.h * 0.05f);
+        const float gap = std::round(l.content.h * 0.03f);
         const float across = static_cast<float>(kAlbumColumns);
         const float down = static_cast<float>(kAlbumRows);
         const float byHeight = (l.content.h - gap * (down - 1.0f)) / down;
@@ -534,6 +543,7 @@ inline Layout Lowered(Layout layout, float by)
     layout.title.y += by;
     layout.content.y += by;
     layout.help.y += by;
+    layout.rulesFrom += by;
     for (Box& tab : layout.tabs)
     {
         tab.y += by;
@@ -577,8 +587,27 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& 
     }
     const Box& pg = layout.page;
     batch.AddRect(pg.x, pg.y, pg.w, pg.h, Paper(1.0f));
+    if (layout.rulesApart > 0.0f)
+    {
+        for (float y = layout.rulesFrom; y < pg.Bottom() - 0.5f * layout.rulesApart; y += layout.rulesApart)
+        {
+            batch.AddRect(pg.x, y, pg.w, 1.0f, ink::Rule(0.55f));
+        }
+    }
     if (shown.page != pages::Page::Map)
     {
+        // the holes of the binding along its left edge: the dark behind shows through. On whole pixels, as all of the page
+        const float radius = std::round(0.011f * pg.h);
+        const float x = std::round(pg.x + 0.028f * pg.h);
+        for (int k = 0; k < kHoles; ++k)
+        {
+            const float y = std::round(pg.y + pg.h * (static_cast<float>(k) + 0.5f) / static_cast<float>(kHoles));
+            for (float row = -radius; row < radius; row += 1.0f)
+            {
+                const float half = std::round(std::sqrt(std::max(0.0f, radius * radius - (row + 0.5f) * (row + 0.5f))));
+                batch.AddRect(x - half, y + row, 2.0f * half, 1.0f, {0.24f, 0.23f, 0.24f, 1.0f});
+            }
+        }
         batch.AddText(layout.title.x, layout.title.y, layout.lineScale, text::Say(pages::Title(shown.page)), Pencil(1.0f));
         const float pixel = std::max(1.0f, subtitle::DotSize(layout.lineScale));
         batch.AddRect(layout.content.x, layout.title.Bottom() + kRuleBelow * pixel, layout.content.w, pixel, Pencil(kRuleAlpha));
@@ -613,7 +642,7 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& 
     }
     else if (shown.page == pages::Page::Knows)
     {
-        const float dot = 2.0f * subtitle::DotSize(layout.lineScale);
+        const float dot = 3.0f * subtitle::DotSize(layout.lineScale);
         const float cell = OverlayBatch::CellWidth(layout.lineScale);
         for (const Placed& p : layout.rows)
         {
@@ -628,14 +657,19 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& 
                     continue; // the space over it
                 }
                 const float rule = std::max(1.0f, 0.5f * subtitle::DotSize(layout.lineScale));
+                const float under = p.box.y + std::round(0.5f * (p.box.h + layout.rulesApart)); // over the printed rule of its row
                 batch.AddText(p.box.x, p.box.y, layout.lineScale, p.text.c_str(), Pencil(1.0f));
-                batch.AddRect(p.box.x, std::round(p.box.Bottom() + rule), layout.columnWidth, rule, Pencil(0.35f));
+                batch.AddRect(p.box.x, under, layout.columnWidth, rule, Pencil(0.5f));
                 continue;
             }
-            if (p.first && shown.facts[p.line].dot)
+            if (p.first && shown.facts[p.line].dot) // new: a red dot
             {
-                batch.AddRect(std::round(p.box.x - 1.5f * cell), std::round(p.box.y + (p.box.h - dot) * 0.5f), dot,
-                              dot, Pencil(1.0f));
+                batch.AddRect(std::round(p.box.x - 1.5f * cell), std::round(p.box.y + (p.box.h - dot) * 0.5f), dot, dot, ink::Red(1.0f));
+            }
+            else if (p.first) // a dash: where one thing ends and the next begins
+            {
+                const float thick = std::max(1.0f, std::round(0.25f * dot));
+                batch.AddRect(std::round(p.box.x - 1.6f * cell), std::round(p.box.y + (p.box.h - thick) * 0.5f), std::round(cell), thick, Pencil(0.6f));
             }
             const bool struck = shown.facts[p.line].struck;
             batch.AddText(p.box.x, p.box.y, layout.lineScale, p.text.c_str(), Pencil(struck ? 0.62f : 0.9f));
@@ -680,11 +714,9 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& 
                 batch.AddPicture(c.photo.x, c.photo.y, c.photo.w, c.photo.h, shown.album[i].picture);
             }
             batch.AddText(c.label.x, c.label.y, c.labelScale, shown.album[i].label.c_str(), Pencil(0.9f));
-            if (shown.album[i].entered) // the number circled in pencil
+            if (shown.album[i].entered) // underlined in red pencil. Rejected: a frame round it, which was wider than the photo
             {
-                const float m = 2.0f * line;
-                batch.AddFrame(c.label.x - m, c.label.y - m, c.label.w + 2.0f * m, c.label.h + 2.0f * m, line,
-                               Pencil(0.8f));
+                ink::AddUnderline(batch, c.label.x, c.label.Bottom() + line, c.label.w, line, 1.0f);
             }
         }
     }

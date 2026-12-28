@@ -142,7 +142,7 @@ void TestFrame()
     {
         const MapFrame f = dl::ComputeMapFrame(w, h, s);
         CHECK(f.valid && f.px >= 0.0f && f.py >= 0.0f && f.px + f.size <= static_cast<float>(w) &&
-              f.py + f.size <= static_cast<float>(h) && f.size >= 0.7f * static_cast<float>(std::min(w, h)));
+              f.py + f.high <= static_cast<float>(h) && f.high >= 0.7f * static_cast<float>(std::min(w, h)) && f.size >= 0.6f * static_cast<float>(w));
         CHECK(f.extent >= dl::map_detail::kMinExtent - 1e-3f);
         // the player and a far place of the plan are on the paper
         float sx = 0.0f;
@@ -159,21 +159,18 @@ void TestFrame()
         // a point of the paper and a place of the plan are each other's
         float wx = 0.0f;
         float wz = 0.0f;
-        CHECK(f.ToWorld(f.px + 0.5f * f.size, f.py + 0.25f * f.size, wx, wz));
+        CHECK(f.ToWorld(f.px + 0.5f * f.size, f.py + 0.25f * f.high, wx, wz));
         f.ToScreen(wx, wz, sx, sy);
-        CHECK(Near(sx, f.px + 0.5f * f.size, 1e-2f) && Near(sy, f.py + 0.25f * f.size, 1e-2f));
-        CHECK(!f.ToWorld(f.px - 5.0f, f.py, wx, wz) && !f.ToWorld(f.px, f.py + f.size + 5.0f, wx, wz));
+        CHECK(Near(sx, f.px + 0.5f * f.size, 1e-2f) && Near(sy, f.py + 0.25f * f.high, 1e-2f));
+        CHECK(!f.ToWorld(f.px - 5.0f, f.py, wx, wz) && !f.ToWorld(f.px, f.py + f.high + 5.0f, wx, wz));
     }
     CHECK(!dl::ComputeMapFrame(0, 900, s).valid && !dl::ComputeMapFrame(1600, 900, MapScene{}).valid);
-    // the whole plan is in the window from the first frame, and it does not move with the body
-    const tn::Plan& plan = t.plan;
-    const float west = plan.x0;
-    const float east = plan.x0 + static_cast<float>(plan.nx) * plan.cell;
-    const float south = plan.z0;
-    const float north = plan.z0 + static_cast<float>(plan.nz) * plan.cell;
+    // the whole island is in the window from the first frame and fills it from side to side or from top to bottom; it does not move with the body
+    const dl::MapLand land = dl::LandOf(t.plan);
     const MapFrame whole = dl::ComputeMapFrame(1600, 900, s);
-    CHECK(whole.wx0 <= west && whole.wx0 + whole.extent >= east && whole.wz1 >= north &&
-          whole.wz1 - whole.extent <= south);
+    CHECK(whole.wx0 <= land.west && whole.wx0 + whole.extent >= land.east && whole.wz1 >= land.north &&
+          whole.wz1 - whole.Down() <= land.south);
+    CHECK((land.east - land.west) / whole.extent > 0.85f || (land.north - land.south) / whole.Down() > 0.85f);
     s.player = {-30.0f, 0.0f, 0.0f};
     const MapFrame after = dl::ComputeMapFrame(1600, 900, s);
     CHECK(Near(after.extent, whole.extent, 1e-3f) && Near(after.wx0, whole.wx0, 1e-3f) &&
@@ -188,15 +185,15 @@ void TestFrame()
         CHECK(zoomed.extent < lastExtent + 1e-3f && zoomed.extent >= dl::map_detail::kMinZoomExtent - 1e-3f);
         CHECK(Near(zoomed.extent, whole.extent / std::min(z, 4.0f), 1.0f));
         lastExtent = zoomed.extent;
-        // pans far to every side keep the window inside the plan
+        // pans far to every side keep the window inside that of the whole island
         for (const auto& [px, pz] :
              {std::pair<float, float>{500.0f, 0.0f}, {-500.0f, 0.0f}, {0.0f, 500.0f}, {0.0f, -500.0f}})
         {
             s.panX = px;
             s.panZ = pz;
             const MapFrame moved = dl::ComputeMapFrame(1600, 900, s);
-            CHECK(moved.wx0 >= west - 2.1f && moved.wx0 + moved.extent <= east + 2.1f && moved.wz1 <= north + 2.1f &&
-                  moved.wz1 - moved.extent >= south - 2.1f);
+            CHECK(moved.wx0 >= whole.wx0 - 0.1f && moved.wx0 + moved.extent <= whole.wx0 + whole.extent + 0.1f && moved.wz1 <= whole.wz1 + 0.1f &&
+                  moved.wz1 - moved.Down() >= whole.wz1 - whole.Down() - 0.1f);
         }
         s.panX = 0.0f;
         s.panZ = 0.0f;
@@ -322,17 +319,17 @@ void TestInk()
         float y = 0.0f;
         dl::OverlayColor c;
         cellAt(f, 1, 1, x, y); // a building: the dark neutral ink
-        CHECK(ColourAt(batch, x, y, c) && std::fabs(c.r - c.b) < 0.12f && c.r < 0.4f);
+        CHECK(ColourAt(batch, x, y, c) && std::fabs(c.r - c.b) < 0.12f && c.r < 0.5f);
         cellAt(f, 2, 1, x, y); // a street: the light brown ink
         CHECK(ColourAt(batch, x, y, c) && Near(c.r, 0.60f, 0.01f) && Near(c.b, 0.30f, 0.01f));
-        cellAt(f, 5, 1, x, y); // water: bluish grey
-        CHECK(ColourAt(batch, x, y, c) && std::fabs(c.r - c.b) < 0.35f && c.b >= c.r);
+        cellAt(f, 5, 1, x, y); // water: blue
+        CHECK(ColourAt(batch, x, y, c) && c.b > c.r + 0.1f);
         cellAt(f, 6, 6, x, y); // a building far from the player: the same ink
-        CHECK(ColourAt(batch, x, y, c) && std::fabs(c.r - c.b) < 0.12f && c.r < 0.4f);
+        CHECK(ColourAt(batch, x, y, c) && std::fabs(c.r - c.b) < 0.12f && c.r < 0.5f);
         cellAt(f, 0, 0, x, y); // empty: blank paper
         CHECK(ColourAt(batch, x, y, c) && Near(c.g, 0.90f, 0.01f));
-        // the frame is warm
-        CHECK(ColourAt(batch, f.px - 1.5f, f.py + 0.5f * f.size, c) && c.r > c.b + 0.3f);
+        // the frame is of pencil
+        CHECK(ColourAt(batch, f.px + 0.5f, f.py + 0.5f * f.high, c) && c.r < 0.5f);
     }
     // the arrow points where the camera looks: north (yaw 0) is up, east (yaw pi/2) is to the right
     const MapFrame f = dl::ComputeMapFrame(w, h, s);
@@ -398,7 +395,7 @@ void TestInk()
         float my = 0.0f;
         f.ToScreen(8.0f + 10.0f * static_cast<float>(type), 30.0f, mx, my);
         dl::OverlayColor c;
-        const float un = f.size / 180.0f;
+        const float un = f.Unit();
         CHECK(type == 0 ? ColourAt(batch, mx + 1.5f * un, my - 6.8f * un, c)
                         : ColourAt(batch, mx, my, c)); // a flag's cloth is above the point
         CHECK(Near(c.r, 0.92f, 0.001f) && Near(c.g, 0.46f, 0.001f));
@@ -792,7 +789,7 @@ void TestNames()
         const MapFrame f = dl::ComputeMapFrame(1600, 900, s);
         auto batch = std::make_unique<OverlayBatch>();
         dl::map_detail::MapLabels labels;
-        return dl::map_detail::DrawNames(*batch, s, f, std::max(1.0f, f.size / 180.0f), labels);
+        return dl::map_detail::DrawNames(*batch, s, f, f.Unit(), labels);
     };
     const int whole = drawn();
     std::printf("  names: %d of %zu on the whole island\n", whole, rows.size());
@@ -801,7 +798,10 @@ void TestNames()
     two.town = &t;
     two.names = {{s.names[0].x, s.names[0].z, "first"}, {s.names[0].x + 4.0f, s.names[0].z, "second"}};
     s = two;
-    CHECK(drawn() == 1); // the first weighs more
+    CHECK(drawn() == 2); // the second goes under it
+    s.names.push_back({two.names[0].x + 2.0f, two.names[0].z, "third"});
+    s.names.push_back({two.names[0].x + 2.0f, two.names[0].z, "fourth"});
+    CHECK(drawn() <= 3); // over it, under it, and no more: the first weigh more
     // the numbers of the photos: right of the ring, left of it where a word is, and none where both sides are taken
     const float px = two.names[0].x;
     const float pz = two.names[0].z;
@@ -813,12 +813,12 @@ void TestNames()
         const dl::MapFrame f = dl::ComputeMapFrame(640, 360, photos);
         auto batch = std::make_unique<dl::OverlayBatch>();
         dl::map_detail::MapLabels labels;
-        dl::map_detail::DrawPencil(*batch, photos, f, std::max(1.0f, f.size / 180.0f), labels);
+        dl::map_detail::DrawPencil(*batch, photos, f, f.Unit(), labels);
         return labels.taken;
     };
     const auto pair = numbers({{px, pz, "N1"}, {px, pz, "N2"}, {px, pz, "N3"}});
     CHECK(pair.size() == 2 && pair[1].x1 < pair[0].x0);
-    CHECK(numbers({{px, pz, "N1"}, {px, pz + 40.0f, "N2"}}).size() == 2);
+    CHECK(numbers({{px, pz, "N1"}, {px, pz > 0.0f ? pz - 40.0f : pz + 40.0f, "N2"}}).size() == 2);
     std::vector<dl::mapnames::Name> kept = rows;
     CHECK(!dl::mapnames::Parse("alone\n", kept, error) && !dl::mapnames::Parse("a\tb\na\tc\n", kept, error) && kept.size() == rows.size());
 }

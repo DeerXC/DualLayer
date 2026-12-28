@@ -681,7 +681,7 @@ std::vector<dl::OverlayVertex> Drawn(const Layout& l, const Shown& shown, float 
 
 bool SameVertex(const dl::OverlayVertex& a, const dl::OverlayVertex& b)
 {
-    return a.x == b.x && a.y == b.y && a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
+    return std::fabs(a.x - b.x) < 1e-3f && std::fabs(a.y - b.y) < 1e-3f && a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
 }
 
 /// The same vertices in the same order, places and colours.
@@ -723,12 +723,36 @@ Box Added(const std::vector<dl::OverlayVertex>& fewer, const std::vector<dl::Ove
 }
 
 /// Every corner on a whole pixel: what the dots need. Smooth letters have advances of their own and an edge drawn at any place.
+bool IsRed(const dl::OverlayVertex& v)
+{
+    const dl::OverlayColor red = dl::ink::Red(1.0f);
+    return v.r == red.r && v.g == red.g && v.b == red.b;
+}
+
+/// The box round all that the red pencil drew; empty when it drew nothing.
+Box RedBox(const std::vector<dl::OverlayVertex>& all)
+{
+    float x0 = 1.0e9f, y0 = 1.0e9f, x1 = -1.0e9f, y1 = -1.0e9f;
+    for (const dl::OverlayVertex& v : all)
+    {
+        if (IsRed(v))
+        {
+            x0 = std::min(x0, v.x);
+            y0 = std::min(y0, v.y);
+            x1 = std::max(x1, v.x);
+            y1 = std::max(y1, v.y);
+        }
+    }
+    return x1 < x0 ? Box{} : Box{x0, y0, x1 - x0, y1 - y0};
+}
+
+/// But for the red pencil, whose lines are drawn by hand.
 bool OnPixels(const std::vector<dl::OverlayVertex>& all)
 {
     bool whole = !all.empty();
     for (const dl::OverlayVertex& v : all)
     {
-        whole = whole && (OverlayBatch::Smooth() || (v.x == std::round(v.x) && v.y == std::round(v.y)));
+        whole = whole && (OverlayBatch::Smooth() || IsRed(v) || (v.x == std::round(v.x) && v.y == std::round(v.y)));
     }
     return whole;
 }
@@ -787,7 +811,7 @@ void TestDraw(const Pages& loaded)
         const std::vector<dl::OverlayVertex> half = Drawn(l, fading, settings.fadeSeconds * 0.5f, -1);
         CHECK(half.size() > none.size() && half.size() < Drawn(l, saved, 0.0f, -1).size());
         CHECK(std::all_of(half.begin(), half.end(), [](const dl::OverlayVertex& v) { return v.a > 0.0f; }));
-        // the pencil dot
+        // the red dot of what is new; a dash for the rest
         Shown dotted = ManyFacts(3);
         Shown plain = dotted;
         for (dl::pages::FactLine& f : plain.facts)
@@ -795,11 +819,11 @@ void TestDraw(const Pages& loaded)
             f.dot = false;
         }
         const Layout k = Arrange(w, h, settings, dotted);
-        CHECK(Drawn(k, dotted, 0.0f, -1).size() > Drawn(k, plain, 0.0f, -1).size());
+        CHECK(RedBox(Drawn(k, dotted, 0.0f, -1)).w > 0.0f && RedBox(Drawn(k, plain, 0.0f, -1)).w == 0.0f);
         // the dot of the second fact: left of its first row, within that row's height
         Shown second = plain;
         second.facts[1].dot = true;
-        const Box dot = Added(Drawn(k, plain, 0.0f, -1), Drawn(k, second, 0.0f, -1));
+        const Box dot = RedBox(Drawn(k, second, 0.0f, -1));
         bool dotPlaced = false;
         for (const dl::notepage::Placed& r : k.rows)
         {
@@ -837,18 +861,17 @@ void TestDraw(const Pages& loaded)
         const Layout twelve = Arrange(w, h, settings, fewer);
         fewer.facts.resize(1);
         CHECK(Same(Drawn(twelve, fewer, 0.0f, -1), Drawn(Arrange(w, h, settings, fewer), fewer, 0.0f, -1)));
-        // the album: an entered photo's circle, and a turned one's back
+        // the album: the line under an entered photo's place, and a turned one's back
         p.Show(Page::Album, day);
         Shown entered = p.Current();
         Shown notEntered = entered;
         notEntered.album[0].entered = false;
         const Layout al = Arrange(w, h, settings, entered);
         CHECK(Drawn(al, entered, 0.0f, -1).size() > Drawn(al, notEntered, 0.0f, -1).size());
-        // the circle round the first photo's number, on its own card
-        const Box circle = Added(Drawn(al, notEntered, 0.0f, -1), Drawn(al, entered, 0.0f, -1));
+        // it stands under the first photo's words, on its own card
+        const Box line = Added(Drawn(al, notEntered, 0.0f, -1), Drawn(al, entered, 0.0f, -1));
         const Box& label = al.cards[0].label;
-        CHECK(circle.x < label.x && circle.y < label.y && circle.Right() > label.Right() &&
-              circle.Bottom() > label.Bottom() && Inside(circle, al.cards[0].card));
+        CHECK(line.y >= label.y + 0.8f * label.h && line.w > 0.8f * label.w && Inside(line, al.cards[0].card));
         const std::vector<dl::OverlayVertex> back = Drawn(al, entered, 0.0f, 0);
         CHECK(!back.empty() && back.size() != Drawn(al, entered, 0.0f, -1).size());
     }

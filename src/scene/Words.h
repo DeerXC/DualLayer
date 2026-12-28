@@ -16,16 +16,14 @@ inline constexpr const char* kHandsFull = "HANDS FULL"; ///< a take while the ha
 inline constexpr const char* kHolding = "HOLDING:";                  ///< before the name of what the hands hold
 
 // the map (render/MapView.h)
-inline constexpr const char* kOptZoomIn = "ZOOM +";
-inline constexpr const char* kOptZoomOut = "ZOOM -";
+inline constexpr const char* kOptZoomIn = "CLOSER";
+inline constexpr const char* kOptZoomOut = "FARTHER";
 inline constexpr const char* kOptCenter = "CENTER";
 inline constexpr const char* kOptMark = "MARK";
 inline constexpr const char* kHintType = "TYPE";
-inline constexpr const char* kHintZoom = "ZOOM";
-inline constexpr const char* kHintClose = "CLOSE";
 
 /// Every word of this file (tests/test_text.cpp).
 inline constexpr const char* kAll[] = {kHandsFull, kHolding,  kOptZoomIn, kOptZoomOut, kOptCenter,
-                                       kOptMark,   kHintType, kHintZoom,  kHintClose};
+                                       kOptMark,   kHintType};
 
 } // namespace dl::words
