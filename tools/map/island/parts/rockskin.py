@@ -334,16 +334,18 @@ def field(bl, room):
 
 
 def hanging(F, lo, H):
-    """A mask of the points of the lattice that lie in the underside of the rock farther than ROCKSKIN hang `over` m from rock or ground one point lower: a piece that nothing holds up."""
-    h = L.ROCKSKIN['cell']
+    """A mask of the points of the lattice that lie in the underside of the rock farther than ROCKSKIN hang `over` m from rock or ground one point lower, or `under` m lower: a piece that
+    nothing holds up. WHY both: an underside that slants back by 45 degrees has rock beside each of its points one point lower, however far it goes out."""
+    h, c = L.ROCKSKIN['cell'], L.ROCKSKIN['hang']
+    lower = (1, round(c['under'] / h))
     x, y = np.meshgrid((np.arange(F.shape[0]) + lo[0]) * h, (np.arange(F.shape[1]) + lo[1]) * h, indexing='ij')
     ground = at_grid(H, x.ravel(), y.ravel()).reshape(x.shape)
     out = np.zeros(F.shape, bool)
     for k in range(1, F.shape[2]):
         rock = (F[:, :, k] < 0) & (ground < (k + lo[2]) * h)
         if rock.any():
-            holds = (F[:, :, k - 1] < 0) | (ground >= (k - 1 + lo[2]) * h)
-            out[:, :, k] = rock & ~holds & (distance_transform_edt(~holds) * h > L.ROCKSKIN['hang']['over'])
+            holds = [(F[:, :, max(k - n, 0)] < 0) | (ground >= (k - n + lo[2]) * h) for n in lower]
+            out[:, :, k] = rock & ~holds[0] & (np.max([distance_transform_edt(~m) for m in holds], axis=0) * h > c['over'])
     return out
 
 
@@ -531,6 +533,13 @@ class Rock(NamedTuple):
 FAR = 8.0                                                      # metres: past them Clearance says 99
 
 
+def beyond_its_ends(line, past):
+    """The line with a straight piece of `past` m more at each end."""
+    p = shapely.get_coordinates(line)
+    a, b = p[0] - p[1], p[-1] - p[-2]
+    return LineString([p[0] + a * past / np.linalg.norm(a), *p, p[-1] + b * past / np.linalg.norm(b)])
+
+
 class Clearance:
     """The metres in plan from a point to where no rock may stand (under 0 inside it), by the height of the point: what stands on ground above the point does not count, so
     rock may fill the cliff right under a house or a way."""
@@ -568,7 +577,7 @@ class Clearance:
             keep(self.low + k * self.step, distance_transform_edt(~(way & (storey == k))) * T.RES - c['way'])
         for pc in t['cut_walls']:                              # (behind a wall of a cut its ledge stays free, and so does the ground before its face)
             line = LineString(pc['p'])
-            before = line.buffer(-pc['front'], single_sided=True)
+            before = beyond_its_ends(line, c['past']).buffer(-pc['front'], single_sided=True)       # (nor before the plane of its face past its ends: a block there hid the corner of the wall)
             body = line.buffer(c['wall'], cap_style='flat')    # (not past its ends: there the rock closes up to the wall, or a hollow stood open between the two)
             keep(float(np.min(pc['low'])), np.minimum(shapely.distance(body, points), shapely.distance(before, points)) - np.where(contains_xy(before, T.GX, T.GY), 0.2, 0.0))
         kept = [(f.xy, c['find']) for f in t['finds']] + [(o['xy'], c['seat']) for o in t['overlooks'].values()] + [(at, c['seat']) for at in L.LOOKOUT['at'].values()]
