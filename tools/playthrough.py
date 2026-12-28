@@ -195,8 +195,39 @@ def missing(part, log, said, save, folder):
             out.append('"%s" %d times, not %s' % (pattern, n, least if most == least else "%d or more" % least))
     out += ["the report " + label for label, state in part.reports if not re.search(r"(?m)^\d+ %s \|.*%s" % (re.escape(label), state), said)]
     out += [name for name in part.files if not (folder / name).is_file()]
-    out += ["no error: " + line.strip() for line in log.splitlines() if "[ERROR]" in line]
+    out += ["no error: " + line.strip() for line in log.splitlines() if "[ERROR]" in line] + unsaid(log)
     return held_up(log) + out if out else []            # a walk that stops short of its end is a fault only when something is missing for it
+
+
+def words():
+    """data/beats.tsv as {(sequence, shot of a row `seen` or ""): (its beat, its lines)}: what is shown at once and what waits for its picture."""
+    parts, now = {}, None
+    for row in rows(ROOT / "data" / "beats.tsv"):
+        name, beat, wait, act, arg, *rest = row.split("\t") + [""] * 8
+        if now is None or now[0] != name or wait == "seen":
+            now = (name, arg if wait == "seen" else "")
+        lines = parts.setdefault(now, (beat, []))[1]
+        if act == "line":
+            lines.append(rest[2])
+    return parts
+
+
+def unsaid(log):
+    """The lines that the log says have begun and that never stood on the screen. WHY: a result was logged as seen and let go of again before its
+    word came, and the run passed without the only line that says where Suzu is."""
+    out, parts = [], words()
+    for begun in re.finditer(r"(?:seen now|in passing): (\w+)(?:, (\w+))?", log):
+        shot = "" if begun[2] in (None, "unseen") else begun[2]
+        after = log[begun.end():]
+        out += ["%s %s begun, its line %d never shown" % (begun[1], shot, k + 1) for k, line in enumerate(parts.get((begun[1], shot), ("", []))[1])
+                if not re.search(r"said at [\d.]+ by \w+: %s\s*$" % re.escape(line), after, re.M)]
+    return out
+
+
+def unheard(logs):
+    """The lines of the results (beat 12 of data/beats.tsv) that no run has shown."""
+    return ["%s, line %d" % (" ".join(part).strip(), k + 1) for part, (beat, lines) in words().items() if beat == "12"
+            for k, line in enumerate(lines) if not any(": " + line in log for log in logs)]
 
 
 def told_at(log, label):
@@ -310,7 +341,7 @@ def main():
     lost = ways()
     told = [verdict("the ways of the played runs", ["a way for " + name for name in lost], "found on the map as it is")]
 
-    beside = {}
+    beside, all_of_it = {}, not asked
     if not asked:
         began = time.monotonic()
         with ThreadPoolExecutor(1) as pool:
@@ -327,6 +358,8 @@ def main():
     for name in asked:
         wrong_alone, seconds = beside[name].result() if name in beside else alone(known[name])
         told.append(verdict(known[name].title, wrong_alone, "alone, %.0f s" % seconds))
+    if all_of_it and (silent := unheard([text_of(log) for log in OUT.rglob("log.txt")])):
+        told.append(verdict("every line of a result is shown in some run", silent, ""))
     if set(told) != {"OK"}:
         print("   one part again: python tools/playthrough.py --only NAME (%s)" % ", ".join(known))
     return exit_code(told)

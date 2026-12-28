@@ -55,4 +55,7 @@
 5730 down TAB
 5800 up TAB
 6290 report lamp
-6350 close
+# Teru in the lower town with the lamp of the lighthouse: his call is the result
+6360 put 14.4 8.3 -12 -0.08 0
+7100 report called
+7160 close

@@ -33,4 +33,7 @@
 3210 report night
 3820 walk tests/way_stair_up.txt
 4110 report up
-4120 close
+# Gou in the church, who propped it: what he says as she sees him is the result
+4130 put -45.9 24.42 4.1 1.81 0
+5080 report counted
+5090 close
