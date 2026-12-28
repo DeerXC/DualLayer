@@ -9,7 +9,8 @@
 // Seen:    the facts of the open sheet lose their pencil dot the next time the page is shown.
 // Icon:    a line added to the page of facts, a photo that shows something else now, or help grown exact (10.9): the pencil writes on a slip
 //          in the corner with the key of the notebook, and the notebook then opens at that page. The line itself is not on it. It waits while the
-//          book is open and while somebody speaks.
+//          book is open and while somebody speaks. What she is about, once it is another, has a slip of its own: one line in large letters over a
+//          stroke, as the first line of the list.
 // Plain C++, no Windows: tested without a window (tests/test_book.cpp).
 #pragma once
 
@@ -243,6 +244,16 @@ class Book
             Tell(pages::Page::Knows);
         }
         m_hint = now;
+        if (!m_aimKnown)
+        {
+            m_aimTold = m_aim;
+            m_aimKnown = !m_aim.empty();
+        }
+        else if (searching && back && !m_aim.empty() && m_aim != m_aimTold) // in the noon it would tell that something has worked
+        {
+            m_aimTold = m_aim;
+            Tell(pages::Page::List);
+        }
         PassNews(dt, quiet && m_saved.empty());
     }
 
@@ -257,6 +268,7 @@ class Book
         m_unread = false;
         m_newsFor = 0.0f;
         m_newsSeen = 0.0f;
+        m_aimKnown = false;
     }
 
     /// How many of the saved names the pencil has begun to cross off; 0 while there are none.
@@ -380,25 +392,35 @@ class Book
         batch.AddRect(x, y, std::round(0.3f * text), h, {0.45f, 0.25f, 0.20f, alpha}); // the red edge of the notebook it is a page of
         const float left = x + edge;
         const float whole = x + w - std::round(0.5f * text) - left;
-        const float written = std::clamp(m_newsFor / (0.6f * kIconSeconds), 0.0f, 1.0f) * static_cast<float>(kScrawls);
-        for (int row = 0; row < kScrawls; ++row)
+        const bool aim = m_newsPage == pages::Page::List;
+        const int rows = aim ? 1 : kScrawls;
+        const float tall = aim ? 1.8f : 1.0f; // the letters of the first line of the list are larger
+        const float written = std::clamp(m_newsFor / (0.6f * kIconSeconds), 0.0f, 1.0f) * static_cast<float>(rows);
+        if (aim && written >= 1.0f)
         {
-            const float base = y + std::round((0.75f + 0.62f * static_cast<float>(row)) * text);
-            batch.AddRect(left, base + std::round(0.22f * text), whole, 1.0f, ink::Rule(0.55f * alpha));
+            batch.AddRect(left, y + std::round(1.5f * text), whole, 2.0f * hair, Pencil(0.8f * alpha));
+        }
+        for (int row = 0; row < rows; ++row)
+        {
+            const float base = y + std::round((0.75f + 0.62f * static_cast<float>(row)) * text) + (aim ? std::round(0.2f * text) : 0.0f);
+            if (!aim)
+            {
+                batch.AddRect(left, base + std::round(0.22f * text), whole, 1.0f, ink::Rule(0.55f * alpha));
+            }
             const float length = whole * (row + 1 == kScrawls ? 0.6f : 0.95f);
             const int steps = static_cast<int>(std::clamp(written - static_cast<float>(row), 0.0f, 1.0f) * static_cast<float>(kStrokes));
             const auto point = [&](int k, float& px, float& py)
             {
                 const float t = static_cast<float>(k);
                 px = left + length * t / static_cast<float>(kStrokes);
-                py = base + 0.16f * text * std::sin(2.1f * t + static_cast<float>(row)) * (0.6f + 0.4f * std::sin(0.9f * t)); // a hand, too small to read
+                py = base + 0.16f * tall * text * std::sin(2.1f * t + static_cast<float>(row)) * (0.6f + 0.4f * std::sin(0.9f * t)); // a hand, too small to read
             };
             for (int k = 0; k < steps; ++k)
             {
                 float x0 = 0.0f, y0 = 0.0f, x1 = 0.0f, y1 = 0.0f;
                 point(k, x0, y0);
                 point(k + 1, x1, y1);
-                batch.AddLine(x0, y0, x1, y1, hair, Pencil(0.85f * alpha));
+                batch.AddLine(x0, y0, x1, y1, aim ? 1.6f * hair : hair, Pencil(0.85f * alpha));
             }
         }
         const float dot = std::round(0.3f * text);
@@ -406,12 +428,12 @@ class Book
         prompttag::AddKey(batch, left, y + h - std::round(1.35f * text), scale, key, alpha);
     }
 
-    /// Something new stands on `page`.
+    /// Something new stands on `page`. Another aim is not covered by a clue that comes with it.
     void Tell(pages::Page page)
     {
         m_newsWaits = true;
+        m_newsPage = m_unread && m_newsPage == pages::Page::List ? m_newsPage : page;
         m_unread = true;
-        m_newsPage = page;
     }
 
     /// The slip, one frame on: all that is new at once has one. A line that begins over it sends it away; after the line it comes again from
@@ -440,6 +462,8 @@ class Book
     }
 
     std::string m_aim;
+    std::string m_aimTold;   ///< the one that the player had a slip of, or read
+    bool m_aimKnown = false; ///< false after a load: the first aim is then not new
     pages::Pages m_pages;
     help::Clues m_clues;
     help::Stuck m_stuck;
@@ -473,6 +497,7 @@ class Book
             m_unread = false;
             m_newsWaits = false;
         }
+        m_aimTold = page == pages::Page::List ? m_aim : m_aimTold;
         m_openFor = m_open ? m_openFor : 0.0f; // a turned page does not rise again
         m_open = true;
         m_turned = -1;

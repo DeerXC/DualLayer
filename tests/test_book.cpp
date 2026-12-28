@@ -8,6 +8,7 @@
 //   4. facts learned show the slip once for kIconSeconds, never of a save, and the notebook then opens at their page; its dot is gone once
 //      the page with it was seen
 //      while somebody speaks it waits; a line that begins over it sends it away, and it comes again unless most of it was read
+//      another aim has its slip in the night only, over a clue that comes with it, and none after it was read on the list
 //   5. help grows exact after its seconds and shows the icon once; the seconds stand still while the book is open
 //   6. the plan, its buttons and the page, a photo's spot and the circle of help drawn on it: the map lies inside the paper on three windows, open or zoomed
 //   7. the book rises to its place as it opens, by whole pixels, and is there at the end; no turn of a page and no map rises
@@ -199,6 +200,32 @@ void TestNewsWaits()
     CHECK(!b.News());
 }
 
+void TestAimSlip()
+{
+    Book b = Loaded();
+    Day day;
+    b.Settle(day);
+    b.SetAim("one");
+    b.Update(0.5f, day);
+    CHECK(!b.News()); // of a save
+    b.SetAim("two");
+    b.Update(0.5f, day, true, false);
+    CHECK(!b.News()); // in the noon
+    day.Learn("aerial_bent");
+    b.Update(0.5f, day);
+    CHECK(b.News());
+    b.Open(day);
+    CHECK(Now(b) == Page::List); // over the clue
+    b.Close();
+    b.Update(0.5f, day);
+    CHECK(!b.News());
+    b.SetAim("three");
+    b.OpenAt(Page::List, day);
+    b.Close();
+    b.Update(0.5f, day);
+    CHECK(!b.News()); // read on the list
+}
+
 void TestHelp()
 {
     Book b = Loaded();
@@ -306,6 +333,7 @@ int main()
     InBothFaces([&] { TestIcon(); });
     TestSavedNames();
     TestNewsWaits();
+    TestAimSlip();
     TestHelp();
     InBothFaces([&] { TestHelp(); });
     TestMapPage();
