@@ -895,7 +895,7 @@ void TestGroundMarks()
 // ---- the face of the natural rock (shaders/rockface.hlsli; DESIGN 7.13)
 void TestRockface()
 {
-    // on a wall, on a slope and on a level top the mean of the rock is its colour in the tone of that face, whatever a pixel covers
+    // on a wall, on a slope and on a level top the rock keeps the mean of its colour, whatever a pixel covers
     for (const float ny : {0.09f, 0.6f, 1.0f})
     {
         for (const float pixel : {0.004f, 0.02f, 0.06f, 0.4f})
@@ -914,15 +914,13 @@ void TestRockface()
                 most = std::max(most, tone);
             }
             const float mean = static_cast<float>(sum / (n * n));
-            if (!Near(mean / RockFace(ny), 1.0f, 0.02f))
+            if (!Near(mean, 1.0f, 0.02f))
             {
                 std::printf("  rock: mean %.3f at ny %.2f, pixel %.3f (%.2f .. %.2f)\n", mean, ny, pixel, least, most);
             }
-            CHECK(Near(mean / RockFace(ny), 1.0f, 0.02f) && least > 0.35f && most < 1.75f);
+            CHECK(Near(mean, 1.0f, 0.02f) && least > 0.35f && most < 1.35f);
         }
     }
-    // a block is read by its faces: an underside, a side, a top and a worn edge, each a clear step lighter than the one before
-    CHECK(RockFace(-1.0f) + 0.15f < RockFace(0.0f) && RockFace(0.0f) + 0.2f < RockFace(1.0f) && RockFace(1.0f) + 0.1f < RockFace(0.707f));
     // on the side turned from the light the steps from tone to tone are wider and the whole lighter; a face in the light or grazed by it is as painted
     Paint dark = RockfaceAt(0.0f, 0.0f, 7.0f, 0.0f, 1.0f, 0.0f, 0.004f, 1.0f);
     Paint pale = dark;

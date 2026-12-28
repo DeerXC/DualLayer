@@ -6,7 +6,6 @@ hill is cut back. The rock then stands in the room between, in the blocks and le
 The ways, the houses, the walls and all ground near them keep their height. The numbers are land.SETBACK.
 """
 import numpy as np
-import shapely
 from scipy.ndimage import binary_dilation, binary_propagation, distance_transform_edt, grey_erosion, maximum_filter, minimum_filter
 from shapely import contains_xy
 from shapely.geometry import LineString
@@ -37,16 +36,7 @@ def cut_back(t, blds):
     low = np.maximum(low, level)
     size = 2 * int(round(L.BANKS['window'] / T.RES)) + 1
     high = maximum_filter(H, size) - minimum_filter(H, size) >= L.BANKS['most']       # (a lower face is a wall of laid stone, parts/banks.py)
-    slope = c['slope']                                                      # beside the ways named there a steep slope goes back too, not a sheer cliff alone
-    named = np.zeros(H.shape, bool)
-    for w in t['ways']:
-        if w['id'] in slope['ways']:
-            size = 2 * int(round(slope['window'] / T.RES)) + 1
-            by = shapely.distance(LineString(w['p']), shapely.points(T.GX, T.GY)) < 0.5 * w['w'] + c['reach']
-            named |= by
-            high |= by & (maximum_filter(H, size) - minimum_filter(H, size) >= slope['rise'])
     near = ~held & (H - low > c['rest']) & (beside < c['reach']) & (~t['footprint'] | (H - low > c['under']))
     cut = binary_propagation(near & high & (H - low > c['rise']) & (beside < c['close']), mask=near & binary_dilation(high, iterations=2))   # with the lower points round it: one left standing came through the rock as a spike
-    t['was'], t['back'] = H, cut & named                                    # what rockskin.put_back builds up again in rock
     t['Hc'] = np.where(cut, low, H)
     print('set back: %d points' % cut.sum())

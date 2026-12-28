@@ -11,43 +11,28 @@
 
 #define ROCK_DIP_X 0.05f     // metres that a bed rises to a metre along x and z. KEEP IN SYNC: ROCKSKIN dip of tools/map/island/land.py
 #define ROCK_DIP_Z 0.03f
-#define ROCK_BED 1.05f       // UNITS: metres: the mean thickness of a painted bed ...
+#define ROCK_BED 0.62f       // UNITS: metres: the mean thickness of a painted bed ...
 #define ROCK_UNEVEN 0.90f    // ... and how far a line between two is moved by chance, a part of it
-#define ROCK_SLAB 3.4f       // UNITS: metres: the mean distance of two upright cracks
+#define ROCK_SLAB 2.3f       // UNITS: metres: the mean distance of two upright cracks
 #define ROCK_CRACK 0.030f    // UNITS: metres: the width of a crack where it is widest
-#define ROCK_CRACK_TONE 0.30f // how much of the colour a crack takes
-#define ROCK_LIP 0.10f       // UNITS: metres: the pale lip beside it ...
-#define ROCK_LIP_TONE 0.20f  // ... and how much lighter it is
-#define ROCK_LAYER_TONE 0.10f // how far apart the darkest and the lightest layer of three beds are, which is what is read of a face in the shade, ...
-#define ROCK_BED_TONE 0.07f  // the beds within one, ...
-#define ROCK_SLAB_TONE 0.04f // and the slabs: at more of it, a bed crossed by a slab read as a panel stuck on. TUNE
+#define ROCK_CRACK_TONE 0.46f // how much of the colour a crack takes
+#define ROCK_LIP 0.07f       // UNITS: metres: the pale lip beside it ...
+#define ROCK_LIP_TONE 0.17f  // ... and how much lighter it is
+#define ROCK_LAYER_TONE 0.24f // how far apart the darkest and the lightest layer of three beds are, which is what is read of a face in the shade, ...
+#define ROCK_BED_TONE 0.16f  // the beds within one, ...
+#define ROCK_SLAB_TONE 0.07f // and the slabs: at more of it, a bed crossed by a slab read as a panel stuck on. TUNE
 #define ROCK_SLAB_WARM 0.05f // and how much warmer or cooler
 #define ROCK_SAG 0.07f       // how much darker a bed is at its foot, where the next one stands out under it
-#define ROCK_TURN 0.05f      // how far apart the ways are that the beds look, off the plane of the block: one plane has one light, and read as cardboard beside the cut stones. TUNE
+#define ROCK_TURN 0.13f      // how far apart the ways are that the beds look, off the plane of the block: one plane has one light, and read as cardboard beside the cut stones. TUNE
 #define ROCK_EDGE 0.09f      // UNITS: metres: the worn edge of a bed over and under a line ...
 #define ROCK_EDGE_TURN 0.28f // ... which looks up where the bed ends, down where the next begins
 #define ROCK_DARKEST 0.40f   // where the marks meet they do not add up to black, nor to white
 #define ROCK_LIGHTEST 1.32f
-#define ROCK_SHADE_LIFT 1.42f   // how much lighter the side away from the sun or the moon is, by the light that the pale stone and the sea throw back ...
-#define ROCK_SHADE_RELIEF 2.0f  // ... and the power that its tones are raised to: the light there is a third, and so was the step from bed to bed. TUNE: 1 a black mass in the evening
+#define ROCK_SHADE_LIFT 1.55f   // how much lighter the side away from the sun or the moon is, by the light that the pale stone and the sea throw back ...
+#define ROCK_SHADE_RELIEF 3.5f  // ... and the power that its tones are raised to: the light there is a third, and so was the step from bed to bed. TUNE: 1 a black mass in the evening
 #define ROCK_SHADE_WARM 0.04f   // how much warmer that light is than the sky's, or the shade is a blue sheet
 #define ROCK_MEAN 0.004f     // added so that the mean of a face is its own colour (TestRockface), and on a level top, which has no cracks ...
 #define ROCK_MEAN_TOP -0.022f // ... but more lichen
-
-// The light of the sky laid on by the brush: a block is read by its faces, so what looks up is pale, a worn edge the palest, an upright face a step under the
-// rock's own colour and an underside dark. By the rise of the normal: the tones of an underside, an upright face, an edge of 45 degrees and a top.
-#define ROCK_FACE_UNDER 0.62f
-#define ROCK_FACE_SIDE 0.92f
-#define ROCK_FACE_EDGE 1.30f
-#define ROCK_FACE_TOP 1.16f
-#define ROCK_FACE_WARM 0.05f // how much warmer a top is than a side
-
-float RockFace(float ny)
-{
-    const float side = lerp(ROCK_FACE_UNDER, ROCK_FACE_SIDE, smoothstep(-0.55f, -0.10f, ny));
-    const float edge = lerp(side, ROCK_FACE_EDGE, smoothstep(0.24f, 0.46f, ny));
-    return lerp(edge, ROCK_FACE_TOP, smoothstep(0.80f, 0.93f, ny));
-}
 
 // How dark a crack is at `distance` metres from its middle where it is `width` metres wide.
 float RockCrack(float distance, float width, float pixel)
@@ -89,10 +74,8 @@ Paint RockfaceAt(float x, float y, float z, float ny, float gx, float gz, float 
     o.up = 0.0f;
     o.side = 0.0f;
     const float near = 1.0f - smoothstep(1.0f * PAINT_FAR, 2.0f * PAINT_FAR, pixel);
-    const float face = RockFace(ny);
     if (near <= 0.0f)
     {
-        o.tone = face;
         return o;
     }
     const float along = x * gx + z * gz;
@@ -128,7 +111,7 @@ Paint RockfaceAt(float x, float y, float z, float ny, float gx, float gz, float 
     o.side = turned * ROCK_TURN * (PaintHash(bed + 83.0f) - 0.5f);
     const float lit = 1.0f - RockAway(facing); // the brush's patches and the lichen stay in the light: with the wider steps of the shade they were stains
     const float patch = lit * PaintTones(PaintNoise(x / 0.8f, y / 0.55f, z / 0.8f), 0.05f);
-    o.tone += near * 0.02f * patch;
+    o.tone += near * 0.035f * patch;
     o.warm += near * 0.02f * patch;
     const float seen = PaintSeen(3.0f * ROCK_LIP, pixel) * upright;
     if (seen > 0.0f)
@@ -144,19 +127,16 @@ Paint RockfaceAt(float x, float y, float z, float ny, float gx, float gz, float 
         o.up += seen * ROCK_EDGE_TURN * (runHigh * (1.0f - smoothstep(0.0f, ROCK_EDGE, over)) - runLow * (1.0f - smoothstep(0.0f, ROCK_EDGE, under)));
         // rain runs down from the lines, in places
         const float run = smoothstep(0.62f, 0.72f, PaintNoise(along / 0.13f, y / 2.6f, 17.0f)) * smoothstep(0.48f, 0.66f, PaintNoise(along / 1.7f, y / 6.0f, 23.0f));
-        o.tone -= seen * PaintSeen(0.13f, pixel) * 0.04f * run;
+        o.tone -= seen * PaintSeen(0.13f, pixel) * 0.09f * run;
     }
     // lichen: pale patches with a ragged edge, more of it on what looks up
     const float ragged = lerp(0.5f, PaintNoise(x / 0.07f, y / 0.07f, z / 0.07f), PaintSeen(0.07f, pixel));
     const float lichen = lit * smoothstep(0.80f, 0.83f, PaintNoise(x / 0.38f + 9.0f, y / 0.38f, z / 0.38f) + 0.18f * ragged + 0.10f * saturate(ny)) * PaintSeen(0.3f, pixel);
-    o.tone += near * 0.05f * lichen;
+    o.tone += near * 0.10f * lichen;
     o.warm += near * 0.045f * lichen;
     o.tone += near * lerp(ROCK_MEAN_TOP, ROCK_MEAN, upright);
     o.tone = min(max(o.tone, ROCK_DARKEST), ROCK_LIGHTEST);
-    o = RockShade(o, facing);
-    o.tone *= face; // after the shade: raised to its power there, the faces would part into black and white
-    o.warm += ROCK_FACE_WARM * (smoothstep(0.24f, 0.93f, ny) - 0.5f);
-    return o;
+    return RockShade(o, facing);
 }
 
 #endif

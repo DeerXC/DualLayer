@@ -8,8 +8,6 @@ gap can never show a hole.
     skin     the surface of all blocks together as triangles, with sharp edges
     sky_seen     how much of the sky each corner sees
     Clearance   how far a point lies from what the rock keeps off, by its height
-    put_back    with the blocks of the hill that was taken away beside a way
-    Layered     the same with the leaves of the beds in it
     rock_of  all of it (Rock), as the town draws it
 
 A cliff is broken as jointed rock breaks: a few thick beds with one dip run through the whole island; each bed is cut into blocks along its line of height; and every
@@ -197,7 +195,7 @@ def leaves(P, turned, bare, ahead, rows, cap, side, mid, grown, low, high, rng):
 
 
 def rock_blocks(t, wanted, room):
-    """The blocks: a dict of `planes` (list of (k, 4): n x - d, under 0 inside), `box` (n, 2, 3), `bed`, `var` (their shares of chance), and the leaves of all beds, rising, (n, 4): from, to, back, the bed. `wanted`: a mask of the points of
+    """The blocks: a dict of `planes` (list of (k, 4): n x - d, under 0 inside), `box` (n, 2, 3), `bed`, `var` (their shares of chance). `wanted`: a mask of the points of
     the grid where rock may stand. `room`: as in field()."""
     c = L.ROCKSKIN
     H = t['Hc']
@@ -215,12 +213,11 @@ def rock_blocks(t, wanted, room):
     ways = minimum_filter(np.where(t['lane'] | t['quay'], H, np.inf), size=3)      # the height of a way at its points and beside them
     cap = np.array([-dip[0], -dip[1], 1.0]); cap /= np.linalg.norm(cap)
     feet, soft = bed_feet(np.random.default_rng(c['seed']))
-    planes, boxes, bed, var, strata = [], [], [], [], []
+    planes, boxes, bed, var = [], [], [], []
     chip = np.random.default_rng(c['seed'] + 2)               # (its own chances: the beds stay as they are when the leaves change)
     for k, (foot, top) in enumerate(zip(feet[:-1], feet[1:])):
         thick = top - foot
         rows = leaf_rows(foot, top, chip)
-        strata += [(a, b, back, k) for a, b, back in ([(foot, top, c['worn_back'])] if soft[k] else rows)]
         for rc in find_contours(Hb + lift, foot + 0.15 * thick):
             if len(rc) < 4:
                 continue
@@ -307,7 +304,7 @@ def rock_blocks(t, wanted, room):
                         boxes.append([[*lo, z0 - lap - 0.3], [*hi, z1 + 0.8]])
                         bed.append(k)
                         var.append(share)
-    return dict(planes=planes, box=np.array(boxes), bed=np.array(bed), var=np.array(var)), np.array(strata)
+    return dict(planes=planes, box=np.array(boxes), bed=np.array(bed), var=np.array(var))
 
 
 def field(bl, room):
@@ -602,81 +599,11 @@ class Clearance:
         return self.clear[-1]
 
 
-def put_back(t, bl, strata):
-    """The blocks `bl` and those of the hill that parts/setback.py took away beside a way (t['was'], the ground before it, over t['back']): a column of leaves in each square between
-    the joints of the rock, up to the end of a leaf near the old ground. WHY not the ground's own shape: a slope of a grid has no edge, and a stepped brim is read as rock."""
-    c = L.ROCKSKIN['leaf']
-    dip = np.array(L.ROCKSKIN['dip'])
-    cap = np.array([-dip[0], -dip[1], 1.0]); cap /= np.linalg.norm(cap)
-    p = np.stack([T.GX[t['back']], T.GY[t['back']]], 1)
-    was, now = t['was'][t['back']], t['Hc'][t['back']]
-    out, side = heading(0)
-    cells = np.floor(np.stack([p @ out, p @ side], 1) / c['joint']).astype(int)
-    planes, box, bed, var = [], [], [], []
-
-    def open_at(q, z):                                         # nothing of the hill stands beside a square there at the height z: the ground of before where it was taken away, the present one elsewhere
-        return float(at_grid(t['was'], q[:1], q[1:])[0]) < z
-    for cell in np.unique(cells, axis=0):
-        on = (cells == cell).all(1)
-        if on.sum() < 4:
-            continue
-        mid = (out * (cell[0] + 0.5) + side * (cell[1] + 0.5)) * c['joint']
-        down = mid @ dip                                       # (the level of a point is its height less this)
-        brim = strata[np.abs(strata[:, 1] - (np.quantile(was[on], c['brim']) - down)).argmin(), 1]
-        foot = now[on].min() - down - 1.0
-        rng = chance_at(4, 0, mid)
-        half = 0.5 * c['joint'] + 0.02
-        for a, b, back, k in strata[(strata[:, 1] > foot) & (strata[:, 1] <= brim)]:
-            ends = [np.r_[n, 0.0, n @ mid + half - (min(back, c['cut']) if open_at(mid + n * c['joint'], b + down - 0.3) else 0.0)] for n in (out, -out, side, -side)]
-            P = [np.r_[cap, b * cap[2]], np.r_[-cap, -(max(a, foot) - 0.3) * cap[2]], *ends]
-            if b == brim or back == 0.0:                       # its worn edges
-                for e in ends:
-                    m = cap + e[:3]
-                    size = np.linalg.norm(m)
-                    P.append(np.r_[m / size, (P[0][3] + e[3]) / size - rng.uniform(*c['worn'][0])])
-            planes.append(np.array(P))
-            box.append([[*(mid - c['joint']), max(a, foot) + down - 0.8], [*(mid + c['joint']), b + down + 0.5]])
-            bed.append(int(k))
-            var.append(rng.random())
-    if not planes:
-        return bl
-    return dict(planes=bl['planes'] + planes, box=np.concatenate([bl['box'], box]), bed=np.r_[bl['bed'], bed], var=np.r_[bl['var'], var])
-
-
-class Layered:
-    """The clearance `room` where the rock is cut off along it: the leaves of the beds (`strata`: from, to, back, the bed) go on through the cut, so it is a stack of ledges with worn edges. WHY: the
-    distance to a way is a smooth field, and rock that ends where it does ended in one round wall, with no top to take the light. It only takes rock away: a way keeps its room."""
-
-    def __init__(self, room, strata):
-        self.room, self.strata = room, strata
-
-    def back(self, p, z):
-        """How far the leaf at the points p (n, 2), at the heights z, stands back."""
-        c = L.ROCKSKIN['leaf']
-        foot, top, back, _bed = self.strata.T
-        back = np.minimum(back, c['cut'])
-        z = np.broadcast_to(z, len(p))
-        level = z - p @ np.array(L.ROCKSKIN['dip'])
-        i = np.clip(np.searchsorted(foot, level, side='right') - 1, 0, len(foot) - 1)
-        here, above = back[i], back[np.minimum(i + 1, len(foot) - 1)]
-        worn = np.maximum(level - (top[i] - c['edge']), 0.0)   # its upper edge, cut off at 45 degrees where the next one stands farther back
-        return np.where(above > here, np.minimum(here + worn, above), here)
-
-    def __call__(self, p, z):
-        free = self.room(p, z)
-        near = free < 2.0
-        if near.any():
-            free = np.array(free)
-            free[near] -= self.back(p[near], np.broadcast_to(z, len(p))[near])
-        return free
-
-
 def rock_of(t, room):
     """The rock of the island (Rock)."""
     c = L.ROCKSKIN
     H = t['Hc']
-    bl, strata = rock_blocks(t, ~t['terraced'] & ~t['hole'] & t['land'], room)
-    bl, room = put_back(t, bl, strata), Layered(room, strata)
+    bl = rock_blocks(t, ~t['terraced'] & ~t['hole'] & t['land'], room)
     bl, F, own, lo = held_up(bl, room, H)
     tris, of = skin(bl, F, own, lo, room)
     over = tris[..., 2] - at_grid(H, tris[..., 0].ravel(), tris[..., 1].ravel()).reshape(-1, 3)

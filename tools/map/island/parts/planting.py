@@ -6,7 +6,7 @@ from typing import NamedTuple
 
 import numpy as np
 import shapely
-from scipy.ndimage import binary_dilation, distance_transform_edt, gaussian_filter
+from scipy.ndimage import distance_transform_edt, gaussian_filter
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
@@ -78,7 +78,7 @@ class Room:
         self.slope = T.slope_of(t['Hc'])
         half = 0.5 * T.RES                                      # (a plant stands up to half a cell off its point)
         rock = np.max([t['rock'].height(T.GX + i, T.GY + j) for i in (-half, 0.0, half) for j in (-half, 0.0, half)], axis=0)
-        self.soil = t['land'] & ~t['lane'] & ~t['hole'] & ~t['back'] & (rock < t['Hc'] + 0.05)
+        self.soil = t['land'] & ~t['lane'] & ~t['hole'] & (rock < t['Hc'] + 0.05)
         self.walls = unary_union([b['poly'] for b in blds] + [beacon.taken()])
         self.ways = unary_union([LineString(w['p']).buffer(w['w'] / 2) for w in t['ways']])
         self.lines = [(LineString(w['p']), w['w'] / 2, length_along(w['p']), w['z']) for w in t['ways']]
@@ -250,7 +250,6 @@ def ledges(t):
     shapely.prepare(ways)
     around = np.array([(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)])
     n = int(round(f['cell'] / cell))
-    bare = binary_dilation(t['back'], iterations=int(1.5 / T.RES))
     ground = T.surface(t['Hc'], *np.meshgrid(rock.at[0] + cell * np.arange(rock.top.shape[0]), rock.at[1] + cell * np.arange(rock.top.shape[1]), indexing='ij'))
     level = np.maximum(rock.top, ground)
     for i in range(1, rock.top.shape[0] // n - 1):
@@ -273,8 +272,6 @@ def ledges(t):
                 if not (flat.all() or (flat.sum() >= 4 and 2 <= falls_.sum() and (flat | falls_).all())):
                     continue
                 x, y = rock.at[0] + a * cell, rock.at[1] + b * cell
-                if bare[T.cell(x, y)]:                                                   # (the rock that stands right at a stair is left bare, to be seen)
-                    continue
                 if not f['clear'] <= ways.distance(Point(x, y)) <= f['near']:
                     continue
                 key = 'ledge %d %d' % (i, j)
