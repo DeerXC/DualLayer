@@ -6,7 +6,7 @@
 //          is away from the middle, clear of the column in which she is seen from behind (kHerHalf), and inside the margins.
 //          The side changes only once the point is past the middle by kSideHold, so it does not jump as she turns.
 // Strip:   a prompt with no thing in the picture (the camera, the notebook, the keys that walk) stands at the bottom in the
-//          middle, on the same paper; AddStrip writes several keys on one strip.
+//          middle, on the paper of the notebook; AddStrip writes several keys on one strip.
 // Showing: what is asked for comes in kInSeconds and goes in kOutSeconds; another prompt waits until the one before has gone. The cap
 //          is filled while its key is down and for a moment after, so a press is answered where the player looks.
 // Space:   screen pixels, (0, 0) the top left, +y down. UNITS: seconds, metres (Vec3).
@@ -30,7 +30,7 @@ namespace dl::prompttag
 
 inline constexpr float kHerHalf = 0.11f;    ///< of the height: half of the column in the middle where she stands. TUNE
 inline constexpr float kBodyHalf = 0.06f;   ///< of the height: half of her body: a point nearer to the middle is behind her. TUNE
-inline constexpr float kReach = 0.06f;      ///< of the height: from the point of the thing to the tag. TUNE
+inline constexpr float kReach = 0.035f;     ///< of the height: from the point of the thing to the tag. TUNE
 inline constexpr float kMargin = 0.04f;     ///< of the height: the tag never comes nearer to an edge of the window. TUNE
 inline constexpr float kSideHold = 0.03f;   ///< of the width: so far past the middle the side changes. TUNE
 inline constexpr float kInSeconds = 0.12f;  ///< UNITS: seconds. TUNE: 0.1 .. 0.2, longer feels late
@@ -95,10 +95,13 @@ inline void AddStrip(OverlayBatch& batch, int width, int height, std::initialize
     const float side = 2.0f * row.pad;
     float x = std::round(0.5f * (static_cast<float>(width) - whole));
     const float y = std::round(row.top + 0.5f * (row.height - OverlayBatch::TextHeight(scale)));
-    AddCard(batch, x - side, row.top, whole + 2.0f * side, row.height, static_cast<float>(height), alpha);
+    // the cream paper of the notebook: under the raised photos a white strip was lost on their white feet
+    OverlayColor paper = ink::Paper(1.0f);
+    paper.a = alpha;
+    ink::AddSheet(batch, x - side, row.top, whole + 2.0f * side, row.height, std::max(2.0f, std::round(static_cast<float>(height) / 360.0f)), paper);
     if (!label.empty())
     {
-        batch.AddText(x, y, scale, label.c_str(), ink::Pencil(0.85f * alpha));
+        batch.AddText(x, y, scale, label.c_str(), ink::Pencil(alpha));
         x += std::round(OverlayBatch::TextWidth(label.c_str(), scale)) + 3.0f * KeyGap(scale);
     }
     for (const Key& k : keys)
@@ -112,6 +115,7 @@ inline void AddStrip(OverlayBatch& batch, int width, int height, std::initialize
 struct Tag
 {
     float scale = 1.0f;
+    float labelScale = 1.0f; ///< of the name: a dot smaller than the verb where that is still well read
     float x = 0.0f; ///< the sheet
     float y = 0.0f;
     float w = 0.0f;
@@ -130,8 +134,10 @@ inline Tag Place(float width, float height, const Key& key, const std::string& l
     t.scale = PlacePrompt(static_cast<int>(height), false).unit;
     const float letter = OverlayBatch::TextHeight(t.scale);
     t.inner = std::round(0.55f * letter);
-    const float labelWide = label.empty() ? 0.0f : std::round(OverlayBatch::TextWidth(label.c_str(), t.scale));
-    const float labelHigh = label.empty() ? 0.0f : std::round(1.45f * letter);
+    const float dot = std::max(1.0f, std::round(height / 420.0f)); // as PlacePrompt
+    t.labelScale = ScaleFor(dot > 2.0f ? dot - 1.0f : dot);
+    const float labelWide = label.empty() ? 0.0f : std::round(OverlayBatch::TextWidth(label.c_str(), t.labelScale));
+    const float labelHigh = label.empty() ? 0.0f : std::round(OverlayBatch::TextHeight(t.labelScale) + 0.5f * letter);
     t.w = std::max(labelWide, KeyWidth(key, t.scale)) + 2.0f * t.inner;
     t.h = labelHigh + letter + 2.0f * t.inner;
 
@@ -167,7 +173,7 @@ inline void AddTag(OverlayBatch& batch, float height, const Tag& t, const Key& k
     AddCard(batch, t.x, t.y, t.w, t.h, height, alpha);
     if (!label.empty())
     {
-        batch.AddText(t.x + t.inner, t.y + t.inner - std::round(0.1f * OverlayBatch::TextHeight(t.scale)), t.scale, label.c_str(), ink::Pencil(0.85f * alpha));
+        batch.AddText(t.x + t.inner, t.y + t.inner - std::round(0.1f * OverlayBatch::TextHeight(t.scale)), t.labelScale, label.c_str(), ink::Pencil(alpha));
     }
     AddKey(batch, t.x + t.inner, t.keyTop, t.scale, key, alpha);
 }
@@ -229,7 +235,8 @@ class Showing
     }
 
     /// Draws it. (px, py): its point in the window, when it has one that is in the picture (`seen`); else it stands at the bottom.
-    void Draw(OverlayBatch& batch, int width, int height, bool seen, float px, float py, float floor, bool underLine)
+    /// `open`: nothing stands before the point; else no line ends on what hides it.
+    void Draw(OverlayBatch& batch, int width, int height, bool seen, bool open, float px, float py, float floor, bool underLine)
     {
         const float alpha = Alpha();
         if (alpha <= 0.0f)
@@ -243,8 +250,9 @@ class Showing
             AddStrip(batch, width, height, {key}, m_label, alpha, underLine);
             return;
         }
-        const Tag t = Place(static_cast<float>(width), static_cast<float>(height), key, m_label, px, py, m_right, floor);
+        Tag t = Place(static_cast<float>(width), static_cast<float>(height), key, m_label, px, py, m_right, floor);
         m_right = t.right;
+        t.line = t.line && open;
         AddTag(batch, static_cast<float>(height), t, key, m_label, px, py, alpha);
     }
 

@@ -71,6 +71,7 @@ struct Layout
     Box cursor; ///< the square left of the cursor's row
     int cursorRow = 0; ///< that row, an index into `rows`: drawn warm
     Box sheet;  ///< the ruled paper under the rows (w 0: the title and the chapters, light words over the view)
+    Box foot;   ///< the keys that change a setting, on its last row (w 0: none, or no room)
     Box column; ///< the cursor, the words and the bars of every row: where the pointer picks
     std::vector<Row> rows;
 };
@@ -138,15 +139,23 @@ inline constexpr KeyLine kKeys[] = {
     {"W A S D", "WALK"},
     {"Shift", "RUN"},
     {"Ctrl", "SLOW OR QUICK STEPS"},
+    {"R", "BACK TO THE WAY"},
+    {"WHEEL", "CAMERA DISTANCE"},
     {"E", "TALK, TAKE, TIE"},
     {"Q", "NOTEBOOK"},
     {"M", "MAP"},
-    {"WHEEL", "CAMERA DISTANCE"},
-    {"R", "BACK TO THE WAY"},
     {"HOLD RIGHT BUTTON", "CAMERA"},
-    {"LEFT BUTTON", "SHUTTER"},
+    {"LEFT BUTTON", "SHUTTER, CAMERA UP"},
     {"HOLD TAB", "BACK TO THE NIGHT"},
 };
+/// The list stands in three parts with a gap between them: what moves her, what she does, the camera. The first keys of the last two.
+inline constexpr std::size_t kKeyParts[] = {5, 8};
+/// The gaps over line `i`.
+inline float KeyGapsOver(std::size_t i)
+{
+    return static_cast<float>(std::count_if(std::begin(kKeyParts), std::end(kKeyParts), [i](std::size_t first) { return i >= first; }));
+}
+inline constexpr float kKeyPartGap = 0.6f; ///< of a row. TUNE
 inline constexpr std::size_t kKeysOfCamera = 3; ///< the last of them: told once she has the camera
 
 /// The list of the keys beside the rows of `l`, `count` lines of kKeys from the top.
@@ -179,7 +188,7 @@ inline KeyList ArrangeKeysAt(const Layout& l, bool camera, float scale)
     const float line = OverlayBatch::TextHeight(scale);
     const float edge = std::round(1.2f * line); // the paper round the list
     k.rowHeight = std::round(line * 1.7f);
-    const float height = k.rowHeight * static_cast<float>(count - 1) + line;
+    const float height = std::round(k.rowHeight * (static_cast<float>(count - 1) + kKeyPartGap * KeyGapsOver(count - 1))) + line;
     k.keys = std::round(l.width - width - edge - 3.0f * cell);
     k.does = std::round(k.keys + keysWidth + 2.0f * cell);
     k.top = std::round((l.height - height) * 0.5f);
@@ -213,7 +222,7 @@ inline void DrawKeys(OverlayBatch& batch, const KeyList& k, float seconds = kArr
     }
     for (std::size_t i = 0; i < k.count; ++i)
     {
-        const float y = k.top + k.rowHeight * static_cast<float>(i);
+        const float y = std::round(k.top + k.rowHeight * (static_cast<float>(i) + kKeyPartGap * KeyGapsOver(i)));
         ink::AddKeycap(batch, k.keys, y, k.scale, text::Say(kKeys[i].key), part);
         batch.AddText(k.does, y, k.scale, text::Say(kKeys[i].does), ink::Pencil(part));
     }
@@ -305,6 +314,11 @@ inline Layout Arrange(float width, float height, const menu::Menu& m)
         const float y = std::max(0.0f, top - l.rowHeight);
         const float right = std::min(width, left + std::max(columnWidth, 7.0f * gap) + edge);
         l.sheet = {x, y, right - x, std::min(height, top + column + l.rowHeight) - y};
+        if (shown == menu::Screen::Settings && l.sheet.Bottom() + 0.6f * l.rowHeight <= height)
+        {
+            l.sheet.h += std::round(0.6f * l.rowHeight);
+            l.foot = {left, std::round(l.sheet.Bottom() - 1.1f * l.rowHeight), columnWidth, lineHeight};
+        }
     }
     if (shown == menu::Screen::Title)
     {
@@ -355,8 +369,7 @@ inline void DrawOnPaper(OverlayBatch& batch, const Layout& layout, float part)
     {
         const Row& r = layout.rows[i];
         const bool chosen = static_cast<int>(i) == layout.cursorRow;
-        const float full = chosen ? 1.0f : 0.85f;
-        batch.AddText(r.text.x, r.text.y, layout.scale, text::Say(menu::ItemWord(r.item)), ink::Pencil(part * (r.enabled ? full : 0.5f)));
+        batch.AddText(r.text.x, r.text.y, layout.scale, text::Say(menu::ItemWord(r.item)), ink::Pencil(part * (r.enabled ? 1.0f : 0.5f)));
         if (chosen)
         {
             ink::AddUnderline(batch, r.text.x, r.text.Bottom() + 1.5f * line, r.text.w, line, part);
@@ -379,6 +392,19 @@ inline void DrawOnPaper(OverlayBatch& batch, const Layout& layout, float part)
                 batch.AddRect(x, r.bar.y, layout.square, layout.square, ink::Pencil(part));
             }
         }
+    }
+}
+
+/// How a setting is changed and left, at the foot of its sheet.
+inline void DrawFoot(OverlayBatch& batch, const Layout& layout, float part)
+{
+    const float scale = subtitle::DotScale(std::max(1.0f, subtitle::DotSize(layout.scale) - 1.0f)); // a dot smaller than the rows
+    float x = layout.foot.x;
+    for (const KeyLine& k : {KeyLine{"A D", "ADJUST"}, KeyLine{"Esc", "back"}})
+    {
+        x += ink::AddKeycap(batch, x, layout.foot.y, scale, text::Say(k.key), part) + 0.5f * OverlayBatch::TextHeight(scale);
+        batch.AddText(std::round(x), layout.foot.y, scale, text::Say(k.does), ink::Pencil(part));
+        x = std::round(x + OverlayBatch::TextWidth(text::Say(k.does), scale) + 1.5f * OverlayBatch::TextHeight(scale));
     }
 }
 
@@ -410,7 +436,12 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, float seconds = kArr
     }
     if (layout.sheet.w > 0.0f)
     {
-        DrawOnPaper(batch, layout, RowShare(layout, layout.rows.size() - 1, seconds));
+        const float part = RowShare(layout, layout.rows.size() - 1, seconds);
+        DrawOnPaper(batch, layout, part);
+        if (layout.foot.w > 0.0f)
+        {
+            DrawFoot(batch, layout, part);
+        }
         return;
     }
     const OverlayColor bright{0.92f, 0.92f, 0.90f, 1.0f};

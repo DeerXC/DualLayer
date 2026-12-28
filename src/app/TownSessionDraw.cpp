@@ -421,15 +421,50 @@ bool TownSession::PromptPoint(prompt::Kind kind, const Frame& frame, Vec3& at) c
     case Kind::Read:
     {
         const int thing = m_beat.Prompt().empty() ? m_things.Reachable(feet, m_gpu.models.Target().state) : -1; // the key of a scene is not that of a thing
-        if (thing >= 0)
+        if (thing < 0)
         {
-            at = m_things.SeenAt(static_cast<std::size_t>(thing));
+            return false;
         }
-        return thing >= 0;
+        at = m_things.SeenAt(static_cast<std::size_t>(thing));
+        // a wide thing half behind a pillar: the line goes to a part of it that is seen
+        const std::vector<town::ThingBox>& boxes = m_town.things[static_cast<std::size_t>(thing)].boxes;
+        if (!boxes.empty() && !OpenToCamera(at, frame))
+        {
+            const float c = std::cos(boxes.front().yaw);
+            const float s = std::sin(boxes.front().yaw);
+            const Vec3 middle = at;
+            for (const float part : {0.2f, -0.2f, 0.35f, -0.35f, 0.5f, -0.5f, 0.8f, -0.8f}) // the nearest to its middle first
+            {
+                const float along = part * boxes.front().half.x;
+                const Vec3 beside{middle.x + along * c, middle.y, middle.z + along * s};
+                if (OpenToCamera(beside, frame))
+                {
+                    at = beside;
+                    break;
+                }
+            }
+        }
+        return true;
     }
     default:
         return false; // a key that is for no one place
     }
+}
+
+bool TownSession::OpenToCamera(const Vec3& at, const Frame& frame) const
+{
+    const Vec3 eye = m_camera.Position();
+    const Vec3 way{at.x - eye.x, at.y - eye.y, at.z - eye.z};
+    const float length = std::sqrt(way.x * way.x + way.y * way.y + way.z * way.z);
+    for (float d = 0.2f; d < length - 0.35f; d += 0.1f) // the last part is the thing itself, and the wall it is on
+    {
+        Vec3 ball{eye.x + way.x * d / length, eye.y + way.y * d / length, eye.z + way.z * d / length};
+        if (m_moments.PushOut(ball, 0.07f, frame.solidState) > 0.0f)
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 void TownSession::DrawPrompt(const Frame& frame, bool lineShown)
@@ -450,7 +485,7 @@ void TownSession::DrawPrompt(const Frame& frame, bool lineShown)
     float y = 0.0f;
     const bool seen = m_tag.HasPoint() && m_picture.Project(m_tag.At(), x, y) && x > 0.0f && x < 1.0f;
     const float floor = static_cast<float>(height) * (m_wordsLeft > 0.0f ? 0.78f : 0.94f); // over the line that is read
-    m_tag.Draw(*m_hud, width, height, seen, x * static_cast<float>(width), y * static_cast<float>(height), floor, lineShown);
+    m_tag.Draw(*m_hud, width, height, seen, seen && m_tag.Alpha() > 0.0f && OpenToCamera(m_tag.At(), frame), x * static_cast<float>(width), y * static_cast<float>(height), floor, lineShown);
 }
 
 bool TownSession::LineShown() const

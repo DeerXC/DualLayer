@@ -417,6 +417,8 @@ class TownSession
     prompt::Shown KeyPrompt(const Frame& frame, bool lineShown) const; ///< the one of this frame: the state of the game read into prompt::OnScreen
     /// Where in the town the thing of a prompt is, for the tag beside it; false: it is for no one place.
     bool PromptPoint(prompt::Kind kind, const Frame& frame, Vec3& at) const;
+    /// Whether nothing solid stands between the camera and `at`.
+    bool OpenToCamera(const Vec3& at, const Frame& frame) const;
     void DrawPrompt(const Frame& frame, bool lineShown);
     void Render(const Frame& frame);
     void UpdateTitle(const Frame& frame);

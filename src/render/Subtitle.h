@@ -337,18 +337,19 @@ inline void Draw(OverlayBatch& batch, const Layout& arranged, const std::string&
 }
 
 /// The key that goes on with a talk, after the last sign of the line: `alpha` of it, `down` 0 .. 1 how far it is pressed. Its cap is the
-/// size of the name's letters, so it is no part of the line.
+/// letters are a dot smaller than the line's, so it is no part of it.
 inline void DrawNext(OverlayBatch& batch, const Layout& layout, const char* key, float alpha, float down)
 {
     if (layout.rows.empty() || alpha <= 0.0f)
     {
         return;
     }
+    const float scale = DotScale(std::max(1.0f, DotSize(layout.lineScale) - 1.0f));
     const float line = OverlayBatch::TextHeight(layout.lineScale);
     const float end = layout.text.x + OverlayBatch::TextWidth(layout.rows.back().c_str(), layout.lineScale) + 0.6f * line;
-    const float x = std::round(std::min(end, layout.width - ink::KeycapWidth(key, layout.nameScale) - 0.25f * line));
-    const float y = std::round(layout.text.Bottom() - 0.5f * (line + OverlayBatch::TextHeight(layout.nameScale)));
-    ink::AddKeycap(batch, x, y, layout.nameScale, key, alpha, down);
+    const float x = std::round(std::min(end, layout.width - ink::KeycapWidth(key, scale) - 0.25f * line));
+    const float y = std::round(layout.text.Bottom() - 0.5f * (line + OverlayBatch::TextHeight(scale)));
+    ink::AddKeycap(batch, x, y, scale, key, alpha, down);
 }
 
 } // namespace dl::subtitle

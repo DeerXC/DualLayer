@@ -181,13 +181,13 @@ void TestShowing()
     CHECK(s.Alpha() == 0.0f && s.Kind() == Kind::Count);
     // drawn: nothing when it has gone; inside the window beside its thing, and at the bottom without a place
     auto hud = std::make_unique<OverlayBatch>();
-    s.Draw(*hud, 1280, 720, true, 900.0f, 300.0f, 700.0f, false);
+    s.Draw(*hud, 1280, 720, true, true, 900.0f, 300.0f, 700.0f, false);
     CHECK(hud->Count() == 0);
     after(take, &here, 0.3f);
-    s.Draw(*hud, 1280, 720, true, 900.0f, 300.0f, 700.0f, false);
+    s.Draw(*hud, 1280, 720, true, true, 900.0f, 300.0f, 700.0f, false);
     CHECK(hud->Count() > 0 && Inside(*hud, 1280.0f, 720.0f));
     hud->Clear();
-    s.Draw(*hud, 1280, 720, false, 0.0f, 0.0f, 700.0f, false);
+    s.Draw(*hud, 1280, 720, false, false, 0.0f, 0.0f, 700.0f, false);
     CHECK(hud->Count() > 0 && Inside(*hud, 1280.0f, 720.0f) && hud->Data()[0].y > 0.85f * 720.0f);
     // the keys of the photos on one strip, in every size of window
     for (const auto& size : {std::pair<int, int>{800, 600}, {1280, 720}, {1920, 1080}})

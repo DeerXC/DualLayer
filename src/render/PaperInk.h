@@ -56,7 +56,12 @@ inline float Hair(float scale)
 /// A sheet of `paper` (its alpha the part of it that has come) with its shadow.
 inline void AddSheet(OverlayBatch& batch, float x, float y, float w, float h, float shadow, const OverlayColor& paper)
 {
-    batch.AddRect(x + shadow, y + shadow, w, h, {0.0f, 0.0f, 0.0f, 0.30f * paper.a});
+    // four sheets of shadow, each a little smaller and nearer: together an edge that fades, without a blur
+    for (int k = 4; k > 0; --k)
+    {
+        const float out = std::round(0.5f * shadow * static_cast<float>(k));
+        batch.AddRect(x - 0.5f * out + shadow, y - 0.5f * out + shadow, w + out, h + out, {0.0f, 0.0f, 0.0f, 0.10f * paper.a});
+    }
     batch.AddRect(x, y, w, h, paper);
 }
 

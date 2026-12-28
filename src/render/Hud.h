@@ -50,11 +50,11 @@ struct PromptRow
 inline constexpr float kPromptBottom = 0.965f; ///< the row's bottom, of the window's height: under her feet; at 0.90 it covered her legs. TUNE
 
 /// The row in a window `height` pixels high. `underLine`: a subtitle is on the screen, whose words end 7 % over the bottom
-/// (render/Subtitle.h): the row goes into the margin below them. A dot of the letters is a whole number of pixels, 2 at 900 rows.
+/// (render/Subtitle.h): the row goes into the margin below them. A dot of the letters is a whole number of pixels, 2 at 900 rows and 3 at 1080.
 inline PromptRow PlacePrompt(int height, bool underLine)
 {
     const float h = static_cast<float>(height);
-    const float dot = std::max(1.0f, std::round(h / 450.0f));
+    const float dot = std::max(1.0f, std::round(h / 420.0f));
     PromptRow row;
     row.unit = ScaleFor(dot);
     row.pad = underLine ? 2.0f * dot : 4.0f * dot;
