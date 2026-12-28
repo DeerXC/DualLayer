@@ -35,26 +35,35 @@
 4160 tap E
 4380 tap E
 4630 tap E
+4850 tap E
+# she wants the sea before her: spoken to again, and shown N6, the sea from the church; the cards come up at E1, the last one shown
+4950 tap E
+5080 tap Q
+5120 tap A
+5180 tap E
+5480 tap E
+5720 tap E
+5960 tap E
 # a step away ends the talk, whichever of her lines the photo cut short: no way back while one runs
-4690 put 11.4 16 0.4 1.955 -0.052
-4710 report suzu
-4720 down TAB
-4790 up TAB
-5210 report back
+6090 put 11.4 16 0.4 1.955 -0.052
+6110 report suzu
+6120 down TAB
+6190 up TAB
+6610 report back
 # the view of the church is let go first: no camera is raised while it is on
 # N6 from the church square, and out of it straight into E1 on the quay
-5800 put -36.8 24.6 0.6 3.211 -0.209
-5860 down MOUSERIGHT
-5900 tap MOUSELEFT
-5910 up MOUSERIGHT
-6070 report noon6
-6080 put 0.6 1.05 -27.1 3.6495 0.0698
-6140 down MOUSERIGHT
-6180 tap MOUSELEFT
-6190 up MOUSERIGHT
-6350 report evening1
-6360 down TAB
-6430 up TAB
-6670 put -49.8 24.42 6.2 4.0 -0.1
-6730 report church
-6740 close
+7200 put -36.8 24.6 0.6 3.211 -0.209
+7260 down MOUSERIGHT
+7300 tap MOUSELEFT
+7310 up MOUSERIGHT
+7470 report noon6
+7480 put 0.6 1.05 -27.1 3.6495 0.0698
+7540 down MOUSERIGHT
+7580 tap MOUSELEFT
+7590 up MOUSERIGHT
+7750 report evening1
+7760 down TAB
+7830 up TAB
+8070 put -49.8 24.42 6.2 4.0 -0.1
+8130 report church
+8140 close

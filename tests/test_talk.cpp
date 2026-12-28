@@ -339,14 +339,24 @@ void TestData()
     day.Talk("suzu", Moment::Noon);
     CHECK(IdOf(t.Pick("suzu", day, Moment::Evening, "N1")) == "photo.other");
     CHECK(IdOf(t.Pick("suzu", day, Moment::Evening, "")) == "remember.suzu");
-    // the sea watch (DESIGN 8.9): the dress alone gets the question, with the letters read it sets the flag
+    // the sea watch (DESIGN 8.9): the dress alone gets the question; with the letters read Suzu says what she wants, and the photo of the
+    // sea from the church gives it to her. Shown before, the same photo is only a view
     CHECK(IdOf(t.Pick("suzu", day, Moment::Noon, "E1")) == "dress.shown" && IdOf(t.Pick("suzu", day, Moment::Noon, "N1")) == "photo.other");
+    CHECK(IdOf(t.Pick("suzu", day, Moment::Noon, "N6")) == "square.shown");
     CHECK(day.Learn("suzu_letters"));
     const dl::talk::Entry* heart = t.Pick("suzu", day, Moment::Noon, "E1");
     CHECK(IdOf(heart) == "dress.heart" && IdOf(t.Pick("suzu", day, Moment::Noon, "", true)) == "practice.suzu" && IdOf(t.Pick("suzu", day, Moment::Noon, "")) == "again.suzu.noon");
     if (heart != nullptr)
     {
         dl::talk::Apply(*heart, day, Moment::Noon);
+    }
+    CHECK(!day.Has("sea_watch") && day.Knows("suzu_sea") && IdOf(t.Pick("suzu", day, Moment::Noon, "")) == "wish.suzu");
+    CHECK(IdOf(t.Pick("suzu", day, Moment::Noon, "E1")) == "dress.again" && IdOf(t.Pick("suzu", day, Moment::Noon, "N4")) == "nosea.shown");
+    const dl::talk::Entry* square = t.Pick("suzu", day, Moment::Noon, "N6");
+    CHECK(IdOf(square) == "square.heart");
+    if (square != nullptr)
+    {
+        dl::talk::Apply(*square, day, Moment::Noon);
     }
     CHECK(day.Has("sea_watch") && IdOf(t.Pick("suzu", day, Moment::Noon, "")) == "church.suzu");
     int boxes = 0;

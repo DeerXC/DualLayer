@@ -67,8 +67,8 @@ PARTS = [
          log=[(WALKED, 7, 7), ("in vain: bunting_line_late", 1, 1), ("seen in the night: aerial_saved", 1, 1), ("log paper clear: read", 1, None), ("the photos show the world as it is", 2, None)]),
     # E1 is entered after the change: Suzu is off the stage by then, so her dress cannot be seen there (data/clues.tsv)
     Part("sea_watch", "play_sea_watch", "the sea watch, start to end", 300, start=RADIO_ROOM,
-         save=dict(flags="sea_watch", facts="suzu_letters suzu_practice sea_from_square", talked="suzu:noon", photos="N3 N6 E1"),
-         never=dict(facts="stage_dress"), log=[(WALKED, 2, 2), ("E1 shown to suzu", 1, None)]),
+         save=dict(flags="sea_watch", facts="suzu_letters suzu_practice suzu_sea sea_from_square", talked="suzu:noon", photos="N3 N6 E1"),
+         never=dict(facts="stage_dress"), log=[(WALKED, 2, 2), ("E1 shown to suzu", 1, None), ("N6 shown to suzu", 1, None)]),
     Part("stair", "play_stair", "the stair, start to end", 290,
          save=dict(flags="aerial sea_watch stair", facts="broken_prop stone_arch lintel_crack gou_timber handcart_stone", talked="gou:noon", photos="N4"), log=[(WALKED, 2, 2)]),
     Part("family", "play_family", "the family's clues, played", 290,

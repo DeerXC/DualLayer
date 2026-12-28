@@ -89,11 +89,19 @@ secret.evening					nagi		私が帰ったこと、ソラには内緒にしてて
 secret.evening					*	smile	……わかった。ソラには言わないよ
 # the sea watch (8.9), at noon: Suzu is shown the dress that no one has seen. What Nagi says from the heart needs the
 # letters; without them the talk stops at the question (her uneasy answer is not written yet)
-dress.heart	suzu	noon	photo:E1 found:suzu_letters !flag:sea_watch	set:sea_watch	suzu	surprise	……なんで知ってるの？
-# what she asks of her: without it Suzu's answer came out of nothing (a draft of 2026-12-27)
-dress.heart					nagi	sorrow	今夜、岸壁で歌わないで
+dress.heart	suzu	noon	photo:E1 found:suzu_letters !flag:sea_watch !knows:suzu_sea	learn:suzu_sea	suzu	surprise	……なんで知ってるの？
+# Suzu does not give in to a word: she has her own grudge, and wants the sea. That it is seen from the church as well is on the photo that the
+# player finds for her; Nagi names neither the danger nor the place. Drafts (2026-12-28), but for the three lines DESIGN 8.9 quotes
 dress.heart					nagi	sorrow	スズがいなくなるのは、もう嫌だ
-dress.heart					suzu	smile	……今年は、教会の前で歌う
+dress.heart					suzu	sorrow	……いなくなったのは、ナギのほうでしょ
+dress.heart					nagi		……うん。ごめん
+dress.heart					suzu	smile	でも、歌うのはやめないよ。……海の見えるところで、歌いたいの
+dress.again	suzu	noon	photo:E1 knows:suzu_sea !flag:sea_watch		suzu		衣装は、それでいいの。……場所が、ね
+square.heart	suzu	noon	photo:N6 knows:suzu_sea !flag:sea_watch	set:sea_watch	suzu	surprise	……ここ、教会の前？　海、こんなに見えるんだ
+square.heart					nagi		ソラが、見つけたんだ
+square.heart					suzu	smile	……今年は、教会の前で歌う
+square.shown	suzu	noon	photo:N6 !flag:sea_watch		suzu	smile	教会の前だね。……いい眺め
+nosea.shown	suzu	noon	photo:N4 knows:suzu_sea !flag:sea_watch		suzu		……ここ、海が見えないよ
 dress.shown	suzu	noon	photo:E1 !flag:sea_watch		suzu	surprise	……なんで知ってるの？
 dress.shown					nagi	sorrow	……うまく、言えない
 # a photo that means something to the one it is shown to, and is not the one that helps. Drafts (2026-12-25), for the author to correct
@@ -113,10 +121,11 @@ lamp.teru					teru	smile	……ああ。そうしよう
 photo.other	*	*	photo		*	surprise	……この写真が、どうかした？
 # after it she says it again; before, a gap: the author writes what she says as she practises. It has to lead to the evening
 # on the quay (the stage, the dress no one has seen): played without the design, nothing says which photo to show her
+wish.suzu	suzu	noon	knows:suzu_sea !flag:sea_watch		suzu	sorrow	……海が見えなきゃ、だめなの。今夜は
 again.suzu.noon	suzu	noon	again !flag:sea_watch		suzu	smile	衣装は、夕方のお楽しみ。……何回きいても、だめ
 church.suzu	suzu	noon	flag:sea_watch		suzu	smile	歌う場所、変えてもらったからね。……ちゃんと来てよ？
 # draft (2026-12-25), for the author to correct:
-practice.suzu	suzu	noon	!flag:sea_watch		suzu	smile	今年の歌、ちょっと高いんだ。……笑わないで聴いてよ？
+practice.suzu	suzu	noon	!flag:sea_watch !knows:suzu_sea		suzu	smile	今年の歌、ちょっと高いんだ。……笑わないで聴いてよ？
 practice.suzu					nagi		衣装も、もうできたの？
 practice.suzu					suzu	surprise	衣装はね、夕方の舞台まで、誰にも見せないの
 # in the evening she remembers what was said at noon

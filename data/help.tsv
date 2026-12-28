@@ -23,8 +23,9 @@ aerial	kochi_noise	harbour office	コチさんなら、無線のことがわか�
 sea_watch	suzu_letters	the market hall	スズは、歌う前にどこにいたんだろう	市場の広間を、まだ調べていない
 sea_watch	suzu_practice	the market hall	昼のスズは、何をしていたんだろう	昼の市場の写真に、まだ入っていない
 sea_watch	storm_marks		岸壁に、昔の高潮の跡があったはず	岸壁の壁に残る水の跡を、まだ見ていない
-sea_watch	sea_from_square	the church square	海が見えるのは、岸壁だけじゃない	昼の教会前の写真に、まだ入っていない
 sea_watch	stage_dress		夕方のスズを、ちゃんと見ていなかった	夕方の舞台の写真に、まだ入っていない
+sea_watch	suzu_sea	the market hall	スズと、まだちゃんと話せていない	昼の市場の広間で、スズの気持ちをまだ聞いていない
+sea_watch	sea_from_square	the church square	ソラは、いろんな場所から海を撮っていた	昼の教会前の写真に、まだ入っていない
 
 # the stair (8.10). No place: Gou at noon
 stair	broken_prop	the stall stair	階段のそばに、折れた柱があった	崩れた階段の柱を、まだ調べていない

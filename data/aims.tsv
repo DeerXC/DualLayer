@@ -12,6 +12,7 @@ boats_known	aerial	!aerial bunting_tied names_copied	旗の綱は、いつから
 boats_early	aerial	!aerial aerial_askew names_copied	あの柱は、いつ曲がったんだろう
 boats	aerial	!aerial names_copied !sea_watch !stair !suzu_letters !broken_prop	船は、なぜ戻れなかったんだろう
 boats_left	aerial	!aerial names_copied	船は、なぜ戻れなかったんだろう
+sea_place	sea_watch	!sea_watch suzu_sea names_copied	海の見えるところなら、どこでもいいんだろうか
 letters	sea_watch	!sea_watch suzu_letters names_copied	スズは、どうして手紙を出さなかったんだろう
 # the two favours that save a name, once she has seen why it is on the list: between the threads, on the way that she walks then
 haze	-	!stair sea_watch !candles candles_open	ハゼさんは、どうして入口で
