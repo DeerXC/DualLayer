@@ -2,7 +2,7 @@
 // memory.
 // Focus:   every function takes `focused` or is called only when the window is in front, so that a key pressed in
 //          another program never moves the body.
-// Windows: this is the only place of the game loop that asks Windows for a key.
+// Windows: this is the only place of the game loop that asks Windows for a key; the controller is asked in app/TownSessionPad.cpp.
 // Played:  in a played run (--play, app/Script.h) the keys come from the script instead (SetPlayed, SetPlayedKey) and
 //          the keyboard of Windows is not read at all: a key typed by the person at the computer never reaches it.
 #pragma once
@@ -12,6 +12,9 @@
 #include <windows.h>
 
 #include "scene/Camera.h"
+
+#include <algorithm>
+#include <iterator>
 
 namespace dl::input
 {
@@ -45,9 +48,38 @@ inline void SetPlayedKey(int virtualKey, bool down)
     }
 }
 
-/// True while the key is held down right now.
+/// The keys that the held buttons of the controller stand for (core/Gamepad.h), set once a frame (app/TownSessionPad.cpp).
+inline bool* PadKeys()
+{
+    static bool down[256] = {};
+    return down;
+}
+inline void SetPadKeys(const bool (&down)[256])
+{
+    std::copy(std::begin(down), std::end(down), PadKeys());
+}
+
+/// One of the keys and buttons of play is down on the keyboard or the mouse itself: the prompts name them again.
+inline bool KeyboardTouched()
+{
+    for (const int key : {static_cast<int>('W'), static_cast<int>('A'), static_cast<int>('S'), static_cast<int>('D'), static_cast<int>('E'),
+                          static_cast<int>('Q'), static_cast<int>('M'), VK_SPACE, VK_RETURN, VK_ESCAPE, VK_TAB, VK_UP, VK_DOWN, VK_LBUTTON, VK_RBUTTON})
+    {
+        if (PlayedKeys().on ? PlayedKeys().down[key] : (GetAsyncKeyState(key) & 0x8000) != 0)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// True while the key, or the button of the controller that stands for it, is held down right now.
 inline bool IsDown(int virtualKey)
 {
+    if (virtualKey > 0 && virtualKey < 256 && PadKeys()[virtualKey])
+    {
+        return true;
+    }
     if (const Played& played = PlayedKeys(); played.on)
     {
         return virtualKey > 0 && virtualKey < 256 && played.down[virtualKey];

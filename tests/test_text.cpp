@@ -19,6 +19,7 @@
 #include "render/MenuScreen.h"
 #include "scene/Menu.h"
 #include "scene/NotebookPages.h"
+#include "core/Gamepad.h"
 #include "scene/Prompts.h"
 #include "scene/Town.h"
 #include "scene/Words.h"
@@ -138,6 +139,13 @@ void TestEveryLine()
             EachPart(line.key, t, missing);
         }
         EachPart(line.does, t, missing);
+    }
+    for (const dl::pad::Name& name : dl::pad::kNames)
+    {
+        if (std::string(name.button).size() > 2 && std::string(name.button) != "LB RB") // the letters of a button stay as they are
+        {
+            EachPart(name.button, t, missing);
+        }
     }
     for (const char* w : dl::words::kAll)
     {

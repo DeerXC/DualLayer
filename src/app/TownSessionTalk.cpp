@@ -377,7 +377,7 @@ void TownSession::DrawLine(const std::string& who, talk::Face face, const std::s
     subtitle::Draw(*m_hud, layout, who, face, alpha, picture,
                    photofan::Ease(std::min((now - m_cardSince) / kCardIn, 1.0f)),
                    subtitle::PortraitLight(m_gpu.models.Target().light, m_endPeople == "darkroom"));
-    subtitle::DrawNext(*m_hud, layout, "E", next * alpha, nextDown ? 1.0f : 0.0f);
+    subtitle::DrawNext(*m_hud, layout, pad::Say("E"), next * alpha, nextDown ? 1.0f : 0.0f);
 }
 
 } // namespace dl

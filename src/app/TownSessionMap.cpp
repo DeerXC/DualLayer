@@ -87,6 +87,11 @@ void TownSession::BookKeys(Frame& frame)
         m_book.Turn(on ? 1 : -1, day);
         return;
     }
+    if (frame.turnOverPressed && m_book.Pages().Current().page == pages::Page::Album)
+    {
+        m_book.TurnNext();
+        m_sound.Play("photo_show");
+    }
     if (m_window.ConsumeMapClick())
     {
         int cx = 0;
@@ -307,7 +312,7 @@ void TownSession::PlaceMarker(const Frame& frame)
     int cy = 0;
     float wx = 0.0f;
     float wz = 0.0f;
-    if (m_window.CursorClient(cx, cy) && paper.ToWorld(static_cast<float>(cx), static_cast<float>(cy), wx, wz))
+    if (!pad::Named() && m_window.CursorClient(cx, cy) && paper.ToWorld(static_cast<float>(cx), static_cast<float>(cy), wx, wz))
     {
         x = wx; // where the pointer is on the paper (else where the body is)
         z = wz;

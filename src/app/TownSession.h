@@ -41,6 +41,7 @@
 #include "app/PlayedRun.h"
 #include "core/Config.h"
 #include "core/CostMeter.h"
+#include "core/Gamepad.h"
 #include "core/Window.h"
 #include "render/Book.h"
 #include "render/MapView.h"
@@ -197,6 +198,7 @@ class TownSession
     void LookWithMouse(float notches, float dt);
     /// Walking with collision in third person: the camera orbits the body (Frame::orbit).
     bool Orbiting() const;
+    void ReadPad(const Frame& frame); ///< the controller, before the keys and the turn of the view (TownSessionPad.cpp)
     void ReadKeys(Frame& frame);
     void MapKeys(const Frame& frame);
     /// Q: the notebook opens over the view at the page last read, M: at the map; the game stands still behind it. A or D turns,
@@ -690,6 +692,10 @@ class TownSession
     bool m_resetDown = false;
     bool m_useDown = false;
     bool m_shutterDown = false;
+    pad::Reader m_pad;
+    pad::State m_playedPad;    ///< what the script of a played run holds
+    int m_padPlace = -1;       ///< the place of the controller at Windows (0 .. 3), -1: none is found
+    float m_padSearch = 0.0f;  ///< UNITS: seconds until the empty places are asked again
     bool m_mouseReady = false; ///< the mouse was captured already a frame ago: its buttons are the game's
     bool m_lightDown = false;
     bool m_mapDown = false;

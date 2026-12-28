@@ -13,6 +13,7 @@
 // Plain C++, no Windows (tests/test_words.cpp).
 #pragma once
 
+#include "core/Gamepad.h"
 #include "core/Text.h"
 #include "render/Hud.h"
 #include "render/OverlayBatch.h"
@@ -54,13 +55,13 @@ inline float KeyGap(float scale)
 
 inline float KeyWidth(const Key& k, float scale)
 {
-    return ink::KeycapWidth(text::Say(k.key), scale) + KeyGap(scale) + std::round(OverlayBatch::TextWidth(text::Say(k.does), scale));
+    return ink::KeycapWidth(pad::Say(k.key), scale) + KeyGap(scale) + std::round(OverlayBatch::TextWidth(text::Say(k.does), scale));
 }
 
 /// The cap of `k` and its words from (x, y) on: y the top of the words.
 inline void AddKey(OverlayBatch& batch, float x, float y, float scale, const Key& k, float alpha)
 {
-    const float cap = ink::AddKeycap(batch, x, y, scale, text::Say(k.key), alpha, k.down);
+    const float cap = ink::AddKeycap(batch, x, y, scale, pad::Say(k.key), alpha, k.down);
     batch.AddText(x + cap + KeyGap(scale), y, scale, text::Say(k.does), ink::Pencil(alpha));
 }
 

@@ -203,7 +203,12 @@ int TownSession::Run()
         m_costs.Begin(CostMeter::kPlay);
 
         // the wheel is read every frame, so notches turned behind the paper or away from the orbit are dropped
-        const float notches = follow::WheelTaken(m_window.ConsumeWheel(), Orbiting(), m_book.IsOpen());
+        float notches = follow::WheelTaken(m_window.ConsumeWheel(), Orbiting(), m_book.IsOpen());
+        ReadPad(frame);
+        if (Orbiting() && !m_book.IsOpen() && !InMenu() && !m_fan.OnScreen()) // the cross of the controller does what the wheel does
+        {
+            notches += (m_pad.Pressed(pad::kUp) ? 1.0f : 0.0f) - (m_pad.Pressed(pad::kDown) ? 1.0f : 0.0f);
+        }
         if (!m_book.IsOpen() && !InMenu())
         {
             LookWithMouse(m_fan.Raised() ? 0.0f : notches, frame.dt); // the wheel is the photos' while they are up
@@ -494,7 +499,8 @@ void TownSession::WalkAndUse(const Frame& frame)
     move.moveRight = sinking || atWork ? 0.0f : frame.keys.moveRight;
     const bool aiming = m_scene.Camera().Reach() > 0.0f; // the camera in her hands: small steps, nothing opened
     move.sprint = frame.focused && input::IsDown(VK_SHIFT) && !sinking && !aiming && !atWork && m_config.GetBool("player", "sprint", true);
-    move.stroll = m_stroll || aiming || atWork;
+    const float push = pad::Length(m_pad.Walk());
+    move.stroll = m_stroll || aiming || atWork || (push > 0.0f && push < pad::kStroll);
     move.heading = m_avatarYaw;
     LookForStair(frame);
     m_player.SetPace(StairShare(move.sprint ? 2 : move.stroll ? 0 : 1));

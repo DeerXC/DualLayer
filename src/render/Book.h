@@ -171,6 +171,13 @@ class Book
         }
     }
 
+    /// Without a pointer: the next photo of the album by its back, after the last none.
+    void TurnNext()
+    {
+        const int count = static_cast<int>(m_pages.Current().album.size());
+        m_turned = m_turned + 1 < count ? m_turned + 1 : -1;
+    }
+
     /// The pointer pressed at (x, y). True when it hit a tab or a photo.
     bool Click(float x, float y, const day::Day& day)
     {

@@ -23,6 +23,7 @@
 // Plain C++, no Windows: the layout is tested without a window (tests/test_menu.cpp).
 #pragma once
 
+#include "core/Gamepad.h"
 #include "core/Text.h"
 #include "render/OverlayBatch.h"
 #include "render/PaperInk.h"
@@ -180,7 +181,7 @@ inline KeyList ArrangeKeysAt(const Layout& l, bool camera, float scale)
     float doesWidth = 0.0f;
     for (std::size_t i = 0; i < count; ++i)
     {
-        keysWidth = std::max(keysWidth, ink::KeycapWidth(text::Say(kKeys[i].key), scale));
+        keysWidth = std::max(keysWidth, ink::KeycapWidth(pad::Say(kKeys[i].key), scale));
         doesWidth = std::max(doesWidth, OverlayBatch::TextWidth(text::Say(kKeys[i].does), scale));
     }
     const float cell = OverlayBatch::CellWidth(scale);
@@ -223,7 +224,7 @@ inline void DrawKeys(OverlayBatch& batch, const KeyList& k, float seconds = kArr
     for (std::size_t i = 0; i < k.count; ++i)
     {
         const float y = std::round(k.top + k.rowHeight * (static_cast<float>(i) + kKeyPartGap * KeyGapsOver(i)));
-        ink::AddKeycap(batch, k.keys, y, k.scale, text::Say(kKeys[i].key), part);
+        ink::AddKeycap(batch, k.keys, y, k.scale, pad::Say(kKeys[i].key), part);
         batch.AddText(k.does, y, k.scale, text::Say(kKeys[i].does), ink::Pencil(part));
     }
 }
@@ -402,7 +403,7 @@ inline void DrawFoot(OverlayBatch& batch, const Layout& layout, float part)
     float x = layout.foot.x;
     for (const KeyLine& k : {KeyLine{"A D", "ADJUST"}, KeyLine{"Esc", "back"}})
     {
-        x += ink::AddKeycap(batch, x, layout.foot.y, scale, text::Say(k.key), part) + 0.5f * OverlayBatch::TextHeight(scale);
+        x += ink::AddKeycap(batch, x, layout.foot.y, scale, pad::Say(k.key), part) + 0.5f * OverlayBatch::TextHeight(scale);
         batch.AddText(std::round(x), layout.foot.y, scale, text::Say(k.does), ink::Pencil(part));
         x = std::round(x + OverlayBatch::TextWidth(text::Say(k.does), scale) + 1.5f * OverlayBatch::TextHeight(scale));
     }

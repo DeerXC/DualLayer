@@ -23,6 +23,11 @@ void TownSession::ReadKeys(Frame& frame)
 {
     const bool focused = frame.focused;
     frame.keys = focused ? input::ReadCameraKeys() : CameraInput{};
+    if (const pad::Stick walk = m_pad.Walk(); pad::Length(walk) > 0.0f)
+    {
+        frame.keys.moveForward = walk.y;
+        frame.keys.moveRight = walk.x;
+    }
     // WHY not in the story: F lies beside E, and one slip took walking, talks and E away with no word on the screen
     const bool workshop = focused && !m_story;
     if (input::PressedOnce('Z', m_wireDown, workshop))
@@ -63,7 +68,7 @@ void TownSession::ReadKeys(Frame& frame)
         DL_LOG_INFO("Main", "light: %s", kLightViewNames[m_lightView]);
     }
     // the buttons of the mouse count while the game has the mouse; the click that hands it over is not a shutter
-    const bool mouse = m_run.Active() || m_mouseReady;
+    const bool mouse = m_run.Active() || m_mouseReady || pad::Named(); // the triggers of a controller need no mouse
     const bool shutter = input::PressedOnce(VK_LBUTTON, m_shutterDown, focused); // read always: it remembers the button
     frame.raiseHeld = focused && mouse && input::IsDown(VK_RBUTTON);
     frame.shutterPressed = shutter && mouse;
@@ -100,7 +105,8 @@ void TownSession::LookWithMouse(float notches, float dt)
     long mouseDx = 0;
     long mouseDy = 0;
     m_window.ConsumeMouseDelta(mouseDx, mouseDy);
-    if (mouseDx == 0 && mouseDy == 0)
+    const pad::Stick stick = pad::Turn(m_pad.Look(), dt, m_scene.Camera().Reach() > 0.0f);
+    if (mouseDx == 0 && mouseDy == 0 && pad::Length(stick) == 0.0f)
     {
         m_mouseStill += dt;
         return;
@@ -120,9 +126,10 @@ void TownSession::LookWithMouse(float notches, float dt)
     const menu::Choices chosen = m_menus ? m_menu.Chosen() : menu::ReadChoices(m_config);
     const float sensitivity = chosen.mouseSpeed;
     const float invert = chosen.invertY ? -1.0f : 1.0f;
-    m_heldWay.ByHand(static_cast<float>(mouseDx) * sensitivity);
-    m_camera.SetPose(m_camera.Position(), m_camera.Yaw() + static_cast<float>(mouseDx) * sensitivity,
-                     m_camera.Pitch() - invert * static_cast<float>(mouseDy) * sensitivity);
+    const float turn = static_cast<float>(mouseDx) * sensitivity + stick.x;
+    m_heldWay.ByHand(turn);
+    m_camera.SetPose(m_camera.Position(), m_camera.Yaw() + turn,
+                     m_camera.Pitch() + invert * (stick.y - static_cast<float>(mouseDy) * sensitivity));
 }
 
 bool TownSession::SetPlay(std::vector<script::Step> steps, const std::string& outPath, bool append)
@@ -169,6 +176,9 @@ void TownSession::PlayInput()
             break;
         case script::Step::Kind::Wheel:
             m_window.PlayWheel(step.width);
+            break;
+        case script::Step::Kind::Pad:
+            m_playedPad = {static_cast<std::uint32_t>(step.width), {step.place[0], step.place[1]}, {step.place[2], step.place[3]}};
             break;
         case script::Step::Kind::Click:
             m_window.PlayClick(step.width, step.height);

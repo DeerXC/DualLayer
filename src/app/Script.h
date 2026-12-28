@@ -10,6 +10,8 @@
 //            FRAME tap KEY        down at FRAME, up 6 frames (0.1 s) later
 //            FRAME look DX DY     the mouse moves by so many counts (only while the window holds it: after a click)
 //            FRAME wheel N        the wheel turns by N notches (+ away from the user)
+//            FRAME pad BUTTONS LX LY RX RY   the controller from then on: the held buttons as a number (core/Gamepad.h Button) and the
+//                                 two sticks, -1 .. 1; 0 0 0 0 0 lets go of it
 //            FRAME click X Y      the left button at a pixel of the client area
 //            FRAME resize W H     the client area of the window becomes W x H pixels
 //            FRAME put X Y Z YAW PITCH   her feet there, turned and looking so (metres and radians, as --start): a run
@@ -65,14 +67,15 @@ struct Step
         Eye,
         Deed,
         Overlay,
+        Pad,
         Close
     };
     int frame = 0;
     Kind kind = Kind::Down;
     int key = 0;       ///< Down, Up: the virtual-key code
-    int width = 0;     ///< Resize; Look: dx; Wheel: the notches; Click: x; Overlay: 0 or 1
+    int width = 0;     ///< Resize; Look: dx; Wheel: the notches; Click: x; Overlay: 0 or 1; Pad: the held buttons
     int height = 0;    ///< Resize; Look: dy; Click: y
-    float place[7] = {}; ///< Deed: which (render/Deeds.h), loops a second; Put: x, y, z, yaw, pitch; Eye: the eye, the point looked at, the seconds
+    float place[7] = {}; ///< Pad: the two sticks; Deed: which (render/Deeds.h), loops a second; Put: x, y, z, yaw, pitch; Eye: the eye, the point looked at, the seconds
     std::string label; ///< Report: its label; Picture, Walk: its file
 };
 
@@ -231,6 +234,16 @@ inline bool Parse(const std::string& text, std::vector<Step>& steps, std::string
             if (!Numbers(words, step.place, 7) || step.place[6] < 0.0f)
             {
                 error = "line " + std::to_string(number) + ": eye X Y Z X Y Z SECONDS";
+                return false;
+            }
+            steps.push_back(step);
+        }
+        else if (what == "pad")
+        {
+            step.kind = Step::Kind::Pad;
+            if (!(words >> step.width >> step.place[0] >> step.place[1] >> step.place[2] >> step.place[3]) || step.width < 0 || step.width > 0xFFFF)
+            {
+                error = "line " + std::to_string(number) + ": pad BUTTONS LX LY RX RY";
                 return false;
             }
             steps.push_back(step);

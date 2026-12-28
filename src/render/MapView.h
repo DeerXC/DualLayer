@@ -21,6 +21,7 @@
 //            whole map (BuildMap).
 #pragma once
 
+#include "core/Gamepad.h"
 #include "core/Text.h"
 #include "render/Hud.h"
 #include "render/MapMarks.h"
@@ -383,14 +384,14 @@ inline void DrawButtons(OverlayBatch& b, const MapScene& s, const MapFrame& f)
         MapOptionRect(f, k, x, y, w, h);
         const char* const word = text::Say(does[k]);
         float scale = PlacePrompt(static_cast<int>(f.page.h / 0.86f), false).unit;
-        const auto cap = [&] { return ink::KeycapWidth("+", scale) + 0.5f * OverlayBatch::TextHeight(scale); };
+        const auto cap = [&] { return ink::KeycapWidth(pad::Say(keys[k]), scale) + 0.5f * OverlayBatch::TextHeight(scale); };
         if (0.4f * h + cap() + OverlayBatch::TextWidth(word, scale) + (k == kOptMarker ? 0.9f : 0.0f) * h > w || OverlayBatch::TextHeight(scale) > 0.6f * h)
         {
             scale = ScaleFor(1.0f);
         }
         ink::AddSheet(b, x, y, w, h, std::max(1.0f, std::round(0.05f * h)), ink::White(1.0f));
         const float top = std::round(y + 0.5f * (h - OverlayBatch::TextHeight(scale)));
-        ink::AddKeycap(b, std::round(x + 0.3f * h), top, scale, keys[k], 1.0f);
+        ink::AddKeycap(b, std::round(x + 0.3f * h), top, scale, pad::Say(keys[k]), 1.0f);
         b.AddText(std::round(x + 0.3f * h + cap()), top, scale, word, ink::Pencil(1.0f));
         if (k == kOptMarker)
         {

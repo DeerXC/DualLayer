@@ -89,6 +89,7 @@ void TestParse()
     refused("10 eye 1 2 3 4 5 6\n20 close\n", "line 1: eye X Y Z X Y Z SECONDS");
     refused("10 deed 12 1\n20 close\n", "line 1: deed NUMBER LOOPS_A_SECOND, the number 0 to 9");
     refused("10 overlay 2\n20 close\n", "line 1: overlay 0 or 1");
+    refused("10 pad 1 0 0\n20 close\n", "line 1: pad BUTTONS LX LY RX RY");
     std::vector<Step> film;
     CHECK(Parse("10 deed 8 0.7\n20 close\n", film, none) && film[0].kind == Step::Kind::Deed && film[0].place[0] == 8.0f && film[0].place[1] == 0.7f);
     CHECK(Parse("5 overlay 0\n10 eye 1 2 3 4 5 6 2.5\n20 close\n", film, none) && film[0].kind == Step::Kind::Overlay && film[0].width == 0 &&
