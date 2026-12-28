@@ -590,93 +590,27 @@ void TestNothingToFind()
     CHECK(batch.Count() == other.Count());
 }
 
-void TestThings()
+/// What can be changed on the island is not on the map: with and without the things the drawing is the same.
+void TestNoThings()
 {
-    static Little little;
-    static OverlayBatch batch;
-    constexpr unsigned kEvening = dl::scene::kEvening; // the prop states of a box (scene/SceneData.h)
-    constexpr unsigned kNight = dl::scene::kStorm;
-    constexpr unsigned kBoth = kEvening | kNight;
-    const auto box = [](int state, unsigned states, float x, float z, float hx, float hz, float yaw)
-    {
-        tn::ThingBox b;
-        b.state = static_cast<std::uint8_t>(state);
-        b.states = static_cast<std::uint8_t>(states);
-        b.centre = {x, 1.0f, z};
-        b.half = {hx, 1.0f, hz};
-        b.yaw = yaw;
-        return b;
-    };
-    const auto thing = [](const char* name, tn::Verb verb)
-    {
-        tn::ThingDef t;
-        t.name = name;
-        t.verb = verb;
-        return t;
-    };
-    tn::ThingDef gate = thing("gate", tn::Verb::Open); // in the evening and the storm night: wide when shut, narrow when open
-    gate.boxes = {box(0, kBoth, 15.0f, 45.0f, 4.0f, 1.0f, 0.0f), box(1, kBoth, 15.0f, 45.0f, 1.0f, 1.0f, 0.0f)};
-    tn::ThingDef crate = thing("crate", tn::Verb::Push); // in the evening only: moves from x 30 to x 40
-    crate.boxes = {box(0, kEvening, 30.0f, 45.0f, 1.5f, 1.5f, 0.6f), box(1, kEvening, 40.0f, 45.0f, 1.5f, 1.5f, 0.6f)};
-    tn::ThingDef bell = thing("note", tn::Verb::Take); // a paper to take: not drawn, the map shows the town and not what there is to find in it
-    bell.boxes = {box(0, kBoth, 50.0f, 45.0f, 1.5f, 1.5f, 0.0f)};
-    tn::ThingDef mast = thing("mast", tn::Verb::Open); // in the storm night only: not in the island the map draws
-    mast.boxes = {box(0, kNight, 60.0f, 45.0f, 1.5f, 1.5f, 0.0f)};
-    little.town.things = {gate, crate, bell, mast};
     MapScene s;
-    s.town = &little.town;
-    s.player = {20.0f, 0.0f, 20.0f};
+    s.town = &Town();
+    s.player = Town().spawn;
+    tn::TownData bare = Town();
+    bare.things.clear();
+    CHECK(!Town().things.empty());
     const MapFrame f = dl::ComputeMapFrame(1600, 900, s);
-    const auto warm = [&](float x, float z, float& alpha)
+    const auto with = std::make_unique<OverlayBatch>();
+    dl::BuildMap(*with, s, f);
+    s.town = &bare;
+    const auto without = std::make_unique<OverlayBatch>();
+    dl::BuildMap(*without, s, f);
+    bool same = with->Count() == without->Count();
+    for (int i = 0; same && i < with->Count(); ++i)
     {
-        float sx = 0.0f, sy = 0.0f;
-        f.ToScreen(x, z, sx, sy);
-        dl::OverlayColor c;
-        alpha = 0.0f;
-        const bool found = ColourAt(batch, sx, sy, c) && Near(c.r, 0.55f, 0.002f) && Near(c.g, 0.22f, 0.002f);
-        alpha = c.a;
-        return found;
-    };
-    const auto build = [&]()
-    {
-        batch.Clear();
-        dl::BuildMap(batch, s, f);
-    };
-    float alpha = 0.0f;
-    // everything shut: the wide gate and the crate where it stands, strong
-    build();
-    CHECK(warm(15.0f, 45.0f, alpha) && alpha > 0.9f && warm(18.0f, 45.0f, alpha)); // 3 m from the middle: the wide box
-    CHECK(warm(30.0f, 45.0f, alpha) && alpha > 0.9f && !warm(40.0f, 45.0f, alpha));
-    CHECK(CountColour(batch, 0.98f, 0.94f, 0.80f, 0.95f) == 0); // nothing is in its second state: no outline
-    CHECK(!warm(50.0f, 45.0f, alpha));                          // the paper is not drawn
-    CHECK(!warm(60.0f, 45.0f, alpha));                          // a box of the storm night only is not drawn
-    // the gate opened and the crate pushed: the gate is narrow, the crate is where it was pushed to, both have an
-    // outline
-    s.thingOpen[0] = true;
-    s.thingOpen[1] = true;
-    build();
-    CHECK(warm(15.0f, 45.0f, alpha) && !warm(18.0f, 45.0f, alpha));
-    CHECK(!warm(30.0f, 45.0f, alpha) && warm(40.0f, 45.0f, alpha));
-    CHECK(CountColour(batch, 0.98f, 0.94f, 0.80f, 0.95f) >=
-          2 * 4 * 6); // two things, each seen in the evening: four edges of a quad
-    // a thing that is not there yet (it comes after another) is not drawn, and is when it is there
-    s.thingOpen.fill(false);
-    s.thingGone[0] = true;
-    build();
-    CHECK(!warm(15.0f, 45.0f, alpha) && warm(30.0f, 45.0f, alpha));
-    s.thingGone.fill(false);
-    // a thing that is small is still a few pixels wide, and every corner stays on the paper
-    little.town.things[0].boxes[0].half = {0.05f, 0.05f, 0.0f};
-    build();
-    CHECK(warm(15.0f, 45.0f, alpha));
-    bool inside = true;
-    for (int i = 0; i < batch.Count(); ++i)
-    {
-        inside = inside && batch.Data()[i].x >= -1.0f && batch.Data()[i].x <= 1601.0f && batch.Data()[i].y >= -1.0f &&
-                 batch.Data()[i].y <= 901.0f;
+        same = with->Data()[i].x == without->Data()[i].x && with->Data()[i].y == without->Data()[i].y && with->Data()[i].r == without->Data()[i].r;
     }
-    CHECK(inside);
-    little.town.things.clear();
+    CHECK(same);
 }
 
 void TestCache()
@@ -889,7 +823,7 @@ int main()
     TestSmooth();
     TestWholeIsland();
     TestNothingToFind();
-    TestThings();
+    TestNoThings();
     TestCache();
     TestEveryView();
     InBothFaces([&] { TestEveryView(); });

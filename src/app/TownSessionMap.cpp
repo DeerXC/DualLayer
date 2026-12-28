@@ -264,11 +264,6 @@ MapScene TownSession::MakeMapScene(const Frame& frame) const
     scene.panX = m_mapPanX;
     scene.panZ = m_mapPanZ;
     scene.markerType = m_markerType;
-    for (std::size_t k = 0; k < m_town.things.size() && k < scene.thingOpen.size(); ++k)
-    {
-        scene.thingOpen[k] = m_things.Open(k);
-        scene.thingGone[k] = !m_things.Exists(k);
-    }
     for (const photo::Spot& spot : m_scene.Spots().All())
     {
         if (spot.placed && m_scene.Progress().Entered(spot.id))

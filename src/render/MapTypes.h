@@ -9,7 +9,6 @@
 #include "scene/Town.h"
 
 #include <algorithm>
-#include <array>
 #include <memory>
 #include <string>
 #include <vector>
@@ -50,8 +49,6 @@ struct MapScene
     bool circle = false; ///< help when stuck has named a place (DESIGN 10.9): a pencil circle at circleX, circleZ
     float circleX = 0.0f;
     float circleZ = 0.0f;
-    std::array<bool, 64> thingOpen{}; ///< which things of town.things are in their second state (opened, moved)
-    std::array<bool, 64> thingGone{}; ///< which things of town.things are not there yet (they come after another)
 };
 
 /// Where the paper is on the screen, and which part of the plan it shows.

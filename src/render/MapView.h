@@ -6,9 +6,8 @@
 // Ink:       the whole island is inked from the first frame: Nagi grew up there and knows all of it. No ring and no
 //            mark of a place to go to.
 // Holds:     the spots of the photos she has entered and, when help names a place, a circle there (docs/DESIGN.md 10.9),
-//            both in pencil; the player (an arrow that points the way the camera looks), the things that change in the
-//            state they are in (not the papers and the marks: they are what the player has to find), the markers the
-//            player left (six shapes, scene/MapMarkers.h). Never: a corner minimap, a list,
+//            both in pencil; the player (an arrow that points the way the camera looks), the markers the
+//            player left (six shapes, scene/MapMarkers.h). Never: a corner minimap, a list, what can be changed (docs/DESIGN.md 10.4),
 //            or what to do. No words but the names of places and the buttons.
 // View:      north is up. Zoom 1 shows the whole island, whatever sea the plan has round it; the player zooms in (up to 4 x) and moves the window.
 // Layers:    the ink (the part that costs) is kept in a MapCache and drawn again only when what it shows changes; the
@@ -16,8 +15,8 @@
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_map.cpp).
 // UNITS: screen pixels for the frame, metres for the world. Plan: x east, z north.
 // Files:     the plain data (MapScene, MapFrame, MapOption, MapCache) in render/MapTypes.h; the inks and FillField in
-//            render/MapPaint.h; the ink (BuildTerrain) in render/MapTerrain.h; the markers and the things (DrawMarker,
-//            DrawThings) in render/MapMarks.h. This file places the paper (ComputeMapFrame, the buttons) and draws the
+//            render/MapPaint.h; the ink (BuildTerrain) in render/MapTerrain.h; the markers (DrawMarker) in
+//            render/MapMarks.h. This file places the paper (ComputeMapFrame, the buttons) and draws the
 //            whole map (BuildMap).
 #pragma once
 
@@ -417,8 +416,6 @@ inline void BuildMap(OverlayBatch& b, const MapScene& s, const MapFrame& f, MapC
     {
         md::DrawInk(b, s, f, cache);
     }
-    // the things that change, as they are now
-    md::DrawThings(b, s, f, u);
     // the frame
     b.AddFrame(f.px, f.py, f.size, f.high, std::max(1.0f, std::round(f.page.h / 500.0f)), ink::Pencil(0.8f));
     md::DrawNorth(b, f, u);

@@ -1515,6 +1515,7 @@ The map is a page of the notebook (4), drawn as a printed guide map of the festi
 The names of the places the lines speak of are printed on it (`data/mapnames.tsv`), on their place or, where a photo, the arrow or a weightier name has it, under or over it; one with no room shows only when the map is zoomed.
 The window shows the land with 5 m of sea round it (`LandOf`, `render/MapView.h`) and is as wide as the page allows. Rejected: a square window over the whole plan, because the plan goes on over the sea and the island was a third of the page.
 An entered spot is a little instant photo with its hour. Rejected: a pencil ring, because a fresh reader took the rings for places to go to.
+What can be changed on the island (the knots, the cart, the awning) is not on the map. Rejected: a small red mark on each, because a fresh reader took them for goals or for a fault, and whoever understood them was told where to act before having looked; a legend, because a map drawn by somebody who lives here explains nothing.
 The buttons beside it are slips of paper with the cap of the key that does the same. Rejected: buttons and a second row for their keys, because the page then said everything twice.
 No fog: she grew up here and knows the whole island from the start.
 No marker posts in the world.
