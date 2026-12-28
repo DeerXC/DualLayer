@@ -127,7 +127,7 @@ void TownSession::PlayBeats(Frame& frame)
         places.push_back("tin_box");
     }
     // E goes on to the next line where it can mean nothing else: stopped, in a shot, or at the box while the photos are told
-    if (frame.usePressed && (m_beat.Locked() || m_shot.Active() || (m_beat.Playing() && !places.empty() && !m_opening)) && m_beat.Hurry())
+    if (frame.usePressed && (m_beat.Locked() || m_shot.Holds() || (m_beat.Playing() && !places.empty() && !m_opening)) && m_beat.Hurry())
     {
         frame.usePressed = false;
     }
@@ -455,7 +455,7 @@ void TownSession::ShowShot(const beats::Shot& shot)
 void TownSession::LetViewGo()
 {
     EndLook(true);
-    if (m_shot.Active() && !m_shot.GoesBack())
+    if (m_shot.Holds())
     {
         const follow::Settings s = FollowSettingsFrom(m_config);
         m_followPose.yaw = m_shot.Last().yaw; // from what is on the screen: only the eye goes back to her

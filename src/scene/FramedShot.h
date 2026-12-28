@@ -152,10 +152,16 @@ class FramedShot
         return m_active;
     }
 
-    /// On its way back to the follow camera.
+    /// On its way back to the follow camera: the way can be long, and what she does with E is hers again from its first moment.
     bool GoesBack() const
     {
         return m_active && m_time >= m_in + m_hold;
+    }
+
+    /// It has the picture, or is about to: E goes on with what is shown and does nothing else.
+    bool Holds() const
+    {
+        return m_active && !GoesBack();
     }
 
     /// 0 .. 1: how much of the view is the shot's now.

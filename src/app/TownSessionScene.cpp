@@ -131,7 +131,7 @@ void TownSession::PlayScene(Frame& frame)
     in.camera.dt = frame.dt;
     in.camera.raiseHeld = frame.raiseHeld;
     in.camera.shutterPressed = frame.shutterPressed;
-    in.camera.allowed = frame.walking && m_player.Grounded() && !m_wayBack.Sinking() && !m_shove.Holding() && (!m_shot.Active() || m_shot.GoesBack()) &&
+    in.camera.allowed = frame.walking && m_player.Grounded() && !m_wayBack.Sinking() && !m_shove.Holding() && !m_shot.Holds() &&
                         !m_gpu.models.Switching() && !m_talk.Running() && !m_boxShut && !sceneOfNight && !AtWork();
     in.camera.feet = here.feet;
     in.camera.yaw = here.yaw;
@@ -249,7 +249,7 @@ const link::Way* TownSession::WayHere(const Frame& frame) const
 {
     // the opening's own steps bring her up: E at the door before would take her past the tin box
     const bool free = !m_opening && frame.walking && m_player.Grounded() && !m_wayBack.Sinking() && !m_book.IsOpen() && !m_beat.Locked() &&
-                      !m_talk.Running() && !m_shot.Active() && !m_shove.Holding() && !m_knotWork.Busy() && !m_passage.Busy() &&
+                      !m_talk.Running() && !m_shot.Holds() && !m_shove.Holding() && !m_knotWork.Busy() && !m_passage.Busy() &&
                       m_scene.Ties().Held() == nullptr && m_scene.Camera().Reach() <= 0.0f && !m_gpu.models.Switching();
     return free ? m_links.Offer(m_player.Feet(), m_camera.Yaw()) : nullptr;
 }
@@ -298,7 +298,7 @@ void TownSession::ClimbOn(bool up, bool skip)
         m_passage.Leave();
         return;
     }
-    if (const link::View* seen = m_links.ViewOf(way.name); seen != nullptr && !m_shot.Active() && m_passage.Climbs())
+    if (const link::View* seen = m_links.ViewOf(way.name); seen != nullptr && !m_shot.Holds() && m_passage.Climbs())
     {
         constexpr float kLong = 60.0f; // UNITS: seconds: until she is up
         m_shot.Start(LookAt(seen->eye, seen->at), 0.8f, kLong, 0.0f);

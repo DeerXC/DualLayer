@@ -8,7 +8,7 @@
 394 wheel -4
 430 wheel 4
 472 look -400 0
-# the list, opened by the board, then a click on the tab of the photos and one on the map's
+# the list, opened by the board while the first view is still on its way back from the gallery (E is hers then), then a click on the tab of the photos and one on the map's
 480 tap E
 530 click 1342 294
 560 report photos

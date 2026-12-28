@@ -422,6 +422,28 @@ void TestZoom()
     at.distance = s.farDistance;
     CHECK(Near(FromTop(at, pivot, -0.15f, at.distance, follow::RestFovDeg(at), pivot), 0.56f, 0.01f));
 }
+/// E is the shot's while it has the picture, and hers from the first moment of the way back, however long that is.
+void TestHoldsKeys()
+{
+    for (const float away : {1.0f, 50.0f}) // UNITS: metres from her to the shot
+    {
+        const dl::CameraPose follow{{0.0f, 2.0f, 0.0f}, 0.0f, 0.0f};
+        dl::FramedShot shot;
+        CHECK(!shot.Holds());
+        shot.Start({{away, 2.0f, 0.0f}, 0.0f, 0.0f, 2.0f}, 0.0f, 2.0f, 0.6f);
+        shot.View(follow);
+        CHECK(shot.Holds());
+        float holds = 0.0f;
+        float back = 0.0f;
+        for (; shot.Active() && holds + back < 60.0f; shot.Update(0.01f), shot.View(follow))
+        {
+            CHECK(shot.Holds() != shot.GoesBack());
+            (shot.Holds() ? holds : back) += 0.01f;
+        }
+        CHECK(Near(holds, 2.0f, 0.05f) && back >= 0.59f && (away < 10.0f || back > 5.0f) && !shot.Holds());
+    }
+}
+
 } // namespace
 
 void TestFramedShot()
@@ -612,6 +634,7 @@ int main()
     TestFramedShot();
     TestShotPace();
     TestShotRelease();
+    TestHoldsKeys();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
