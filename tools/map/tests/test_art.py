@@ -691,7 +691,7 @@ class ArtTest(unittest.TestCase):
         glass = [w for w in cut if w.role == M.ROLE_ID["glass"]]
         self.assertEqual(sum(len(w.indices) for w in glass), sum(len(m.indices) for m in office if m.role == M.ROLE_ID["glass"]))   # no triangle lost
         widths = [np.ptp(w.positions[:, :2], axis=0).max() for w in glass]
-        self.assertEqual(len(glass), 13)                                          # 10 windows of panes, two dormers and a lamp's glass
+        self.assertEqual(len(glass), 15)                                          # 10 windows of panes, two dormers, two roof lights and a lamp's glass
         self.assertTrue(max(widths) < 3.0, max(widths))
         self.assertTrue(sum(w > 0.8 for w in widths) >= 8, widths)                # the panes of a window kept together
         night = art.night_glass("office", cut)
