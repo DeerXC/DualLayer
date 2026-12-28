@@ -32,17 +32,26 @@ PL = spec.PLAIN
 PAD = spec.QUAY_Z
 WASH, TILE, TRIM, _SHUTTERS = planhouse.quay_look("office")       # its mint wall, slate roof and teal doors and shutters (spec.QUAY_LOOK, DESIGN 6.12)
 # the rooms: the furniture; paper; the ledgers' spines; the lifebelt; the lit glass of the one lamp
-WOOD_IN = (0.46, 0.35, 0.25)
-PAPER = (0.90, 0.86, 0.74)
-CHART = (0.86, 0.82, 0.70)                                        # the chart of the harbour on the north wall: its paper (the land) and its sea
-CHART_SEA = (0.56, 0.68, 0.72)
-SPINES = ((0.52, 0.20, 0.16), (0.24, 0.36, 0.30), (0.26, 0.32, 0.46), (0.60, 0.46, 0.26))
+# the rooms are of one family of colour, warm wood under a cream wall, and have one accent, the teal of the office's doors: it marks what the room is for (the radio's place)
+WOOD_IN = (0.62, 0.40, 0.21)                                      # what stands in the room
+WOOD_DARK = (0.42, 0.25, 0.14)                                    # its frame: beams, panels of the wall, plinths and cornices
+FLOOR = (0.72, 0.52, 0.31)                                        # the planks, lighter than what stands on them
+LINING = (0.99, 0.87, 0.665)
+ACCENT = (0.18, 0.43, 0.43)
+HATCH = dict(x=((0.02, 1.02), (2.70, 3.58)), v=(0.15, 0.50), open=100.0)      # the roof lights, over the floor and over the table: x of each, from and to of the way up the front slope, degrees a lid stands open
+PANEL = 0.86                                                      # UNITS: metres: how high the wood on the walls of the upper room is
+PAPER = (0.98, 0.92, 0.72)
+CHART = (0.95, 0.86, 0.62)                                        # the chart of the harbour on the north wall: its paper (the land) and its sea
+CHART_SEA = (0.50, 0.68, 0.68)
+SPINES = ((0.52, 0.24, 0.16), (0.44, 0.30, 0.20), (0.68, 0.50, 0.28), ACCENT)      # the last one stands in few places
+ROW = (0, 0, 1, 1, 2)                                             # what a set of ledgers is bound in, by chance: never the accent
 BELT = ((0.78, 0.24, 0.18), (0.92, 0.90, 0.84))
 LIT = (0.98, 0.80, 0.50)
-RUG = ((0.46, 0.22, 0.18), (0.42, 0.35, 0.28), (0.20, 0.30, 0.36))    # the rugs of the upper room: field, border, the globe's sea
+RUG = (ACCENT, (0.80, 0.70, 0.52))                                # the rug under the radio's table: field, border
+RUG_WARM = (0.64, 0.33, 0.18)                                     # ... and the field of the one before the press
 NAVY = (0.16, 0.27, 0.46)        # the field of the shield and of the board over the door: a step the mint wall does not have
 BRASS = (0.72, 0.56, 0.24)
-RADIO, RADIO_PANEL = (0.40, 0.46, 0.42), (0.62, 0.64, 0.56)                # the radio's enamel, and its panel a step lighter
+RADIO, RADIO_PANEL = (0.24, 0.46, 0.44), (0.80, 0.76, 0.60)                # the radio's enamel, and its panel a step lighter
 
 
 def frames():
@@ -169,12 +178,13 @@ def materials(M):
                 trim=kit.flat("trim_office_A", TRIM), roof=kit.flat("tile_office_A", TILE),
                 roof_under=kit.flat("roof_under_office", kit.ROOF_UNDER, both=True), ridge=kit.flat("tile_office_ridge_A", kit.lighter(TILE, 0.2)),
                 **planhouse.mouldings("office_A", WASH),
-                wood_in=kit.flat("timber_office_in_A", WOOD_IN), chart=kit.flat("office_chart_A", CHART), chart_sea=kit.flat("office_chart_sea", CHART_SEA),
+                wood_in=kit.flat("trim_office_wood_A", WOOD_IN), wood_dark=kit.flat("trim_office_dark_A", WOOD_DARK), floor=kit.flat("lining_office_floor_A", FLOOR),
+                lining=kit.flat("trim_office_lining_A", LINING), panel=kit.flat("lining_office_panel_A", WOOD_DARK), chart=kit.flat("office_chart_A", CHART), chart_sea=kit.flat("office_chart_sea", CHART_SEA),
                 paper=kit.flat("office_paper_A", PAPER), lit=kit.flat("lamp_glass_office", LIT),
-                rug=kit.flat("office_rug_A", RUG[0]), rug_edge=kit.flat("office_rug_edge_A", RUG[1]),
-                navy=kit.flat("trim_office_navy_A", NAVY), globe=kit.flat("office_globe", RUG[2]), brass=kit.flat("office_brass", BRASS),
-                spines=[kit.flat("office_spine_%d_A" % k, c) for k, c in enumerate(SPINES)],
-                radio=kit.flat("office_radio_A", RADIO), radio_panel=kit.flat("office_radio_panel_A", RADIO_PANEL),
+                rug=kit.flat("trim_office_rug_A", RUG[0]), rug_edge=kit.flat("trim_office_rug_edge_A", RUG[1]),
+                navy=kit.flat("trim_office_navy_A", NAVY), globe=kit.flat("trim_office_globe_A", ACCENT), rug_warm=kit.flat("trim_office_rug_warm_A", RUG_WARM), brass=kit.flat("office_brass", BRASS),
+                spines=[kit.flat("trim_office_spine_%d_A" % k, c) for k, c in enumerate(SPINES)],
+                radio=kit.flat("trim_office_radio_A", RADIO), radio_panel=kit.flat("office_radio_panel_A", RADIO_PANEL),
                 belt_red=kit.flat("office_belt_red_A", BELT[0]), belt_white=kit.flat("office_belt_white_A", BELT[1]))
 
 
@@ -184,7 +194,13 @@ def roof(b, Mm):
     t = 0.10                                                       # how far the slopes stand over the plan's faces
     lift, drop = Vector((0, 0, t)), Vector((0, 0, 0.01))
     slopes, _gables = OS.roof()
-    for f in slopes:
+    v0, v1 = HATCH["v"]
+    A, B, _C, D = (Vector(p) for p in slopes[0])
+    on = lambda x, v: Vector((x, *((A + (D - A) * v).yz)))                 # the point of the front slope at x, the part v of the way from the eave to the ridge
+    at = [A.x, *(x for hole in HATCH["x"] for x in hole), B.x]             # the slope between its holes, and under and over each
+    parts = [(p, q, 0, 1) for p, q in zip(at[::2], at[1::2])] + [(*hole, *part) for hole in HATCH["x"] for part in ((0, v0), (v1, 1))]
+    front = [[on(p, low), on(q, low), on(q, high), on(p, high)] for p, q, low, high in parts]
+    for f in (*front, slopes[1]):
         f = [Vector(p) for p in f]
         b.quad(Mm["roof"], [p + lift for p in f])
         b.quad(Mm["roof_under"], [p - drop for p in reversed(f)])
@@ -194,6 +210,23 @@ def roof(b, Mm):
     ym = O["y0"] + O["depth"] / 2
     top = slopes[0][2][2] + t
     b.box(Mm["ridge"], x0 - ov - 0.05, x1 + ov + 0.05, ym - 0.12, ym + 0.12, top - 0.06, top + 0.08)
+
+
+def hatch(b, Mm, x0, x1):
+    """A roof light (HATCH) from x0 to x1: a kerb round its hole in the front slope and its lid of two panes thrown open on the hinge at its upper edge. WHY open: a pane
+    throws a shadow like a tile, and what it is for is the sun of noon on the table."""
+    A, _B, _C, D = (Vector(p) for p in OS.roof()[0][0])
+    pitch, (v0, v1) = math.radians(O["pitch"]), HATCH["v"]
+    at = lambda v: A + (D - A) * v
+    low, high, xm = at(v0), at(v1), (x0 + x1) / 2
+    long, wide, t = (high - low).length, x1 - x0, 0.07
+    m = Matrix.Translation((xm, *((low + high) / 2).yz)) @ Matrix.Rotation(pitch, 4, "X")
+    for u, v, su, sv in ((-wide / 2, 0, t, long + t), (wide / 2, 0, t, long + t), (0, -long / 2, wide + t, t), (0, long / 2, wide + t, t)):
+        b.cube(Mm["frame"], m @ Matrix.Translation((u, v, 0.06)), (su, sv, 0.34))
+    lid = Matrix.Translation((xm, *high.yz)) @ Matrix.Rotation(pitch - math.radians(HATCH["open"]), 4, "X") @ Matrix.Translation((0, -long / 2, 0.24))
+    for u, v, su, sv in ((-wide / 2, 0, t, long + t), (0, 0, 0.05, long), (wide / 2, 0, t, long + t), (0, -long / 2, wide + t, t), (0, long / 2, wide + t, t)):
+        b.cube(Mm["frame"], lid @ Matrix.Translation((u, v, 0)), (su, sv, 0.05))
+    b.cube(Mm["glass"], lid, (wide, long, 0.02))
 
 
 def lookout(b, Mm, eave):
@@ -274,13 +307,24 @@ def chair(b, mat, u, v, z, turn=0.0):
     b.cube(mat, m @ Matrix.Translation((0.0, 0.2, 0.78)), (0.4, 0.03, 0.18))    # the back's rail
 
 
+def ledger_sets(Mm, v0, v1, rng):
+    """The ledgers of a board from v0 to v1: (from, thick, high, material, how far back). They stand in sets of one binding, height and thickness, since a shelf of single books of every colour is
+    noise and a few broad blocks are read at once; a gap between two sets, and the last ledger of a set now and then drawn out a little."""
+    v = v0
+    while v < v1:
+        mat, t, h, n = Mm["spines"][rng.choice(ROW)], rng.uniform(0.07, 0.10), rng.uniform(0.23, 0.29), rng.randint(4, 7)
+        for k in range(n):
+            if v + t > v1:
+                return
+            yield v, t, h, mat, 0.05 if k == n - 1 else 0.02
+            v += t + 0.006
+        v += rng.choice((0.0, 0.05, 0.14))
+
+
 def books(b, Mm, v0, v1, u0, u1, z, rng, fill=0.8):
     """A row of ledgers standing on a board at z, along v from v0 over `fill` of the way to v1, u0 to u1 deep (a shelf on the west wall)."""
-    v = v0
-    while v < v0 + fill * (v1 - v0):
-        t, h = rng.uniform(0.05, 0.09), rng.uniform(0.24, 0.34)
-        b.box(rng.choice(Mm["spines"]), u0 + 0.03, u1 - rng.uniform(0.02, 0.08), v, v + t, z, z + h)
-        v += t + 0.006
+    for at, t, h, mat, back in ledger_sets(Mm, v0, v0 + fill * (v1 - v0), rng):
+        b.box(mat, u0 + 0.03, u1 - 0.02 - back, at, at + t, z, z + h)
 
 
 def ledger_shelves(b, Mm, wall):
@@ -291,7 +335,9 @@ def ledger_shelves(b, Mm, wall):
         back = wall + into - N["deep"]                                             # the front edge of the boards
         u0, u1, step = u - N["wide"] / 2, u + N["wide"] / 2, h / N["boards"]
         b.box(Mm["timber"], u0 - 0.06, u1 + 0.06, back - 0.05, back + 0.02 if into else wall, z - 0.06, z)
-        if not into:
+        if into:
+            b.box(Mm["wood_dark"], u0, u1, wall + into - 0.02, wall + into, z, z + h)                       # (the back of the hole in the wall)
+        else:
             b.box(Mm["timber"], u0 - 0.06, u1 + 0.06, back - 0.03, wall, z + h, z + h + 0.05)
             for a in (u0 - 0.04, u1):
                 b.box(Mm["timber"], a, a + 0.04, back, wall, z, z + h)
@@ -301,10 +347,8 @@ def ledger_shelves(b, Mm, wall):
             if (k + row) % 4 == 2:
                 b.box(Mm["crate"], u1 - 0.55, u1 - 0.12, back + 0.03, back + N["deep"] - 0.02, zz + 0.03, zz + 0.29)
             at, end = u0 + 0.04, u0 + N["wide"] * (0.38 if (k + row) % 4 == 2 else rng.uniform(0.6, 0.95))
-            while at < end:
-                t, tall = rng.uniform(0.05, 0.09), rng.uniform(0.24, 0.34)
-                b.box(rng.choice(Mm["spines"]), at, at + t, back + rng.uniform(0.02, 0.06), back + N["deep"] - 0.02, zz + 0.03, zz + 0.03 + tall)
-                at += t + 0.006
+            for v, t, tall, mat, in_ in ledger_sets(Mm, at, end, rng):
+                b.box(mat, v, v + t, back + in_, back + N["deep"] - 0.02, zz + 0.03, zz + 0.03 + tall)
 
 
 def rooms(b, Mm, xm):
@@ -415,46 +459,51 @@ def rooms(b, Mm, xm):
     b.tube(Mm["iron"], (lu, lv, lz - 0.14), (lu, lv, lz - 0.1), 0.08, n=8)
 
     # ---- the upper room: the floor of the plan on its planks, the tie beams and rafters under the roof
-    b.box(timber, *blk["upper floor"])
+    dark = Mm["wood_dark"]
+    b.box(dark, *blk["upper floor"])
     u = e0
     while u < e1 - 1e-3:
-        uu = min(u + 0.2, e1)
-        b.box(wood, u + 0.004, uu - 0.004, f0, back, sill - 0.004, sill + 0.006)
+        uu = min(u + 0.34, e1)
+        b.box(Mm["floor"], u + 0.004, uu - 0.004, f0, back, sill - 0.004, sill + 0.006)
         u = uu
     tanp, ov = math.tan(math.radians(O["pitch"])), O["eave_out"]
     under = eave + (d / 2 + ov) * tanp - 0.06                                     # the roof's underside at the ridge (OS.roof), less a little
     for uc in (-2.8, 0.0, 2.8):                                                   # three trusses: a tie beam at the eave, a king post, two braces
-        b.box(timber, uc - 0.13, uc + 0.13, f0, back, eave - 0.26, eave)
-        b.box(timber, uc - 0.09, uc + 0.09, d / 2 - 0.09, d / 2 + 0.09, eave, under - 0.24)
+        b.box(dark, uc - 0.13, uc + 0.13, f0, back, eave - 0.26, eave)
+        b.box(dark, uc - 0.09, uc + 0.09, d / 2 - 0.09, d / 2 + 0.09, eave, under - 0.24)
         for sg in (-1.0, 1.0):
-            b.tube(timber, (uc, d / 2 + sg * 2.2, eave), (uc, d / 2 + sg * 0.1, eave + 1.25), 0.08, n=4)
+            b.tube(dark, (uc, d / 2 + sg * 2.2, eave), (uc, d / 2 + sg * 0.1, eave + 1.25), 0.08, n=4)
     for vv, rr, mat in ((d / 2 - 1.5, 0.05, wood), (d / 2 - 1.2, 0.17, Mm["paper"]), (d / 2 + 1.4, 0.05, wood), (d / 2 + 1.6, 0.045, wood)):
         b.tube(mat, (-3.6, vv, eave + rr), (3.4 - 4.0 * rr, vv, eave + rr), rr, n=8)   # laid up on the tie beams: spars, oars, a furled sail
-    b.box(timber, e0, e1, d / 2 - 0.09, d / 2 + 0.09, under - 0.24, under)       # the ridge beam
+    for (a, c) in ((e0, e0 + 0.12), (e1 - 0.12, e1)):                             # the plate on each side wall that the gable stands on
+        b.box(dark, a, c, f0, back, eave - 0.2, eave + 0.02)
+    b.box(dark, e0, e1, d / 2 - 0.09, d / 2 + 0.09, under - 0.24, under)       # the ridge beam
     uc = e0 + 0.3
     while uc < e1:                                                                # the rafters of both slopes, under the roof's plane
         for vv in (f0, back):
-            b.tube(timber, (uc, vv, eave + (f0 + ov) * tanp - 0.06), (uc, d / 2, under - 0.02), 0.06, n=4)
+            b.tube(dark, (uc, vv, eave + (f0 + ov) * tanp - 0.06), (uc, d / 2, under - 0.02), 0.06, n=4)
         uc += 1.2
     # ---- the upper room's things: large pieces on the walls, the table with the radio the focus, rugs that make two places of the floor
-    def rug(u0, u1, v0, v1):
-        b.box(Mm["rug_edge"], u0, u1, v0, v1, sill + 0.006, sill + 0.016)
-        b.box(Mm["rug"], u0 + 0.18, u1 - 0.18, v0 + 0.18, v1 - 0.18, sill + 0.016, sill + 0.02)
-        b.box(Mm["rug_edge"], u0 + 0.5, u1 - 0.5, v0 + 0.5, v1 - 0.5, sill + 0.02, sill + 0.023)
-        b.box(Mm["rug"], u0 + 0.58, u1 - 0.58, v0 + 0.58, v1 - 0.58, sill + 0.023, sill + 0.026)
+    def rug(mat, u0, u1, v0, v1):
+        b.box(Mm["rug_edge"], u0, u1, v0, v1, sill + 0.006, sill + 0.022)
+        b.box(mat, u0 + 0.14, u1 - 0.14, v0 + 0.14, v1 - 0.14, sill + 0.022, sill + 0.028)
 
     # the table (the plan's) by the door: a thick top on an apron and six turned legs, the radio on it, the lamp; two chairs, a stool
     a0, a1, c0, c1, z0, z1 = blk["table"]
-    rug(a0 - 0.9, min(a1 + 0.6, e1 - 0.12), c0 - 0.8, c1 + 1.1)
-    b.box(wood, a0 - 0.05, a1 + 0.05, c0 - 0.05, c1 + 0.05, z1 - 0.07, z1)
-    b.box(timber, a0 + 0.08, a1 - 0.08, c0 + 0.08, c1 - 0.08, z1 - 0.22, z1 - 0.07)
+    rug(Mm["rug"], a0 - 0.9, min(a1 + 0.6, e1 - 0.12), c0 - 0.8, c1 + 1.1)
+    b.box(wood, a0 - 0.05, a1 + 0.05, c0 - 0.05, c1 + 0.05, z1 - 0.09, z1)
+    b.box(dark, a0 + 0.08, a1 - 0.08, c0 + 0.08, c1 - 0.08, z1 - 0.24, z1 - 0.09)
     for a in (a0 + 0.1, (a0 + a1) / 2 - 0.05, a1 - 0.2):
         for c in (c0 + 0.1, c1 - 0.2):
-            b.box(wood, a, a + 0.1, c, c + 0.1, z0, z1 - 0.22)
-    b.box(timber, a0 + 0.12, a1 - 0.12, (c0 + c1) / 2 - 0.04, (c0 + c1) / 2 + 0.04, z0 + 0.14, z0 + 0.2)
+            b.box(wood, a, a + 0.13, c, c + 0.13, z0, z1 - 0.24)
+    b.box(dark, a0 + 0.12, a1 - 0.12, (c0 + c1) / 2 - 0.04, (c0 + c1) / 2 + 0.04, z0 + 0.14, z0 + 0.2)
     radio(b, Mm, z1, xm)
     b.box(Mm["spines"][0], a1 - 0.45, a1 - 0.15, c1 - 0.32, c1 - 0.1, z1, z1 + 0.06)                         # a ledger, and beside it the sheets not yet written on
-    b.box(Mm["paper"], a1 - 0.95, a1 - 0.65, c1 - 0.5, c1 - 0.1, z1, z1 + 0.03)
+    cu0, cu1, cv0, cv1 = a1 - 1.32, a1 - 0.55, c0 + 0.12, c0 + 0.68                                         # the chart of the day under the lamp, held down by its rule and a cup
+    b.box(Mm["chart"], cu0, cu1, cv0, cv1, z1, z1 + 0.006)
+    b.box(Mm["chart_sea"], cu0 + 0.06, cu1 - 0.2, cv0 + 0.06, cv1 - 0.06, z1 + 0.006, z1 + 0.009)
+    b.box(Mm["brass"], cu0 + 0.05, cu0 + 0.55, cv0 + 0.1, cv0 + 0.15, z1 + 0.009, z1 + 0.024)
+    b.tube(Mm["spines"][0], (cu1 - 0.08, cv1 - 0.08, z1 + 0.006), (cu1 - 0.08, cv1 - 0.08, z1 + 0.12), 0.05, n=16)
     chair(b, wood, sum(O["radio"]["x"]) / 2 - xm, c0 - 0.42, sill, turn=math.pi)                            # before the radio, its back to the windows of the front
     chair(b, wood, (a0 + a1) / 2 + 0.55, c1 + 0.55, sill, turn=0.25)
     su, sv = a0 - 0.5, c0 + 0.5                                                   # a three-legged stool at its end
@@ -471,13 +520,13 @@ def rooms(b, Mm, xm):
     # the press (the plan's) on the north wall: a plinth, the body, a cornice, two panelled doors, rolled charts on top;
     # a rug in front of it
     p0, p1, q0, q1, z0, z1 = blk["press"]
-    rug(p0 - 0.3, p1 + 0.3, q0 - 2.3, q0 - 0.25)
-    b.box(timber, p0 - 0.03, p1 + 0.03, q0 - 0.03, q1, z0, z0 + 0.14)
+    rug(Mm["rug_warm"], p0 - 0.3, p1 + 0.3, q0 - 2.3, q0 - 0.25)
+    b.box(dark, p0 - 0.03, p1 + 0.03, q0 - 0.03, q1, z0, z0 + 0.14)
     b.box(wood, p0, p1, q0, q1, z0 + 0.14, z1 - 0.1)
-    b.box(timber, p0 - 0.06, p1 + 0.06, q0 - 0.06, q1, z1 - 0.1, z1)
+    b.box(dark, p0 - 0.06, p1 + 0.06, q0 - 0.06, q1, z1 - 0.1, z1)
     pm = (p0 + p1) / 2
     for (a, c) in ((p0 + 0.08, pm - 0.02), (pm + 0.02, p1 - 0.08)):
-        b.box(Mm["door"], a, c, q0 - 0.02, q0, z0 + 0.22, z1 - 0.18)
+        b.box(dark, a, c, q0 - 0.02, q0, z0 + 0.22, z1 - 0.18)
         for (zz0, zz1) in ((z0 + 0.32, z0 + 1.1), (z0 + 1.2, z1 - 0.28)):
             b.box(wood, a + 0.1, c - 0.1, q0 - 0.03, q0 - 0.02, zz0, zz1)
     for a in (pm - 0.07, pm + 0.05):
@@ -490,7 +539,7 @@ def rooms(b, Mm, xm):
     h0, h1, g0, g1, z0, z1 = blk["ledgers"]
     for g in (g0, (g0 + g1) / 2 - 0.03, g1 - 0.06):
         b.box(wood, h0, h1, g, g + 0.06, z0, z1)
-    b.box(timber, h0, h1 + 0.04, g0 - 0.04, g1 + 0.04, z1, z1 + 0.07)
+    b.box(dark, h0, h1 + 0.04, g0 - 0.04, g1 + 0.04, z1, z1 + 0.07)
     for k in range(7):
         zz = z0 + 0.08 + 0.36 * k
         b.box(wood, h0, h1, g0, g1, zz, zz + 0.04)
@@ -503,7 +552,7 @@ def rooms(b, Mm, xm):
 
     # the rack of rolled charts (the plan's) on the north wall: pigeonholes, a roll in most
     n0, n1, m0, m1, z0, z1 = blk["charts"]
-    b.box(timber, n0, n1, m1 - 0.03, m1, z0, z1)
+    b.box(dark, n0, n1, m1 - 0.03, m1, z0, z1)
     cols, rows = 6, 5
     for k in range(cols + 1):
         a = n0 + (n1 - n0 - 0.05) * k / cols
@@ -524,10 +573,10 @@ def rooms(b, Mm, xm):
     # the chest of chart drawers (the plan's) on the east wall: a top, six wide drawers with brass pulls; on it a globe and ledgers; over it a chart
     d0, d1, w0, w1, z0, z1 = blk["drawers"]
     b.box(wood, d0, d1, w0, w1, z0, z1 - 0.05)
-    b.box(timber, d0 - 0.05, d1, w0 - 0.05, w1 + 0.05, z1 - 0.05, z1)
+    b.box(dark, d0 - 0.05, d1, w0 - 0.05, w1 + 0.05, z1 - 0.05, z1)
     for k in range(6):
         zz = z0 + 0.08 + (z1 - z0 - 0.16) * k / 6
-        b.box(Mm["door"], d0 - 0.015, d0, w0 + 0.06, w1 - 0.06, zz, zz + (z1 - z0 - 0.16) / 6 - 0.025)
+        b.box(dark, d0 - 0.015, d0, w0 + 0.06, w1 - 0.06, zz, zz + (z1 - z0 - 0.16) / 6 - 0.025)
         for w in (w0 + 0.6, w1 - 0.7):
             b.box(Mm["brass"], d0 - 0.03, d0 - 0.015, w, w + 0.1, zz + 0.06, zz + 0.08)
     gw = w0 + 0.45
@@ -535,23 +584,24 @@ def rooms(b, Mm, xm):
     b.sphere(Mm["globe"], ((d0 + d1) / 2, gw, z1 + 0.36), 0.25, subdiv=2)
     b.tube(Mm["brass"], ((d0 + d1) / 2, gw, z1 + 0.1), ((d0 + d1) / 2, gw, z1 + 0.64), 0.012, n=4)
     for k in range(4):
-        b.box(Mm["spines"][k % 4], d0 + 0.12 + 0.02 * (k % 2), d1 - 0.1, w1 - 0.75, w1 - 0.35, z1 + 0.07 * k, z1 + 0.07 * (k + 1))
+        b.box(Mm["spines"][k % 3], d0 + 0.12 + 0.02 * (k % 2), d1 - 0.1, w1 - 0.75, w1 - 0.35, z1 + 0.07 * k, z1 + 0.07 * (k + 1))
     ev = sorted(u_ + d / 2 for (u_, z_, h_) in side_windows("east") if z_ > sill)    # the chart hangs on the pier between two of the east windows
     k0, k1, cz0, cz1 = ev[1] + 0.62, ev[2] - 0.62, sill + 1.3, sill + 2.9
-    b.box(Mm["door"], e1 - 0.012, e1, k0 - 0.06, k1 + 0.06, cz0 - 0.06, cz1 + 0.06)
-    b.box(Mm["chart"], e1 - 0.018, e1 - 0.012, k0, k1, cz0, cz1)
-    b.box(Mm["chart_sea"], e1 - 0.024, e1 - 0.018, k0 + 0.1, k1 - 0.45, cz0 + 0.12, cz1 - 0.6)
+    face = e1 - 0.015                                                             # (of the lining)
+    b.box(dark, face - 0.012, face, k0 - 0.06, k1 + 0.06, cz0 - 0.06, cz1 + 0.06)
+    b.box(Mm["chart"], face - 0.018, face - 0.012, k0, k1, cz0, cz1)
+    b.box(Mm["chart_sea"], face - 0.024, face - 0.018, k0 + 0.1, k1 - 0.45, cz0 + 0.12, cz1 - 0.6)
 
     # the chests of records (the plan's) on the west wall, two side by side with their iron bands; ledgers left on one, a third chest before them
     h0, h1, g0, g1, z0, z1 = blk["chests"]
     gm = (g0 + g1) / 2
     for (a, c) in ((g0, gm - 0.04), (gm + 0.04, g1)):
         b.box(wood, h0, h1, a, c, z0, z1 - 0.08)
-        b.box(Mm["door"], h0 - 0.012, h1 + 0.012, a - 0.012, c + 0.012, z1 - 0.08, z1)
+        b.box(dark, h0 - 0.012, h1 + 0.012, a - 0.012, c + 0.012, z1 - 0.08, z1)
         for t in (a + 0.14, c - 0.2):
             b.box(Mm["iron"], h0 - 0.014, h1 + 0.014, t, t + 0.05, z0 + 0.02, z1 - 0.08)
     for k in range(3):
-        b.box(Mm["spines"][(k + 1) % 4], h0 + 0.15, h0 + 0.55, g0 + 0.2 + 0.03 * k, g0 + 0.5 + 0.03 * k, z1 + 0.06 * k, z1 + 0.06 * (k + 1))
+        b.box(Mm["spines"][(k + 1) % 3], h0 + 0.15, h0 + 0.55, g0 + 0.2 + 0.03 * k, g0 + 0.5 + 0.03 * k, z1 + 0.06 * k, z1 + 0.06 * (k + 1))
 
 
 DORMERS = (-1.0, 2.0)                                            # x of the dormers on the front slope, over the windows of the upper room and clear of the hood
@@ -596,6 +646,21 @@ def build(M, reveal, frame_w):
     for name in ("east", "west"):
         kit.cut_block("office_%s_A" % name, wash, F[name], -d / 2 + W, d / 2 - W, 0.0, W, z0, eave,
                       [win_cut(*wn) for wn in side_windows(name)])
+    # ---- the lining of the upper room: panels of dark wood up to the sills of the windows, cream over them to the eave, on every inner face
+    shelf_cuts = [(Matrix.Translation((u, W, z + h / 2)) @ Matrix.Diagonal((O["shelves"]["wide"], 1.0, h, 1)), 0.0) for (u, z, h, into) in shelves() if into]
+    for name, half, holes in (("south", hw - W, cuts), ("north", hw - W, shelf_cuts), ("east", d / 2 - W, [win_cut(*wn) for wn in side_windows("east")]), ("west", d / 2 - W, [])):
+        for part, mat, low, high, out in (("panel", Mm["panel"], sill, sill + PANEL, 0.03), ("lining", Mm["lining"], sill + PANEL, eave, 0.015), ("rail", Mm["panel"], sill + PANEL - 0.05, sill + PANEL + 0.05, 0.06)):
+            kit.cut_block("office_%s_%s_A" % (name, part), mat, F[name], -half, half, W - 0.01, W + out, low, high, holes)
+    for name, wins in (("south", front_windows), ("east", side_windows("east")), ("west", side_windows("west"))):        # a casing of wood in the hole of each of its windows
+        b = kit.Builder(F[name], soft=0.012)
+        for u, z, h in wins:
+            if z < sill:
+                continue
+            for u0, u1, z0_, z1_ in ((u - 0.5, u - 0.47, z, z + h), (u + 0.47, u + 0.5, z, z + h), (u - 0.5, u + 0.5, z + h - 0.03, z + h), (u - 0.5, u + 0.5, z, z + 0.03)):
+                b.box(Mm["wood_in"], u0, u1, 0.12, W + 0.05, z0_, z1_)
+            for u0, u1, z0_, z1_ in ((u - 0.62, u - 0.48, z - 0.12, z + h + 0.12), (u + 0.48, u + 0.62, z - 0.12, z + h + 0.12), (u - 0.62, u + 0.62, z + h - 0.02, z + h + 0.12), (u - 0.7, u + 0.7, z - 0.12, z + 0.02)):
+                b.box(Mm["wood_in"], u0, u1, W + 0.01, W + 0.06, z0_, z1_)
+        b.objects("office_%s_casing_A" % name)
     # ---- each wall's face: windows, the base, and the trim of the wall's tone: a band at the upper floor, the cornice, quoins at the corners
     for name, frame in F.items():
         b = kit.Builder(frame)
@@ -627,9 +692,11 @@ def build(M, reveal, frame_w):
         for inner in (False, True):                                                                  # the outer face looks out (+u east, -u west), the inner in
             u = s * (hw - W) if inner else s * hw
             pts = [(u, 0.0, eave), (u, d, eave), (u, d / 2, eave + rise), (u, d / 2, eave + rise)]   # in this order a face looks to +u
-            b.quad(wash, pts if (s > 0) != inner else pts[::-1])
+            b.quad(Mm["lining"] if inner else wash, pts if (s > 0) != inner else pts[::-1])
     r = kit.Builder(Matrix.Identity(4))
     roof(r, Mm)
+    for x0, x1 in HATCH["x"]:
+        hatch(r, Mm, x0, x1)
     r.objects("office_roof_A")
     r = kit.Builder(F["south"])
     lookout(r, Mm, eave)
@@ -658,6 +725,7 @@ def build(M, reveal, frame_w):
     leaf = Matrix.Translation((gd[0] + 0.03, W + (gd[1] - gd[0]) / 2, PAD + O["door_h"] / 2 - 0.01))
     b.cube(Mm["trim"], leaf, (0.05, gd[1] - gd[0] - 0.04, O["door_h"] - 0.04))
     b.objects("office_front_A")
-    r = kit.Builder(F["south"])                                                                        # ---- inside: the two rooms
+    worn = {Mm[k]: kit.flat("trim_office_%s_rim_A" % k, kit.lighter(c, 0.3)) for k, c in (("wood_in", WOOD_IN), ("wood_dark", WOOD_DARK))}
+    r = kit.Builder(F["south"], soft=0.025, rims=worn)                                                 # ---- inside: the two rooms
     rooms(r, Mm, xm)
     r.objects("office_rooms_A")

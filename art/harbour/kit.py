@@ -17,7 +17,7 @@ from island import spec          # (every look.py puts tools/map on the path bef
 # the materials whose faces take the occlusion map (tools/art/export.py): the large faces, where a darker foot, reveal or eave shows: walls, the undersides
 # of the eaves, steps, doors, walls and floors of boards. The many small boxes (tiles, painted frames, sills, louvres, leaves, iron) would fill the map
 # with the margins of their islands and are finer than its pixels; they do without it.
-MAPPED = ("wash", "base", "roof_under", "step", "door", "store_door", "rubble", "terrace", "boards")
+MAPPED = ("wash", "lining", "base", "roof_under", "step", "door", "store_door", "rubble", "terrace", "boards")
 
 
 def sides(m, both):
@@ -56,10 +56,13 @@ def lighter(colour, step=TONE_STEP):
 
 # ---------------------------------------------------------------------------------------------------- the builder
 class Builder:
-    """Boxes, quads, tubes and spheres into one bmesh per material, then one object per material in the frame of the house."""
+    """Boxes, quads, tubes and spheres into one bmesh per material, then one object per material in the frame of the house. `soft`: metres that the edges of a box are worn off (less
+    on a small one); `rims`: the material of the worn edge of a material, a step lighter, for those that have one."""
 
-    def __init__(self, frame):
+    def __init__(self, frame, soft=0.0, rims=None):
         self.frame = frame
+        self.soft = soft
+        self.rims = rims or {}
         self.meshes = {}
         self.plants = []
 
@@ -70,7 +73,12 @@ class Builder:
 
     def cube(self, mat, matrix, size):
         """A box of `size` (u, v, z) whose middle and turn are `matrix`."""
-        bmesh.ops.create_cube(self.bm(mat), size=1.0, matrix=matrix @ Matrix.Diagonal((*size, 1.0)))
+        bm = self.bm(mat)
+        made = bmesh.ops.create_cube(bm, size=1.0, matrix=matrix @ Matrix.Diagonal((*size, 1.0)))["verts"]
+        worn = min(self.soft, 0.2 * min(abs(s) for s in size))
+        if worn > 0.003:                                                       # (thinner than that it is finer than a pixel)
+            bmesh.ops.bevel(bm, geom=list({e for v in made for e in v.link_edges}), offset=worn, segments=1, affect="EDGES", profile=0.5, clamp_overlap=True,
+                            material=1 if mat in self.rims else -1)
 
     def box(self, mat, u0, u1, v0, v1, z0, z1):
         self.cube(mat, Matrix.Translation(((u0 + u1) / 2, (v0 + v1) / 2, (z0 + z1) / 2)), (u1 - u0, v1 - v0, z1 - z0))
@@ -106,6 +114,8 @@ class Builder:
             me = bpy.data.meshes.new("%s_%s" % (name, mat.name))
             bm.to_mesh(me); bm.free()
             me.materials.append(mat)
+            if mat in self.rims:
+                me.materials.append(self.rims[mat])
             if mat.name in smooth:
                 for p in me.polygons:
                     p.use_smooth = True
