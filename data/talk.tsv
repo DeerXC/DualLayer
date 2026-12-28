@@ -32,7 +32,8 @@ saved.haze	haze	night	flag:candles		haze	smile	もう少しで、壁にぶつか
 
 # the secret: asked in full of the first person she meets by day, once more of those close to her, and of nobody else: the town passes it on
 # (again.crowd_l). Never at night, when Sora is missing (person *: everyone but Nagi and Sora; speaker *: the person met)
-# again.*: the word for whoever talks to them a second time in the same moment; every clue stands before it. Drafts (2026-12-28), for the author to correct
+# again.*: the word for whoever talks to them a second time in the same moment; every clue stands before it.
+# In the evening none for her father: his greeting is a talk of its own, so his second one is another already. Drafts (2026-12-28), for the author to correct
 # her father sees first that she is back, then keeps the secret. Draft (2026-12-25), for the author to correct
 # he has not seen her that day, though she has met him in the night. Drafts (2026-12-27)
 back.teru	teru	noon	!talked:noon !talked:evening	set:secret_told	teru	surprise	ナギ？　……帰ってたのか
@@ -40,6 +41,9 @@ back.teru					nagi		うん。……ただいま
 back.teru					teru	smile	……おかえり。よく、帰ってきた
 back.teru					nagi		父さん。……ソラには、まだ内緒にしてて
 back.teru					teru		……わかった
+back.teru					teru		……飯は、食ったか
+back.teru					nagi		……食べた
+back.teru					teru	smile	嘘つけ。腹、鳴ってるぞ
 dusk.teru	teru	evening	!talked:noon !talked:evening	set:secret_told	teru	surprise	ナギ……？　最後の船は、まだのはずだ
 dusk.teru					nagi		……先に、来ちゃった。ただいま
 dusk.teru					teru	smile	……そうか。よく、帰ってきた
@@ -63,13 +67,20 @@ night.teru	teru	night	!talked:noon !talked:evening !talked:night !flag:teru_ligh
 night.teru					teru	sorrow	ソラが、いないんだ。……どこにも
 night.teru					teru	sorrow	嵐の前に、写真館も見た。鍵がかかってた
 night.teru					nagi		……見つける。必ず
-short.suzu.noon	suzu	noon	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
-short.suzu.evening	suzu	evening	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
-short.gou.noon	gou	noon	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
-short.gou.evening	gou	evening	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
-short.kochi.noon	kochi	noon	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
-short.kochi.evening	kochi	evening	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
-short.crowd_b.noon	crowd_b	noon	first flag:secret_told		nagi		私が帰ったこと、ソラには内緒にしてて
+short.suzu.noon	suzu	noon	first flag:secret_told		suzu	surprise	ナギ！？　……いつ着いたの
+short.suzu.noon					nagi		しーっ。……ソラには、まだ内緒
+short.suzu.evening	suzu	evening	first flag:secret_told		suzu	surprise	ナギ！？　……来てたなら、言ってよ
+short.suzu.evening					nagi		しーっ。……ソラには、まだ内緒
+short.gou.noon	gou	noon	first flag:secret_told		gou	surprise	お、ナギか。……祭りに、間に合ったな
+short.gou.noon					gou	smile	心配するな。……ソラには、言わんよ
+short.gou.evening	gou	evening	first flag:secret_told		gou	surprise	お、ナギか。……祭りに、間に合ったな
+short.gou.evening					gou	smile	心配するな。……ソラには、言わんよ
+short.kochi.noon	kochi	noon	first flag:secret_told		kochi	surprise	ナギ！？　……船は、まだのはずだが
+short.kochi.noon					nagi		……ソラには、黙ってて
+short.kochi.evening	kochi	evening	first flag:secret_told		kochi	surprise	ナギ！？　……船は、まだのはずだが
+short.kochi.evening					nagi		……ソラには、黙ってて
+short.crowd_b.noon	crowd_b	noon	first flag:secret_told		crowd_b	surprise	ナギじゃないか！　……ソラちゃんなら、灯台だよ
+short.crowd_b.noon					nagi		……知ってる。私のことは、内緒ね
 secret.noon	*	noon	first !flag:secret_told	set:secret_told	*	surprise	ナギ！？
 secret.noon					nagi		私が帰ったこと、ソラには内緒にしてて
 secret.noon					*	smile	……わかった。ソラには言わないよ
@@ -102,7 +113,7 @@ lamp.teru					teru	smile	……ああ。そうしよう
 photo.other	*	*	photo		*	surprise	……この写真が、どうかした？
 # after it she says it again; before, a gap: the author writes what she says as she practises. It has to lead to the evening
 # on the quay (the stage, the dress no one has seen): played without the design, nothing says which photo to show her
-again.suzu.noon	suzu	noon	again !flag:sea_watch		suzu	smile	衣装？　……だから、夕方まで内緒だってば
+again.suzu.noon	suzu	noon	again !flag:sea_watch		suzu	smile	衣装は、夕方のお楽しみ。……何回きいても、だめ
 church.suzu	suzu	noon	flag:sea_watch		suzu	smile	歌う場所、変えてもらったからね。……ちゃんと来てよ？
 # draft (2026-12-25), for the author to correct:
 practice.suzu	suzu	noon	!flag:sea_watch		suzu	smile	今年の歌、ちょっと高いんだ。……笑わないで聴いてよ？
@@ -123,7 +134,6 @@ found.teru					teru		……この灯りなら、あの子からも見える
 word.teru	teru	night	flag:aerial talked:night		teru		港が閉まったそうだ
 studio.teru	teru	night		learn:teru_studio	teru	sorrow	嵐の前に、写真館も見た。鍵がかかってた
 # draft (2026-12-25), for the author to correct:
-again.teru.evening	teru	evening	again		teru	sorrow	……飯の前には、帰るだろう
 light.teru	teru	evening			teru		灯は入れた。……ソラは、まだ外か
 # lines of the threads that DESIGN quotes (10.6 the shelter, 8.8 the aerial, 8.10 the stair, 9 Teru at the market)
 # one of the boats: at noon he says by what they find their way home, in the night what called them back. Drafts (2026-12-27)

@@ -52,8 +52,8 @@ constexpr float kCardHeight = 0.17f;    ///< the card, of the window's height: 1
                                         ///< its change was not seen. TUNE
 constexpr float kGapToCard = 0.02f;     ///< between the card and the text, of the window's height
 constexpr float kGradientTop = 0.62f;   ///< the gradient starts at most this far down (higher when the card is higher)
-constexpr float kGradientDark = 0.55f;  ///< its alpha at the window's bottom
-constexpr int kGradientBands = 48;      ///< flat bands, each a little darker: OverlayBatch adds each shape in one
+constexpr float kGradientDark = 0.80f;  ///< its alpha at the window's bottom
+constexpr int kGradientBands = 72;      ///< flat bands, each a little darker: OverlayBatch adds each shape in one
                                         ///< colour. The darkest step is 0.55 (2n - 1) / n^2 of alpha: 2.3 % at 48
 constexpr float kCardAspect = 88.0f / 107.0f; ///< an instant photo's paper, width over height
 

@@ -17,6 +17,7 @@
 1555 walk tests/way_stair.txt
 1770 put 28.2 10.2 -4.4 0.4 -0.1
 1810 tap E
+1960 tap E
 2120 tap E
 2490 tap E
 2610 report gou
