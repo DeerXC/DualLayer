@@ -37,7 +37,7 @@ HIGH = 4.0                       # UNITS: metres: a room is this high at most
 MEANT = ()
 
 
-def in_a_room(p):
+def in_a_hollow(p):
     """Which points lie in a room of the town, or in the shaft of the lighthouse."""
     x, y, z = p.T
     out = np.hypot(x - spec.LIGHTHOUSE[0], y - spec.LIGHTHOUSE[1]) < spec.LIGHT['r0']
@@ -111,7 +111,7 @@ def run_through(tw, rules=RULES):
         return []
     p, own = np.concatenate(ask).astype(float), np.concatenate(own)
     q = p + OFF
-    inside = (mass.inside(q) | (ground.leaves(q, 2)[:, 0] > 0)) & ~in_a_room(p)      # the ground is one sheet: what has it overhead lies under it
+    inside = (mass.inside(q) | (ground.leaves(q, 2)[:, 0] > 0)) & ~in_a_hollow(p)      # the ground is one sheet: what has it overhead lies under it
     face = np.isin(tw.piece_role[tw.pt_piece], rules['mass'])            # the points on the masses, no farther apart than the audit of sense puts them
     soil, _ = sense.samples(tw.tri[tw.kind == sense.TERRAIN], np.zeros((tw.kind == sense.TERRAIN).sum(), int), 0.1) if (tw.kind == sense.TERRAIN).any() else (np.zeros((0, 3)), None)
     pts = np.concatenate([tw.pts[face], soil]); of = np.append(tw.piece_role[tw.pt_piece[face]], np.full(len(soil), 'ground'))
