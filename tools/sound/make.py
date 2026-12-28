@@ -68,6 +68,11 @@ def make(name, p):
         level = np.max(np.abs(np.atleast_2d(x)), axis=0)
         first = int(np.argmax(level > QUIET * level.max()))
         x = x[..., max(first - 48, 0):]    # a sound starts when it is played
+    finish(os.path.join(SOUNDS, name + ".wav"), x, p)
+
+
+def finish(path, x, p):
+    """`x` at 48000 Hz brought to the rate and the loudness of `p`, its peaks under the ceiling, and written."""
     x = synth.resample(x, p["rate"])
     if not p["loop"]:                      # after the resampling, which carries a little of the start over to the end
         n = x.shape[-1]
@@ -75,7 +80,7 @@ def make(name, p):
     for _ in range(3):                     # the ceiling takes a little off: made up for by the next round
         x = x * synth.db(p["loud"] - loudness(at_48k(x, p["rate"]), p["loop"]))
         x = np.where(np.abs(x) > 0.6, np.sign(x) * (0.6 + (CEILING - 0.6) * np.tanh((np.abs(x) - 0.6) / (CEILING - 0.6))), x)
-    write(os.path.join(SOUNDS, name + ".wav"), x, p["rate"])
+    write(path, x, p["rate"])
 
 
 def at_48k(x, rate):
@@ -99,9 +104,9 @@ def read(path):
         return x, f.getframerate()
 
 
-def measure(name, p):
+def measure(name, p, folder=SOUNDS):
     """What the file is, and what is wrong with it."""
-    x, rate = read(os.path.join(SOUNDS, name + ".wav"))
+    x, rate = read(os.path.join(folder, name + ".wav"))
     y = at_48k(x, rate)
     wrong = []
     peak = np.max(np.abs(x))

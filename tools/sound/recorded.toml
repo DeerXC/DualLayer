@@ -1,0 +1,83 @@
+# The numbers of the sounds cut from recordings (tools/sound/cut.py; the recipes are at the end of recorded.py; docs/DESIGN.md 10.8).
+# loop, loud, rate, channels, slot and steps are those of the sound of the same name in sounds.toml. Each has besides:
+#   recipe   steps: footfalls in slots; bed: a loop of layers
+#   centre   hertz [from, to]: where the middle of its spectrum must lie, else the check fails
+# `from` is the number of a recording (third_party/recordings/SOURCE.txt). A level in _db is against the rest of the sound.
+# steps:  the run is made out of the walk (recorded.py ran), as loud as it: the game itself makes a faster step louder (sound/Steps.h StepGain)
+#         high_db: what is above 3500 Hz raised or lowered; over: a second recording laid over the first in its `band`, `late` seconds after the blow
+# bed:    seconds, over: the length, and how long the end runs into the start; band: what is kept of a layer; peak: how many times
+#         the level of its layer a single drop or splash may reach
+
+[step_stone]
+recipe = "steps"
+centre = [90, 800]
+from = "205748"
+loud = -25.5     # one of its steps stands out: the file is louder, so that the rest are as loud as the computed ones
+
+[step_stone_wet]
+recipe = "steps"
+centre = [90, 1200]
+from = "205817"
+
+[step_wood]
+recipe = "steps"
+centre = [90, 900]
+from = "209811"
+
+# made: no recording of wet boards was found, so the dry boards carry the splash of the wet stone
+[step_wood_wet]
+recipe = "steps"
+centre = [100, 1600]
+from = "209811"
+over = [{ from = "205817", band = [2200.0, 14000.0], late = 0.012, db = -3.0 }]
+
+# the grass was wet: its highs are lowered
+[step_grass]
+recipe = "steps"
+centre = [200, 3200]
+from = "880335"
+high_db = -6.0
+
+[step_earth]
+recipe = "steps"
+centre = [150, 3200]
+from = "451861"
+
+# the first is clean and has neither depth nor grain, which the second has under much hiss
+[step_sand]
+recipe = "steps"
+centre = [300, 4200]
+from = "705745"
+over = [{ from = "383490", band = [80.0, 400.0], db = -2.0 }, { from = "383490", band = [3500.0, 15000.0], db = -3.0 }]
+
+[step_mud]
+recipe = "steps"
+centre = [500, 5000]
+from = "770097"
+
+# even rain, single drops near by, the water off the eaves and a far storm sea
+[amb_night]
+recipe = "bed"
+centre = [500, 3500]
+seconds = 28.0
+over = 2.0
+layers = [
+    { from = "640655", band = [180.0, 15000.0], db = 0.0, peak = 5.0 },
+    { from = "664162", band = [250.0, 15000.0], db = -5.0, peak = 8.0 },
+    { from = "398740", band = [150.0, 12000.0], db = -6.0, peak = 6.0 },
+    { from = "574542", band = [60.0, 1200.0], db = -3.0, peak = 5.0 },
+]
+
+[quay_sea]
+recipe = "bed"
+centre = [150, 1500]
+seconds = 24.0
+over = 2.0
+layers = [{ from = "838025", band = [60.0, 14000.0], db = 0.0, peak = 8.0 }]
+
+[rock_sea]
+recipe = "bed"
+centre = [300, 3500]
+seconds = 28.0
+over = 2.0
+layers = [{ from = "616596", band = [60.0, 14000.0], db = 0.0, peak = 7.0 }]

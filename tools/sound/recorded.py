@@ -1,18 +1,27 @@
 """recorded.py - what makes a sound of the game out of a recording (docs/DESIGN.md 10.8): the rumble and the hiss of the place taken
-off, single footfalls or drops found and laid in slots, a loop closed without a seam. make.py gives the result its loudness and checks it.
-
-A recording is read from build/audio/in (never in git); what is cut from it is small.
+off, single footfalls or drops found and laid in slots, a loop closed without a seam. The recipes at the end build a sound of these;
+cut.py runs them.
 """
 import subprocess
+import warnings
 
 import numpy as np
 from scipy import signal
+from scipy.io import wavfile
+from scipy.ndimage import maximum_filter1d, uniform_filter1d
 
 import synth as s
 
 
 def read(path):
-    """A recording of any format as [channels, samples] at 48000 Hz. ffmpeg decodes it: WAV of whole numbers and of floats, FLAC, OGG and MP3 all come."""
+    """A recording as [channels, samples] at 48000 Hz. Any format but WAV needs ffmpeg."""
+    if path.lower().endswith(".wav"):
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", wavfile.WavFileWarning)      # chunks of text beside the samples
+            rate, x = wavfile.read(path)
+        x = np.atleast_2d(x.T).astype(np.float64) / (1.0 if x.dtype.kind == "f" else np.iinfo(x.dtype).max + 1.0)
+        return x if rate == s.RATE else signal.resample_poly(x, s.RATE, rate, axis=-1)
+
     def run(program, *more):
         return subprocess.run([program, "-v", "error", *more], check=True, capture_output=True).stdout
     channels = int(run("ffprobe", "-select_streams", "a:0", "-show_entries", "stream=channels", "-of", "csv=p=0", path).split()[0].strip(b","))
@@ -141,3 +150,76 @@ def loop(x, seconds, over):
     out = x[..., :n].copy()
     out[..., :m] = x[..., :m] * np.sin(t) + x[..., n:n + m] * np.cos(t)
     return out
+
+
+# ---- the recipes: `p` is a section of recorded.toml, `load` gives the recording of a number, `loud` weighs one step (LUFS)
+
+def band(x, low, high):
+    return signal.sosfiltfilt(signal.butter(2, [low, high], "band", fs=s.RATE, output="sos"), x, axis=-1)
+
+
+def blow(x):
+    """The sample in the middle of the loudest 40 ms: where the weight comes down."""
+    return int(np.argmax(np.convolve(x ** 2, np.ones(s.count(0.04)), "same")))
+
+
+def layered(step, other, p):
+    """`step` with the `band` of another footfall over it, their blows `late` seconds apart."""
+    out = step.copy()
+    shift = blow(step) - blow(other) + s.count(p.get("late", 0.0))
+    to, first = max(shift, 0), max(-shift, 0)
+    n = min(len(step) - to, len(other) - first)
+    if n > 0:
+        out[to:to + n] += s.db(p["db"]) * band(other[first:first + n], *p["band"]) * s.ease(n, 0.004, 0.05)
+    return out
+
+
+def ran(step):
+    """A run's step made out of a walk's: the blow alone, with more weight in it and a short tail. WHY not recorded: most of the
+    recordings only walk."""
+    first = max(blow(step) - s.count(0.02), 0)
+    x = step[first:first + s.count(0.26)]
+    t = np.arange(len(x)) / s.RATE
+    x = x * np.exp(-np.maximum(t - 0.10, 0.0) / 0.05) * s.ease(len(x), 0.003, 0.05)
+    return x + 0.6 * signal.sosfilt(signal.butter(2, 260.0, "low", fs=s.RATE, output="sos"), x)
+
+
+def steps(p, load, loud):
+    """Eight steps of a walk and eight of a run in slots, as recipes.py steps lays them."""
+    def level(some):
+        """All by one gain, and a step that stands out brought to 1.5 LU from the middle. WHY not all alike: that sounds like a machine."""
+        each = np.array([loud(x) for x in some]) - np.median([loud(x) for x in some])
+        return [x * s.db(-20.0 - loud(x) + np.clip(d, -1.5, 1.5)) for x, d in zip(some, each)]
+
+    def falls(source):
+        x = load(source["from"])[..., :s.count(p.get("first", 70.0))]
+        x = x[int(np.argmax(np.mean(x ** 2, axis=-1)))]          # the better microphone: two of them summed comb the highs
+        found = alike(footfalls(clean(x, 90.0, p.get("hiss_db", 12.0)), 0.35, p["slot"]), p["steps"])
+        return level(found)
+    walked = falls(p)
+    for over in p.get("over", []):
+        walked = [layered(a, b, over) for a, b in zip(walked, falls(over))]
+    if "high_db" in p:                                           # the top octaves lowered: a wet ground made drier
+        walked = [x + (s.db(p["high_db"]) - 1.0) * band(x, 3500.0, 16000.0) for x in walked]
+    return slots(level(walked) + level([ran(x) for x in walked]), p["slot"])
+
+
+def under(x, times):
+    """No drop higher than `times` the level of the whole: one sharp drop is heard again in each round of a loop."""
+    size = maximum_filter1d(np.abs(x).max(axis=0), s.count(0.005), mode="wrap")
+    gain = np.minimum(1.0, times * np.sqrt(np.mean(x ** 2)) / np.maximum(size, 1e-9))
+    return x * uniform_filter1d(gain, s.count(0.005), mode="wrap")
+
+
+def bed(p, load, loud):
+    """A loop of several recordings over each other, each at its own level."""
+    out = 0.0
+    for layer in p["layers"]:
+        x = load(layer["from"])
+        x = x[:1] if p["channels"] == 1 else np.broadcast_to(x, (2, x.shape[-1]))
+        x = under(loop(band(x, *layer["band"]), p["seconds"], p["over"]), layer["peak"])
+        out = out + s.db(layer["db"]) * x / np.sqrt(np.mean(x ** 2))
+    return out
+
+
+RECIPES = {"steps": steps, "bed": bed}

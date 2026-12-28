@@ -1,0 +1,28 @@
+Recordings of freesound.org, each under Creative Commons CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/): it may be
+copied, changed and passed on without asking and without credit. The licence of each was read on its page on 2026-12-29. The
+authors are named all the same.
+
+The recordings themselves are not in the repository. What is cut from them lies in data/recorded, made by tools/sound/cut.py from
+the numbers of tools/sound/recorded.toml. Each is at https://freesound.org/s/NUMBER/.
+
+  number  author                title                                                        cut into
+  205748  Yuval                 footsteps concrete                                           step_stone
+  205817  Yuval                 footsteps pavement street                                    step_stone_wet, step_wood_wet
+  209811  Yuval                 footsteps low shoes                                          step_wood, step_wood_wet
+  880335  Guy_Personface        Footsteps on Wet Grass                                       step_grass
+  451861  kyles                 footsteps shoes dirt floor slow scuff stop                   step_earth
+  705745  felix.blume           Footsteps wearing sneakers walking on sand gravel pathway    step_sand
+                                in the desert with road hum
+  383490  Daphne_in_Wonderland  Footsteps on sand                                            step_sand
+  770097  Vrymaa                Footsteps Mud - Walk & run                                   step_mud
+  640655  barkenov              Soft rain                                                    amb_night
+  664162  bruno.auzet           soft rain drops                                              amb_night
+  398740  Anthousai             rain - drops on porch                                        amb_night
+  574542  TRP                   Waves crashing on rocks spray CU storm at sea Irving Nature  amb_night
+                                Park 190929
+  838025  bruno.auzet           bubble lapping wave on concrete pier                         quay_sea
+  616596  TRP                   120703 Waves on rocks, light crashing, water, Goderich       rock_sea
+
+Worked on, not as recorded: the run of every ground is made out of its walk (the blow alone, more weight, a short tail);
+step_wood_wet is the dry boards with the splash of the wet stone over them; step_grass was wet and has its highs lowered;
+step_sand is the two recordings over each other. All have the rumble under 90 Hz and the steady hiss of the place taken off.
