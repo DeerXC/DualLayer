@@ -20,7 +20,7 @@ def world(high, other=0.0):
     H = np.where(T.GX > EDGE, high, np.where(T.GX < -EDGE, other, 0.0))
     none = np.zeros(H.shape, bool)
     t = {k: none for k in ('quay', 'flights', 'stairm', 'terraced', 'hole', 'kept', 'paved', 'footprint')}
-    return dict(t, Hc=H, lane=np.abs(T.GX) <= EDGE, land=~none, cut_walls=[])
+    return dict(t, Hc=H, lane=np.abs(T.GX) <= EDGE, land=~none, cut_walls=[], ways=[])
 
 
 def row(t, y=30.0):
