@@ -254,9 +254,31 @@ void TownSession::SayInPassing(const Frame& frame)
     }
     if (m_soraWord == SoraWord::Due && m_scene.Moment() == day::Moment::Noon && m_beats.Find("near_sora") != nullptr)
     {
-        m_soraWord = SoraWord::Told;
-        m_beat.Start(*m_beats.Find("near_sora"));
-        return;
+        // WHY not by the distance alone: with Sora out of the picture a first reader did not know whom she keeps away from
+        constexpr float kFramed = 7.0f;  // UNITS: metres: InSight takes twice of it, as far as a figure is made out. TUNE: 5 .. 10
+        constexpr float kLooks = 1.6f;   // UNITS: seconds the view rests on her
+        constexpr float kBreast = 1.1f;  // UNITS: metres over her feet
+        const Vec3 her{m_sora.Feet().x, m_sora.Feet().y + kBreast, m_sora.Feet().z};
+        constexpr float kFaded = 0.3f;   // of the photo: that far gone it asks for the word, Sora in the picture or not. TUNE: 0.2 .. 0.5
+        const bool seen = SoraNear() && InSight(her, kFramed) && !WalksFrom(her);
+        if (seen || m_watch.Fade() > kFaded)
+        {
+            m_soraWord = SoraWord::Told;
+            m_beat.Start(*m_beats.Find("near_sora"));
+            DL_LOG_INFO("Stage", "in passing: near_sora%s", seen ? "" : ", unseen");
+            if (!seen)
+            {
+                return;
+            }
+            // short of her by an angle: the camera turns round Nagi, so what it looks at straight lies behind Nagi's head
+            constexpr float kBeside = 0.24f; // UNITS: radians
+            const Vec3 eye = TurnsRound();
+            const float toward = std::atan2(her.x - eye.x, her.z - eye.z);
+            const float beside = toward - std::copysign(kBeside, std::remainder(toward - m_camera.Yaw(), 6.2831853f));
+            const float away = std::hypot(her.x - eye.x, her.z - eye.z);
+            m_look.Start({eye.x + away * std::sin(beside), her.y, eye.z + away * std::cos(beside)}, kLooks); // she herself is in sight, whatever stands beside her
+            return;
+        }
     }
     const std::string* said = m_passings.Said(m_player.Feet(), m_scene.Progress(), m_scene.Moment());
     if (const beats::Sequence* s = said != nullptr ? m_beats.Find(*said) : nullptr; s != nullptr)

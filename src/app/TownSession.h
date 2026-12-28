@@ -495,7 +495,8 @@ class TownSession
     aim::Aims m_aims;              ///< what she is about (scene/Aims.h)
     std::vector<mapnames::Name> m_mapNames; ///< data/mapnames.tsv, printed on the map page
     passing::Passings m_passings;  ///< what is said as she comes past a place (scene/Passing.h)
-    /// near_sora of data/beats.tsv, said once in a game that runs, as they are. Due: she has been within reach of Sora's sight, and it waits for quiet
+    /// near_sora of data/beats.tsv, said once in a game that runs, as they are. Due: she has been within reach of Sora's sight, and it waits for quiet and until
+    /// she can be seen, and the view turns to her
     enum class SoraWord { Open, Due, Told };
     SoraWord m_soraWord = SoraWord::Open;
     std::string m_leadLine;        ///< her word of it as it changes,

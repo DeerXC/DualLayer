@@ -40,7 +40,13 @@ void TownSession::LookOfSora(float dt)
         m_sora.Start(m_soraWays.Find(m_soraIn));
         m_watch.NewVisit();
     }
-    m_sora.Update(dt, m_player.Feet());
+    // she sets off as Nagi has said why she keeps away: until then, and while the view rests on her, she stands
+    // where she took the photo
+    const bool stays = m_story && (m_soraWord != SoraWord::Told || m_look.Active()) && !sight::FinaleOpen(m_scene.Progress());
+    if (!stays)
+    {
+        m_sora.Update(dt, m_player.Feet());
+    }
     const Vec3 facing{std::sin(m_sora.Yaw()), 0.0f, std::cos(m_sora.Yaw())};
     const sight::Seen seen = sight::Look(m_sora.Feet(), facing, m_player.Feet(), m_sightSettings);
     if (m_watch.Update(SoraNear(), seen, m_sightSettings, dt))

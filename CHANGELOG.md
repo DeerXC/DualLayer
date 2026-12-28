@@ -1003,6 +1003,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The portrait larger, with the name on its foot, the key that goes on after each line, and every key of the photos told (2026-12-29, DESIGN 3.11)
 - The notebook on ruled paper with a larger album and one strip of keys; the map cut to the land, with slips of paper for buttons; Japanese lines break before a word; the slip in the corner as large as speech and away under the raised camera, 2026-12-29 (DESIGN 4, 10.4, 3.11; `src/render/NotebookPage.h`, `src/render/MapView.h`, `src/render/Hud.h` WrapText).
 - A game controller: the whole game with it, and the prompts name its buttons while it is the last thing touched, 2026-12-29 (DESIGN 10.6; `src/core/Gamepad.h`, `src/app/TownSessionPad.cpp`).
+- The view turns to Sora as Nagi says whom she keeps away from, and Sora waits for it where she took the photo, 2026-12-29 (DESIGN 3.15).
 
 ## m1-models (done, 2026-11-17)
 
