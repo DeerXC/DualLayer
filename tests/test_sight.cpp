@@ -201,6 +201,11 @@ void TestWalk()
     CHECK(sora.Feet().z == 0.0f); // Nagi is on the tower above: not near
     pass(1.0f, {0.0f, 0.0f, 3.0f});
     CHECK(sora.Feet().z == 0.0f); // in her way
+    sora.Start(ways.Find("N1"));
+    pass(1.0f, {3.5f, 0.0f, 1.5f});
+    CHECK(sora.Feet().z > 1.0f); // beside it
+    sora.Start(ways.Find("N1"));
+    CHECK(dl::walk::Stands(true, 5.0f) && dl::walk::Stands(false, 10.0f) && !dl::walk::Stands(false, 6.0f));
     pass(1.0f, {0.0f, 0.0f, -5.0f});
     CHECK(std::fabs(sora.Feet().z - dl::walk::kSpeed) < 0.05f);
     pass(10.0f, {0.0f, 30.0f, -5.0f}); // once off she goes on, to the end

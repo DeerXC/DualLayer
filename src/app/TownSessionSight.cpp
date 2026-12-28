@@ -16,6 +16,11 @@ bool TownSession::SoraNear() const
     return sight::Meets(m_sora.There(), m_scene.Moment(), m_sora.Feet().y, m_player.Feet().y);
 }
 
+bool TownSession::SeesSora() const
+{
+    return SoraNear() && InSight(walk::Breast(m_sora.Feet()), walk::kMadeOut);
+}
+
 void TownSession::KeepFromSora(const Vec3& before)
 {
     if (m_watch.HoldsBack(SoraNear(), m_sora.Feet(), before, m_player.SolidFeet(), m_sightSettings))
@@ -40,9 +45,9 @@ void TownSession::LookOfSora(float dt)
         m_sora.Start(m_soraWays.Find(m_soraIn));
         m_watch.NewVisit();
     }
-    // she sets off as Nagi has said why she keeps away: until then, and while the view rests on her, she stands
-    // where she took the photo
-    const bool stays = m_story && (m_soraWord != SoraWord::Told || m_look.Active()) && !sight::FinaleOpen(m_scene.Progress());
+    // she sets off as Nagi has said why she keeps away; until then, and while the view rests on her, she stands, but never unseen in the way
+    const bool word = m_story && (m_soraWord != SoraWord::Told || m_look.Active()) && !sight::FinaleOpen(m_scene.Progress());
+    const bool stays = word && walk::Stands(SeesSora(), walk::Apart(m_sora.Feet(), m_player.Feet()));
     if (!stays)
     {
         m_sora.Update(dt, m_player.Feet());
@@ -52,6 +57,10 @@ void TownSession::LookOfSora(float dt)
     if (m_watch.Update(SoraNear(), seen, m_sightSettings, dt))
     {
         DL_LOG_INFO("Stage", "Nagi stops before Sora, %.1f m from her", static_cast<double>(seen.distance));
+        if (m_beat.Line() != nullptr && !m_beat.Locked())
+        {
+            m_beat = {}; // one line at a time: that of the stop is the later one
+        }
     }
     if (m_soraWord == SoraWord::Open && SoraNear() && seen.distance < m_sightSettings.distance && !sight::FinaleOpen(m_scene.Progress()))
     {

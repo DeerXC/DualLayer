@@ -24,11 +24,29 @@ namespace dl::walk
 inline constexpr float kSpeed = 1.3f;   ///< UNITS: m/s: a child who is going somewhere; Nagi's walk catches up. TUNE: in play
 inline constexpr float kNotice = 14.0f; ///< UNITS: metres: she sets off when Nagi is this near
 inline constexpr float kInWay = 5.0f;   ///< UNITS: metres: Nagi this near ahead of her: she waits
+inline constexpr float kAhead = 0.7f;   ///< the cosine of the angle off her way within which Nagi stands in it: 45 degrees to each side
 inline constexpr float kTurn = 6.0f;    ///< UNITS: 1/s: how fast she turns into the next stretch
 
 inline float Apart(const Vec3& a, const Vec3& b)
 {
     return std::sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) + (a.z - b.z) * (a.z - b.z));
+}
+
+inline constexpr float kRoom = 6.5f;    ///< UNITS: metres: unseen and this near she goes on: well over [sight] stop_distance, so she is off before Nagi comes up. TUNE: 6 .. 8
+
+inline constexpr float kMadeOut = 7.0f; ///< UNITS: metres: her figure as view::InSight takes it, which goes to twice of that. TUNE: 5 .. 10
+
+/// What is looked at of her.
+inline Vec3 Breast(const Vec3& feet)
+{
+    return {feet.x, feet.y + 1.1f, feet.z};
+}
+
+/// Before Nagi has said why she keeps away, Sora stands where she can be seen, for the word to have her in the picture. `seen`: Nagi sees her.
+/// WHY not without the distance: behind the wall by the hall's only door she stood unseen, Nagi was stopped in the door, and the word never came.
+inline bool Stands(bool seen, float distance)
+{
+    return seen || distance > kRoom;
 }
 
 /// The ways of data/sora.tsv by their photo.
@@ -126,7 +144,8 @@ class Walker
         const float heading = Heading();
         m_yaw += std::remainder(heading - m_yaw, 6.2831853f) * (1.0f - std::exp(-kTurn * dt));
         const float ahead = (nagi.x - m_at.x) * std::sin(heading) + (nagi.z - m_at.z) * std::cos(heading);
-        if (Apart(m_at, nagi) < kInWay && ahead > 0.0f)
+        // WHY not all that is before her shoulders: Nagi, stopped beside her way, was then waited for, and neither could go on
+        if (Apart(m_at, nagi) < kInWay && ahead > kAhead * std::hypot(nagi.x - m_at.x, nagi.z - m_at.z))
         {
             return;
         }

@@ -255,12 +255,10 @@ void TownSession::SayInPassing(const Frame& frame)
     if (m_soraWord == SoraWord::Due && m_scene.Moment() == day::Moment::Noon && m_beats.Find("near_sora") != nullptr)
     {
         // WHY not by the distance alone: with Sora out of the picture a first reader did not know whom she keeps away from
-        constexpr float kFramed = 7.0f;  // UNITS: metres: InSight takes twice of it, as far as a figure is made out. TUNE: 5 .. 10
         constexpr float kLooks = 1.6f;   // UNITS: seconds the view rests on her
-        constexpr float kBreast = 1.1f;  // UNITS: metres over her feet
-        const Vec3 her{m_sora.Feet().x, m_sora.Feet().y + kBreast, m_sora.Feet().z};
+        const Vec3 her = walk::Breast(m_sora.Feet());
         constexpr float kFaded = 0.3f;   // of the photo: that far gone it asks for the word, Sora in the picture or not. TUNE: 0.2 .. 0.5
-        const bool seen = SoraNear() && InSight(her, kFramed) && !WalksFrom(her);
+        const bool seen = SeesSora() && !WalksFrom(her);
         if (seen || m_watch.Fade() > kFaded)
         {
             m_soraWord = SoraWord::Told;

@@ -314,6 +314,7 @@ class TownSession
     /// The line said now, as a film's subtitle.
     void DrawTalk(const Frame& frame);
     void LearnClues(float dt); ///< from what she has read, entered and looked at from near
+    bool SeesSora() const;                    ///< she is there and nothing solid lies between, near enough to be made out
     bool SoraNear() const;                    ///< she is there, on Nagi's level (3.15)
     void KeepFromSora(const Vec3& before);    ///< Nagi stops by herself; `before`: her feet before this frame's step
     void LookOfSora(float dt);

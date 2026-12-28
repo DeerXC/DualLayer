@@ -27,6 +27,8 @@
 //   3. the stair thread (8.10): from the gallery to its clues of the night; the stall stair is down under its portal; a crate of apples
 //      under the lintel changes nothing, the mason's block stands it up
 //   4. the ways of the played runs (tests/ways.tsv), jogged by the player's own body
+//   5. out of every photo of the noon with Sora in it, entered as the first one: the body jogs from the spot to every other spot of the noon that
+//      is reached on foot while Sora walks her way, stands and stops her as in the game (scene/Walk.h, Sight.h); she is never held for good
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -34,15 +36,18 @@
 #include "app/PlayedRun.h"
 #include "reach.h"
 #include "scene/HomeDoors.h"
+#include "scene/InSight.h"
 #include "scene/Links.h"
 #include "scene/Moments.h"
 #include "scene/PhotoSpots.h"
 #include "scene/Player.h"
 #include "scene/TalkPlay.h"
 #include "scene/Things.h"
+#include "scene/Sight.h"
 #include "scene/Ties.h"
 #include "scene/Town.h"
 #include "scene/TriMesh.h"
+#include "scene/Walk.h"
 
 #include <algorithm>
 #include <array>
@@ -463,6 +468,72 @@ class Solver
             keys.heading = step.yaw;
             body.Update(keys, {std::sin(step.yaw), 0.0f, std::cos(step.yaw)}, m_state, 1.0f / 60.0f);
         }
+    }
+    /// Jogs with Sora on `hers`, the word not said yet, as TownSession::LookOfSora and KeepFromSora have it. The seconds it takes, -1 when she is
+    /// held for good; `held`: the longest she stood before Sora; `at`: where she stands at the end.
+    float JogsPastSora(const Vec3& p, const std::vector<Vec3>& hers, float& held, Vec3& at) const
+    {
+        constexpr float kDt = 1.0f / 60.0f;
+        constexpr int kMost = 180 * 60;     // frames
+        constexpr float kWord = 6.0f;       // UNITS: seconds from the first sight of her until the word is over and the view has left her
+        std::vector<Vec3> points;
+        for (const int k : WayTo(p))
+        {
+            const Node& n = m_all[static_cast<std::size_t>(k)];
+            points.push_back({X(n.i), n.y, Z(n.j)});
+        }
+        dl::Player body;
+        body.SetTown(&m_moments);
+        body.Place({points.front().x, points.front().y + kBody.eyeHeight, points.front().z});
+        dl::script::GuidedWalk walk;
+        walk.Start(points, 0);
+        dl::walk::Walker sora;
+        sora.Start(&hers);
+        dl::sight::Watch watch;
+        const dl::sight::SightSettings settings;
+        float word = kWord;
+        float stood = 0.0f;
+        held = 0.0f;
+        std::size_t passed = 0; // points before the walk was taken up again
+        for (int frame = 0; frame < kMost; ++frame)
+        {
+            at = body.Feet();
+            dl::script::GuidedWalk::Step step = walk.Update(at, frame);
+            if (step.state == dl::script::GuidedWalk::State::There)
+            {
+                return static_cast<float>(frame) * kDt;
+            }
+            if (step.state == dl::script::GuidedWalk::State::Held) // the player keeps the key down
+            {
+                passed += step.point - 1;
+                walk.Start({points.begin() + static_cast<std::ptrdiff_t>(std::min(passed, points.size() - 1)), points.end()}, frame);
+                continue;
+            }
+            dl::Player::Input keys;
+            keys.moveForward = 1.0f;
+            keys.heading = step.yaw;
+            body.Update(keys, {std::sin(step.yaw), 0.0f, std::cos(step.yaw)}, m_state, kDt);
+            const bool meets = dl::sight::Meets(true, dl::day::Moment::Noon, sora.Feet().y, body.Feet().y);
+            const bool stops = watch.HoldsBack(meets, sora.Feet(), at, body.SolidFeet(), settings);
+            if (stops && body.Grounded())
+            {
+                body.Carry(at);
+            }
+            else if (stops)
+            {
+                body.Place({at.x, at.y + kBody.eyeHeight, at.z});
+            }
+            stood = stops ? stood + kDt : 0.0f;
+            held = std::max(held, stood);
+            const Vec3 feet = body.Feet();
+            const bool seen = meets && dl::view::InSight(m_moments, {feet.x, feet.y + kBody.eyeHeight, feet.z}, dl::walk::Breast(sora.Feet()), dl::walk::kMadeOut, m_state);
+            word -= seen || word < kWord ? kDt : 0.0f;
+            if (word <= 0.0f || !dl::walk::Stands(seen || word < kWord, dl::walk::Apart(sora.Feet(), feet)))
+            {
+                sora.Update(kDt, feet);
+            }
+        }
+        return -1.0f;
     }
     /// The real body walks at `goal` from up to 16 sides, each from a cell of the flood that sees it, until something stops her. Counted are the
     /// walks and those that ended a hand's breadth (kHand) too far away for E. Farther than that something lies between, and she goes round it.
@@ -1465,6 +1536,46 @@ void TestWaysJogged()
     CHECK(ways > 0);
 }
 
+/// Sora never shuts the way out: every photo of the noon that she is in, as the first one of a game, to every other spot of the noon.
+void TestPastSora()
+{
+    dl::walk::Ways ways;
+    dl::photo::PhotoSpots spots;
+    std::string error;
+    CHECK(ways.Load("data/sora.tsv", error) && spots.Load("data/photos.tsv", error));
+    Solver s(Town(), Body::Intended);
+    s.OnFoot();
+    int with = 0;
+    for (const dl::photo::Spot& from : spots.All())
+    {
+        const std::vector<Vec3>* hers = ways.Find(from.id);
+        if (hers == nullptr || !from.placed)
+        {
+            continue;
+        }
+        ++with;
+        const Vec3 foot{-1.9f, 40.0f, 14.0f}; // of the tower, whose ladder is taken with E; Sora is out of reach until there
+        s.Flood(from.id == "N1" ? foot : from.stand, kEvening); // noon is its copy (NoonIsEvening)
+        int goals = 0;
+        for (const dl::photo::Spot& to : spots.All())
+        {
+            if (!to.placed || to.id[0] != 'N' || to.id == from.id || !s.Reached(to.stand, 0.8f))
+            {
+                continue;
+            }
+            ++goals;
+            float held = 0.0f;
+            Vec3 at{};
+            const float seconds = s.JogsPastSora(to.stand, *hers, held, at);
+            std::printf("  %s to %s with Sora: %.0f s, stopped %.1f s at most, at %.1f %.1f %.1f\n", from.id.c_str(), to.id.c_str(), static_cast<double>(seconds),
+                        static_cast<double>(held), static_cast<double>(at.x), static_cast<double>(at.y), static_cast<double>(at.z));
+            CHECK(seconds > 0.0f);
+        }
+        CHECK(goals > 0);
+    }
+    CHECK(with == 4);
+}
+
 /// Every place of the tables where E does something: the ends of the links, the handles and marks, the knots, the doors of the homes, the people.
 std::vector<Goal> Goals(int state)
 {
@@ -1661,6 +1772,12 @@ int main(int argc, char** argv)
         std::printf("%s", t.log.c_str());
         return 0;
     }
+    if (argc >= 2 && std::string(argv[1]) == "sora")
+    {
+        TestPastSora(); // the stage alone: the whole test takes minutes
+        std::printf("sora: %d checks passed, %d failed\n", g_passed, g_failed);
+        return g_failed == 0 ? 0 : 1;
+    }
     if (argc >= 5 && std::string(argv[1]) == "probe")
     {
         Solver s(Town(), body);
@@ -1716,6 +1833,7 @@ int main(int argc, char** argv)
     CHECK(!SteepStairs().empty()); // the way up to the radio room of the office
     TestTiles();
     TestWaysJogged();
+    TestPastSora();
     TestWalkedUpTo();
     Tally intended;
     Tally maximal;
