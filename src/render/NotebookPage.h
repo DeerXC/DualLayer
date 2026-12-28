@@ -33,6 +33,7 @@
 #include "core/Text.h"
 #include "render/Hud.h"
 #include "render/OverlayBatch.h"
+#include "render/PaperInk.h"
 #include "render/Subtitle.h"
 #include "scene/NotebookPages.h"
 
@@ -46,6 +47,8 @@
 namespace dl::notepage
 {
 
+using ink::Paper;
+using ink::Pencil;
 using subtitle::Box;
 
 /// The numbers of [notebook] in the config (first guesses, TUNE by eye).
@@ -470,18 +473,6 @@ inline Turned Turn(const pages::Shown& shown, const Layout& layout, int step)
     return {shown.page, sheet};
 }
 
-/// The paper's colour, and a little darker for a tab behind the page.
-inline OverlayColor Paper(float shade)
-{
-    return {0.93f * shade, 0.90f * shade, 0.82f * shade, 1.0f};
-}
-
-/// Pencil, `alpha` of it.
-inline OverlayColor Pencil(float alpha)
-{
-    return {0.30f, 0.28f, 0.27f, alpha};
-}
-
 /// The largest place of a photo at the lower right of the list that covers no name and no ring round one, a little over the page's edge as a
 /// thing laid down by hand: under one of the rows and right of all the rows after it.
 inline Box BareCorner(const Layout& layout)
@@ -526,7 +517,7 @@ inline void DrawRing(OverlayBatch& batch, float x, float y, float w, float h, fl
         }
         const auto a = at(from);
         const auto b = at(to);
-        batch.AddLine(a.first, a.second, b.first, b.second, thick, {0.78f, 0.22f, 0.14f, 0.95f * alpha});
+        batch.AddLine(a.first, a.second, b.first, b.second, thick, ink::Red(0.95f * alpha));
     }
 }
 

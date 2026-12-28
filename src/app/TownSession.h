@@ -220,6 +220,12 @@ class TownSession
     void MenuKeys(Frame& frame);
     void OpenPause();
     void DoMenu(menu::Action action);
+    /// The window as the settings have it: full or framed.
+    void ShowFullScreen();
+    /// What is chosen in the settings into settings.ini.
+    void KeepSettings();
+    /// F11 and Alt + Enter: the same choice as the row of the settings, kept like it.
+    void FullScreenKey();
     /// The session ends for `next` once the picture is black; in a played run at once, because its scripts count the frames.
     void LeaveTo(GameStart next);
     /// The menu open or shut: the pointer is free while it is open.

@@ -32,6 +32,10 @@ THE LINE IS TOO SHORT: BACK TO ITS PLACE	綱が届かない。……もとの場
 THE LINE IS TOO SHORT: IT FELL	綱が届かない。……手から、落ちた
 TIED WHERE IT WAS: NOTHING IS CHANGED	……これじゃ、元のままだ
 SHOW A PHOTO	写真を見せる
+CHOOSE	選ぶ
+TURN OVER	裏返す
+PUT AWAY	しまう
+SPACE	スペース
 THIS PLACE	ここだ
 NOTEBOOK	ノート
 
@@ -67,6 +71,15 @@ ambience	環境音
 music	音楽
 effects	効果音
 camera distance	カメラの距離
+mouse speed	マウスの速さ
+mouse up and down	視点の上下
+screen	画面
+lines	せりふの文字
+normal	標準
+inverted	反転
+window	ウィンドウ
+full	全画面
+large	大きい
 back	戻る
 
 # placeholders until the author's words come: the pages of the notebook and the headings of the list (scene/NotebookPages.h,

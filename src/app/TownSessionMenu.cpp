@@ -35,8 +35,10 @@ void TownSession::StartGame(GameStart start, const std::filesystem::path& save)
     m_settingsFile = menu::SettingsPath(save);
     m_menu = menu::Menu(save, menu::LoadSettingsFile(m_settingsFile, sound::ReadVolumes(m_config)), menu::ReadMenuSettings(m_config));
     m_menu.SetViewDistance(menu::LoadViewDistance(m_settingsFile, m_viewDistance));
+    m_menu.SetChoices(menu::LoadChoices(m_settingsFile, menu::ReadChoices(m_config)));
     m_viewDistance = m_menu.ViewDistance();
     m_viewEased = m_viewDistance;
+    ShowFullScreen();
     SetSoundVolumes();
     LoadBeats();
     while (m_gpu.models.Switching())
@@ -288,20 +290,50 @@ void TownSession::DoMenu(menu::Action action)
         m_viewDistance = m_menu.ViewDistance();
         break;
     case Action::SaveSettings:
-        if (!m_settingsFile.empty())
-        {
-            std::error_code failed;
-            std::filesystem::create_directories(m_settingsFile.parent_path(), failed); // the save below says when it is not there
-            if (!menu::SaveSettingsFile(m_settingsFile, m_menu.Volumes(), m_menu.ViewDistance()))
-            {
-                DL_LOG_ERROR("Main", "the settings could not be written");
-            }
-        }
+        KeepSettings();
+        break;
+    case Action::ApplyChoices:
+        ShowFullScreen(); // the mouse and the lines are read where they are used
         break;
     case Action::Quit:
         m_window.Close();
         break;
     }
+}
+
+void TownSession::ShowFullScreen()
+{
+    if (!m_run.Active()) // the window of a played run is hidden and has the size its script asks for
+    {
+        m_window.SetFullScreen(m_menu.Chosen().fullScreen);
+    }
+}
+
+void TownSession::KeepSettings()
+{
+    if (m_settingsFile.empty())
+    {
+        return;
+    }
+    std::error_code failed;
+    std::filesystem::create_directories(m_settingsFile.parent_path(), failed); // the save below says when it is not there
+    if (!menu::SaveSettingsFile(m_settingsFile, m_menu.Volumes(), m_menu.ViewDistance(), m_menu.Chosen()))
+    {
+        DL_LOG_ERROR("Main", "the settings could not be written");
+    }
+}
+
+void TownSession::FullScreenKey()
+{
+    if (!m_window.ConsumeFullScreenKey() || !m_menus)
+    {
+        return;
+    }
+    menu::Choices chosen = m_menu.Chosen();
+    chosen.fullScreen = !chosen.fullScreen;
+    m_menu.SetChoices(chosen);
+    ShowFullScreen();
+    KeepSettings();
 }
 
 void TownSession::DrawMenu()

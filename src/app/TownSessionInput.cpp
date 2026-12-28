@@ -17,8 +17,6 @@ namespace dl
 namespace
 {
 
-constexpr float kDefaultMouseSensitivity = 0.0022f; // UNITS: radians per count of the mouse. TUNE: [mouse] sensitivity
-
 } // namespace
 
 void TownSession::ReadKeys(Frame& frame)
@@ -119,9 +117,9 @@ void TownSession::LookWithMouse(float notches, float dt)
         LetViewGo();
     }
     m_talkView.HandBack(); // the view is the player's from the first turn on
-    const float sensitivity =
-        std::clamp(m_config.GetFloat("mouse", "sensitivity", kDefaultMouseSensitivity), 0.0002f, 0.02f);
-    const float invert = m_config.GetBool("mouse", "invert_y", false) ? -1.0f : 1.0f;
+    const menu::Choices chosen = m_menus ? m_menu.Chosen() : menu::ReadChoices(m_config);
+    const float sensitivity = chosen.mouseSpeed;
+    const float invert = chosen.invertY ? -1.0f : 1.0f;
     m_heldWay.ByHand(static_cast<float>(mouseDx) * sensitivity);
     m_camera.SetPose(m_camera.Position(), m_camera.Yaw() + static_cast<float>(mouseDx) * sensitivity,
                      m_camera.Pitch() - invert * static_cast<float>(mouseDy) * sensitivity);

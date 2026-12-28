@@ -108,6 +108,46 @@ void Window::ResizeClient(int w, int h)
                  SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE); // NOACTIVATE: a hidden window must not take the focus
 }
 
+void Window::SetFullScreen(bool full)
+{
+    if (full == m_fullScreen || m_hwnd == nullptr)
+    {
+        return;
+    }
+    const LONG_PTR style = GetWindowLongPtrW(m_hwnd, GWL_STYLE);
+    if (full)
+    {
+        MONITORINFO monitor{};
+        monitor.cbSize = sizeof(monitor);
+        m_before.length = sizeof(m_before);
+        if (GetWindowPlacement(m_hwnd, &m_before) == FALSE ||
+            GetMonitorInfoW(MonitorFromWindow(m_hwnd, MONITOR_DEFAULTTONEAREST), &monitor) == FALSE)
+        {
+            DL_LOG_WARN("Window", "the monitor is not known (error %lu): no full screen", GetLastError());
+            return;
+        }
+        const RECT& all = monitor.rcMonitor;
+        SetWindowLongPtrW(m_hwnd, GWL_STYLE, style & ~static_cast<LONG_PTR>(WS_OVERLAPPEDWINDOW));
+        SetWindowPos(m_hwnd, HWND_TOP, all.left, all.top, all.right - all.left, all.bottom - all.top,
+                     SWP_NOOWNERZORDER | SWP_FRAMECHANGED); // FRAMECHANGED: a new style counts only from here
+    }
+    else
+    {
+        SetWindowLongPtrW(m_hwnd, GWL_STYLE, style | WS_OVERLAPPEDWINDOW);
+        SetWindowPlacement(m_hwnd, &m_before);
+        SetWindowPos(m_hwnd, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+    }
+    m_fullScreen = full;
+    DL_LOG_INFO("Window", "%s: client %d x %d", full ? "full screen" : "window", m_width, m_height);
+}
+
+bool Window::ConsumeFullScreenKey()
+{
+    const bool r = m_fullScreenKey;
+    m_fullScreenKey = false;
+    return r;
+}
+
 void Window::Close()
 {
     PostMessageW(m_hwnd, WM_CLOSE, 0, 0);
@@ -362,7 +402,24 @@ LRESULT Window::HandleMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
         {
             m_reloadKey = true;
         }
+        else if (wParam == VK_F11)
+        {
+            m_fullScreenKey = true;
+        }
         return 0;
+    case WM_SYSKEYDOWN:
+        if (wParam == VK_RETURN && (lParam & (1 << 29)) != 0) // bit 29: Alt is down
+        {
+            m_fullScreenKey = m_fullScreenKey || (lParam & (1 << 30)) == 0;
+            return 0;
+        }
+        break; // Alt + F4 and the others are for Windows
+    case WM_SYSCHAR:
+        if (wParam == VK_RETURN)
+        {
+            return 0; // WHY: DefWindowProc looks for a menu with this letter and beeps
+        }
+        break;
     case WM_DESTROY:
         SetMouseCaptured(false);
         m_hwnd = nullptr;

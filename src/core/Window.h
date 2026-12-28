@@ -37,6 +37,12 @@ class Window
     /// Makes the client area `w` x `h` physical pixels, as a drag of the frame does (a played run, app/Script.h);
     /// the WM_SIZE it sends comes back through ConsumeResized. Works on a hidden window too.
     void ResizeClient(int w, int h);
+    /// The window without a frame over the whole of the monitor it is on (true), or as it was before (false). The picture changes size
+    /// as with any resize (ConsumeResized). Rejected: SetFullscreenState of the swap chain, which changes the mode of the monitor, goes
+    /// black on every Alt + Tab, and gains nothing with a flip-model swap chain, whose borderless window is shown without a copy.
+    void SetFullScreen(bool full);
+    /// True once after F11 or Alt + Enter.
+    bool ConsumeFullScreenKey();
     /// Closes the window as its close button does (a played run): PumpMessages then returns false.
     void Close();
 
@@ -116,6 +122,9 @@ class Window
     bool m_minimized = false;
     bool m_resized = false;
     bool m_reloadKey = false;
+    bool m_fullScreenKey = false;
+    bool m_fullScreen = false;
+    WINDOWPLACEMENT m_before{}; ///< the place of the window before it filled the monitor
     bool m_quit = false;
     bool m_captured = false;
     bool m_escapeQuits = true;

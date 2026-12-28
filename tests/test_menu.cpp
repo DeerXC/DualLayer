@@ -275,11 +275,11 @@ void TestSettingsFile()
     CHECK(first.master == config.master && first.effects == config.effects);
     // written and read back over other volumes
     const Volumes chosen{0.5f, 0.2f, 1.0f, 0.0f};
-    CHECK(SaveSettingsFile(path, chosen, 3.0f) && !std::filesystem::exists(path.string() + ".tmp"));
+    CHECK(SaveSettingsFile(path, chosen, 3.0f, {}) && !std::filesystem::exists(path.string() + ".tmp"));
     const Volumes read = LoadSettingsFile(path, config);
     CHECK(read.master == 0.5f && read.ambience == 0.2f && read.music == 1.0f && read.effects == 0.0f);
     // written over an older file
-    CHECK(SaveSettingsFile(path, config, 3.0f) && LoadSettingsFile(path, chosen).ambience == 0.6f);
+    CHECK(SaveSettingsFile(path, config, 3.0f, {}) && LoadSettingsFile(path, chosen).ambience == 0.6f);
     // held to 0 .. 1; a key missing or not a number keeps the config's
     const Volumes held = ReadSettingsText("[sound]\nmaster = 3\nambience = -1\nmusic = loud\neffects = nan\n", config);
     CHECK(held.master == 1.0f && held.ambience == 0.0f && held.music == config.music && held.effects == config.effects);
@@ -287,7 +287,7 @@ void TestSettingsFile()
     CHECK(some.music == 0.3f && some.master == config.master && some.ambience == config.ambience);
     // into a folder that is not there: false, and nothing made
     const std::filesystem::path missing = std::filesystem::path(kFolder) / "no_such_folder";
-    CHECK(!SaveSettingsFile(missing / "settings.ini", chosen, 3.0f) && !std::filesystem::exists(missing));
+    CHECK(!SaveSettingsFile(missing / "settings.ini", chosen, 3.0f, {}) && !std::filesystem::exists(missing));
     // a menu made with the volumes read back shows them
     Menu m(kSave, LoadSettingsFile(path, chosen), MenuSettings{});
     CHECK(m.Volumes().ambience == 0.6f);
@@ -344,13 +344,54 @@ void TestViewDistance()
     std::filesystem::remove(path);
     CHECK(LoadViewDistance(path, 3.0f) == 3.0f);
     const Volumes chosen{0.5f, 0.2f, 1.0f, 0.0f};
-    CHECK(SaveSettingsFile(path, chosen, 2.25f));
+    CHECK(SaveSettingsFile(path, chosen, 2.25f, {}));
     CHECK(LoadViewDistance(path, 3.0f) == 2.25f && dl::menu::LoadSettingsFile(path, Volumes{}).ambience == 0.2f);
     CHECK(ReadViewDistanceText("[camera]\nview_distance = far\n", 3.0f) == 3.0f);
     CHECK(ReadViewDistanceText("[sound]\nmaster = 1\n", 3.5f) == 3.5f);
     CHECK(ReadViewDistanceText("[camera]\nview_distance = 20\n", 3.0f) == 8.0f);
     CHECK(ReadViewDistanceText("[camera]\nview_distance = 0\n", 3.0f) == 1.0f);
     std::filesystem::remove(path);
+}
+
+void TestChoices()
+{
+    using dl::menu::Choices;
+    Menu m(kSave, Volumes{}, MenuSettings{});
+    m.OpenPause();
+    CursorTo(m, Item::Settings);
+    m.Press(Key::Confirm);
+    // the speed of the mouse: the shipped one in the middle of its bar, ten steps from end to end
+    CHECK(std::fabs(m.BarPart(Item::MouseSpeed) - 0.5f) < 1.0e-4f);
+    CursorTo(m, Item::MouseSpeed);
+    CHECK(m.Press(Key::Right) == Action::ApplyChoices && std::fabs(m.BarPart(Item::MouseSpeed) - 0.6f) < 1.0e-4f);
+    CHECK(m.SetBar(1.0f) == Action::ApplyChoices && std::fabs(m.Chosen().mouseSpeed - dl::menu::kMouseFast) < 1.0e-6f);
+    CHECK(m.SetBar(1.0f) == Action::None && m.Press(Key::Confirm) == Action::None);
+    // a switch: left, right and confirm all change it to its other word
+    for (const Item item : {Item::InvertY, Item::FullScreen, Item::LargeLines})
+    {
+        CursorTo(m, item);
+        for (const Key key : {Key::Left, Key::Right, Key::Confirm})
+        {
+            Choices before = m.Chosen();
+            CHECK(m.Press(key) == Action::ApplyChoices);
+            Choices after = m.Chosen();
+            CHECK(dl::menu::SwitchOf(after, item) != dl::menu::SwitchOf(before, item));
+        }
+        CHECK(m.Shown() == Screen::Settings && m.SetBar(0.5f) == Action::None);
+    }
+    CHECK(m.Press(Key::Back) == Action::SaveSettings);
+    // the file: every choice comes back, over the config's
+    const std::filesystem::path path = dl::menu::SettingsPath(kSave);
+    CHECK(dl::menu::SaveSettingsFile(path, Volumes{}, 3.0f, m.Chosen()));
+    const Choices read = dl::menu::LoadChoices(path, Choices{});
+    CHECK(std::fabs(read.mouseSpeed - dl::menu::kMouseFast) < 1.0e-6f && read.invertY && read.fullScreen && read.largeLines);
+    std::filesystem::remove(path);
+    CHECK(!dl::menu::LoadChoices(path, Choices{}).invertY);
+    // a config may ask for a faster mouse than the bar does; the bar is full then, and the speed kept until it is moved
+    dl::Config c;
+    c.ParseString("[mouse]\nsensitivity = 0.01\n");
+    m.SetChoices(dl::menu::ReadChoices(c));
+    CHECK(m.Chosen().mouseSpeed == 0.01f && m.BarPart(Item::MouseSpeed) == 1.0f);
 }
 
 void TestMenuSettings()
@@ -377,6 +418,8 @@ void TestMenuSettings()
         CHECK(shipped.Has("menu", "row_spacing") && shipped.Has("menu", "pause_dim") && shipped.Has("menu", "title_dim"));
         CHECK(r.volumeSteps == d.volumeSteps && r.top == d.top && r.rowSpacing == d.rowSpacing &&
               r.pauseDim == d.pauseDim && r.titleDim == d.titleDim);
+        CHECK(shipped.Has("mouse", "sensitivity") && shipped.Has("window", "full_screen") && shipped.Has("text", "large_lines"));
+        CHECK(dl::menu::ReadChoices(shipped).mouseSpeed == dl::menu::Choices{}.mouseSpeed);
         CHECK(shipped.Has("camera", "near_distance") && shipped.Has("camera", "far_distance"));
         CHECK(shipped.Has("camera", "view_distance"));
         CHECK(r.viewNear == d.viewNear && r.viewFar == d.viewFar && r.viewStart == d.viewStart);
@@ -456,8 +499,16 @@ void TestLayout()
         const dl::menuscreen::Layout set = Arrange(w, h, m);
         CHECK(Sound(set, m.Cursor()) && Picked(set) && set.steps == 10 && set.title.w == 0.0f);
         CHECK(set.rows[0].lit == 8 && set.rows[1].lit == 5 && set.rows[2].lit == 8 && set.rows[3].lit == 9);
-        CHECK(set.rows.size() == 6 && set.rows[4].lit == 4); // the camera at 3 m of 1.5 .. 5: 0.43 of the bar
+        CHECK(set.rows.size() == 10 && set.rows[4].lit == 4 && set.rows[5].lit == 5); // the camera at 3 m of 1.5 .. 5: 0.43 of the bar
         CHECK(set.rows[4].bar.x == set.rows[0].bar.x);
+        for (int i = 6; i < 9; ++i) // the switches: both words right of the row's, one after the other, on the paper
+        {
+            const dl::menuscreen::Row& row = set.rows[static_cast<std::size_t>(i)];
+            CHECK(row.bar.w == 0.0f && !row.switched && row.off.x > row.text.Right() && row.on.x > row.off.Right());
+            CHECK(row.on.Right() < set.sheet.Right());
+        }
+        CHECK(Inside(set.sheet, w, h) && set.sheet.x < set.rows[0].text.x && set.sheet.Bottom() > set.rows.back().text.Bottom());
+        CHECK(title.sheet.w == 0.0f);
         CHECK(set.rows[1].bar.x == set.rows[0].bar.x && set.rows[0].bar.w > 9.0f * set.square);
         // the pause over the game, dimmed, and its settings too
         Menu p(kSave, Volumes{}, MenuSettings{});
@@ -468,7 +519,7 @@ void TestLayout()
         CHECK(!pause.side && pause.rows[0].text.x == title.rows[0].text.x);
         // the keys beside it, clear of the rows and inside the window; those of the camera only once she has it
         const dl::menuscreen::KeyList keys = dl::menuscreen::ArrangeKeys(pause, p, true);
-        CHECK(keys.count == std::size(dl::menuscreen::kKeys) && Inside(keys.all, w, h) && keys.all.x > pause.column.Right());
+        CHECK(keys.count == std::size(dl::menuscreen::kKeys) && Inside(keys.all, w, h) && keys.all.x > pause.sheet.Right());
         CHECK(dl::menuscreen::ArrangeKeys(pause, p, false).count == keys.count - dl::menuscreen::kKeysOfCamera);
         CHECK(dl::menuscreen::ArrangeKeys(title, m, true).count == 0);
         CursorTo(p, Item::Settings);
@@ -629,6 +680,7 @@ int main()
     TestVolumes();
     TestSettingsFile();
     TestViewDistance();
+    TestChoices();
     TestMenuSettings();
     InBothFaces([&] { TestLayout(); });
     InBothFaces([&] { TestDraw(); });

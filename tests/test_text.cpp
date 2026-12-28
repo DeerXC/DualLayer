@@ -124,6 +124,11 @@ void TestEveryLine()
         for (const dl::menu::Item item : dl::menu::ItemsOf(screen, true))
         {
             EachPart(dl::menu::ItemWord(item), t, missing);
+            if (dl::menu::IsSwitch(item))
+            {
+                EachPart(dl::menu::SwitchWords(item).first, t, missing);
+                EachPart(dl::menu::SwitchWords(item).second, t, missing);
+            }
         }
     }
     for (const dl::menuscreen::KeyLine& line : dl::menuscreen::kKeys)

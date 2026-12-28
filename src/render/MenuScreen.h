@@ -2,14 +2,16 @@
 // Layout:  Arrange works out every box from the window's size and the menu as it stands; Draw puts them into the
 //          overlay. The rows are one column, starting at [menu] top of the window's height (higher when the last row
 //          would end below the window), at the left of the window on every screen; the cursor is a small square left of
-//          its row, and the row it is on is warm, the others grey. A settings row has its volume's bar right of the words: one square a step, the steps up to the
-//          volume lit. Over the rows of the title stands the name of the game. Sizes follow the window's height as the subtitle's do
+//          its row, and the row it is on is warm, the others grey. A settings row has its bar right of the words: one square a step, the
+//          steps up to the value lit; a switch has its two words there, the one that holds in a pencil frame. Over the rows of the title stands the name of the game. Sizes follow the window's height as the subtitle's do
 //          (render/Subtitle.h), so a window of any size shows about the same picture: a font pixel is a whole number
 //          of screen pixels, round(height / 360), so the text's share of the height steps between those sizes.
 // Behind:  the title over a view of the island (app/TownSessionMenu.cpp), dark at the left edge by [menu] title_dim and clear from
-//          kFadeEnd on, so the words are read and the view is not dimmed; the pause menu,
-//          and the settings opened from it, over the game dimmed by [menu] pause_dim.
-// Keys:    beside the rows of the pause stand the keys of the game (kKeys): each is taught once as it is first needed, and a player who
+//          kFadeEnd on, so the words are read and the view is not dimmed; the pause over the game dimmed by [menu] pause_dim.
+// Paper:   the pause and the settings are written in pencil on a ruled sheet of the notebook (Layout::sheet, render/PaperInk.h), the
+//          row of the cursor underlined in red. The sheet gives the words the same contrast over a white sky and a black night.
+//          Rejected: a darker picture under light words, because over the noon it had to hide the game and still read badly.
+// Keys:    beside the rows of the pause, on a white sheet, stand the keys of the game (kKeys): each is taught once as it is first needed, and a player who
 //          comes back days later finds them where the game is held. Rejected: a screen of its own behind one more row, because a
 //          player who has forgotten the keys would have to look for it.
 // Arrival: the title comes out of black, then its name, then its rows one after the other; the pause fades in at once. The functions
@@ -23,6 +25,7 @@
 
 #include "core/Text.h"
 #include "render/OverlayBatch.h"
+#include "render/PaperInk.h"
 #include "render/PhotoFan.h"
 #include "render/Subtitle.h"
 #include "scene/Menu.h"
@@ -45,6 +48,9 @@ struct Row
     Box text;            ///< the words
     Box bar;             ///< the volume's squares together (w 0: not a volume)
     int lit = 0;         ///< the squares lit: the volume, or the camera distance's place in its range, in steps
+    Box off;             ///< the first word of a switch (w 0: no switch)
+    Box on;              ///< and the second
+    bool switched = false; ///< the second holds
     bool enabled = true; ///< false: drawn faint, the cursor passes over it
 };
 
@@ -64,6 +70,7 @@ struct Layout
     Box title;  ///< the name of the game (w 0: not on this screen)
     Box cursor; ///< the square left of the cursor's row
     int cursorRow = 0; ///< that row, an index into `rows`: drawn warm
+    Box sheet;  ///< the ruled paper under the rows (w 0: the title and the chapters, light words over the view)
     Box column; ///< the cursor, the words and the bars of every row: where the pointer picks
     std::vector<Row> rows;
 };
@@ -151,7 +158,7 @@ struct KeyList
     float rowHeight = 0.0f;
     float scale = 1.0f;    ///< of the words: the menu's, or smaller where they would not fit beside its rows
     std::size_t count = 0; ///< 0: nothing is drawn
-    Box all;
+    Box all;               ///< the sheet it is written on
 };
 
 /// The list with its words at `scale`; no lines when there is no room for it.
@@ -164,23 +171,24 @@ inline KeyList ArrangeKeysAt(const Layout& l, bool camera, float scale)
     float doesWidth = 0.0f;
     for (std::size_t i = 0; i < count; ++i)
     {
-        keysWidth = std::max(keysWidth, OverlayBatch::TextWidth(text::Say(kKeys[i].key), scale));
+        keysWidth = std::max(keysWidth, ink::KeycapWidth(text::Say(kKeys[i].key), scale));
         doesWidth = std::max(doesWidth, OverlayBatch::TextWidth(text::Say(kKeys[i].does), scale));
     }
     const float cell = OverlayBatch::CellWidth(scale);
     const float width = keysWidth + 2.0f * cell + doesWidth;
     const float line = OverlayBatch::TextHeight(scale);
-    k.rowHeight = std::round(line * 1.5f);
+    const float edge = std::round(1.2f * line); // the paper round the list
+    k.rowHeight = std::round(line * 1.7f);
     const float height = k.rowHeight * static_cast<float>(count - 1) + line;
-    k.keys = std::round(l.width - width - 4.0f * cell);
+    k.keys = std::round(l.width - width - edge - 3.0f * cell);
     k.does = std::round(k.keys + keysWidth + 2.0f * cell);
     k.top = std::round((l.height - height) * 0.5f);
-    if (k.keys < l.column.Right() + 2.0f * cell || k.top < 0.0f)
+    k.all = {k.keys - edge, k.top - edge, width + 2.0f * edge, height + 2.0f * edge};
+    if (k.all.x < l.sheet.Right() + cell || k.all.y < 0.0f)
     {
         return {};
     }
     k.count = count;
-    k.all = {k.keys, k.top, width, height};
     return k;
 }
 
@@ -199,13 +207,15 @@ inline KeyList ArrangeKeys(const Layout& l, const menu::Menu& m, bool camera)
 inline void DrawKeys(OverlayBatch& batch, const KeyList& k, float seconds = kArrived)
 {
     const float part = Come(seconds, 0.0f, kPauseSeconds);
-    const OverlayColor key{0.72f, 0.73f, 0.75f, part};
-    const OverlayColor does{0.55f, 0.56f, 0.58f, part};
+    if (k.count > 0)
+    {
+        ink::AddSheet(batch, k.all.x, k.all.y, k.all.w, k.all.h, 2.0f * ink::Hair(k.scale), ink::White(part));
+    }
     for (std::size_t i = 0; i < k.count; ++i)
     {
         const float y = k.top + k.rowHeight * static_cast<float>(i);
-        batch.AddText(k.keys, y, k.scale, text::Say(kKeys[i].key), key);
-        batch.AddText(k.does, y, k.scale, text::Say(kKeys[i].does), does);
+        ink::AddKeycap(batch, k.keys, y, k.scale, text::Say(kKeys[i].key), part);
+        batch.AddText(k.does, y, k.scale, text::Say(kKeys[i].does), ink::Pencil(part));
     }
 }
 
@@ -233,19 +243,30 @@ inline Layout Arrange(float width, float height, const menu::Menu& m)
     const std::vector<menu::Item> items = m.Items();
     const float gap = OverlayBatch::CellWidth(l.scale) * 2.0f; // between the words and the bar, and the cursor
     float wordsWidth = 0.0f;
-    bool bars = false;
+    float valueWidth = 0.0f; // the bars and the words of the switches
+    const float barWidth = static_cast<float>(l.steps - 1) * l.pitch + l.square;
     for (menu::Item item : items)
     {
         wordsWidth = std::max(wordsWidth, OverlayBatch::TextWidth(text::Say(menu::ItemWord(item)), l.scale));
-        bars = bars || menu::IsBar(item);
+        if (menu::IsBar(item))
+        {
+            valueWidth = std::max(valueWidth, barWidth);
+        }
+        else if (menu::IsSwitch(item))
+        {
+            const auto words = menu::SwitchWords(item);
+            valueWidth = std::max(valueWidth, OverlayBatch::TextWidth(text::Say(words.first), l.scale) + gap +
+                                                  OverlayBatch::TextWidth(text::Say(words.second), l.scale));
+        }
     }
-    const float barWidth = static_cast<float>(l.steps - 1) * l.pitch + l.square;
-    const float columnWidth = wordsWidth + (bars ? gap + barWidth : 0.0f);
+    const float columnWidth = wordsWidth + (valueWidth > 0.0f ? gap + valueWidth : 0.0f);
     // a window too narrow: from its edge
     const float left = std::max(0.0f, std::round(std::min(width * kSideLeft, width - columnWidth)));
     // [menu] top, held up so the last row ends inside the window (a low top with wide rows would push it out)
     const float column = l.rowHeight * (static_cast<float>(items.size()) - 1.0f) + lineHeight;
-    const float top = std::max(0.0f, std::min(std::round(height * s.top), height - column));
+    const bool paper = shown == menu::Screen::Pause || shown == menu::Screen::Settings;
+    const float top = paper ? std::max(0.0f, std::round((height - column) * 0.5f)) // the sheet in the middle of the height, as the keys beside it
+                            : std::max(0.0f, std::min(std::round(height * s.top), height - column));
     for (std::size_t i = 0; i < items.size(); ++i)
     {
         Row r;
@@ -257,9 +278,15 @@ inline Layout Arrange(float width, float height, const menu::Menu& m)
         {
             r.bar = {left + wordsWidth + gap, std::round(r.text.y + (lineHeight - l.square) * 0.5f), barWidth,
                      l.square};
-            const float part = menu::IsVolume(items[i]) ? menu::VolumeOf(m.Volumes(), items[i])
-                                                        : menu::ViewPart(m.ViewDistance(), s.viewNear, s.viewFar);
-            r.lit = static_cast<int>(std::lround(part * static_cast<float>(l.steps)));
+            r.lit = static_cast<int>(std::lround(m.BarPart(items[i]) * static_cast<float>(l.steps)));
+        }
+        else if (menu::IsSwitch(items[i]))
+        {
+            const auto words = menu::SwitchWords(items[i]);
+            menu::Choices chosen = m.Chosen();
+            r.switched = menu::SwitchOf(chosen, items[i]);
+            r.off = {left + wordsWidth + gap, r.text.y, OverlayBatch::TextWidth(text::Say(words.first), l.scale), lineHeight};
+            r.on = {r.off.Right() + gap, r.text.y, OverlayBatch::TextWidth(text::Say(words.second), l.scale), lineHeight};
         }
         l.rows.push_back(r);
     }
@@ -270,6 +297,14 @@ inline Layout Arrange(float width, float height, const menu::Menu& m)
         l.cursor = {std::max(0.0f, at.x - gap * 0.5f - l.square), std::round(at.y + (lineHeight - l.square) * 0.5f),
                     l.square, l.square};
         l.column = {l.cursor.x, top, left + columnWidth - l.cursor.x, l.rowHeight * static_cast<float>(items.size())};
+    }
+    if (paper)
+    {
+        const float edge = 1.5f * gap;
+        const float x = std::max(0.0f, left - edge);
+        const float y = std::max(0.0f, top - l.rowHeight);
+        const float right = std::min(width, left + std::max(columnWidth, 7.0f * gap) + edge);
+        l.sheet = {x, y, right - x, std::min(height, top + column + l.rowHeight) - y};
     }
     if (shown == menu::Screen::Title)
     {
@@ -303,6 +338,50 @@ inline float BarAt(const Layout& l, int row, float x)
     return std::clamp((std::floor((x - bar.x) / l.pitch) + 1.0f) / static_cast<float>(l.steps), 0.0f, 1.0f);
 }
 
+/// The rows of `layout` on their sheet of the notebook, `part` (0 .. 1) of them there.
+inline void DrawOnPaper(OverlayBatch& batch, const Layout& layout, float part)
+{
+    const Box& paper = layout.sheet;
+    const float line = ink::Hair(layout.scale);
+    const float letter = OverlayBatch::TextHeight(layout.scale);
+    ink::AddSheet(batch, paper.x, paper.y, paper.w, paper.h, 3.0f * line, Faded(ink::Paper(1.0f), part));
+    const float first = layout.rows[0].text.Bottom() + std::round(0.5f * (layout.rowHeight - letter));
+    for (std::size_t i = 0; i < layout.rows.size(); ++i)
+    {
+        batch.AddRect(paper.x, first + layout.rowHeight * static_cast<float>(i), paper.w, 1.0f, ink::Rule(0.55f * part));
+    }
+    batch.AddRect(std::round(layout.rows[0].text.x - 0.7f * letter), paper.y, 1.0f, paper.h, ink::Red(0.45f * part));
+    for (std::size_t i = 0; i < layout.rows.size(); ++i)
+    {
+        const Row& r = layout.rows[i];
+        const bool chosen = static_cast<int>(i) == layout.cursorRow;
+        const float full = chosen ? 1.0f : 0.85f;
+        batch.AddText(r.text.x, r.text.y, layout.scale, text::Say(menu::ItemWord(r.item)), ink::Pencil(part * (r.enabled ? full : 0.5f)));
+        if (chosen)
+        {
+            ink::AddUnderline(batch, r.text.x, r.text.Bottom() + 1.5f * line, r.text.w, line, part);
+        }
+        if (r.off.w > 0.0f)
+        {
+            const auto words = menu::SwitchWords(r.item);
+            batch.AddText(r.off.x, r.off.y, layout.scale, text::Say(words.first), ink::Pencil(part * (r.switched ? 0.75f : 1.0f)));
+            batch.AddText(r.on.x, r.on.y, layout.scale, text::Say(words.second), ink::Pencil(part * (r.switched ? 1.0f : 0.75f)));
+            const Box& holds = r.switched ? r.on : r.off;
+            const float out = std::round(0.25f * letter);
+            batch.AddFrame(holds.x - out, holds.y - 0.6f * out, holds.w + 2.0f * out, holds.h + 1.2f * out, line, ink::Pencil(part));
+        }
+        for (int step = 0; r.bar.w > 0.0f && step < layout.steps; ++step)
+        {
+            const float x = r.bar.x + layout.pitch * static_cast<float>(step);
+            batch.AddFrame(x, r.bar.y, layout.square, layout.square, std::max(1.0f, std::round(0.6f * line)), ink::Pencil(0.7f * part));
+            if (step < r.lit)
+            {
+                batch.AddRect(x, r.bar.y, layout.square, layout.square, ink::Pencil(part));
+            }
+        }
+    }
+}
+
 /// The menu of `layout` into `batch`, `seconds` after it was opened. Nothing when no menu is shown.
 inline void Draw(OverlayBatch& batch, const Layout& layout, float seconds = kArrived)
 {
@@ -328,6 +407,11 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, float seconds = kArr
     if (const float black = BlackShare(layout, seconds); black > 0.0f)
     {
         batch.AddRect(0.0f, 0.0f, layout.width, layout.height, {0.0f, 0.0f, 0.0f, black});
+    }
+    if (layout.sheet.w > 0.0f)
+    {
+        DrawOnPaper(batch, layout, RowShare(layout, layout.rows.size() - 1, seconds));
+        return;
     }
     const OverlayColor bright{0.92f, 0.92f, 0.90f, 1.0f};
     const OverlayColor chosen{1.0f, 0.82f, 0.50f, 1.0f}; // the row of the cursor. TUNE

@@ -175,6 +175,7 @@ int TownSession::Run()
         {
             ReloadConfig();
         }
+        FullScreenKey();
         if (m_window.ConsumeResized())
         {
             // a failed resize leaves no back buffer to draw into: the GPU objects are made again at the new size
@@ -376,6 +377,7 @@ void TownSession::ReloadConfig()
     m_whereClues = where::ReadClues(m_config);
     LoadTalks();
     m_menu.SetVolumes(menu::LoadSettingsFile(m_settingsFile, sound::ReadVolumes(m_config)));
+    m_menu.SetChoices(menu::LoadChoices(m_settingsFile, menu::ReadChoices(m_config)));
     SetSoundVolumes();
     LogShaderCache();
     m_gpu.device->SetVsync(m_config.GetBool("render", "vsync", true));

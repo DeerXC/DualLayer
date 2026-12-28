@@ -1,7 +1,7 @@
 // Menu.h - the title menu and the pause menu (docs/DESIGN.md 4: one save slot and the chapter menu; 10.8: the buses).
 // Screens: the title (new game, continue, the chapters, settings, quit), the chapters (the opening, the first thread,
 //          the free part, the finale), the pause (resume, skip the opening, settings, back to the title, quit) and the
-//          settings (the master volume, the three buses and the camera's distance). A Menu takes six keys, or the pointer
+//          settings (the volumes, the camera's distance, the mouse, the window and the size of the lines). A Menu takes six keys, or the pointer
 //          on a row, and answers with what the game must do (Action); it starts nothing itself.
 // Save:    the game writes the save (scene/ScenePlay.h); the menu only reads it. OpenTitle reads it with Day::LoadFile,
 //          and continue is offered only when it loads.
@@ -19,6 +19,9 @@
 //          (MenuSettings::viewStart). A step answers ApplyView, for the game to hand the distance to the follow
 //          camera; it is kept in settings.ini beside the volumes, and the game tells the menu what the wheel set
 //          (SetViewDistance).
+// Choices: the speed of the mouse is one more bar, from kMouseSlow to kMouseFast; the view turned the other way up and down, the full
+//          screen and the large lines are two words each, the one that holds marked (IsSwitch): left, right, confirm and a click all
+//          change it. A change answers ApplyChoices. Read from the config (ReadChoices), kept in settings.ini beside the volumes.
 // Words:   each item is an English word (ItemWord), said in the screen's language by core/Text.h when drawn.
 // Plain C++, no Windows: tested without a window (tests/test_menu.cpp); drawn by render/MenuScreen.h, wired into the
 // game by app/TownSessionMenu.cpp.
@@ -70,6 +73,10 @@ enum class Item
     Music,
     Effects,
     ViewDistance, ///< the follow camera's distance
+    MouseSpeed,
+    InvertY,    ///< the mouse forward looks down
+    FullScreen,
+    LargeLines, ///< the lines of a talk a size larger
     Back, ///< to the screen before, for the hand on the mouse
 };
 
@@ -95,6 +102,7 @@ enum class Action
     ToTitle,      ///< the game left for the title
     ApplyVolumes, ///< Volumes() changed: hand them to the mixer
     ApplyView,    ///< ViewDistance() changed: hand it to the follow camera
+    ApplyChoices, ///< Chosen() changed: the mouse, the window, the lines
     SaveSettings, ///< the settings were left after a change: write them with SaveSettingsFile
     Quit,
 };
@@ -147,6 +155,14 @@ inline const char* ItemWord(Item item)
         return "effects";
     case Item::ViewDistance:
         return "camera distance";
+    case Item::MouseSpeed:
+        return "mouse speed";
+    case Item::InvertY:
+        return "mouse up and down";
+    case Item::FullScreen:
+        return "screen";
+    case Item::LargeLines:
+        return "lines";
     case Item::Back:
         return "back";
     }
@@ -166,7 +182,8 @@ inline std::vector<Item> ItemsOf(Screen screen, bool skip)
         return skip ? std::vector<Item>{Item::Resume, Item::Skip, Item::Settings, Item::ToTitle, Item::Quit}
                     : std::vector<Item>{Item::Resume, Item::Settings, Item::ToTitle, Item::Quit};
     case Screen::Settings:
-        return {Item::Master, Item::Ambience, Item::Music, Item::Effects, Item::ViewDistance, Item::Back};
+        return {Item::Master, Item::Ambience, Item::Music, Item::Effects, Item::ViewDistance, Item::MouseSpeed, Item::InvertY,
+                Item::FullScreen, Item::LargeLines, Item::Back};
     case Screen::None:
         break;
     }
@@ -179,10 +196,44 @@ inline bool IsVolume(Item item)
     return item == Item::Master || item == Item::Ambience || item == Item::Music || item == Item::Effects;
 }
 
-/// Whether `item` is drawn as a bar of squares: a volume, or the camera's distance.
+/// Whether `item` is drawn as a bar of squares: a volume, the camera's distance or the speed of the mouse.
 inline bool IsBar(Item item)
 {
-    return IsVolume(item) || item == Item::ViewDistance;
+    return IsVolume(item) || item == Item::ViewDistance || item == Item::MouseSpeed;
+}
+
+/// Whether `item` is one of two words.
+inline bool IsSwitch(Item item)
+{
+    return item == Item::InvertY || item == Item::FullScreen || item == Item::LargeLines;
+}
+
+/// The two words of a switch, the first the one that is not switched: rows of data/text_ja.tsv.
+inline std::pair<const char*, const char*> SwitchWords(Item item)
+{
+    return item == Item::InvertY      ? std::pair<const char*, const char*>{"normal", "inverted"}
+           : item == Item::FullScreen ? std::pair<const char*, const char*>{"window", "full"}
+                                      : std::pair<const char*, const char*>{"normal", "large"};
+}
+
+// UNITS: radians a count of the mouse: the ends of the bar of its speed. The middle is [mouse] sensitivity of the shipped config, each
+// step of ten is a sixth of it: from a fifth of that speed to nearly twice. TUNE
+inline constexpr float kMouseSlow = 0.0004f;
+inline constexpr float kMouseFast = 0.0040f;
+
+/// What is chosen in the settings beside the volumes and the distance.
+struct Choices
+{
+    float mouseSpeed = 0.0022f; ///< UNITS: radians a count of the mouse
+    bool invertY = false;
+    bool fullScreen = false;
+    bool largeLines = false;
+};
+
+/// The switch of `item` (a switch only).
+inline bool& SwitchOf(Choices& c, Item item)
+{
+    return item == Item::InvertY ? c.invertY : item == Item::FullScreen ? c.fullScreen : c.largeLines;
 }
 
 /// The volume of `item` in `v` (a volume item only).
@@ -204,7 +255,7 @@ struct MenuSettings
     int volumeSteps = 10;    ///< 2 .. 20: the steps of a volume from 0 to 1
     float top = 0.42f;       ///< 0.1 .. 0.8: the first row's top, of the window's height
     float rowSpacing = 1.8f; ///< 1.2 .. 3: from one row's top to the next one's, over the text's height
-    float pauseDim = 0.75f;  ///< 0 .. 1: the alpha of the dark laid over the game behind the pause menu
+    float pauseDim = 0.45f;  ///< 0 .. 1: the alpha of the dark laid over the game behind the pause menu
     float titleDim = 0.8f;   ///< 0 .. 1: the same at the left edge of the view behind the title
     float viewNear = 1.5f;   ///< UNITS: metres, the camera distance's bar from here ([camera] near_distance)
     float viewFar = 5.0f;    ///< UNITS: metres, to here ([camera] far_distance), as follow::FarEnd holds it
@@ -270,12 +321,23 @@ inline float ViewPart(float distance, float nearEnd, float farEnd)
     return farEnd > nearEnd ? std::clamp((distance - nearEnd) / (farEnd - nearEnd), 0.0f, 1.0f) : 0.0f;
 }
 
-/// The text of the settings file: the volumes and the camera's distance as the [sound] and [camera] sections of
-/// config/default.ini write them.
-inline std::string SettingsText(const sound::Volumes& v, float viewDistance)
+/// The choices of `config` over `base`: a key written replaces base's value, the speed held to 0.0002 .. 0.02 (a config may ask for
+/// more than the bar does; the bar is then full).
+inline Choices ReadChoices(const Config& config, const Choices& base = {})
+{
+    Choices c;
+    c.mouseSpeed = MenuClamp(config.GetFloat("mouse", "sensitivity", base.mouseSpeed), 0.0002f, 0.02f, base.mouseSpeed);
+    c.invertY = config.GetBool("mouse", "invert_y", base.invertY);
+    c.fullScreen = config.GetBool("window", "full_screen", base.fullScreen);
+    c.largeLines = config.GetBool("text", "large_lines", base.largeLines);
+    return c;
+}
+
+/// The text of the settings file: what is chosen, in the sections and keys of config/default.ini.
+inline std::string SettingsText(const sound::Volumes& v, float viewDistance, const Choices& c)
 {
     std::ostringstream out;
-    out << "# DualLayer settings (scene/Menu.h): the volumes chosen in the menu, read over config/default.ini\n";
+    out << "# DualLayer settings (scene/Menu.h): what is chosen in the menu, read over config/default.ini\n";
     out << "[sound]\n";
     out << "master = " << v.master << "\n";
     out << "ambience = " << v.ambience << "\n";
@@ -283,6 +345,13 @@ inline std::string SettingsText(const sound::Volumes& v, float viewDistance)
     out << "effects = " << v.effects << "\n";
     out << "[camera]\n";
     out << "view_distance = " << viewDistance << "\n";
+    out << "[mouse]\n";
+    out << "sensitivity = " << c.mouseSpeed << "\n";
+    out << "invert_y = " << (c.invertY ? "true" : "false") << "\n";
+    out << "[window]\n";
+    out << "full_screen = " << (c.fullScreen ? "true" : "false") << "\n";
+    out << "[text]\n";
+    out << "large_lines = " << (c.largeLines ? "true" : "false") << "\n";
     return out.str();
 }
 
@@ -307,12 +376,12 @@ inline float ReadViewDistanceText(const std::string& text, float base)
     return MenuClamp(config.GetFloat("camera", "view_distance", base), 1.0f, 8.0f, base);
 }
 
-/// Writes the volumes and the camera's distance to `path` as the save is written (day::WriteWholeFile, as
+/// Writes what is chosen to `path` as the save is written (day::WriteWholeFile, as
 /// Day::SaveFile): whole to `path` + ".tmp", on the disk, then renamed over the old file. False when it cannot be
 /// written; the old file is then kept and no .tmp is left.
-inline bool SaveSettingsFile(const std::filesystem::path& path, const sound::Volumes& v, float viewDistance)
+inline bool SaveSettingsFile(const std::filesystem::path& path, const sound::Volumes& v, float viewDistance, const Choices& c)
 {
-    return day::WriteWholeFile(path, SettingsText(v, viewDistance));
+    return day::WriteWholeFile(path, SettingsText(v, viewDistance, c));
 }
 
 /// The whole text of the file at `path`; false when there is no such file.
@@ -341,6 +410,19 @@ inline float LoadViewDistance(const std::filesystem::path& path, float base)
 {
     std::string text;
     return ReadWholeFile(path, text) ? ReadViewDistanceText(text, base) : base;
+}
+
+/// The choices of the settings file at `path` over `base` (the config's); base without a file.
+inline Choices LoadChoices(const std::filesystem::path& path, const Choices& base)
+{
+    std::string text;
+    if (!ReadWholeFile(path, text))
+    {
+        return base;
+    }
+    Config config;
+    config.ParseString(text);
+    return ReadChoices(config, base);
 }
 
 class Menu
@@ -494,6 +576,26 @@ class Menu
         m_viewDistance = MenuClamp(metres, m_settings.viewNear, m_settings.viewFar, m_viewDistance);
     }
 
+    /// The mouse, the window and the lines, as they are chosen.
+    const Choices& Chosen() const
+    {
+        return m_choices;
+    }
+
+    /// The choices set from elsewhere: LoadChoices at the start and after the config is read again, the key of the full screen.
+    void SetChoices(const Choices& c)
+    {
+        m_choices = c;
+    }
+
+    /// The part (0 .. 1) of its bar `item` stands at (a bar only).
+    float BarPart(Item item) const
+    {
+        return IsVolume(item)             ? VolumeOf(m_volumes, item)
+               : item == Item::MouseSpeed ? ViewPart(m_choices.mouseSpeed, kMouseSlow, kMouseFast)
+                                          : ViewPart(m_viewDistance, m_settings.viewNear, m_settings.viewFar);
+    }
+
   private:
     void Show(Screen screen, Item cursorOn)
     {
@@ -582,7 +684,12 @@ class Menu
         case Item::Music:
         case Item::Effects:
         case Item::ViewDistance:
+        case Item::MouseSpeed:
             return Action::None; // left and right move a bar
+        case Item::InvertY:
+        case Item::FullScreen:
+        case Item::LargeLines:
+            return Switch(item);
         }
         return Action::None;
     }
@@ -606,32 +713,46 @@ class Menu
         return Action::None;
     }
 
-    /// Left or right on a row with a bar: one step.
+    Action Switch(Item item)
+    {
+        bool& on = SwitchOf(m_choices, item);
+        on = !on;
+        m_changed = true;
+        return Action::ApplyChoices;
+    }
+
+    /// Left or right: one step of a bar, or the other word of a switch.
     Action Step(bool up)
     {
         const Item item = Items()[static_cast<std::size_t>(m_cursor)];
-        if (!IsBar(item))
+        if (IsSwitch(item))
         {
-            return Action::None;
+            return Switch(item);
         }
-        const float part = IsVolume(item) ? VolumeOf(m_volumes, item)
-                                          : ViewPart(m_viewDistance, m_settings.viewNear, m_settings.viewFar);
-        return PutBar(StepVolume(part, m_settings.volumeSteps, up));
+        return IsBar(item) ? PutBar(StepVolume(BarPart(item), m_settings.volumeSteps, up)) : Action::None;
     }
 
     /// The bar under the cursor at `part`; nothing to do when it is there already.
     Action PutBar(float part)
     {
         const Item item = Items()[static_cast<std::size_t>(m_cursor)];
-        float& value = IsVolume(item) ? VolumeOf(m_volumes, item) : m_viewDistance;
-        const float to = IsVolume(item) ? part : m_settings.viewNear + (m_settings.viewFar - m_settings.viewNear) * part;
-        if (std::fabs(value - to) < 1.0e-4f)
+        if (std::fabs(BarPart(item) - part) < 1.0e-4f)
         {
             return Action::None;
         }
-        value = to;
         m_changed = true;
-        return IsVolume(item) ? Action::ApplyVolumes : Action::ApplyView;
+        if (item == Item::MouseSpeed)
+        {
+            m_choices.mouseSpeed = kMouseSlow + (kMouseFast - kMouseSlow) * part;
+            return Action::ApplyChoices;
+        }
+        if (item == Item::ViewDistance)
+        {
+            m_viewDistance = m_settings.viewNear + (m_settings.viewFar - m_settings.viewNear) * part;
+            return Action::ApplyView;
+        }
+        VolumeOf(m_volumes, item) = part;
+        return Action::ApplyVolumes;
     }
 
     std::filesystem::path m_save;
@@ -642,7 +763,8 @@ class Menu
     Screen m_settingsFrom = Screen::Title;
     int m_cursor = 0;
     bool m_skip = false; ///< the pause offers to skip the opening
-    bool m_changed = false; ///< a volume or the distance moved since the settings were opened
+    bool m_changed = false; ///< something was chosen since the settings were opened
+    Choices m_choices;
     bool m_canContinue = false;
     std::string m_saveError;
     Chapter m_chapter = Chapter::Opening;
