@@ -553,7 +553,7 @@ class Clearance:
         def ground(x, y):
             return float(at_grid(H, np.array([x]), np.array([y]))[0])
         for b in blds:
-            keep_off(b['poly'], H[contains_xy(b['poly'], T.GX, T.GY)].min(initial=ground(*b['poly'].centroid.coords[0])), c['house'])
+            keep_off(b['poly'], min(b['low'], ground(*b['poly'].centroid.coords[0])), c['house'])
         for w in t['ways']:
             for i in range(len(w['p']) - 1):
                 keep_off(LineString(w['p'][i:i + 2]).buffer(w['w'] / 2), min(w['z'][i:i + 2]), c['way'])
@@ -566,7 +566,8 @@ class Clearance:
         for pc in t['cut_walls']:                              # (behind a wall of a cut its ledge stays free, and so does the ground before its face)
             line = LineString(pc['p'])
             before = line.buffer(-pc['front'], single_sided=True)
-            keep(float(np.min(pc['low'])), np.minimum(shapely.distance(line, points) - c['wall'], shapely.distance(before, points) - 0.2))
+            body = line.buffer(c['wall'], cap_style='flat')    # (not past its ends: there the rock closes up to the wall, or a hollow stood open between the two)
+            keep(float(np.min(pc['low'])), np.minimum(shapely.distance(body, points), shapely.distance(before, points)) - np.where(contains_xy(before, T.GX, T.GY), 0.2, 0.0))
         kept = [(f.xy, c['find']) for f in t['finds']] + [(o['xy'], c['seat']) for o in t['overlooks'].values()] + [(at, c['seat']) for at in L.LOOKOUT['at'].values()]
         kept += [((x, y), c['plant']) for _kind, x, y, _size in L.PLANTS['placed']]
         for (x, y, *_z), r in kept:

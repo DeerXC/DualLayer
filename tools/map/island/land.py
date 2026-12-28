@@ -249,8 +249,8 @@ CONTACT = dict(steps=(0.15, 0.4, 0.9, 1.8), weights=(0.3, 0.3, 0.25, 0.15), leas
 ROCKSKIN = dict(seed=73, span=(-3.0, 60.0), joints=12.0, dip=(0.05, 0.03), bed=(2.4, 4.4), soft=(0.65, 0.9), soft_share=0.35, long=(4.5, 9.0), least_long=2.4, shelf=1.8, turn=1.5, steep=40.0, blur=0.8, proud=0.12, sheer=1.6,
                 stand=(0.0, 0.0, 0.35, 0.7), worn_back=0.35, lean=5.0, corner=0.10, broken=0.55, broken_share=0.25, worn=0.10, drop=2.5, shown=0.5, least=5.0, near=4.0, near_part=0.6, wall=0.6, storey=0.5, below=0.1, root=1.0, lap=0.8, foot=1.6,
                 way=0.3, kerb=0.6, house=0.8, find=1.1, seat=1.8, plant=1.2, cell=0.3, flat=0.02,
-                leaf=dict(near=6.0, high=(0.6, 1.15), out=0.3, back=(0.0, 0.34), long=(1.2, 3.4), gone=(0.4, 0.4), worn=((0.05, 0.16), (0.10, 0.34), (0.15, 0.7))),
-                hang=dict(over=0.9, few=3, down=0.9, rounds=4),
+                leaf=dict(near=6.0, high=(0.6, 1.15), out=0.3, back=(0.0, 0.34), long=(1.2, 3.4), gone=(0.4, 0.2), worn=((0.05, 0.16), (0.10, 0.34), (0.15, 0.7))),
+                hang=dict(over=0.6, few=3, down=0.9, rounds=4),
                 tones=(0.94, 1.0, 1.06), spread=0.12, facing=0.1, green=0.9, green_share=0.6, green_wide=2.0, colour="#968D81")
 
 # --- the detail of the slopes (DESIGN 7.13, terrain.detail): smooth noise of `waves` ((size m, height m at one standard deviation), ...), faded in (from,
@@ -498,6 +498,10 @@ CUT_WALL = dict(off=0.75, sag=1.5, round=0.8, simplify=0.3, every=1.6, length=2.
 # the share `sheer` of them steeper than `upright` degrees, bent no more than `bend` (0 a plane, 1 a ring). Its coping, on a brim that falls less than `fall` m to a metre, `clear` m off a way that is not `high` m under it: slabs `thick` m, `over` m over the brim, `proud` m before it and `deep` m behind, on brims of `length` m or more, straight within `simplify` m
 BANKS = dict(steep=52.0, reach=2.5, up=6.0, most=6.0, window=1.0, area=4.0, high=1.2, upright=70.0, sheer=0.70, bend=0.25, clear=0.3, fall=0.7, thick=0.14, over=0.07, proud=0.06, deep=0.28, length=1.5, simplify=0.12,
              leave=((-30.0, -45.0, 60.0, -5.0), (-14.0, -5.0, -3.0, -1.0), (3.0, 11.0, 7.6, 15.6)))      # boxes (x0, y0, x1, y1) left as they are: the harbour and the head of the west steps, whose walls are placed by hand (CUT_WALL `placed`); the slope at the tower, no bank
+# room for the rock beside a way (DESIGN 7.13, parts/setback.py): a cliff higher than a bank may be (BANKS most) that rises `rise` m or more over the ground within `back` m of it, not `close` m past
+# the edge of a way, is cut to the lowest ground within `back` m, with the points round it that stand `rest` m over theirs, out to `reach` m from the way; under a house only where the cliff goes on
+# `under` m or more below it; `wall`: metres kept off the line of a wall of a cut. The boxes of BANKS `leave` are left as they are here too
+SETBACK = dict(back=1.5, rise=1.5, rest=0.3, close=0.6, reach=2.3, under=5.0, wall=1.3)
 # the hillside between gentle ground and cliff (too steep to walk or build on, too gentle to be a cliff) is stepped too, except beside a way
 STEEP_TERRACE = dict(lo=28.0, hi=56.0, rise=1.7, above=3.0, blur=2.0, grow=2.0, road_reach=3.5)
 

@@ -319,7 +319,8 @@ LIGHT_TOP = LIGHT['floor'] + LIGHT['top']               # the floor of the lamp 
 # `arches`: (degrees, half a width) under the landing and the flight; `crown`: how far the stones over an arch keep under the walk, and the depth of its ring.
 # `feet`: (from, to, in degrees, the height its foot stands at) of each pier; a foot is `steps` of `high`, each `wider` than the one over it.
 # `rock`: the shoulder of rock that bears the piers: (degrees, its foot, the radius there, the height it leans out from, its radius and its height at the top). It leans out over the
-# road only from 3 m over it.
+# road only from 3 m over it. From the sixth row on it lies on the wall of the road (cutwalls.py). It ends where the road leaves room: from there on the piers stand on the `ledge` of the ground (degrees, its radius, its height), before which the island's own rock stands
+# (parts/rockskin.py); the crag of the market's art is left out `crag` m round the axis there.
 # `windows`: those of the shaft (degrees, half a width, sill, spring), the two upper ones on the windows of the keeper's room.
 # `skirt`: the highest ground against the shaft where the stair is not (degrees, height); `reach`: how far out the ground is held under it; `store`: the shut door of the oil store on the
 # landing (degrees, half a width, how high its head springs)
@@ -336,8 +337,9 @@ BEACON = dict(court=((318.0, 6.2), (340.0, 6.2), (344.0, 5.0), (373.5, 5.0), (37
               feet=((174.0, 199.06, -12.0), (222.94, 229.77, -12.0), (252.89, 260.44, -11.4), (283.56, 291.11, -9.7), (314.23, 318.0, -8.0)), foot=dict(steps=3, high=0.35, wider=0.08),
               rock=((166.0, -14.9, 5.6, -10.5, 6.0, -5.3), (176.0, -15.4, 6.0, -10.5, 6.55, -7.0), (185.0, -16.2, 5.6, -11.3, 6.45, -8.8), (191.0, -17.0, 5.20, -12.7, 6.20, -12.0),
                     (197.0, -17.4, 5.20, -12.9, 6.35, -12.0), (211.0, -18.1, 5.15, -13.4, 5.90, -11.7), (226.0, -19.1, 5.15, -14.0, 6.35, -12.0), (241.0, -20.0, 5.25, -14.6, 5.90, -11.1),
-                    (256.5, -21.1, 5.85, -15.4, 6.35, -11.4), (268.0, -21.8, 6.28, -18.0, 6.05, -9.5), (276.0, -21.9, 7.08, -20.6, 6.20, -9.4), (284.0, -22.5, 7.75, -21.3, 6.50, -9.4),
-                    (292.0, -23.0, 8.50, -21.5, 6.90, -8.4), (300.0, -23.4, 9.30, -21.0, 7.50, -7.7), (304.0, -23.8, 10.0, -22.5, 7.90, -7.7), (309.0, -24.3, 10.6, -22.8, 9.30, -7.7)),
+                    (256.5, -21.1, 5.85, -15.4, 6.35, -11.4),
+                    (257.5, -15.6, 5.10, -14.4, 6.35, -11.3), (268.0, -15.6, 5.20, -14.2, 6.05, -9.5), (276.0, -15.8, 5.40, -14.2, 6.20, -9.4), (284.0, -16.0, 5.60, -14.2, 6.30, -9.4)),
+              ledge=((276.0, 6.60, -9.4), (284.0, 6.80, -9.4), (292.0, 7.00, -8.4), (300.0, 7.50, -7.7), (309.0, 7.90, -7.7)), crag=10.6,
               skirt=((84.0, 0.0), (100.0, -1.4), (134.0, -4.4), (176.0, -5.8), (194.0, -10.0)), reach=9.0, plinth=((14.0, 84.0), (320.0, 346.0), 0.14, 0.70), store=(215.0, 0.50, 1.62),
               portal=dict(half=0.73, spring=2.4, ring=0.34, out=0.20, rays=5), windows=((260.0, 0.36, 15.75, 16.45), (160.0, 0.36, 15.75, 16.45), (260.0, 0.37, 6.6, 7.5), (215.0, 0.37, 5.0, 5.9), (22.0, 0.37, 6.6, 7.5)),
               bands=((4.10, 0.24, 0.09), (12.60, 0.24, 0.09)),

@@ -130,6 +130,6 @@ def stair_plan():
 
 
 def ground_top(deg):
-    """The highest ground against the tower at an azimuth from the end of the court round the west to the head of the stair: the skirt where the stair is not, else the rock under the stair."""
+    """The highest ground against the tower at an azimuth from the end of the court round the west to the head of the stair: the skirt where the stair is not, else the rock or the ledge under the stair."""
     d = deg if deg >= B["skirt"][0][0] else deg + 360.0
-    return FLOOR + (value_at(B["skirt"], d) if d < S["end"] else value_at(B["rock"], d, 5))
+    return FLOOR + (value_at(B["skirt"], d) if d < S["end"] else value_at([(row[0], row[5]) for row in B["rock"]] + [(row[0], row[2]) for row in B["ledge"] if row[0] > B["rock"][-1][0]], d))

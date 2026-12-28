@@ -400,10 +400,14 @@ class IslandTest(unittest.TestCase):
             foot = LineString(pc["p"] - terraces.normals(pc["p"]) * (face["front"] + c["batter"] * c["most"]))
             if not pc.get("flush"):                                                     # (a wall under the edge of a way stands in nobody's way)
                 self.assertLess(foot.intersection(paved).length, 0.1 * foot.length, pc["p"][0])
-        lines = unary_union([LineString(pc["p"]) for pc in walls])
         mid = self.t["rock"].tris.mean(axis=1)
-        over = mid[:, 2] - beds.at_grid(self.t["Hc"], mid[:, 0], mid[:, 1]) > 0.3
-        self.assertGreater(shapely.distance(lines, shapely.points(mid[over, :2])).min(), 0.3)
+        mid = mid[mid[:, 2] - beds.at_grid(self.t["Hc"], mid[:, 0], mid[:, 1]) > 0.3]
+        points = shapely.points(mid[:, :2])
+        for pc in walls:
+            line = LineString(pc["p"])
+            along = shapely.line_locate_point(line, points)
+            before = (along > 0.5) & (along < line.length - 0.5) & (mid[:, 2] < pc["top"].max())        # (at its ends the rock closes up to it)
+            self.assertGreater(shapely.distance(line, points[before]).min(initial=9.0), 0.3, pc["p"][0])
 
     def test_the_skin_of_a_block_is_closed_and_sharp(self):
         """The skin of one box is closed (every edge has two triangles) and keeps the corners of the box, which lie between the points of the lattice: dual contouring puts a point where

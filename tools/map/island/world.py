@@ -10,7 +10,7 @@ from shapely.ops import unary_union
 
 from .geo import place, seeded
 from . import drawn, finds, form, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import aerial, beacon, boulders, chalk, church, cliffs, cutwalls, edges, fair, favours, fish_shop, floors, harbour, headland, home, houses, landmarks, lighthouse, lintel, planting, procida, rockskin, roofs, scenes, sea_watch, seagate, terraces, tubs
+from .parts import aerial, beacon, boulders, chalk, church, cliffs, cutwalls, edges, fair, favours, fish_shop, floors, harbour, headland, home, houses, landmarks, lighthouse, lintel, planting, procida, rockskin, roofs, scenes, sea_watch, seagate, setback, terraces, tubs
 from .solids import beacon as solid_beacon
 from .solids.rooms import entered_rooms
 
@@ -58,6 +58,7 @@ def build_world():
     stair_shelf(t)
     t['hole'] = headland.cellar_holes(t)                                      # what the cellar under the mound cuts out of the ground
     t['cut_walls'] = cutwalls.hold(t)                                         # the walls that hold the banks beside the ways, the ground fitted to them (DESIGN 7.13)
+    setback.cut_back(t, blds)                                                 # room for the rock where a cliff stands close to a way (DESIGN 7.13)
     t['terrace_walls'] = terraces.plan(t, blds)                               # the walls of the terraces on their steps (DESIGN 7.13), and the ground's vertices
     t['slide'] = carve.way_slide(t, terraces.slide(t, t['terrace_walls'] + t['cut_walls']))         # pulled into them, and to the edges of the ways (ground.triangles)
     T.cut_terraces(t)
@@ -76,7 +77,7 @@ def build_world():
 
 def under_the_shaft(t):
     """The crag cut down round the lighthouse where the court is not: against the bare shaft in the north and west, and to the floors of the arches of its stair (solids/beacon.py ground_top).
-    Only cut, never filled; the ways keep their ground. Inside the wall it is the floor of the ground room."""
+    Cut, and filled only to the ledge under the piers; the ways keep their ground. Inside the wall it is the floor of the ground room."""
     B = spec.BEACON
     dx, dy = T.GX - spec.LIGHTHOUSE[0], T.GY - spec.LIGHTHOUSE[1]
     turn = np.degrees(np.arctan2(dy, dx)) % 360.0
@@ -86,6 +87,9 @@ def under_the_shaft(t):
     near = ~room & (r <= B['reach']) & (turn > B['skirt'][0][0]) & (turn < B['stair']['top'] - 2.0) & ~t['kept']
     j, i = np.nonzero(near)
     t['Hc'][j, i] = np.minimum(t['Hc'][j, i], [solid_beacon.ground_top(d) for d in turn[j, i]])
+    ledge = np.array(B['ledge'])                                                    # and filled to the ledge that bears the piers over the road
+    on = (turn > ledge[0, 0]) & (turn < ledge[-1, 0]) & (r <= np.interp(turn, ledge[:, 0], ledge[:, 1])) & ~t['lane']
+    t['Hc'][on] = np.maximum(t['Hc'][on], spec.LIGHT['floor'] + np.interp(turn[on], ledge[:, 0], ledge[:, 2]))
 
 
 def clear_fronts(t, blds):

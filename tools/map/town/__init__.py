@@ -251,14 +251,13 @@ def footings(t, plan):
     return np.array(tris, np.float64).reshape(-1, 3, 3)
 
 
-def in_house(blds, H, tris):
+def in_house(blds, tris):
     """Which triangles (n, 3, 3) lie within a house: their middle in its plan and not under its lowest ground, since a cliff may begin right under a wall (the keeper's house:
     without the height 20 m of the hill below it were left out, and the sky showed through)."""
     x, y, z = tris.mean(axis=1).T
     inside = np.zeros(len(tris), bool)
     for b in blds:
-        ground = H[shapely.contains_xy(b["poly"], T.GX, T.GY)]
-        inside |= shapely.contains_xy(b["poly"], x, y) & (z > ground.min(initial=np.inf) - 0.3)
+        inside |= shapely.contains_xy(b["poly"], x, y) & (z > b["low"] - 0.3)
     return inside
 
 
@@ -282,12 +281,12 @@ def make_town(record=None):
     cut = low.copy()
     cut[~low] = under[:(~low).sum()]
     drawn = np.concatenate([drawn, fine[~under[(~low).sum():]]])
-    indoors = in_house(blds, t['Hc'], gv) & G.drawn_as_rock(kinds, gv)       # the hill inside a house of the art is not drawn, or it stands in the room
+    indoors = in_house(blds, gv) & G.drawn_as_rock(kinds, gv)       # the hill inside a house of the art is not drawn, or it stands in the room
     laid_stone = mats.many([M.ROLE_ID["masonry"]], [blocks.tone(M.P["stone"], L.TERRACE_WALL["tone"]["face"])])[0]
     wall = banks.bank_faces(gv, t)                                           # the ground that stands beside a way as a wall (parts/banks.py)
     soup.add(gv, np.where(wall, laid_stone, ground), np.where(cut | indoors, dlt.COLLIDER, np.where(wall, dlt.SOLID, dlt.TERRAIN)))
     faces = np.asarray(t["cliffs"]["tris"], np.float64)                # the faces of the cliffs are drawn as the ground is, smooth, by the map of the kinds
-    faces = faces[~in_house(blds, t['Hc'], faces)]                     # (their colliders are world.objects')
+    faces = faces[~in_house(blds, faces)]                     # (their colliders are world.objects')
     soup.add(faces, ground, dlt.TERRAIN)
     n_ground = len(gv) + len(faces)
     out.ground = ground_of(t, kinds)
