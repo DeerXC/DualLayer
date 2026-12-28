@@ -165,6 +165,7 @@ The rows are developer views, started with `--moment evening` (the evening) unle
 | `moved` | lists what moved between the last two builds: each house, plant, find and prop added, removed or moved by 1 cm or more, and the 4 m cells drawn differently, by district (`tools/map/moved.py`, snapshots in `build/moved/`) |
 | `check` | the checks of the plan (reach, joins, grades, sight lines, loops, dead ends), the lint, that the town file matches the plan, and the audit of `sense`; `check files`, `island`, `plan` or `sense` for one of them |
 | `sense` | the audit of sense on the built town file: what stands on nothing, hangs on nothing or is no stair |
+| `clash` | the audit of clashes on the built town file: what runs through a wall, a rock or the ground, and which windows look into one |
 | `lint` | the code of the map tool that nothing reads |
 | `play [--rebuild] [--exe EXE]` | builds the town if needed and starts the game on it (the Release exe, else the Debug one) |
 | `shot [NAME ...] [--large]` | software-rendered pictures of the island from named places, into `build/dlmap/` (`shot list` names them; 800 x 450, or 1600 x 900 supersampled with `--large`) |

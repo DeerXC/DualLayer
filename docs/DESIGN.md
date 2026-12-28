@@ -716,6 +716,23 @@ The present forms of a European (Mediterranean) harbour town stay, made into a t
 The anime look comes mostly from the palette, the roofs in two steps, the clean walls, the window openings and the detail at eye height; no remodelling is needed.
 Rejected: a Japanese seaside town (tiled roofs, timber houses), because the whole island would be rebuilt, which cannot be done before 18 February.
 
+#### One measure of detail
+
+What stands beside a way is seen from 1 to 6 m, and there a fine wall, a smooth rock and a bare slab side by side read as three hands. The ruler is the lane of the bakery (`northlow`, 28 m along it), where wall, paving and houses carry the same detail. Colours are 6.2, houses 6.12, the making of rock and walls 7.13; this is what holds between them.
+
+| Between | Rule |
+|---|---|
+| Plain faces | within 6 m of a way no rock or bank shows a plane wider than about 1.5 m without a joint, a ledge or a plant; a house wall longer than 4 m has an opening, a base course, quoins, a pipe or a plant |
+| Stones | laid and painted walls have one stone: courses about 0.22 m high, stones 0.3 to 0.6 m long, joints 12 to 25 mm. Larger ones are for piers, corners, the quay and the breakwater |
+| Kinds of stone | one kind of wall stone in a district; it changes at a corner, a pier or a flight, never along a face |
+| Steep ground | ground steeper than about 50 degrees beside a way is rock or a wall, never grass or earth painted on a slope |
+| Rock and wall | a wall ends in a pier, in a return of its own, or runs at least 0.3 m into the rock; no sky between them |
+| Wall and ground | the foot has a course that stands out, grass or stones; the top has a coping of slabs |
+| Walls | a wall holds a bank, guards a drop or bounds a garden, or it is left out |
+| Distance | under 6 m the joints are cut, from 6 to 25 m they are painted, beyond that only forms and tones |
+
+Rejected: more detail everywhere, because the eye needs calm faces between the busy ones; the rule sets how fine a mark is, and 6.5 where marks stand.
+
 ### 6.10 Look development
 
 - A picture comes first, then code: one picture answers whether it is liked.
@@ -992,6 +1009,7 @@ The plan is data in `tools/map/`; `python tools/dlmap.py check` (`tools/map/isla
 - Seen: nothing loose lies wholly inside the walls of a house of the plan, which has no room inside.
 - Hangs: a line is held at both ends and clears a head (1.8 m) over a way.
 - View: nothing small hangs 1.0 to 2.6 m over a way (`sense.py` view), where it comes between a walking body and the camera behind it: the camera's ray is stopped by colliders, and what is only drawn has none. The rule lists and does not fail yet, for the house lamps of the lanes are lower. Rejected: a collider for every lamp and net, because the camera would jump in at each of them.
+- The audit of clashes (`python tools/dlmap.py clash`, `island/clash.py`) asks what sense does not: which plant, cloth or loose thing runs more than 0.12 m into a wall, a rock, a roof or the ground, which is drawn and wholly hidden, and which window has a mass within 0.45 m before it. A point lies in a mass when a line from it leaves more faces than it enters. Rejected: odd and even crossings, because a point inside two walls that run through each other counts as outside. It lists and does not fail the check; what is meant to reach in stands in `clash.MEANT` with its reason.
 - Floors: over the floor of a room (`solids/rooms.py`) nothing of the building or of the ground is drawn higher than a flag (0.05 m) and lower than a step (0.4 m); furniture may stand there.
 - Steps: the risers of a flight are equal (0.15 to 0.19 m) and its goings within what a foot takes (0.20 to 0.65 m, or a landing). On a curve its treads meet edge to edge and keep 0.15 m at their narrow side; its sides are lines, and it lies in no house.
 - The walls beside a flight stand in pieces of 1.2 m that share their corners at every turn, cut at half its angle (`edges.mitred`); so do their solids (`test_island.py`). Rejected: a stone post at each turn, because a flight with a turn every 1.2 m would become a row of posts.

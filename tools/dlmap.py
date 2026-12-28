@@ -205,6 +205,23 @@ def cmd_sense(args):
     return 0
 
 
+def cmd_clash(args):
+    """The audit of clashes on the town file as it is built (island/clash.py): what runs into what, once for the moments that share it."""
+    import dlt
+    from island import clash, sense, spec
+    from island.checks import MOMENTS
+    t, _blds = _island()
+    town, found, known = dlt.read(TOWN_FILE, geometry=True), {}, dict(points={}, pairs={})
+    for moment, state in MOMENTS:
+        for row in clash.clashes(sense.Town(town, spec.WATER_Z, t["Hc"], state, known=known)):
+            found.setdefault(tuple(round(v, 2) if isinstance(v, float) else v for v in row), []).append(moment)
+    for (rule, x, y, z, deep, share, size, role, into, _tris), moments in found.items():
+        print("%-8s %7.1f %7.1f %6.1f  %4.2f m deep, %3d%% of %4.1f m of %s in %s  (%s)  [%s]" % (
+            rule, x, y, z, deep, round(100 * share), size, role, into, sense.named(x, y, t["finds"]), ", ".join(moments)))
+    print("%d findings" % len(found))
+    return 0
+
+
 TABLES = ("files", "island", "plan", "sense")
 
 
@@ -266,6 +283,7 @@ def main(argv=None):
     p.add_argument("tables", nargs="*", metavar="TABLE", help="these alone: " + ", ".join(TABLES))
     p.set_defaults(fn=cmd_check)
     sub.add_parser("sense", help="the audit of sense: what stands on nothing, hangs on nothing or is no stair (the town file must be built)").set_defaults(fn=cmd_sense)
+    sub.add_parser("clash", help="the audit of clashes: what runs through a wall, a rock or the ground (the town file must be built)").set_defaults(fn=cmd_clash)
     sub.add_parser("moved", help="what moved on the island between the last two builds, by district").set_defaults(fn=cmd_moved)
     sub.add_parser("numbers", help="the numbers and tables that docs/DESIGN.md quotes").set_defaults(fn=cmd_numbers)
     sub.add_parser("plan", help="the net of ways (build/dlmap/net.png)").set_defaults(fn=cmd_plan)
