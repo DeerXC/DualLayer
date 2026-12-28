@@ -47,6 +47,7 @@
 #include "render/OverlayBatch.h"
 #include "render/MenuScreen.h"
 #include "render/PhotoFan.h"
+#include "render/PromptTag.h"
 #include "scene/BeatPlaces.h"
 #include "scene/BeatPlay.h"
 #include "sound/Sound.h"
@@ -307,13 +308,13 @@ class TownSession
     bool DrawPhoto(int index, const photo::Spot& spot, bool goesOn); ///< false: somebody in it does not stand still yet (Cast::PlaceInPhoto)
     int ShownPhoto() const; ///< the number of the photo in the viewfinder, -1 for none
     /// The line said now, as a film's subtitle.
-    void DrawTalk();
+    void DrawTalk(const Frame& frame);
     void LearnClues(float dt); ///< from what she has read, entered and looked at from near
     bool SoraNear() const;                    ///< she is there, on Nagi's level (3.15)
     void KeepFromSora(const Vec3& before);    ///< Nagi stops by herself; `before`: her feet before this frame's step
     void LookOfSora(float dt);
     void DrawSight();                         ///< the photo that fades, and the line of the stop
-    void DrawLine(const std::string& who, talk::Face face, const std::string& text, float alpha);
+    void DrawLine(const std::string& who, talk::Face face, const std::string& text, float alpha, float next = 0.0f, bool nextDown = false);
     town::Clockwork m_clock; ///< of the lighthouse, wound in the ending
     town::ClockworkParts m_clockParts; ///< data/clockwork.tsv: how it is drawn
     talk::Face m_endFace = talk::Face::Neutral; ///< of everybody on the picture, by a step of the ending (`face=smile`)
@@ -414,6 +415,9 @@ class TownSession
     void BuildDrawTable(const Frame& frame);
     void MoveFigure(const Frame& frame, const Vec3& feet);
     prompt::Shown KeyPrompt(const Frame& frame, bool lineShown) const; ///< the one of this frame: the state of the game read into prompt::OnScreen
+    /// Where in the town the thing of a prompt is, for the tag beside it; false: it is for no one place.
+    bool PromptPoint(prompt::Kind kind, const Frame& frame, Vec3& at) const;
+    void DrawPrompt(const Frame& frame, bool lineShown);
     void Render(const Frame& frame);
     void UpdateTitle(const Frame& frame);
     /// The state as the title bar says it after "DualLayer | ": adapter, size, `speed`, `gpuText`, the body, the
@@ -562,7 +566,6 @@ class TownSession
     std::size_t m_whereKnown = 0;  ///< the known facts as the question was put away
     int m_whereClues = 2;          ///< [finale] clues
     bool m_photosRaised = false;   ///< she has raised them once: the prompt of Q goes
-    bool m_photoShown = false;   ///< one was shown once: its key is told no more
     bool m_escDown = false;
     bool m_story = false;      ///< a game of the story: the lessons are given
     bool m_menus = false;      ///< the game, not a developer view: Esc opens the pause
@@ -605,6 +608,7 @@ class TownSession
     float m_boom = 0.0f; ///< UNITS: metres, how far the camera is behind the body now
     float m_pull = 0.0f;   ///< 0 .. 1: how far a wall pulls the camera in, eased (scene/FollowCamera.h)
     float m_swing = 0.0f;  ///< UNITS: radians the camera looks further down than the player for the pull
+    prompttag::Showing m_tag; ///< the prompt on the screen (render/PromptTag.h)
     scene::Picture m_picture; ///< what the last frame's camera shows (scene/Picture.h): who is outside it is not offered a talk
     float m_fovDeg = 55.0f; ///< UNITS: degrees, the vertical lens of this frame ([camera] fov_deg, wider when pulled in)
 

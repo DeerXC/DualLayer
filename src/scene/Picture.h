@@ -40,6 +40,26 @@ struct Picture
         return ahead > 0.0f && std::fabs(side) <= half + kHalfWidth;
     }
 
+    /// Where a point stands in the picture: `x` 0 .. 1 from its left, `y` 0 .. 1 from its top (outside that range: past an edge). False
+    /// for a point behind the camera. The same three lengths as a projection matrix gives, without DirectX: along the view, to its
+    /// right and above it; the last two over the first are the slope of the ray, and the lens says how much of it fills the picture.
+    bool Project(const Vec3& at, float& x, float& y) const
+    {
+        const Vec3 to{at.x - eye.x, at.y - eye.y, at.z - eye.z};
+        const float level = to.x * std::sin(yaw) + to.z * std::cos(yaw);
+        const float ahead = level * std::cos(pitch) + to.y * std::sin(pitch);
+        const float side = to.x * std::cos(yaw) - to.z * std::sin(yaw);
+        const float above = to.y * std::cos(pitch) - level * std::sin(pitch);
+        if (ahead <= 0.05f || fovDeg <= 0.0f)
+        {
+            return false;
+        }
+        const float half = std::tan(0.5f * fovDeg * 0.017453292f);
+        x = 0.5f + 0.5f * side / (ahead * half * aspect);
+        y = 0.5f - 0.5f * above / (ahead * half);
+        return true;
+    }
+
     /// UNITS: radians: how far a point lies to the left or the right of the middle of the picture. Of two things in reach, the
     /// one she looks at has the smaller one.
     float OffMiddle(const Vec3& at) const

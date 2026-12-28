@@ -376,6 +376,83 @@ prompt::Shown TownSession::KeyPrompt(const Frame& frame, bool lineShown) const
     return prompt::OnScreen(ChoosePrompt(m_town, m_things, m_player, m_gpu.models.Target().state, active && !looks, offerMap, m_shove.Holding(), m_moveTold), now);
 }
 
+bool TownSession::PromptPoint(prompt::Kind kind, const Frame& frame, Vec3& at) const
+{
+    using prompt::Kind;
+    const Vec3 feet = m_player.Feet();
+    const auto over = [&at](const Vec3& ground, float high)
+    {
+        at = {ground.x, ground.y + high, ground.z};
+        return true;
+    };
+    constexpr float kChest = 1.25f; // UNITS: metres over the feet of a person. TUNE
+    constexpr float kKnob = 1.1f;   // UNITS: metres over a doorstep or the foot of a ladder
+    switch (kind)
+    {
+    case Kind::Talk:
+    {
+        const stand::Stand* person = PersonInReach(true);
+        const beats::Figure* guest = person == nullptr ? FestivalPersonInReach(true) : nullptr;
+        return person != nullptr ? over(person->feet, kChest) : guest != nullptr && over(guest->feet, kChest);
+    }
+    case Kind::Knock:
+    {
+        const home::Door* door = DoorInReach(true);
+        return door != nullptr && over(door->at, kKnob);
+    }
+    case Kind::GoUp:
+    case Kind::GoDown:
+    {
+        const link::Way* way = WayHere(frame);
+        return way != nullptr && over(way->from.feet, kKnob);
+    }
+    case Kind::Untie:
+    case Kind::Tie:
+    case Kind::Change:
+    case Kind::Hang:
+    {
+        float post = 0.0f;
+        return m_scene.Ties().KnotAt(feet, m_scene.Moment(), m_scene.Progress(), at, post);
+    }
+    case Kind::Take:
+    case Kind::Open:
+    case Kind::Push:
+    case Kind::Give:
+    case Kind::Read:
+    {
+        const int thing = m_beat.Prompt().empty() ? m_things.Reachable(feet, m_gpu.models.Target().state) : -1; // the key of a scene is not that of a thing
+        if (thing >= 0)
+        {
+            at = m_things.SeenAt(static_cast<std::size_t>(thing));
+        }
+        return thing >= 0;
+    }
+    default:
+        return false; // a key that is for no one place
+    }
+}
+
+void TownSession::DrawPrompt(const Frame& frame, bool lineShown)
+{
+    using prompt::Kind;
+    const int width = m_gpu.device->Width();
+    const int height = m_gpu.device->Height();
+    const prompt::Shown want = KeyPrompt(frame, lineShown);
+    Vec3 at{};
+    const bool point = want.kind != Kind::Count && PromptPoint(want.kind, frame, at);
+    const Kind now = m_tag.Kind();
+    const bool down = now == Kind::Raise     ? frame.raiseHeld
+                      : now == Kind::Shutter ? frame.shutterPressed
+                      : now == Kind::Return  ? frame.returnHeld
+                                             : prompt::TextOf(now).key[0] == 'E' && frame.useHeld;
+    m_tag.Update(frame.dt, want, point ? &at : nullptr, down);
+    float x = 0.0f;
+    float y = 0.0f;
+    const bool seen = m_tag.HasPoint() && m_picture.Project(m_tag.At(), x, y) && x > 0.0f && x < 1.0f;
+    const float floor = static_cast<float>(height) * (m_wordsLeft > 0.0f ? 0.78f : 0.94f); // over the line that is read
+    m_tag.Draw(*m_hud, width, height, seen, x * static_cast<float>(width), y * static_cast<float>(height), floor, lineShown);
+}
+
 bool TownSession::LineShown() const
 {
     return m_beat.Line() != nullptr || m_talk.Shown() != nullptr || m_watch.LineLeft() > 0.0f || (m_leadLeft > 0.0f && m_wordsLeft <= 0.0f);
@@ -432,17 +509,19 @@ void TownSession::Render(const Frame& frame)
             std::snprintf(status, sizeof(status), "%s", m_story ? "" : m_town.NearestPlace(body.x, body.z));
             const float under = m_wayBack.Sinking() ? 1.0f : 0.0f;
             const bool lineShown = LineShown();
-            BuildHud(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), KeyPrompt(frame, lineShown), status, under,
-                     !frame.orbit && !m_book.IsOpen(), lineShown);
+            BuildHud(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), status, under, !frame.orbit && !m_book.IsOpen());
+            DrawPrompt(frame, lineShown);
             AddHoldRing(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), m_scene.Returning());
             if (m_fan.OnScreen())
             {
                 // the photos have the place of the line, which comes back as they go
                 m_fan.Draw(*m_hud, m_book.Photos(m_scene.Progress()), static_cast<float>(m_gpu.device->Width()),
                            static_cast<float>(m_gpu.device->Height()));
-                if (m_fan.Raised() && (!m_photoShown || m_where == where::Step::InHand))
+                if (m_fan.Raised())
                 {
-                    AddPrompt(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), {m_where == where::Step::InHand ? prompt::Kind::PickPhoto : prompt::Kind::ShowPhoto, 1.0f}, true);
+                    const prompt::Kind use = m_where == where::Step::InHand ? prompt::Kind::PickPhoto : prompt::Kind::ShowPhoto;
+                    prompttag::AddStrip(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(),
+                                        {{"A D", "CHOOSE"}, {"SPACE", "TURN OVER"}, {"E", prompt::TextOf(use).verb}, {"Q", "PUT AWAY"}}, "", 1.0f, true);
                 }
             }
             if (m_talk.Shown() == nullptr && !m_book.IsOpen())
@@ -451,12 +530,12 @@ void TownSession::Render(const Frame& frame)
             }
             if (m_talk.Shown() != nullptr && !m_fan.Raised() && !m_fan.Showing())
             {
-                DrawTalk();
+                DrawTalk(frame);
             }
             else if (!m_book.IsOpen())
             {
                 AddWords(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), m_things.Held().c_str(), m_words.c_str(),
-                         std::min(1.0f, m_wordsLeft));
+                         std::min(1.0f, m_wordsLeft), m_menu.Chosen().largeLines);
             }
             m_book.Draw(*m_hud);
             if (m_book.OnMap())

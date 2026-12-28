@@ -270,7 +270,6 @@ void TownSession::ShowPhoto()
         return;
     }
     m_sound.Play("photo_show");
-    m_photoShown = true;
     const Vec3 her = m_player.Feet();
     const Vec3 at = m_talk.At();
     const float dx = at.x - her.x;
@@ -336,13 +335,16 @@ void TownSession::LearnClues(float dt)
     m_readNow.clear();
 }
 
-void TownSession::DrawTalk()
+void TownSession::DrawTalk(const Frame& frame)
 {
+    constexpr float kNextFrom = 1.0f; // UNITS: seconds: E goes on from the first moment, but the words are to be seen before its cap. TUNE
+    constexpr float kNextIn = 0.25f;  // UNITS: seconds. TUNE
     const talk::Line* line = m_talk.Shown();
-    DrawLine(line->speaker, line->face, line->text, m_talk.Alpha());
+    const float next = std::clamp((m_talk.LineSeconds() - kNextFrom) / kNextIn, 0.0f, 1.0f);
+    DrawLine(line->speaker, line->face, line->text, m_talk.Alpha(), next, frame.useHeld);
 }
 
-void TownSession::DrawLine(const std::string& who, talk::Face face, const std::string& text, float alpha)
+void TownSession::DrawLine(const std::string& who, talk::Face face, const std::string& text, float alpha, float next, bool nextDown)
 {
     if (who == "nagi")
     {
@@ -353,7 +355,7 @@ void TownSession::DrawLine(const std::string& who, talk::Face face, const std::s
     const portraits::PortraitInfo* card = m_portraits.Find(who, face);
     const subtitle::Layout layout = subtitle::Arrange(
         static_cast<float>(m_gpu.device->Width()), static_cast<float>(m_gpu.device->Height()),
-        speaker != nullptr ? speaker->shown : std::string(), text, card != nullptr);
+        speaker != nullptr ? speaker->shown : std::string(), text, card != nullptr, m_menu.Chosen().largeLines);
     // the portrait comes in after the words, softly, as someone begins to speak; while the same one goes on it stays
     constexpr float kCardIn = 0.45f; // UNITS: seconds. TUNE: 0.3 .. 0.7
     const float now = m_gpu.models.Time();
@@ -375,6 +377,7 @@ void TownSession::DrawLine(const std::string& who, talk::Face face, const std::s
     subtitle::Draw(*m_hud, layout, who, face, alpha, picture,
                    photofan::Ease(std::min((now - m_cardSince) / kCardIn, 1.0f)),
                    subtitle::PortraitLight(m_gpu.models.Target().light, m_endPeople == "darkroom"));
+    subtitle::DrawNext(*m_hud, layout, "E", next * alpha, nextDown ? 1.0f : 0.0f);
 }
 
 } // namespace dl

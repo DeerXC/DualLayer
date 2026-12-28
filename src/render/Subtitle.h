@@ -1,14 +1,14 @@
 // Subtitle.h - a line of a talk on the screen (docs/DESIGN.md 3.11): film subtitles. A faint dark gradient along the
-// bottom with no frame, the line in one or two rows, the speaker's name small above it, and for the main characters
-// the portrait, a small instant photo, left of the line; a change of face is a change of card.
+// bottom with no frame, the line in one or two rows, and for the main characters the portrait left of the line: an instant photo with
+// the name in pencil on its foot. One without a portrait has the name on a strip of paper above the line. A change of face is a change
+// of card. The key that goes on with a talk stands after the line (DrawNext).
 // Layout:  Arrange works out every box from the window's size, the name and the line; Draw puts them into the
 //          overlay. The card and the text are one group, centred across the window; the rows and the name start at
 //          the group's text edge, and the card's bottom lines up with the last row's. Sizes follow the window's
 //          height, so a window of any size shows the same picture.
 // Card:    an instant photo's paper is narrow on three sides and wide below (88 x 107: the picture a square, the
 //          paper under it about a quarter of the height). Until the portraits are made the picture is a
-//          placeholder: a muted colour of the person, a little lighter or darker by the face, and the face's word
-//          pencilled on the paper below.
+//          placeholder: a muted colour of the person, a little lighter or darker by the face, with the face's word.
 // Space:   screen pixels, (0, 0) the top left, +y down (render/OverlayBatch.h).
 // Plain C++, no Windows: the layout is tested without a window (tests/test_subtitle.cpp).
 #pragma once
@@ -47,7 +47,9 @@ struct Box
 /// The share of the window's height or width that each part takes. TUNE by eye once the portraits are made.
 constexpr float kMarginBelow = 0.07f;   ///< from the last row's bottom to the window's bottom
 constexpr float kTextWidth = 0.55f;     ///< the widest a row may be, of the window's width
-constexpr float kCardHeight = 0.12f;    ///< the card, of the window's height: 86 px against the line's 24 at 720
+constexpr float kLargeWidth = 0.64f;    ///< the same for the large lines
+constexpr float kCardHeight = 0.17f;    ///< the card, of the window's height: 122 px against the line's 24 at 720. At 0.12 a face was 80 px wide at 1080 and
+                                        ///< its change was not seen. TUNE
 constexpr float kGapToCard = 0.02f;     ///< between the card and the text, of the window's height
 constexpr float kGradientTop = 0.62f;   ///< the gradient starts at most this far down (higher when the card is higher)
 constexpr float kGradientDark = 0.55f;  ///< its alpha at the window's bottom
@@ -138,21 +140,21 @@ inline std::vector<std::string> WrapEven(const std::string& line, std::size_t ce
 }
 
 /// The boxes of a subtitle in a window of `width` x `height`: `name` shown above (empty: none), `line` wrapped into
-/// rows, and a card when `card`.
-inline Layout Arrange(float width, float height, const std::string& name, const std::string& line, bool card)
+/// rows, and a card when `card`. `large`: the letters of the line a size larger.
+inline Layout Arrange(float width, float height, const std::string& name, const std::string& line, bool card, bool large = false)
 {
     Layout l;
     l.width = width;
     l.height = height;
     l.nameText = name;
     // a font pixel: 2 screen pixels at 720 rows, 3 at 1080; the name about 0.6 of it
-    const float pixel = std::max(1.0f, std::round(height / 360.0f));
-    l.lineScale = ScaleFor(pixel);
+    const float pixel = LinePixel(height, false);
+    l.lineScale = ScaleFor(LinePixel(height, large));
     l.nameScale = ScaleFor(std::max(1.0f, std::round(pixel * 0.6f)));
     const float lineHeight = OverlayBatch::TextHeight(l.lineScale);
     l.rowHeight = std::round(lineHeight * 1.35f); // every position on a whole pixel (Draw's dots edge to edge)
     const std::size_t cells =
-        static_cast<std::size_t>(std::max(8.0f, std::floor(width * kTextWidth / OverlayBatch::CellWidth(l.lineScale))));
+        static_cast<std::size_t>(std::max(8.0f, std::floor(width * (large ? kLargeWidth : kTextWidth) / OverlayBatch::CellWidth(l.lineScale))));
     l.rows = WrapEven(line, cells);
     float textWidth = 0.0f;
     for (const std::string& r : l.rows)
@@ -168,8 +170,8 @@ inline Layout Arrange(float width, float height, const std::string& name, const 
     {
         l.name.w = OverlayBatch::TextWidth(name.c_str(), l.nameScale);
         l.name.h = OverlayBatch::TextHeight(l.nameScale);
-        l.name.y = std::round(l.text.y - lineHeight * 0.4f - l.name.h);
-        blockWidth = std::max(blockWidth, l.name.w);
+        l.name.y = std::round(l.text.y - lineHeight * 0.6f - l.name.h);
+        blockWidth = card ? blockWidth : std::max(blockWidth, l.name.w);
     }
     float groupWidth = blockWidth;
     const float gap = std::round(height * kGapToCard); // between the card and the text
@@ -192,6 +194,11 @@ inline Layout Arrange(float width, float height, const std::string& name, const 
         l.card.y = l.text.Bottom() - l.card.h;
         const float border = std::round(l.card.w * 0.06f); // the paper at the sides and the top
         l.photo = {l.card.x + border, l.card.y + border, l.card.w - 2.0f * border, l.card.w - 2.0f * border};
+        if (!name.empty()) // written on the paper below the picture, in the middle
+        {
+            l.name.x = std::round(l.card.x + 0.5f * (l.card.w - l.name.w));
+            l.name.y = std::round(l.photo.Bottom() + 0.5f * (l.card.Bottom() - l.photo.Bottom() - l.name.h));
+        }
         // the word in at most 0.8 of the picture's width: the widest of the four words decides, one size for all, so
         // a change of face never changes the word's size. Whole dots, from the name's down to 1, in the face in use
         // (the 5 x 7 face writes "surprise" 47 dots wide, the 12-dot face 48 pixels at one pixel a dot)
@@ -296,7 +303,6 @@ inline void Draw(OverlayBatch& batch, const Layout& arranged, const std::string&
     }
     else if (layout.card.w > 0.0f)
     {
-        const Box& c = layout.card;
         const Box& p = layout.photo;
         OverlayColor colour = PlaceholderColour(who, face);
         colour.a = card;
@@ -305,8 +311,7 @@ inline void Draw(OverlayBatch& batch, const Layout& arranged, const std::string&
         // takes either of them by the float's last bit, so strokes would come out one or two pixels wide
         const float wordW = OverlayBatch::TextWidth(FaceWord(face), layout.wordScale);
         const float wordX = std::round(p.x + (p.w - wordW) * 0.5f);
-        const float paper = c.Bottom() - p.Bottom(); // the wide paper below the picture
-        const float wordY = std::round(p.Bottom() + (paper - OverlayBatch::TextHeight(layout.wordScale)) * 0.5f);
+        const float wordY = std::round(p.y + 0.5f * (p.h - OverlayBatch::TextHeight(layout.wordScale))); // the paper below has the name
         batch.AddText(wordX, wordY, layout.wordScale, FaceWord(face), {0.35f, 0.35f, 0.38f, card});
     }
     // the text with a shadow of its own (OverlayBatch::AddTextShadow), so it reads over a light ground the gradient leaves
@@ -314,12 +319,14 @@ inline void Draw(OverlayBatch& batch, const Layout& arranged, const std::string&
     if (layout.name.w > 0.0f)
     {
         const char* name = layout.nameText.c_str();
-        // a ground of its own: it stands where the gradient is still faint, mostly on her skirt
-        const float pad = std::round(3.0f * DotSize(layout.nameScale));
+        const bool onCard = layout.card.w > 0.0f;
         const Box& n = layout.name;
-        batch.AddRect(std::round(n.x) - 2.0f * pad, std::round(n.y) - pad, std::round(n.w) + 4.0f * pad, std::round(n.h) + 2.0f * pad, {0.0f, 0.0f, 0.0f, 0.5f * a});
-        batch.AddTextShadow(layout.name.x, layout.name.y, layout.nameScale, name, dark);
-        batch.AddText(layout.name.x, layout.name.y, layout.nameScale, name, {1.0f, 0.86f, 0.45f, a}); // the gold of the keys: a grey name was lost on her shirt
+        if (!onCard) // one without a portrait: a strip of the same paper over the line
+        {
+            const float pad = std::round(2.0f * DotSize(layout.nameScale));
+            batch.AddRect(n.x - 2.0f * pad, n.y - pad, std::round(n.w) + 4.0f * pad, n.h + 2.0f * pad, ink::White(a));
+        }
+        batch.AddText(n.x, n.y + (onCard ? rise : 0.0f), layout.nameScale, name, ink::Pencil(onCard ? card : a));
     }
     for (std::size_t i = 0; i < layout.rows.size(); ++i)
     {
@@ -327,6 +334,21 @@ inline void Draw(OverlayBatch& batch, const Layout& arranged, const std::string&
         batch.AddTextShadow(layout.text.x, y, layout.lineScale, layout.rows[i].c_str(), dark);
         batch.AddText(layout.text.x, y, layout.lineScale, layout.rows[i].c_str(), {1.0f, 1.0f, 1.0f, a});
     }
+}
+
+/// The key that goes on with a talk, after the last sign of the line: `alpha` of it, `down` 0 .. 1 how far it is pressed. Its cap is the
+/// size of the name's letters, so it is no part of the line.
+inline void DrawNext(OverlayBatch& batch, const Layout& layout, const char* key, float alpha, float down)
+{
+    if (layout.rows.empty() || alpha <= 0.0f)
+    {
+        return;
+    }
+    const float line = OverlayBatch::TextHeight(layout.lineScale);
+    const float end = layout.text.x + OverlayBatch::TextWidth(layout.rows.back().c_str(), layout.lineScale) + 0.6f * line;
+    const float x = std::round(std::min(end, layout.width - ink::KeycapWidth(key, layout.nameScale) - 0.25f * line));
+    const float y = std::round(layout.text.Bottom() - 0.5f * (line + OverlayBatch::TextHeight(layout.nameScale)));
+    ink::AddKeycap(batch, x, y, layout.nameScale, key, alpha, down);
 }
 
 } // namespace dl::subtitle

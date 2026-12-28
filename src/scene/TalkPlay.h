@@ -181,6 +181,11 @@ class TalkPlay
     {
         return m_alpha;
     }
+    /// UNITS: seconds the line has been on the screen.
+    float LineSeconds() const
+    {
+        return Shown() != nullptr ? m_lineFor : 0.0f;
+    }
     /// Whether the line has had the time it takes to read. It stays until E, so a key told beside it waits for this and not for its end.
     bool LineRead() const
     {

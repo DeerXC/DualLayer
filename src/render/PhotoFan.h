@@ -56,7 +56,7 @@ inline Card CardInHand(int i, int count, float at, float up, float width, float 
     const float off = static_cast<float>(i) - 0.5f * static_cast<float>(count - 1);
     const float gap = std::min(0.62f * height * kCardHeight * subtitle::kCardAspect, 0.9f * width / static_cast<float>(std::max(count, 1)));
     c.x = 0.5f * width + (off + 0.3f * beside) * gap;
-    c.y = height * (0.95f + 0.0035f * off * off * (1.0f - lift) - 0.10f * lift + 0.45f * (1.0f - Ease(up)));
+    c.y = height * (0.905f + 0.0035f * off * off * (1.0f - lift) - 0.10f * lift + 0.45f * (1.0f - Ease(up)));
     c.angle = 0.045f * off * (1.0f - lift);
     return c;
 }

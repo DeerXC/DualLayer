@@ -616,6 +616,19 @@ void TestPicture()
     CHECK(std::fabs(p.OffMiddle({0.1f, 0.0f, -4.0f}) - p.OffMiddle({0.1f, 7.0f, -4.0f})) < 0.0001f); // the height does not count
     p.yaw = -3.1f; // the same view past the seam of the angle
     CHECK(p.OffMiddle({0.0f, 0.0f, -5.0f}) < 0.05f);
+    // where a point stands in the picture: straight ahead the middle, half a picture's slope aside its edge
+    p = {{1.0f, 2.0f, 3.0f}, 0.0f, 0.0f, 90.0f, 2.0f};
+    float x = 0.0f;
+    float y = 0.0f;
+    CHECK(p.Project({1.0f, 2.0f, 7.0f}, x, y) && Near(x, 0.5f) && Near(y, 0.5f));
+    CHECK(p.Project({9.0f, 2.0f, 7.0f}, x, y) && Near(x, 1.0f) && Near(y, 0.5f));
+    CHECK(p.Project({1.0f, 6.0f, 7.0f}, x, y) && Near(x, 0.5f) && Near(y, 0.0f)); // up is toward 0
+    CHECK(!p.Project({1.0f, 2.0f, 2.0f}, x, y));
+    // turned and tilted: a point along the view stays in the middle
+    p.yaw = 0.8f;
+    p.pitch = -0.4f;
+    const float level = 5.0f * std::cos(p.pitch);
+    CHECK(p.Project({1.0f + level * std::sin(p.yaw), 2.0f + 5.0f * std::sin(p.pitch), 3.0f + level * std::cos(p.yaw)}, x, y) && Near(x, 0.5f) && Near(y, 0.5f));
 }
 
 int main()

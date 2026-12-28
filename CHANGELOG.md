@@ -990,7 +990,9 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The rock beside a way goes back in steps over the head of a walker, and the broken ends of its leaves are smaller (2026-12-29, DESIGN 7.13, `land.ROCKSKIN` higher).
 - The crown of a tree stays off a way and off the wall of its stair, or hangs 2 m over it (2026-12-29, DESIGN 6.13, `island/parts/planting.py`).
 - The shutter, the pencil, both horns, the stair's fall and the boat's crash cut from recordings, and a knock at the doors (2026-12-29, DESIGN 10.8, `tools/sound/recorded.toml`).
+- The key prompt as a paper tag beside its thing, with a line to it (2026-12-29, DESIGN 10.6, `render/PromptTag.h`)
 - The pause and the settings on notebook paper, with the mouse, the full screen and the size of the lines to choose (2026-12-29, DESIGN 4)
+- The portrait larger, with the name on its foot, the key that goes on after each line, and every key of the photos told (2026-12-29, DESIGN 3.11)
 
 ## m1-models (done, 2026-11-17)
 

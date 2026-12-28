@@ -77,8 +77,23 @@ void TestLayout(const dl::talk::Talks& talks)
         CHECK(!l.rows.empty() && Inside(l.text, w, h) && Inside(l.name, w, h) && Inside(l.card, w, h));
         // the card at the left of the text, its bottom on the last row's
         CHECK(l.card.Right() < l.text.x && std::fabs(l.card.Bottom() - l.text.Bottom()) < 0.5f);
-        // the name above the first row, starting where the rows start, smaller than the line
-        CHECK(l.name.Bottom() < l.text.y && l.name.x == l.text.x && l.name.h < OverlayBatch::TextHeight(l.lineScale));
+        // the name on the foot of the card, in its middle; without a card above the first row, where the rows start; smaller than the line
+        CHECK(l.name.x > l.card.x && l.name.Right() < l.card.Right() && l.name.y >= l.photo.Bottom() && l.name.Bottom() <= l.card.Bottom());
+        const Layout bare = Arrange(w, h, name, line, false);
+        CHECK(bare.name.Bottom() < bare.text.y && bare.name.x == bare.text.x && l.name.h < OverlayBatch::TextHeight(l.lineScale));
+        // the large lines: larger letters, everything still in the window
+        const Layout large = Arrange(w, h, name, line, true, true);
+        CHECK(large.lineScale > l.lineScale && large.nameScale == l.nameScale && Inside(large.text, w, h) && Inside(large.card, w, h));
+        // the key that goes on, after the last row and inside the window
+        static OverlayBatch key;
+        key.Clear();
+        dl::subtitle::DrawNext(key, large, "E", 1.0f, 0.0f);
+        bool inside = key.Count() > 0;
+        for (int i = 0; i < key.Count(); ++i)
+        {
+            inside = inside && key.Data()[i].x <= w && key.Data()[i].y <= h && key.Data()[i].x > large.text.x;
+        }
+        CHECK(inside);
         // a short line, and one of the crowd without a card, begin where the longest does; the widest row leaves as much at the right as the card at the left
         CHECK(Arrange(w, h, name, "A", true).card.x == l.card.x && Arrange(w, h, name, "A", false).text.x == l.text.x);
         CHECK(std::fabs(w - l.card.x - (l.text.x + std::floor(w * dl::subtitle::kTextWidth / OverlayBatch::CellWidth(l.lineScale)) * OverlayBatch::CellWidth(l.lineScale))) <= 1.5f);
@@ -142,33 +157,35 @@ void TestSmallFace()
     }
     // a window too narrow for the group: it starts at the window's left edge
     CHECK(Arrange(200.0f, 720.0f, "SUZU", "A LINE OF A FEW WORDS", true).card.x == 0.0f);
-    // the name's shadow: one dot of the name, which is smaller than the line's. At 1440 and 2160 rows a dot of the
-    // name is not the line's dot times 7 / 12 (3 against 4, 7 against 6), so a shadow sized from the line shows.
+    // the name without a card: pencil on a strip of paper that lies round it, over the line
     static OverlayBatch batch;
     for (const float h : {1080.0f, 1440.0f, 2160.0f})
     {
         batch.Clear();
         const Layout l = Arrange(h * 16.0f / 9.0f, h, "SUZU", "A LINE", false);
         dl::subtitle::Draw(batch, l, "suzu", Face::Neutral, 1.0f);
-        float nameTop = 1.0e9f;
-        float shadowTop = 1.0e9f;
+        const dl::OverlayColor paper = dl::ink::White(1.0f);
+        const dl::OverlayColor pencil = dl::ink::Pencil(1.0f);
+        dl::subtitle::Box strip{1.0e9f, 1.0e9f, 0.0f, 0.0f};
+        bool written = false;
+        bool on = true;
         for (int i = 0; i < batch.Count(); ++i)
         {
             const dl::OverlayVertex& v = batch.Data()[i];
-            if (v.y >= l.text.y - 1.0f)
+            if (v.r == paper.r && v.b == paper.b)
             {
-                continue; // the name and its shadow lie above the line
+                strip.x = std::min(strip.x, v.x);
+                strip.y = std::min(strip.y, v.y);
+                strip.w = std::max(strip.w, v.x - strip.x);
+                strip.h = std::max(strip.h, v.y - strip.y);
             }
-            if (v.r > 0.5f)
+            else if (v.r == pencil.r && v.b == pencil.b)
             {
-                nameTop = std::min(nameTop, v.y);
-            }
-            else if (std::fabs(v.a - 0.6f) < 1.0e-6f) // the shadow's alpha; the gradient's bands stay under 0.55
-            {
-                shadowTop = std::min(shadowTop, v.y);
+                written = true;
+                on = on && v.x > strip.x && v.x < strip.Right() && v.y > strip.y && v.y < strip.Bottom();
             }
         }
-        CHECK(shadowTop - nameTop == dl::subtitle::DotSize(l.nameScale) && l.nameScale < l.lineScale);
+        CHECK(written && on && strip.Bottom() < l.text.y && l.nameScale < l.lineScale);
     }
     OverlayBatch::SetFace(dl::Face::Dot12);
 }
@@ -237,6 +254,19 @@ void TestFits(const dl::talk::Talks& talks)
         }
     }
     CHECK(tooLong == 0);
+    // the large lines may take a third row
+    int tooLarge = 0;
+    for (const dl::talk::Entry& e : talks.Entries())
+    {
+        for (const dl::talk::Line& l : e.lines)
+        {
+            for (const auto& size : sizes)
+            {
+                tooLarge += Arrange(size[0], size[1], "x", l.text, true, true).rows.size() > 3 ? 1 : 0;
+            }
+        }
+    }
+    CHECK(tooLarge == 0);
 }
 
 std::vector<dl::OverlayVertex> Drawn(const Layout& l, Face face, float alpha)

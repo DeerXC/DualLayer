@@ -1,4 +1,4 @@
-// test_words.cpp - the words on the screen (src/render/Hud.h WrapText, AddWords): no window, no GPU, no town file.
+// test_words.cpp - the words on the screen (src/render/Hud.h WrapText, AddWords; src/render/PromptTag.h): no window, no GPU, no town file.
 // What is checked:
 //   1. every character is in the font; a long line is wrapped to the width, nothing is lost of it, and no rectangle
 //      leaves the screen, on a laptop screen and on a small window
@@ -7,6 +7,8 @@
 //      lost; English in the same face still breaks at spaces
 //   3. the row of the key prompt: inside the window, above the bottom edge while no subtitle is shown and in the margin
 //      below the subtitle's last row while one is, in both faces
+//   4. the tag of the prompt (render/PromptTag.h): inside the window and clear of her for a thing anywhere in the picture, its side held
+//      past the middle; it comes and goes, and one prompt waits for the one before
 // Returns 1 when a check fails.
 
 #include "check.h"
@@ -14,6 +16,7 @@
 #include "render/Font5x7.h"
 #include "render/Hud.h"
 #include "render/OverlayBatch.h"
+#include "render/PromptTag.h"
 #include "render/Subtitle.h"
 
 #include <cstdio>
@@ -107,6 +110,94 @@ void TestPromptRow()
     }
 }
 
+/// Whether the sheet of `t` is inside the window and clear of the column in the middle where she stands.
+bool WellPlaced(const dl::prompttag::Tag& t, float w, float h)
+{
+    const bool clear = t.x >= 0.5f * w + dl::prompttag::kHerHalf * h - 1.0f || t.x + t.w <= 0.5f * w - dl::prompttag::kHerHalf * h + 1.0f;
+    return clear && t.x >= 0.0f && t.y >= 0.0f && t.x + t.w <= w && t.y + t.h <= h;
+}
+
+void TestTag()
+{
+    namespace pt = dl::prompttag;
+    OverlayBatch::SetFace(dl::Face::Dot12);
+    const pt::Key key{"E", "TAKE"};
+    for (const auto& size : {std::pair<float, float>{1024.0f, 768.0f}, {1280.0f, 720.0f}, {1920.0f, 1080.0f}, {2560.0f, 1080.0f}, {3840.0f, 2160.0f}})
+    {
+        const float w = size.first;
+        const float h = size.second;
+        bool placed = true;
+        for (float px = 0.0f; px <= 1.0f; px += 0.05f) // a thing anywhere in the picture, and past its upper and lower edge
+        {
+            for (float py = -0.2f; py <= 1.2f; py += 0.1f)
+            {
+                for (const bool right : {false, true})
+                {
+                    const pt::Tag t = pt::Place(w, h, key, "BOAT HOOK", px * w, py * h, right, 0.94f * h);
+                    placed = placed && WellPlaced(t, w, h) && t.y + t.h <= 0.94f * h + 1.0f && t.keyTop > t.y;
+                }
+            }
+        }
+        CHECK(placed);
+        // at the side of the thing; past the middle the side is held a little, so it does not jump to and fro
+        CHECK(pt::Place(w, h, key, "", 0.7f * w, 0.5f * h, false, h).right && !pt::Place(w, h, key, "", 0.3f * w, 0.5f * h, true, h).right);
+        CHECK(pt::Place(w, h, key, "", 0.49f * w, 0.5f * h, true, h).right && !pt::Place(w, h, key, "", 0.51f * w, 0.5f * h, false, h).right);
+        // no line over her when the thing is behind her
+        CHECK(pt::Place(w, h, key, "", 0.7f * w, 0.5f * h, true, h).line && !pt::Place(w, h, key, "", 0.5f * w, 0.5f * h, true, h).line);
+    }
+}
+
+void TestShowing()
+{
+    using dl::prompt::Kind;
+    const float dt = 1.0f / 60.0f;
+    const dl::prompt::Shown none{};
+    const dl::prompt::Shown take{Kind::Take, 1.0f, "BOAT HOOK"};
+    const dl::prompt::Shown talk{Kind::Talk, 1.0f};
+    const dl::Vec3 here{1.0f, 1.0f, 1.0f};
+    dl::prompttag::Showing s;
+    s.Update(dt, none, nullptr, false);
+    CHECK(s.Alpha() == 0.0f);
+    const auto after = [&](const dl::prompt::Shown& want, const dl::Vec3* at, float seconds)
+    {
+        for (float t = 0.0f; t < seconds; t += dt)
+        {
+            s.Update(dt, want, at, false);
+        }
+    };
+    s.Update(dt, take, &here, false);
+    CHECK(s.Kind() == Kind::Take && s.Alpha() < 0.2f); // begins at once, faint
+    after(take, &here, 0.15f);
+    CHECK(s.Alpha() == 1.0f);
+    // it follows its thing; another thing waits until the one before has gone
+    const dl::Vec3 moved{1.1f, 1.0f, 1.0f};
+    s.Update(dt, take, &moved, false);
+    CHECK(s.Alpha() == 1.0f && s.At().x == 1.1f);
+    s.Update(dt, talk, &here, false);
+    CHECK(s.Kind() == Kind::Take && s.Alpha() < 1.0f);
+    after(talk, &here, 0.3f);
+    CHECK(s.Kind() == Kind::Talk && s.Alpha() == 1.0f);
+    after(none, nullptr, 0.15f);
+    CHECK(s.Alpha() == 0.0f && s.Kind() == Kind::Count);
+    // drawn: nothing when it has gone; inside the window beside its thing, and at the bottom without a place
+    auto hud = std::make_unique<OverlayBatch>();
+    s.Draw(*hud, 1280, 720, true, 900.0f, 300.0f, 700.0f, false);
+    CHECK(hud->Count() == 0);
+    after(take, &here, 0.3f);
+    s.Draw(*hud, 1280, 720, true, 900.0f, 300.0f, 700.0f, false);
+    CHECK(hud->Count() > 0 && Inside(*hud, 1280.0f, 720.0f));
+    hud->Clear();
+    s.Draw(*hud, 1280, 720, false, 0.0f, 0.0f, 700.0f, false);
+    CHECK(hud->Count() > 0 && Inside(*hud, 1280.0f, 720.0f) && hud->Data()[0].y > 0.85f * 720.0f);
+    // the keys of the photos on one strip, in every size of window
+    for (const auto& size : {std::pair<int, int>{800, 600}, {1280, 720}, {1920, 1080}})
+    {
+        hud->Clear();
+        dl::prompttag::AddStrip(*hud, size.first, size.second, {{"A D", "CHOOSE"}, {"SPACE", "TURN OVER"}, {"E", "SHOW A PHOTO"}, {"Q", "PUT AWAY"}}, "", 1.0f, true);
+        CHECK(hud->Count() > 0 && Inside(*hud, static_cast<float>(size.first), static_cast<float>(size.second)));
+    }
+}
+
 } // namespace
 
 void TestJapaneseWrap()
@@ -143,6 +234,8 @@ int main()
     InBothFaces([&] { TestWords(); });
     TestJapaneseWrap();
     TestPromptRow();
+    TestTag();
+    TestShowing();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }
