@@ -631,7 +631,7 @@ class TownSession
     int m_wordsState = 0;     ///< the prop state the line was read in: it goes with it
 
     // ---- the map page
-    static constexpr float kBookOfferSeconds = 20.0f; ///< TUNE: 10 .. 40: a prompt that never goes is not read any more
+    static constexpr float kBookOfferSeconds = 10.0f; ///< TUNE: 10 .. 40: a prompt that never goes is not read any more
     float m_offerBookLeft = 0.0f;     ///< UNITS: seconds the prompt of Q still stays after the names were copied; 0 once the notebook was opened
     std::string m_newsHeard;          ///< the line beside the icon in the frame before: the pencil is heard as a new one comes
     int m_strokesHeard = 0; ///< of the pencil through the names of the saved

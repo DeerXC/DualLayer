@@ -61,6 +61,12 @@ class Book
             return false;
         }
         std::string questions;
+        std::map<std::string, std::string> threads;
+        for (const help::Clue& c : m_clues.Rows())
+        {
+            threads[c.fact] = c.thread;
+        }
+        m_pages.AddThreads(std::move(threads));
         if (!tsv::ReadFile("data/questions.tsv", questions, error) || !m_pages.ParseQuestions(questions, error))
         {
             return false;

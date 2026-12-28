@@ -1,13 +1,14 @@
 # What Nagi knows (docs/DESIGN.md 4): the line the notebook's page writes for each known fact, in the order of the
-# page. A row is two columns split by tabs (scene/NotebookPages.h checks them):
+# page. A row is two or three columns split by tabs (scene/NotebookPages.h checks them):
 #   fact  the name a talk teaches (learn:NAME in data/talk.tsv) and asks (knows:NAME), or a clue's fact of
 #         data/help.tsv
 #   line  the line in Nagi's hand; empty while the author has not written it (a gap: the page then shows ?)
+#   thread  the thread it belongs to, for a fact that is no clue of data/help.tsv; none: it belongs to none
 # Every fact a talk teaches and every clue's fact has a row (tests/test_pages.cpp).
 
 # placeholders until the author's words come: every line below says only what docs/DESIGN.md 8.8 to 8.11 states
 # the clues of the four threads, in the order of data/help.tsv (DESIGN 8.8 to 8.11). backs_of_mum waits: nothing teaches it yet
-shelter_radio	港の無線は、夕方にはもう、雑音ばかりだったらしい
+shelter_radio	港の無線は、夕方にはもう、雑音ばかりだったらしい	aerial
 radio_noise	無線室の記録用紙に、読める言葉はひとつもなかった
 aerial_bent	岸壁のアンテナが、ひどく曲がっていた
 bunting_tied	昼、旗の綱はアンテナに結んであった

@@ -961,6 +961,35 @@ void TestQuestions(const dl::talk::Talks& talks)
     CHECK(p.SavedNow(day).empty() && p.Added(day).empty());
 }
 
+/// What was found out about a thread that is done stands after what is still looked for, with the answered questions.
+void TestSettled(const dl::talk::Talks& talks)
+{
+    Pages p;
+    std::string error;
+    CHECK(p.Load("data/lost.tsv", "data/facts.tsv", talks, error));
+    p.AddThreads({{"radio_noise", "aerial"}, {"suzu_letters", "sea_watch"}});
+    dl::day::Day day;
+    day.Learn("radio_noise");
+    day.Learn("suzu_letters");
+    day.Learn("shelter_radio"); // its thread stands in data/facts.tsv itself
+    const auto place = [&p, &day](const char* fact)
+    {
+        const std::vector<dl::pages::FactLine> lines = Pages::Sorted(p.Knows(day));
+        int at = 0;
+        while (at < static_cast<int>(lines.size()) && lines[static_cast<std::size_t>(at)].fact != fact)
+        {
+            ++at;
+        }
+        CHECK(at < static_cast<int>(lines.size()));
+        return std::pair<int, bool>(at, at < static_cast<int>(lines.size()) && lines[static_cast<std::size_t>(at)].settled);
+    };
+    CHECK(!place("radio_noise").second && !place("suzu_letters").second);
+    day.Set("aerial");
+    CHECK(place("radio_noise").second && !place("suzu_letters").second);
+    CHECK(place("suzu_letters").first < place("radio_noise").first);
+    CHECK(place("shelter_radio").second && Pages::Sorted(p.Knows(day)).size() == 5); // two headings
+}
+
 } // namespace
 
 int main()
@@ -982,6 +1011,7 @@ int main()
     TestFacts(talks);
     TestList(pages);
     TestKnows();
+    TestSettled(talks);
     TestQuestions(talks);
     InBothFaces([&] { TestAlbum(); });
     TestChanges();

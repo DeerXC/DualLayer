@@ -124,7 +124,8 @@ struct Layout
     Box tabs[pages::kPageCount];
     Box title;
     Box help;    ///< the rows of help when stuck, on the page of what she knows only (empty elsewhere)
-    std::vector<std::string> helpRows; ///< the line of help when stuck, wrapped to `help`'s width
+    std::vector<std::string> helpRows; ///< the line of help when stuck, or what she is about on the list, wrapped to `help`'s width
+    float helpScale = 1.0f; ///< of that line: larger where it fits: it was read as a caption of the names
     Box content; ///< where the page's lines, photos or map go
     std::vector<Placed> rows;
     std::vector<Card> cards;
@@ -169,6 +170,12 @@ inline float ColumnWidth(const Layout& l, int columns)
     return std::floor((l.content.w - ColumnGap(l) * (n - 1.0f)) / n);
 }
 
+/// The rows of text that a column of `l`'s content holds.
+inline int RowsIn(const Layout& l)
+{
+    return std::max(1, static_cast<int>(std::floor((l.content.h - OverlayBatch::TextHeight(l.lineScale)) / l.rowHeight)) + 1);
+}
+
 /// Lays the lines of a page down the columns of `l` (l.columnWidth set): `rows[i]` the rows of line i, `with[i]`
 /// how many rows after line i stay in its column (1 for a heading), `indent` from the column's edge. With `more`, the lines past the last
 /// column run on to the first column of a next sheet, and only the rows of `sheet` are placed; without it the page
@@ -178,7 +185,7 @@ inline void Flow(Layout& l, int columns, const std::vector<std::vector<std::stri
 {
     const float gap = ColumnGap(l);
     const float lineHeight = OverlayBatch::TextHeight(l.lineScale);
-    const int perColumn = std::max(1, static_cast<int>(std::floor((l.content.h - lineHeight) / l.rowHeight)) + 1);
+    const int perColumn = RowsIn(l);
     int at = 0; // the sheet the lines have reached
     int column = 0;
     int used = 0;
@@ -334,9 +341,12 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
     if (shown.page == pages::Page::Knows || (shown.page == pages::Page::List && !help.empty())) // the line's rows, as far below the title as the page below them
     {
         const float helpW = l.page.w - 2.0f * margin;
-        l.helpRows = help.empty() ? std::vector<std::string>() : WrapText(help, detail::CellsIn(helpW, l.lineScale));
+        const float larger = subtitle::ScaleFor(1.3f * pixel);
+        const bool fits = OverlayBatch::TextWidth(help.c_str(), larger) <= helpW; // in one row: a second one takes the room of the names
+        l.helpScale = fits ? larger : l.lineScale;
+        l.helpRows = help.empty() ? std::vector<std::string>() : WrapText(help, detail::CellsIn(helpW, l.helpScale));
         const float extra = static_cast<float>(std::max<std::size_t>(l.helpRows.size(), 1) - 1);
-        l.help = {l.content.x, l.content.y, helpW, lineHeight + extra * l.rowHeight};
+        l.help = {l.content.x, l.content.y, helpW, OverlayBatch::TextHeight(l.helpScale) + extra * l.rowHeight};
         l.content.y = l.help.Bottom() + std::round(l.rowHeight * 0.8f);
     }
     l.content.w = l.page.w - 2.0f * margin;
@@ -377,15 +387,27 @@ inline Layout Arrange(float width, float height, const NotebookSettings& setting
             }
             with.push_back(f.heading ? 1 : 0); // a heading stays with its first line
         }
+        // the last part, what is done with, stays whole where a column holds it: its end alone at the head of the next one was read as something open
+        const auto last = std::find_if(shown.facts.rbegin(), shown.facts.rend(), [](const pages::FactLine& f) { return f.heading; });
+        if (last != shown.facts.rend())
+        {
+            const std::size_t head = static_cast<std::size_t>(shown.facts.rend() - last) - 1;
+            std::size_t whole = 0;
+            for (std::size_t i = head; i < rows.size(); ++i)
+            {
+                whole += rows[i].size();
+            }
+            with[head] = whole <= static_cast<std::size_t>(detail::RowsIn(l)) ? static_cast<int>(whole - rows[head].size()) : with[head];
+        }
         detail::Flow(l, s.columns, rows, with, 2.0f * cell, true, shown.sheet);
         if (shown.sheet >= l.sheets)
         {
             // the open sheet is past the last (a taller window, where the facts need fewer sheets): the last is placed
-            const int last = l.sheets - 1;
+            const int lastSheet = l.sheets - 1;
             l.rows.clear();
             l.hidden = 0;
             l.sheets = 1;
-            detail::Flow(l, s.columns, rows, with, 2.0f * cell, true, last);
+            detail::Flow(l, s.columns, rows, with, 2.0f * cell, true, lastSheet);
         }
         for (Placed& p : l.rows) // a heading at the column's edge, its lines two cells in
         {
@@ -615,8 +637,15 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& 
 
     for (std::size_t r = 0; r < layout.helpRows.size(); ++r)
     {
-        batch.AddText(layout.help.x, layout.help.y + static_cast<float>(r) * layout.rowHeight, layout.lineScale, layout.helpRows[r].c_str(),
+        batch.AddText(layout.help.x, layout.help.y + static_cast<float>(r) * layout.rowHeight, layout.helpScale, layout.helpRows[r].c_str(),
                       Pencil(1.0f));
+    }
+    if (!layout.helpRows.empty()) // what she is about, on both pages in the same way
+    {
+        const float stroke = std::max(1.0f, subtitle::DotSize(layout.helpScale));
+        const float under = std::round(layout.help.Bottom() + stroke);
+        batch.AddRect(layout.help.x, under, std::round(OverlayBatch::TextWidth(layout.helpRows.back().c_str(), layout.helpScale)), std::round(stroke),
+                      Pencil(0.8f)); // not in red: a red ring on the list is for who came home
     }
 
     if (shown.page == pages::Page::List)
@@ -672,7 +701,7 @@ inline void Draw(OverlayBatch& batch, const Layout& layout, const pages::Shown& 
                 batch.AddRect(std::round(p.box.x - 1.6f * cell), std::round(p.box.y + (p.box.h - thick) * 0.5f), std::round(cell), thick, Pencil(0.6f));
             }
             const bool struck = shown.facts[p.line].struck;
-            batch.AddText(p.box.x, p.box.y, layout.lineScale, p.text.c_str(), Pencil(struck ? 0.62f : 0.9f));
+            batch.AddText(p.box.x, p.box.y, layout.lineScale, p.text.c_str(), Pencil(struck || shown.facts[p.line].settled ? 0.62f : 0.9f));
             if (struck)
             {
                 const float stroke = std::max(1.0f, subtitle::DotSize(layout.lineScale));

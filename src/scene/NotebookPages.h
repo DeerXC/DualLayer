@@ -144,6 +144,7 @@ struct FactLine
     bool dot = false; ///< not yet shown on the page: a pencil dot
     bool struck = false; ///< a question that is answered: struck through
     bool heading = false; ///< a heading of the page (Sorted), no fact: its name is empty
+    bool settled = false; ///< found out about a thread that is done: it stands with the answered questions, faint
 };
 
 /// A page as Show worked it out: only the part of its page is filled.
@@ -175,12 +176,13 @@ class Pages
     bool ParseFacts(const std::string& table, std::string& error)
     {
         std::vector<std::pair<std::string, std::string>> facts;
+        m_threads.clear();
         const bool ok = tsv::EachRow(table,
                                      [&](const std::vector<std::string>& cells, int number)
                                      {
-                                         if (cells.size() != 2 || !day::IsName(cells[0]))
+                                         if (cells.size() < 2 || cells.size() > 3 || !day::IsName(cells[0]) || (cells.size() == 3 && !day::IsName(cells[2])))
                                          {
-                                             return tsv::Fail(error, number, "a fact is a name, one tab and its line");
+                                             return tsv::Fail(error, number, "a fact is a name, a tab and its line, and may have a tab and its thread");
                                          }
                                          for (const auto& f : facts)
                                          {
@@ -190,6 +192,10 @@ class Pages
                                              }
                                          }
                                          facts.push_back({cells[0], cells[1]});
+                                         if (cells.size() == 3)
+                                         {
+                                             m_threads[cells[0]] = cells[2];
+                                         }
                                          return true;
                                      });
         m_facts = ok ? facts : std::vector<std::pair<std::string, std::string>>();
@@ -305,6 +311,7 @@ class Pages
         }
         m_lost = loaded.m_lost;
         m_facts = loaded.m_facts;
+        m_threads = loaded.m_threads;
         return true;
     }
 
@@ -424,6 +431,8 @@ class Pages
             if (day.Knows(row.first))
             {
                 out.push_back(Line(row.first));
+                const auto thread = m_threads.find(row.first);
+                out.back().settled = thread != m_threads.end() && day.Has(thread->second);
             }
         }
         for (const std::string& f : day.Facts()) // a std::set: by name
@@ -528,12 +537,13 @@ class Pages
         return m_lost;
     }
 
-    /// `lines` as the page shows them: what is still open, what was found out, and the questions that are answered, each under its
-    /// heading. Facts alone need none.
+    /// `lines` as the page shows them: what is still open, what was found out, and what is done with (the questions that are answered,
+    /// the facts of a thread that is done), each under its heading. WHY the last: six lines about boats that had come home stood over the
+    /// one about Suzu, and a first reader went on with the boats. Facts alone need none.
     static std::vector<FactLine> Sorted(const std::vector<FactLine>& lines)
     {
         const auto asks = [](const FactLine& f) { return f.fact.rfind(kAsks, 0) == 0; };
-        if (std::none_of(lines.begin(), lines.end(), asks))
+        if (std::none_of(lines.begin(), lines.end(), [&](const FactLine& f) { return asks(f) || f.settled; }))
         {
             return lines;
         }
@@ -555,9 +565,15 @@ class Pages
             }
         };
         part(kOpenHeading, [&](const FactLine& f) { return asks(f) && !f.struck; });
-        part(kFactsHeading, [&](const FactLine& f) { return !asks(f); });
-        part(kDoneHeading, [&](const FactLine& f) { return asks(f) && f.struck; });
+        part(kFactsHeading, [&](const FactLine& f) { return !asks(f) && !f.settled; });
+        part(kDoneHeading, [&](const FactLine& f) { return f.struck || f.settled; });
         return out;
+    }
+
+    /// The thread each fact is a clue of, as its flag (data/help.tsv), beside those that data/facts.tsv names.
+    void AddThreads(std::map<std::string, std::string> threads)
+    {
+        m_threads.merge(threads);
     }
 
     /// Where and when photo `id` was taken, for the print through which it is entered.
@@ -675,6 +691,7 @@ class Pages
     std::map<std::string, std::string> m_places;              ///< photo id to the name of its place
     std::map<std::string, std::string> m_pictures; ///< by the photo's id
     std::vector<Question> m_questions;
+    std::map<std::string, std::string> m_threads; ///< the thread of a fact (AddThreads)
     std::vector<PhotoChange> m_changes;
     std::set<std::string> m_changesTold; ///< the photos ChangedNow has given
     std::set<std::string> m_dotted;      ///< those of them she has not been in since
