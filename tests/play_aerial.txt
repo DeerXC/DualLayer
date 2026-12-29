@@ -3,6 +3,7 @@
 # walk turns her to what comes; on the quay it moves her by a few metres.
 # back on the gallery, where the way down begins: the return left her where she stood, at the door
 3030 put -2.14 58.4 11.34 2.705 0
+# the way down goes by the lanes round the rock west of the market hall: about 1460 frames
 # the church: the board, the person of the shelter
 3420 walk build/check/way_hatch.txt
 3590 put -3.15 58.4 12.55 -1.571 0
@@ -11,79 +12,79 @@
 3840 put -3.05 54.8 14.35 1.571 0
 3850 tap E
 3930 walk build/check/way_church.txt
-5630 tap E
-5670 report board
+5780 tap E
+5820 report board
 # the notebook has turned to the list by itself: long enough to read whose names stand there
-5930 tap Q
-5950 walk build/check/way_shelter.txt
-6280 tap E
-6340 tap E
-6410 tap E
+6080 tap Q
+6100 walk build/check/way_shelter.txt
 6430 tap E
-6440 report shelter
+6490 tap E
+6560 tap E
+6580 tap E
+6590 report shelter
 # upstairs at the radio: the noise; the bent pole on the quay
-6470 walk build/check/way_radio.txt
-8260 tap E
-8310 report paper
-8320 walk build/check/way_quay.txt
-8770 put 3 1 -24.8 -0.803 0.34
-8770 report pole
+6620 walk build/check/way_radio.txt
+8410 tap E
+8460 report paper
+8470 walk build/check/way_quay.txt
+8920 put 3 1 -24.8 -0.803 0.34
+8920 report pole
 # back from the pole with the camera raised, until the photo lies on the view
-9010 down MOUSERIGHT
-9100 down S
-9265 up S
-9270 put 5.2 1 -26.9 -0.803 0.34
-9350 tap MOUSELEFT
-9360 up MOUSERIGHT
+9160 down MOUSERIGHT
+9250 down S
+9415 up S
+9420 put 5.2 1 -26.9 -0.803 0.34
+9500 tap MOUSELEFT
+9510 up MOUSERIGHT
 # into E2: Kochi at the door in the evening, and back
-9520 report evening
-9530 put -1.4 1.0 -23.2 0.69 0
-9600 tap E
-9680 tap E
-9730 tap E
-9780 tap E
+9670 report evening
+9680 put -1.4 1.0 -23.2 0.69 0
+9750 tap E
 9830 tap E
 9880 tap E
 9930 tap E
 9980 tap E
-10130 report kochi
+10030 tap E
+10080 tap E
+10130 tap E
+10280 report kochi
 # the try that does not help: the line untied in the evening and let go of, as she goes back with it in her hands
-10150 put 1.35 1.0 -22.7 0 0.2
-10210 tap E
-10360 down TAB
-10430 up TAB
-10610 report back2
+10300 put 1.35 1.0 -22.7 0 0.2
+10360 tap E
+10510 down TAB
+10580 up TAB
+10760 report back2
 # into N2: the line untied from the aerial and tied to the lamp pole, and back
-10980 put -1.1 1 -23.8 0.489 0.244
-11040 down MOUSERIGHT
-11130 down S
-11295 up S
-11300 put -2.5 1 -26.4 0.489 0.244
-11440 tap MOUSELEFT
-11450 up MOUSERIGHT
-11610 report noon2
-11620 put 1.0 1.0 -23.0 0.15 0.1
-11710 tap E
-11920 down W
-11920 down D
-11962 up W
-11962 up D
-11990 tap E
-12190 report tied
-12200 down TAB
-12270 up TAB
-12450 report back3
+11130 put -1.1 1 -23.8 0.489 0.244
+11190 down MOUSERIGHT
+11280 down S
+11445 up S
+11450 put -2.5 1 -26.4 0.489 0.244
+11590 tap MOUSELEFT
+11600 up MOUSERIGHT
+11760 report noon2
+11770 put 1.0 1.0 -23.0 0.15 0.1
+11860 tap E
+12070 down W
+12070 down D
+12112 up W
+12112 up D
+12140 tap E
+12340 report tied
+12350 down TAB
+12420 up TAB
+12600 report back3
 # toward the four who came home, no nearer than 8 m: they are seen, and one of them speaks
-12510 put 1 1 -26.3 -1.55 -0.08
-14350 report crew
+12660 put 1 1 -26.3 -1.55 -0.08
+14500 report crew
 # the radio again: the warning, then the list, after the look at the hall that comes with the next aim
-14580 walk build/check/way_back.txt
-15510 put 3.7 5.0 -17.7 0.4 -0.3
-15600 tap E
-15640 report clear
-15690 tap Q
-15790 tap D
-15820 tap D
-15890 tap Q
-15940 report end
-15950 close
+14730 walk build/check/way_back.txt
+15660 put 3.7 5.0 -17.7 0.4 -0.3
+15750 tap E
+15790 report clear
+15840 tap Q
+15940 tap D
+15970 tap D
+16040 tap Q
+16090 report end
+16100 close
