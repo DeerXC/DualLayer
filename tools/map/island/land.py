@@ -473,6 +473,8 @@ TERRACE_WALL = dict(front=0.3, back=0.3, batter=0.1, foot=0.3, shade=0.3, cap=0.
                     # the ground's vertices within `slide` m of a wall are pulled in plan to its face or its back, so the step of the ground lies inside the wall: the
                     # grid of 0.5 m puts the step anywhere within 0.71 m of the line (a cell's diagonal); on a level tread the pull changes no height that is seen
                     slide=0.75,
+                    # the cap is of slabs about `slab` m long, laid up to `uneven` m out of line, their edges broken `chamfer` m wide, each in a tone between the two of `slab_tone`
+                    slab=0.85, uneven=0.012, chamfer=0.022, slab_tone=(0.94, 1.05),
                     plant=0.8,                    # a plant stands at least this far from the line of a wall (parts/planting.py): clear of its face and its cap
                     tone=dict(face=0.9, cap=1.15, shade=0.7))     # of the stone colour (mesh.P): the face, the pale cap, the shaded foot
 # where a way is cut into a bank a wall of the same make holds it (parts/cutwalls.py), its line `off` m past the edge of the way, rounded over `round` m and then straight within `simplify`, a point at least
@@ -503,7 +505,7 @@ CUT_WALL = dict(off=0.75, sag=1.5, round=0.8, simplify=0.3, every=1.6, length=2.
 # than `most` m within `window` m, in pieces of `area` m2 and `high` m or more,
 # the share `sheer` of them steeper than `upright` degrees, bent no more than `bend` (0 a plane, 1 a ring). Its coping, on a brim that falls less than `fall` m to a metre, `clear` m off a way that is not `high` m under it: slabs `thick` m, `over` m over the brim, `proud` m before it and `deep` m behind, on brims of `length` m or more, straight within `simplify` m
 BANKS = dict(steep=52.0, reach=2.5, up=6.0, most=6.0, window=1.0, area=4.0, high=1.2, upright=70.0, sheer=0.70, bend=0.25, clear=0.3, fall=0.7, thick=0.14, over=0.07, proud=0.06, deep=0.28, length=1.5, simplify=0.12,
-             leave=((-16.6, 27.0, -11.0, 31.6), (-30.0, -45.0, 60.0, -5.0), (-14.0, -5.0, -3.0, -1.0), (3.0, 11.0, 7.6, 15.6)))      # boxes (x0, y0, x1, y1) left as they are: under the look-out beside the keeper's stair, which is sculpted rock (SCULPTED); the harbour and the head of the west steps, whose walls are placed by hand (CUT_WALL `placed`); the slope at the tower, no bank
+             leave=((-30.0, -45.0, 60.0, -5.0), (-14.0, -5.0, -3.0, -1.0), (3.0, 11.0, 7.6, 15.6), (-16.6, 27.0, -11.0, 31.6)))      # boxes (x0, y0, x1, y1) left as they are: under the look-out beside the keeper's stair, which is sculpted rock (SCULPTED); the harbour and the head of the west steps, whose walls are placed by hand (CUT_WALL `placed`); the slope at the tower, no bank
 # room for the rock beside a way (DESIGN 7.13, parts/setback.py): a cliff higher than a bank may be (BANKS most) that rises `rise` m or more over the ground within `back` m of it, not `close` m past
 # the edge of a way, is cut to the lowest ground within `back` m, with the points round it that stand `rest` m over theirs, out to `reach` m from the way; under a house only where the cliff goes on
 # `under` m or more below it; `wall`: metres kept off the line of a wall of a cut. The boxes of BANKS `leave` are left as they are here too

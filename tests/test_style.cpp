@@ -43,8 +43,8 @@
 #include "hlsl_shim.h"
 
 #include "../shaders/lighting.hlsli"
-#include "../shaders/masonry.hlsli"
 #include "../shaders/paintwork.hlsli"
+#include "../shaders/masonry.hlsli"
 #include "../shaders/rockface.hlsli"
 #include "../shaders/groundmarks.hlsli"
 
@@ -847,27 +847,53 @@ void TestMasonry()
         {
             const float along = (static_cast<float>(i % n) + 0.5f) / n * 40.0f;
             const float up = (static_cast<float>(i / n) + 0.5f) / n * 12.0f;
-            const float tone = MasonryTone(0.8f * along, up, 0.6f * along, -0.6f, 0.0f, 0.8f, pixel);
-            held = held && tone >= MASONRY_TONE_LOW * MASONRY_JOINT_TONE - 1.0e-4f && tone <= MASONRY_TONE_HIGH + 1.0e-4f;
+            const float tone = MasonryAt(0.8f * along, up, 0.6f * along, -0.6f, 0.0f, 0.8f, pixel).tone;
+            held = held && tone >= (MASONRY_TONE_LOW - 0.5f * MASONRY_PATCH - MASONRY_EDGE_TONE) * MASONRY_JOINT_TONE - 1.0e-4f &&
+                   tone <= MASONRY_TONE_HIGH + 0.5f * MASONRY_PATCH + MASONRY_EDGE_TONE + 1.0e-4f;
             sum += tone;
         }
-        CHECK(held && Near(static_cast<float>(sum / (n * n)), MASONRY_TONE_MEAN, 0.03f));
+        CHECK(held && Near(static_cast<float>(sum / (n * n)), MASONRY_TONE_MEAN, 0.02f));
     }
-    CHECK(MasonryTone(1.0f, 2.0f, 3.0f, 0.0f, 0.0f, 1.0f, 1.0f) == MASONRY_TONE_MEAN);
-    // no joint runs up through three courses: over a joint between two stones lies a stone in most of the courses above
+    CHECK(MasonryAt(1.0f, 2.0f, 3.0f, 0.0f, 0.0f, 1.0f, 1.0f).tone == MASONRY_TONE_MEAN);
+    // no stone is a splinter: each is at least 0.12 m high and 0.18 m long; and the wall has stones of both sizes
+    float lowest = 9.0f;
+    float shortest = 9.0f;
+    float tallest = 0.0f;
+    for (int i = 0; i < 40000; ++i)
+    {
+        const Stone s = MasonryStone(0.13f * static_cast<float>(i % 200), 0.07f * static_cast<float>(i / 200));
+        lowest = std::min(lowest, s.bed + s.top);
+        shortest = std::min(shortest, s.left + s.right);
+        tallest = std::max(tallest, s.bed + s.top);
+    }
+    CHECK(lowest > 0.12f && shortest > 0.18f && tallest > 0.45f);
+    // no joint runs up through three rows
     int through = 0;
     int joints = 0;
-    for (int i = 0; i < 4000; ++i)
+    for (int i = 0; i < 8000; ++i)
     {
-        const float x = 0.01f * static_cast<float>(i);
-        const auto joint = [x](float y) { return MasonryStone(x, y, 3.0f, 0.0f, 0.0f, 1.0f).x < 0.5f * MASONRY_JOINT; };
-        if (joint(2.5f * MASONRY_COURSE))
+        const float x = 0.005f * static_cast<float>(i);
+        const auto joint = [x](float y)
+        {
+            const Stone s = MasonryStone(x, y);
+            return std::min(s.left, s.right) < 0.5f * MASONRY_JOINT;
+        };
+        if (joint(2.5f * MASONRY_ROW))
         {
             ++joints;
-            through += joint(3.5f * MASONRY_COURSE) && joint(4.5f * MASONRY_COURSE) ? 1 : 0;
+            through += joint(3.5f * MASONRY_ROW) && joint(4.5f * MASONRY_ROW) ? 1 : 0;
         }
     }
     CHECK(joints > 100 && through * 20 < joints);
+    // the axis lies within 22.5 degrees of the wall, whichever way the wall looks
+    bool near = true;
+    for (int i = 0; i < 360; ++i)
+    {
+        const float turn = static_cast<float>(i) * 0.0174532925f;
+        const float2 axis = MasonryAxis(std::cos(turn), std::sin(turn));
+        near = near && std::abs(-std::sin(turn) * axis.x + std::cos(turn) * axis.y) > 0.9238f;
+    }
+    CHECK(near);
 }
 
 // ---- the marks of the bare earth (shaders/groundmarks.hlsli; DESIGN 7.13)

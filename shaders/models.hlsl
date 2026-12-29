@@ -179,7 +179,7 @@ struct VSOut
 #include "paintwork.hlsli"  // the paint of plaster, wood, stone, tile, enamel and iron (PaintworkAt)
 #include "groundmarks.hlsli" // the dust and the small stones of the bare earth (EarthMarks)
 #include "ground.hlsli"     // the colour of the terrain from the map of the kinds of ground (GroundAlbedo)
-#include "masonry.hlsli"    // the stones of a dry-stone wall (MasonryTone)
+#include "masonry.hlsli"    // the stones of a dry-stone wall (MasonryAt)
 #include "rockface.hlsli"   // the beds, cracks and lichen of the natural rock (RockfaceAt)
 #include "scenelight.hlsli" // the style of the frame, the shadow of the sun or the moon, the lamps (Style, ShadowAt, LampsAt)
 #include "atmosphere.hlsli" // the shafts, the sky on a ray, the fog, the halos (SkyContent, SceneFog, HaloPS, ThroughAir)
@@ -395,12 +395,16 @@ float4 ScenePS(VSOut input, bool solid)
     {
         surface.position = input.worldPosition;
         surface.normal = n;
+        surface.relief = float3(0.0, 0.0, 0.0);
         // the style: the stone painted by hand and damp near the water (the city only: what keeps its own colour is left as it is)
         surface.own = OwnColour(input.tone.rgb);
         surface.albedo = city ? CityAlbedo(input.tone.rgb, input.worldPosition, n, style) : input.tone.rgb;
-        if (abs(input.knobs.x - 3.0) < 0.5) // a dry-stone wall (scene/SceneData.h kMatMasonry): the tone of its stones and their joints
+        if (abs(input.knobs.x - 3.0) < 0.5) // a dry-stone wall (scene/SceneData.h kMatMasonry): its stones, their joints and their edges
         {
-            surface.albedo *= MasonryTone(input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.x, n.y, n.z, wallPixel);
+            const Paint laid = MasonryAt(input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.x, n.y, n.z, wallPixel);
+            const float2 axis = MasonryAxis(n.x, n.z);
+            surface.albedo *= laid.tone * float3(1.0 + laid.warm, 1.0, 1.0 - laid.warm);
+            surface.relief = float3(laid.side * axis.x, laid.up, laid.side * axis.y);
         }
         surface.shine = input.knobs.y;
         surface.power = input.knobs.z;

@@ -127,39 +127,77 @@ def face(mesh, a, b, c_, d, out, col):
 
 
 def terrace_walls(mesh, pieces, batter):
-    """Each piece as a solid: a battered face from under the lower tread to the cap, its foot shaded, and over it a pale cap a little proud of the upper tread and past
-    the face, which leans back `batter` m for a metre. The back of the wall is in the ground and is not drawn; each end is closed."""
+    """Each piece as a solid: a battered face from under the lower tread to the cap, its foot shaded, and over it the slabs of the cap (lay_cap). The face leans back
+    `batter` m for a metre. The back of the wall is in the ground and is not drawn; each end is closed."""
     c = L.TERRACE_WALL
     stone = P['stone']
-    col_face, col_cap, col_shade = (tone(stone, c['tone'][k]) for k in ('face', 'cap', 'shade'))
-    up = np.array([0.0, 0.0, 1.0])
-    with mesh.part('masonry', True):
-        for pc in pieces:
-            p, top, low = pc['p'], pc['top'], pc['low']
-            m = miter_offsets(p)                                                 # to the left, scaled at a turn so the faces of two segments meet on the mitre
-            cap_top, cap_bot = top + c['cap'], top + c['cap'] - c['cap_thick']
-            foot = low - c['foot']
-            lean = batter * (cap_bot - foot)
-            F_top = p - m * c['front']                                           # the face under the cap, and at the foot (leaning out by the batter)
-            F_foot = p - m * (c['front'] + lean[:, None])
-            s = np.clip((low + c['shade'] - foot) / (cap_bot - foot), 0.0, 1.0)[:, None]
-            F_shade = F_foot + (F_top - F_foot) * s
-            z_shade = low + c['shade']
-            C_front, C_back = p - m * (c['front'] + c['overhang']), p + m * c['back']
+    col_face, col_shade = (tone(stone, c['tone'][k]) for k in ('face', 'shade'))
+    for pc in pieces:
+        p, top, low = pc['p'], pc['top'], pc['low']
+        m = miter_offsets(p)                                                     # to the left, scaled at a turn so the faces of two segments meet on the mitre
+        cap_top, cap_bot = top + c['cap'], top + c['cap'] - c['cap_thick']
+        foot = low - c['foot']
+        lean = batter * (cap_bot - foot)
+        F_top = p - m * c['front']                                               # the face under the cap, and at the foot (leaning out by the batter)
+        F_foot = p - m * (c['front'] + lean[:, None])
+        s = np.clip((low + c['shade'] - foot) / (cap_bot - foot), 0.0, 1.0)[:, None]
+        F_shade = F_foot + (F_top - F_foot) * s
+        z_shade = low + c['shade']
+        back = p + m * c['back']
 
-            def P3(xy, z, i):
-                return (float(xy[i, 0]), float(xy[i, 1]), float(z[i] if np.ndim(z) else z))
+        def P3(xy, z, i):
+            return (float(xy[i, 0]), float(xy[i, 1]), float(z[i]))
+        with mesh.part('masonry', True):
             for i in range(len(p) - 1):
                 j = i + 1
                 out = np.r_[-(m[i] + m[j]) / 2, 0.0]                              # the side the face looks to: the lower tread
                 face(mesh, P3(F_foot, foot, i), P3(F_foot, foot, j), P3(F_shade, z_shade, j), P3(F_shade, z_shade, i), out, col_shade)
                 face(mesh, P3(F_shade, z_shade, i), P3(F_shade, z_shade, j), P3(F_top, cap_bot, j), P3(F_top, cap_bot, i), out, col_face)
-                face(mesh, P3(C_front, cap_bot, i), P3(C_front, cap_bot, j), P3(C_front, cap_top, j), P3(C_front, cap_top, i), out, col_cap)
-                face(mesh, P3(F_top, cap_bot, i), P3(F_top, cap_bot, j), P3(C_front, cap_bot, j), P3(C_front, cap_bot, i), -up, col_cap)   # under the overhang
-                face(mesh, P3(C_front, cap_top, i), P3(C_front, cap_top, j), P3(C_back, cap_top, j), P3(C_back, cap_top, i), up, col_cap)
-                face(mesh, P3(C_back, cap_bot, i), P3(C_back, cap_bot, j), P3(C_back, cap_top, j), P3(C_back, cap_top, i), -out, col_cap)
             for i, sg in ((0, -1.0), (len(p) - 1, 1.0)):                        # the two ends
                 tv = p[min(i + 1, len(p) - 1)] - p[max(i - 1, 0)]
                 out = np.r_[tv / max(np.hypot(*tv), 1e-9) * sg, 0.0]
-                face(mesh, P3(F_foot, foot, i), P3(F_top, cap_bot, i), P3(C_back, cap_bot, i), P3(C_back, foot, i), out, col_face)
-                face(mesh, P3(C_front, cap_bot, i), P3(C_front, cap_top, i), P3(C_back, cap_top, i), P3(C_back, cap_bot, i), out, col_cap)
+                face(mesh, P3(F_foot, foot, i), P3(F_top, cap_bot, i), P3(back, cap_bot, i), P3(back, foot, i), out, col_face)
+        lay_cap(mesh, p, m, cap_top)
+
+
+def cap_cuts(go, corners, rng):
+    """Where the slabs of a cap meet, in metres along the wall: at its ends and its corners, and between them in slabs of about land.TERRACE_WALL `slab` m, uneven by chance."""
+    long = L.TERRACE_WALL['slab']
+    cuts = [go[0]]
+    for a, b in zip(corners[:-1], corners[1:]):
+        n = max(1, int(round((b - a) / long)))
+        cuts += [a + (b - a) * (k + (rng.uniform(-0.2, 0.2) if k < n else 0.0)) / n for k in range(1, n + 1)]
+    return np.array(cuts)
+
+
+def lay_cap(mesh, p, m, z):
+    """The cap of a wall along the line p (N, 2), `m` its offsets to the left, `z` the height of its top at each point: long slabs a little proud of the upper tread and past the
+    face, laid by hand (`uneven` m up or down, in or out), their edges broken (`chamfer`), so that the sun finds each of them."""
+    c = L.TERRACE_WALL
+    col = tone(P['stone'], c['tone']['cap'])
+    rng = np.random.default_rng([int(v) for v in np.abs(np.r_[p[0], p[-1]]) * 100])
+    step = np.diff(p, axis=0)
+    long = np.hypot(*step.T)
+    go = np.r_[0.0, np.cumsum(long)]
+    way = step / long[:, None]
+    turns = np.abs(way[:-1, 0] * way[1:, 1] - way[:-1, 1] * way[1:, 0]) > 0.12      # a corner of more than 7 degrees: the slabs meet on its mitre
+    cuts = cap_cuts(go, np.r_[0.0, go[1:-1][turns], go[-1]], rng)
+    at = lambda v, s: np.stack([np.interp(s, go, v[:, k]) for k in (0, 1)], -1)
+    up, e, thick = np.array([0.0, 0.0, 1.0]), c['chamfer'], c['cap_thick']
+    with mesh.part('stone', True):
+        for a, b in zip(cuts[:-1], cuts[1:]):
+            s = np.array([a, b])
+            q, side, high = at(p, s), at(m, s), np.interp(s, go, z) + rng.uniform(-1, 1) * c['uneven']
+            along = np.r_[(q[1] - q[0]) / np.hypot(*(q[1] - q[0])), 0.0]
+            proud = c['front'] + c['overhang'] + rng.uniform(-1, 1) * c['uneven']
+            ring = lambda inset, drop: [np.r_[q[k] + side[k] * w, high[k] - drop] + along * (inset if k == 0 else -inset)      # its corners: the front of both ends, then the back
+                                        for k, w in ((0, inset - proud), (1, inset - proud), (1, c['back'] - inset), (0, c['back'] - inset))]
+            crown, brow, sole = ring(e, 0.0), ring(0.0, e), ring(0.0, thick)
+            shade = tone(col, rng.uniform(*c['slab_tone']))
+            face(mesh, *crown, up, shade)
+            face(mesh, *sole, -up, shade)
+            for k in range(4):
+                j = (k + 1) % 4
+                out = (sole[k] + sole[j]) / 2 - sum(sole) / 4
+                face(mesh, brow[k], brow[j], crown[j], crown[k], out + up * np.linalg.norm(out), shade)
+                face(mesh, sole[k], sole[j], brow[j], brow[k], out, shade)

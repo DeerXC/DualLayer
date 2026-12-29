@@ -12,6 +12,7 @@ struct Surface
 {
     float3 position;
     float3 normal;   // unit
+    float3 relief;   // what is added to the normal for the lamps alone: small edges (masonry.hlsli)
     float3 albedo;   // linear
     float own;       // OwnColour of the material, before the paint of the city: its uneven warm blocks would tell one face of a grey rock for wood
     float shine;     // the strength of its highlight
@@ -78,6 +79,7 @@ Surface GroundSurface(float3 p, float3 n, float3 albedo, float ndlWidth, bool ci
     Surface s;
     s.position = p;
     s.normal = n;
+    s.relief = float3(0.0, 0.0, 0.0);
     s.albedo = albedo;
     s.own = OwnColour(albedo);
     if (city)
@@ -209,7 +211,7 @@ float3 SurfaceShade(Surface s, out float sun)
     {
         film = lerp(film, wetness, PAVING_JOINT_WATER * s.joint); // a joint lies a little lower than its slabs, so more of the rain stands in it
     }
-    LampSum lamps = LampsAt(s.position, n, v, albedo, s.shine, s.power);
+    LampSum lamps = LampsAt(s.position, normalize(n + s.relief), v, albedo, s.shine, s.power);
     lamps.diffuse *= s.occlusion * left;
     skyLight *= left;
     // glow: light of its own (a lamp, a hint, an orb), the same on every side
