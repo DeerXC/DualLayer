@@ -906,6 +906,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - What is only seen is noted after a look of 1.2 s from near, never by nearness alone (2026-12-28, DESIGN 4, `src/scene/Clues.h` Looks).
 - A photo of the evening that a mended thread has changed is noted once and dotted in the album (2026-12-28, DESIGN 3.3, `data/changed.tsv`).
 - The crate of apples under the lintel is seen crushed on the first return, and is played by `tests/play_crate.txt` (2026-12-28, DESIGN 8.10).
+- Before the first photo Nagi does not leave the lighthouse, and says why: who walked off at once had no camera and no help (2026-12-29, DESIGN 5.1)
 - A scene that waits for E shows the key: Suzu's call in the opening stood still without it, and the tin box too (2026-12-29, DESIGN 10.6)
 - Aji names the market's hall as the map writes it, and the notebook keeps what was heard of Suzu there (2026-12-29, DESIGN 3.11)
 - The played run fails when a line has begun and never stood on the screen, and when a line of a result was shown in no run (2026-12-29, docs/BUILD.md)

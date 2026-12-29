@@ -40,6 +40,9 @@ KNOCK	ノックする
 MOVE	動かす
 THE LINE IS TOO SHORT: BACK TO ITS PLACE	綱が届かない。……もとの場所に、結び直した
 THE LINE IS TOO SHORT: IT FELL	綱が届かない。……手から、落ちた
+# on the lighthouse, before the first photo (docs/DESIGN.md 5.1; drafts of 2026-12-29)
+NOT WITHOUT THE BOX	……ソラの箱を、置いていけない
+THE PHOTO FIRST	……待って。ソラの写真、ここから撮ったんだ
 TIED WHERE IT WAS: NOTHING IS CHANGED	……これじゃ、元のままだ
 SHOW A PHOTO	写真を見せる
 CHOOSE	選ぶ

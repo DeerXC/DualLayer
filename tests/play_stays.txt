@@ -1,0 +1,23 @@
+# A new game in which the player walks off before anything is taught (docs/DESIGN.md 5.1): down from the lamp room with the tin box shut, then
+# with the box open and no photo entered. Both times she stays; from the noon she goes down.
+120 tap E
+610 put -3.15 58.4 12.55 4.712 -0.1
+900 tap E
+930 picture build/check/playthrough/stays/shut.png
+940 report shut
+# the box, and the ladder again
+1200 put -2.14 58.4 11.34 2.705 -0.689
+1230 tap E
+1950 put -3.15 58.4 12.55 4.712 -0.1
+2330 tap E
+2360 picture build/check/playthrough/stays/open.png
+2370 report open
+# the first photo, and the same way down
+2400 put -2.14 58.4 11.34 2.705 -0.689
+2440 down MOUSERIGHT
+2535 tap MOUSELEFT
+2545 up MOUSERIGHT
+2700 report noon
+2720 put -3.15 58.4 12.55 4.712 -0.1
+2760 tap E
+2900 close

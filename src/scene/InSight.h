@@ -18,14 +18,14 @@ namespace dl::view
 
 inline constexpr float kFarther = 2.0f; ///< times the distance it was framed from: from farther away it is too small to be made out. TUNE: 1.5 .. 3
 
-/// `eye`: hers; `away`: the distance `at` was framed from; `state`: the props of the moment.
+/// `eye`: hers; `away`: the distance `at` was framed from; `state`: the props of the moment; `spares`: metres before
+/// the target that are not asked, as it lies in a wall or on what is shown.
 inline constexpr float kNearest = 5.0f; ///< UNITS: metres: what was framed from nearer counts as framed from here. WHY: four people framed from 2.8 m were in the picture at 8 m
                                        ///< and she passed them without a word. TUNE: 4 .. 6
 
-inline bool InSight(const town::Moments& moments, const Vec3& eye, const Vec3& at, float away, int state)
+inline bool InSight(const town::Moments& moments, const Vec3& eye, const Vec3& at, float away, int state, float spares = 2.5f)
 {
     constexpr float kStep = 0.2f;
-    constexpr float kSpares = 2.5f; // before the target, which lies in a wall or on what is shown
     constexpr float kSlim = 0.12f;  // round the line
     const Vec3 way{at.x - eye.x, at.y - eye.y, at.z - eye.z};
     const float length = std::sqrt(way.x * way.x + way.y * way.y + way.z * way.z);
@@ -33,7 +33,7 @@ inline bool InSight(const town::Moments& moments, const Vec3& eye, const Vec3& a
     {
         return false;
     }
-    for (float d = 0.3f; d < length - kSpares; d += kStep)
+    for (float d = 0.3f; d < length - spares; d += kStep)
     {
         Vec3 ball{eye.x + way.x * d / length, eye.y + way.y * d / length, eye.z + way.z * d / length};
         if (moments.PushOut(ball, kSlim, state) > 0.0f)

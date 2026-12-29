@@ -122,7 +122,7 @@ void TownSession::PlayBeats(Frame& frame)
     Vec3 box;
     const bool hasBox = ThingAt(kTinBox, box);
     std::vector<std::string> places;
-    if (hasBox && std::hypot(feet.x - box.x, feet.z - box.z) < kTinReach && std::fabs(feet.y - box.y) < 1.5f)
+    if (hasBox && std::hypot(feet.x - box.x, feet.z - box.z) < kTinReach && std::fabs(feet.y - box.y) < 1.5f && view::InSight(m_moments, TurnsRound(), box, kTinReach, m_gpu.models.Target().state, 0.3f)) // not through the wall of the lamp room
     {
         places.push_back("tin_box");
     }

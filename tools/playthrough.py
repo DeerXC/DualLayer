@@ -94,7 +94,10 @@ CRATE = Part("crate", "play_crate", "the crate of apples under the lintel, playe
              log=[("in vain: apple_crate_late", 1, 1)])
 SKIP = Part("skip", "play_skip", "the evening remembered, passed over from the pause", log=[("the opening: the evening she remembers", 1, 1), ("the opening is over", 1, 1)],
             reports=[("remembered", "opening 0"), ("quay", "opening 1 festival"), ("night", "moment night"), ("after", "moment night")])
-SIDE = [LOOSE, LEE, CRATE, FAVOURS, MENUS, SKIP]
+STAYS = Part("stays", "play_stays", "the way down asked for before the box and before the photo", alone=("--title",),
+             log=[("she stays on the lighthouse: the box is shut", 1, 1), ("she stays on the lighthouse: no photo is entered yet", 1, 1), ("link lamp_down", 1, 1)],
+             reports=[("shut", "moment night"), ("open", "moment night"), ("noon", "moment noon")])
+SIDE = [LOOSE, LEE, CRATE, FAVOURS, MENUS, SKIP, STAYS]
 
 
 def rows(path):

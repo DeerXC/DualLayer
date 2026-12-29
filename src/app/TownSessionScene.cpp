@@ -20,6 +20,9 @@ namespace
 constexpr float kLetGoSeconds = 0.6f;  // UNITS: seconds from her eye out to behind her, once the moment has opened
 constexpr char kLineBack[] = "THE LINE IS TOO SHORT: BACK TO ITS PLACE"; // a row of data/text_ja.tsv
 constexpr char kLineFell[] = "THE LINE IS TOO SHORT: IT FELL"; // the same, in the evening
+constexpr char kTinBox[] = "tin box"; // the thing of the map
+constexpr char kNotWithout[] = "NOT WITHOUT THE BOX"; // on the lighthouse, the tin box still shut
+constexpr char kPhotoFirst[] = "THE PHOTO FIRST"; // the box open, and no photo entered yet
 constexpr char kDoorLantern[] = "door lantern"; // tools/map/island/parts/favours.py: its first box is on the stone, its last on the hook
 constexpr char kStoneBlock[] = "lintel block"; // tools/map/island/parts/lintel.py: pushed under the lintel it holds the stair
 constexpr char kAppleCrate[] = "apple crate"; // of the same place: crushed there in the night, and the stair falls
@@ -254,9 +257,29 @@ const link::Way* TownSession::WayHere(const Frame& frame) const
     return free ? m_links.Offer(m_player.Feet(), m_camera.Yaw()) : nullptr;
 }
 
+/// Before the first photo she does not leave the lighthouse (docs/DESIGN.md 5.1): she says why, and looks back at the box.
+bool TownSession::StaysUp()
+{
+    if (!m_story || m_opening || !m_ending.empty() || m_scene.Returned() || m_scene.Moment() != day::Moment::Night)
+    {
+        return false;
+    }
+    if (m_beat.Line() != nullptr)
+    {
+        return true; // her line of now first: two would lie on each other
+    }
+    SayOfLine(m_boxShut ? kNotWithout : kPhotoFirst);
+    if (Vec3 box{}; m_boxShut && ThingAt(kTinBox, box))
+    {
+        m_look.Start(box, m_leadLeft);
+    }
+    DL_LOG_INFO("Stage", "she stays on the lighthouse: %s", m_boxShut ? "the box is shut" : "no photo is entered yet");
+    return true;
+}
+
 void TownSession::TakeLink(Frame& frame)
 {
-    if (const link::Way* way = frame.usePressed ? WayHere(frame) : nullptr; way != nullptr)
+    if (const link::Way* way = frame.usePressed ? WayHere(frame) : nullptr; way != nullptr && !StaysUp())
     {
         m_passage.Begin(*way, m_player.Feet());
         m_links.Take(*way);

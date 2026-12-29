@@ -242,6 +242,7 @@ class TownSession
     void PlayScene(Frame& frame);
     const link::Way* WayHere(const Frame& frame) const; ///< the link that E takes now; nullptr for none
     /// E at the end of a link (scene/Links.h): the fade, and she is put at the other end; no input meanwhile. A ladder is climbed in sight.
+    bool StaysUp();
     void TakeLink(Frame& frame);
     void ClimbOn(bool up, bool skip); ///< `skip`: E was pressed, the rest of the ladder is left out under a black
     void KeepWords(const Frame& frame);
