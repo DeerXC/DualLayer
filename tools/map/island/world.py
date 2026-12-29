@@ -10,7 +10,7 @@ from shapely.ops import unary_union
 
 from .geo import place, seeded
 from . import drawn, finds, form, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import aerial, beacon, boulders, chalk, church, cliffs, cutwalls, edges, fair, favours, fish_shop, floors, harbour, headland, home, houses, landmarks, lighthouse, lintel, planting, procida, rockskin, sculpted, roofs, scenes, sea_watch, seagate, setback, terraces, tubs
+from .parts import aerial, beacon, boulders, chalk, church, clearance, cliffs, cutwalls, edges, fair, favours, fish_shop, floors, harbour, headland, home, houses, landmarks, lighthouse, lintel, planting, procida, sculpted, roofs, scenes, sea_watch, seagate, setback, terraces, tubs
 from .solids import beacon as solid_beacon
 from .solids.rooms import entered_rooms
 
@@ -66,8 +66,8 @@ def build_world():
     t['cliffs'] = cliffs.faces(t, blds)                                         # the cliffs as rock faces of their own, not cells of the drawn ground (DESIGN 7.13)
     sight.place_overlooks(t, blds)
     t['finds'] = finds.placed(t, blds)                                        # the table of finds, each at the height of what holds it (DESIGN 7.10)
-    room = rockskin.Clearance(t, blds)
-    t['rock'] = sculpted.in_place(rockskin.rock_of(t, room), t['Hc'])                                       # the rock over the steep ground, clear of the finds (DESIGN 7.13)
+    room = clearance.Clearance(t, blds)
+    t['rock'] = sculpted.rock_of(t['Hc'])                                                  # the rock over the steep ground, clear of the finds (DESIGN 7.13)
     t['boulders'] = boulders.places(t, ground.kinds(t), room.everywhere())          # stones fallen at the foot of the rock (DESIGN 7.13), none in what the lighthouse takes
     t['boulders'] = [b for b in t['boulders'] if beacon.taken().distance(Point(b[:2])) > b[3]]
     t['boulders'] = sculpted.stones_beside(t['boulders'], t['rock'])

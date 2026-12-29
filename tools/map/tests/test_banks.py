@@ -52,7 +52,7 @@ class Banks(unittest.TestCase):
         face = banks.bank_faces(tris, t)
         for off, wanted in ((0.5 * L.BANKS['held'], True), (3.0 * L.BANKS['held'], False)):
             house = dict(poly=box(1.0 + off, -3.0, 6.0 + off, 3.0))
-            np.testing.assert_array_equal(banks.held(tris, face, t, [house]), face & wanted)
+            np.testing.assert_array_equal(banks.walled(tris, face, t, [house]), face & wanted)
 
     def test_the_harbour_is_left(self):
         t, tris = world(3.0)

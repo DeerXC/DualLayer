@@ -111,7 +111,7 @@ Texture2D<float2> rockPaint : register(t24);  // x: the paint (rockface.hlsli Sc
 #define ROCK_GREEN float3(0.150, 0.175, 0.062) // the grass on its ledges, linear. KEEP IN SYNC: tools/map/island/palette.py GROUND grass
 
 // The normal that a map gives a surface without tangents in its vertices. The two directions in which the texture's x and y grow come from how the place and
-// the texture coordinates change to the next pixel across and down; art/rock/stair.py wrote the map in the same frame. `turn` is under 0 where the screen sees the
+// the texture coordinates change to the next pixel across and down; art/rock/bake.py wrote the map in the same frame. `turn` is under 0 where the screen sees the
 // surface mirrored, which changes the sign of both.
 float3 MappedNormal(float3 n, float3 across, float3 down, float2 uvAcross, float2 uvDown, float2 texel)
 {

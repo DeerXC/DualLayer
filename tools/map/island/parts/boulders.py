@@ -23,7 +23,7 @@ ICO_F = ((0, 11, 5), (0, 5, 1), (0, 1, 7), (0, 7, 10), (0, 10, 11), (1, 5, 9), (
 
 
 def places(t, kinds, clear):
-    """The boulders on the map of `kinds`, `clear` as rockskin.Clearance gives it for every height: a list of (x, y, z, size, seed): z the lowest ground under it (terrain.footing), size the radius in metres, seed the stone's own chance."""
+    """The boulders on the map of `kinds`, `clear` as clearance.Clearance gives it for every height: a list of (x, y, z, size, seed): z the lowest ground under it (terrain.footing), size the radius in metres, seed the stone's own chance."""
     b = L.BOULDERS
     s = L.GROUND['texel']
     XF, YF = G.texels()
@@ -103,12 +103,12 @@ def lay_scree(mesh, stones):
 
 def as_rocks(stones):
     """The boulders as rocks of the kit (parts/beds.py rocks): each a shape by the stone's own chance, twice its radius long, `wide` and `flat` of that across and high,
-    turned to one of the joints of the rock it fell from (rockskin.heading) but for `turn` degrees, tipped by up to `tip` degrees, and sunk `sink` of its height into the ground."""
+    turned to one of the joints of the rock it fell from (land.ROCK joints) but for `turn` degrees, tipped by up to `tip` degrees, and sunk `sink` of its height into the ground."""
     b = L.BOULDERS
     rows = []
     for x, y, z, r, seed in stones:
         rng = np.random.default_rng(seed)
-        a = np.radians(L.ROCKSKIN['joints'] + 45.0 * rng.integers(8) + rng.uniform(-b['turn'], b['turn']))
+        a = np.radians(L.ROCK['joints'] + 45.0 * rng.integers(8) + rng.uniform(-b['turn'], b['turn']))
         tip, way = np.radians(rng.uniform(0, b['tip'])), rng.uniform(0, 2 * np.pi)
         up = np.array([np.sin(tip) * np.cos(way), np.sin(tip) * np.sin(way), np.cos(tip)])
         t = np.array([np.cos(a), np.sin(a), 0.0])

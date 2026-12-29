@@ -19,7 +19,7 @@ from island import fleet, ground as G, land as L, mesh as M, palette as P, rules
 from island.geo import spline
 from island.parts import flights as flights_
 from island.parts.stonework import footprint
-from island.parts import aerial, banks, beacon, beacon_steps, beds, blocks, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, lintel, looks, planting, quayside, radio_room, scenes, sculpted, sea_watch, seagate, stage, studio, wreck
+from island.parts import aerial, banks, beacon, beacon_steps, beds, blocks, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, lintel, looks, planting, quayside, radio_room, scenes, sea_watch, seagate, stage, studio, wreck
 
 from . import art, dds, indoors, png
 from .tufts import grass_of
@@ -272,7 +272,7 @@ def make_town(record=None):
     ground = mats.plain("ground", hex_colour(P.GROUND["grass"]))       # the map of the kinds (ground_of), the material's only where a town has none
     kinds = G.kinds(t)
     rock = boulders.as_rocks(t["boulders"])                            # the boulders on the grass (parts/boulders.py)
-    skin = t["rock"]                                                   # the rock (parts/rockskin.py)
+    skin = t["rock"]                                                   # the rock (parts/sculpted.py)
     rock_v = np.concatenate([beds.rock_mesh(rock)[0], skin.tris])      # both as solids; what is drawn of them is rock_art
     flights = edges.flight_covers(sh.plan, t['Hc'])        # under the treads the ramp is a collider, and what is drawn lies lower
     low, fine = G.beside_walls(gv, edges.bank_rules(sh.plan, t['Hc']), L.BANK_STRIP['cell'])      # and beside the walls at their corners
@@ -283,9 +283,9 @@ def make_town(record=None):
     drawn = np.concatenate([drawn, fine[~under[(~low).sum():]]])
     hidden = in_house(blds, gv) & G.drawn_as_rock(kinds, gv)       # the hill inside a house of the art is not drawn, or it stands in the room
     laid_stone = mats.many([M.ROLE_ID["masonry"]], [blocks.tone(M.P["stone"], L.TERRACE_WALL["tone"]["face"])])[0]
-    bare_rock = mats.many([M.ROLE_ID["rock"]], [hex_colour(L.SCULPTED["colour"])])[0]
+    bare_rock = mats.many([M.ROLE_ID["rock"]], [hex_colour(L.ROCK["colour"])])[0]
     wall = banks.bank_faces(gv, t)                                           # the ground that stands beside a way as a wall (parts/banks.py)
-    held = banks.held(gv, wall, t, blds)                                     # and of it what is laid stone; the rest is bare rock
+    held = banks.walled(gv, wall, t, blds)                                     # and of it what is laid stone; the rest is bare rock
     soup.add(gv, np.select([held, wall], [laid_stone, bare_rock], ground), np.where(cut | hidden, dlt.COLLIDER, np.where(wall, dlt.SOLID, dlt.TERRAIN)))
     faces = np.asarray(t["cliffs"]["tris"], np.float64)                # the faces of the cliffs are drawn as the ground is, smooth, by the map of the kinds
     faces = faces[~in_house(blds, faces)]                     # (their colliders are world.objects')
@@ -309,7 +309,7 @@ def make_town(record=None):
     sea(mats, soup)
     drawn = np.concatenate([drawn, walls])
     face = banks.bank_faces(drawn, t)
-    soup.add(drawn, np.select([banks.held(drawn, face, t, blds), face], [laid_stone, bare_rock], ground), np.where(face, dlt.OVERLAY, dlt.TERRAIN))
+    soup.add(drawn, np.select([banks.walled(drawn, face, t, blds), face], [laid_stone, bare_rock], ground), np.where(face, dlt.OVERLAY, dlt.TERRAIN))
     caps = M.Mesh()
     banks.lay_coping(caps, gv, held, t)
     cv, cc, _e, _k, _s, crole, _solid = caps.arrays()
@@ -350,7 +350,7 @@ def make_town(record=None):
     out.yaw, out.pitch = first_frame()
     out.plan = plan_of(t, V, kinds, is_rock)
     out.rules = rules.cooked()                                         # the rules of the day (docs/DESIGN.md 3.14), read by src/scene/Ledger.h
-    art_of(out, mats, [rock_art(rock, skin, t["Hc"]), sculpted_art(), stone_art('island stairs', *stairs), stone_art('island quay', *quay), stone_art('lighthouse stair', *light), stone_art('sea gate', *sea_gate), *ferry_art()])
+    art_of(out, mats, [rock_art(rock, t["Hc"]), sculpted_art(skin), stone_art('island stairs', *stairs), stone_art('island quay', *quay), stone_art('lighthouse stair', *light), stone_art('sea gate', *sea_gate), *ferry_art()])
     of_the_night(out, mats, t, sh.by_moment)
     ferries(out, mats)                                                 # after the plan: the map on paper is the island's, without a ship
     plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()) + planting.borders(t, blds) + planting.falls(t) + planting.ledges(t))
@@ -439,25 +439,23 @@ def toned(tris, normals, tones, sky, colour):
     return meshes
 
 
-def rock_art(rock, skin, H):
-    """The island's rocks as one piece of art (art.baked's): drawn from their outer side only, with the sky each corner sees (beds.as_drawn) as its place on a
+def rock_art(rock, H):
+    """The loose rocks of the island as one piece of art (art.baked's): drawn from their outer side only, with the sky each corner sees (beds.as_drawn) as its place on a
     ramp from black to white (art.RAMP), which the occlusion map holds as the map of this piece: so the shade between rocks is drawn as the shade of the
     hand-made art is, in its three tones, and neither the town file nor the shader has a case of its own. Rejected: a tone for each triangle, because the
     shade then ends on the triangles' sides as a saw."""
     tris, normals, tones, sky = beds.as_drawn(rock, H)
     meshes = toned(tris, normals, tones, sky, M.P["rock"])
-    tris, normals, tones, green, sky = (a[~skin.sculpted] for a in skin[:5])
-    meshes += toned(tris[~green], normals[~green], tones[~green], sky[~green], hex_colour(L.ROCKSKIN["colour"]))
-    meshes += toned(tris[green], normals[green], np.ones(int(green.sum())), sky[green], hex_colour(P.GROUND["grass"]))
     RAMP_MAP.parent.mkdir(parents=True, exist_ok=True)
     png.write_grey(RAMP_MAP, art.RAMP)
     print("rock: %d rocks" % len(rock["at"]))
     return ("island rocks", meshes, RAMP_MAP)
 
 
-def sculpted_art():
+def sculpted_art(rock):
     """The sculpted rock (parts/sculpted.py) as a piece of art without an occlusion map: its texture coordinates are places in its own maps (data/rock), so they stay as they are."""
-    return ("sculpted rock", [art.ArtMesh(p.positions, p.normals, p.uvs, p.indices, hex_colour(L.SCULPTED["colour"]), M.ROLE_ID["sculpted"], both=False, mapped=True) for p in sculpted.pieces()], None)
+    p = rock
+    return ("sculpted rock", [art.ArtMesh(p.positions, p.normals, p.uvs, p.indices, hex_colour(L.ROCK["colour"]), M.ROLE_ID["sculpted"], both=False, mapped=True)], None)
 
 
 def on_the_quay(t, blds, plan):

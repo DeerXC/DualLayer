@@ -320,7 +320,7 @@ LIGHT_TOP = LIGHT['floor'] + LIGHT['top']               # the floor of the lamp 
 # `feet`: (from, to, in degrees, the height its foot stands at) of each pier; a foot is `steps` of `high`, each `wider` than the one over it.
 # `rock`: the shoulder of rock that bears the piers: (degrees, its foot, the radius there, the height it leans out from, its radius and its height at the top). It leans out over the
 # road only from 3 m over it. From the sixth row on it lies on the wall of the road (cutwalls.py). It ends where the road leaves room: from there on the piers stand on the `ledge` of the ground (degrees, its radius, its height), before which the island's own rock stands
-# (parts/rockskin.py); the crag of the market's art is left out `crag` m round the axis there.
+# (parts/clearance.py); the crag of the market's art is left out `crag` m round the axis there.
 # `windows`: those of the shaft (degrees, half a width, sill, spring), the two upper ones on the windows of the keeper's room.
 # `skirt`: the highest ground against the shaft where the stair is not (degrees, height); `reach`: how far out the ground is held under it; `store`: the shut door of the oil store on the
 # landing (degrees, half a width, how high its head springs)

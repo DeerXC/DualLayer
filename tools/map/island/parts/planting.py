@@ -12,7 +12,7 @@ from shapely.ops import unary_union
 
 from .. import ground as G, land as L, sight, spec, terrain as T
 from ..geo import length_along, seeded
-from . import beacon, houses as houses_, sculpted, terraces, tubs
+from . import beacon, houses as houses_, terraces, tubs
 
 
 class Plant(NamedTuple):
@@ -244,53 +244,38 @@ def falls(t):
 
 
 def ledges(t):
-    """What grows on the ledges of the rock (land.FLOWERS ledges): a plant that stands where the rock is flat round it, and one that hangs where a ledge ends over a drop."""
-    f, rock, cell, out = L.FLOWERS['ledges'], t['rock'], L.ROCKSKIN['cell'], []
+    """What grows on the ledges of the rock (land.FLOWERS ledges): a plant where the rock is flat round it, its foot in the lowest rock there, or it stood on the point of a stone."""
+    f, rock, cell, out = L.FLOWERS['ledges'], t['rock'], L.ROCK['cell'], []
     ways = ways_of(t)
     shapely.prepare(ways)
     around = np.array([(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)])
     n = int(round(f['cell'] / cell))
     ground = T.surface(t['Hc'], *np.meshgrid(rock.at[0] + cell * np.arange(rock.top.shape[0]), rock.at[1] + cell * np.arange(rock.top.shape[1]), indexing='ij'))
     level = np.maximum(rock.top, ground)
-    shaped = sculpted.stands_on(rock)   # the face of a sculpted piece leans out under its ledge: what hangs there stood off it like a cloth
-    for i in range(1, rock.top.shape[0] // n - 1):
-        for j in range(1, rock.top.shape[1] // n - 1):
-            own = rock.top[i * n:(i + 1) * n, j * n:(j + 1) * n]
-            if not np.isfinite(own).any():
+    x0, y0 = (int(np.ceil(v / f['cell'])) * n - int(round(v / cell)) for v in rock.at)      # the squares lie on the island's own grid: more rock at one end moves no plant at the other
+    for i in range(x0 + n, rock.top.shape[0] - n - 1, n):
+        for j in range(y0 + n, rock.top.shape[1] - n - 1, n):
+            if not np.isfinite(rock.top[i:i + n, j:j + n]).any():
                 continue
-            rng = seeded(L.FLOWERS['seed'], 'ledge', i, j)
+            square = (int(round((rock.at[0] - T.X0) / cell)) + i) // n, (int(round((rock.at[1] - T.Y0) / cell)) + j) // n
+            rng = seeded(L.FLOWERS['seed'], 'ledge', *square)
             take, pick, size, turn = rng.random(4)
             if take > f['often']:
                 continue
-            order = rng.permutation(n * n)                                                   # the first place of the square that a plant can stand on
-            for k in order:
-                a, b = i * n + k // n, j * n + k % n
-                z = rock.top[a, b]
-                if not np.isfinite(z) or z < f['above'] or z < ground[a, b] + 0.15:
-                    continue
-                rise = level[a + around[:, 0], b + around[:, 1]] - z
-                flat, falls_ = np.abs(rise) < f['flat'], rise < -f['drop']
-                if not (flat.all() or ((a, b) not in shaped and flat.sum() >= 4 and 2 <= falls_.sum() and (flat | falls_).all())):
-                    continue
+            for k in rng.permutation(n * n):                                                 # the first place of the square that a plant can stand on
+                a, b = i + k // n, j + k % n
+                rise = level[a + around[:, 0], b + around[:, 1]] - rock.top[a, b]
+                z = rock.top[a, b] + min(0.0, float(rise.min()))
                 x, y = rock.at[0] + a * cell, rock.at[1] + b * cell
-                if not f['clear'] <= ways.distance(Point(x, y)) <= f['near']:
+                if not (z >= f['above'] and rock.top[a, b] >= ground[a, b] + 0.15 and (np.abs(rise) < f['flat']).all() and f['clear'] <= ways.distance(Point(x, y)) <= f['near']):
                     continue
-                key = 'ledge %d %d' % (i, j)
-                scale = f['size'][0] + (f['size'][1] - f['size'][0]) * size
-                if flat.all():
-                    kind, petals = f['stands'][int(pick * len(f['stands']))]
-                    if kind == 'shrub':
-                        small = f['shrub'][0] + (f['shrub'][1] - f['shrub'][0]) * size
-                        out.append(make(t['Hc'], kind, key, x, y, rng, small)._replace(z=float(z - 0.05)))
-                    else:
-                        out.append(grown(kind, key, x, y, z - 0.03, 2 * math.pi * turn, scale, petals, rng))
+                key = 'ledge %d %d' % square
+                kind, petals = f['stands'][int(pick * len(f['stands']))]
+                if kind == 'shrub':
+                    small = f['shrub'][0] + (f['shrub'][1] - f['shrub'][0]) * size
+                    out.append(make(t['Hc'], kind, key, x, y, rng, small)._replace(z=float(z - f['sunk'])))
                 else:
-                    kind, petals = f['hangs'][int(pick * len(f['hangs']))]
-                    way = around[falls_].sum(axis=0)
-                    if not way.any():
-                        continue
-                    way = way / np.hypot(*way)
-                    out.append(grown(kind, key, x + 0.5 * cell * way[0], y + 0.5 * cell * way[1], z, math.atan2(way[1], way[0]) + 0.5 * math.pi, scale, petals, rng))
+                    out.append(grown(kind, key, x, y, z - 0.03, 2 * math.pi * turn, f['size'][0] + (f['size'][1] - f['size'][0]) * size, petals, rng))
                 break
     return out
 

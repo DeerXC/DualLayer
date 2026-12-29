@@ -10,7 +10,7 @@ from shapely.geometry import box
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from island import land as L, terrain as T  # noqa: E402
-from island.parts import rockskin, setback  # noqa: E402
+from island.parts import setback  # noqa: E402
 
 EDGE = 1.0      # the lane lies between -EDGE and EDGE; the cliff begins at the next point of the grid
 
@@ -56,13 +56,6 @@ class SetBack(unittest.TestCase):
         self.assertEqual(house['low'], 1.5 * L.BANKS['most'])
         x, h = row(t)
         self.assertEqual(h[(x > EDGE) & (x <= L.SETBACK['back'])].max(), 0.0)      # the cliff goes back under the house
-
-
-class Chances(unittest.TestCase):
-    def test_a_place_keeps_its_chances(self):
-        a, b, c = (rockskin.chance_at(1, 3, p).random() for p in ((10.1, 5.0), (10.2, 5.1), (30.0, 5.0)))
-        self.assertEqual(a, b)
-        self.assertNotEqual(a, c)
 
 
 if __name__ == "__main__":

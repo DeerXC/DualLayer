@@ -1,6 +1,6 @@
 // rockface.hlsli - the face of the natural rock (docs/DESIGN.md 7.13): the thin beds it is laid down in, the cracks across them, slabs that differ a little in tone, runs of rain and
 //                  lichen. models.hlsl ScenePS asks it for the vertices of the kind PAINT_ROCK; knobs.y, z carry the level direction along the face (scene/TownBake.h GivePaint).
-// Method:          the blocks (tools/map/island/parts/rockskin.py) are large and few, their fronts plain planes. What is smaller than a metre is painted: lines of the
+// Method:          for the steep ground of the plan where no sculpted rock stands, a few large plain planes. What is smaller than a metre is painted: lines of the
 //                  beds, level but for the dip that the blocks have too, and upright cracks, both broken off here and there, for a line that never ends reads as masonry. A line is a
 //                  dark crack with a pale lip under it, so a plane seems to have relief. Rejected: more and smaller blocks, whose fronts looked every way and read as rubble.
 // Far away:        a line is never thinner than a pixel, only fainter, and goes out by its own size (PaintSeen); the tones of the slabs stay the longest.
@@ -9,7 +9,7 @@
 #ifndef DL_ROCKFACE_HLSLI
 #define DL_ROCKFACE_HLSLI
 
-#define ROCK_DIP_X 0.05f     // metres that a bed rises to a metre along x and z. KEEP IN SYNC: ROCKSKIN dip of tools/map/island/land.py
+#define ROCK_DIP_X 0.05f     // metres that a bed rises to a metre along x and z. KEEP IN SYNC: ROCK dip of tools/map/island/land.py
 #define ROCK_DIP_Z 0.03f
 #define ROCK_BED 0.62f       // UNITS: metres: the mean thickness of a painted bed ...
 #define ROCK_UNEVEN 0.90f    // ... and how far a line between two is moved by chance, a part of it
@@ -139,7 +139,7 @@ Paint RockfaceAt(float x, float y, float z, float ny, float gx, float gz, float 
     return RockShade(o, facing);
 }
 
-// The sculpted rock (art/rock/stair.py): what the brush did lies in a map, `tone` 0 .. 1 with the rock's own colour at a half. The map holds no light: a worn
+// The sculpted rock (art/rock/bake.py): what the brush did lies in a map, `tone` 0 .. 1 with the rock's own colour at a half. The map holds no light: a worn
 // edge is paler and warmer stone, a hollow darker and cooler, in every hour alike. `facing`: as in RockShade.
 #define SCULPTED_WARM 0.22f      // how much warmer the palest edge is than the deepest hollow
 #define SCULPTED_BACK_WARM 0.24f // and how much warmer that side: the light comes off the pale stone across the cut

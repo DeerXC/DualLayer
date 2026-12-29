@@ -10,6 +10,8 @@ import unittest
 
 import numpy as np
 import shapely
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from shapely import affinity, contains_xy
 from shapely.geometry import LineString, Point, box
 from shapely.ops import unary_union
@@ -20,7 +22,7 @@ import kept  # noqa: E402
 import town  # noqa: E402
 from island import checks, finds, ground, land, lots, net, sight, spec, terrain, ways, world  # noqa: E402
 from island.mesh import Mesh  # noqa: E402
-from island.parts import beacon, beds, church, edges, houses, lighthouse, planting, rockskin, scenes, stage, terraces, tubs  # noqa: E402
+from island.parts import beacon, beds, church, clearance, edges, houses, lighthouse, planting, scenes, stage, terraces, tubs  # noqa: E402
 from town import plants  # noqa: E402
 
 
@@ -397,12 +399,12 @@ class IslandTest(unittest.TestCase):
         self.assertAlmostEqual(float(pair.max()), 1.0)
 
     def test_the_rock_keeps_clear(self):
-        """No rock over the ground stands in a way, a house, the round of the lighthouse, at a find or on a plant put by hand (parts/rockskin.py Clearance): a bench for a story stood
+        """No rock over the ground stands in a way, a house, the round of the lighthouse, at a find or on a plant put by hand (parts/clearance.py): a bench for a story stood
         behind a wall of rock, and 29 plants inside it."""
         rock, H = self.t["rock"], self.t["Hc"]
         mid = rock.tris.mean(axis=1)
         over = mid[:, 2] - beds.at_grid(H, mid[:, 0], mid[:, 1]) > 0.3
-        clear = rockskin.Clearance(self.t, self.blds)(mid[over, :2], mid[over, 2] - 0.2)            # (0.2: the top of the rock under a house lies at the edge of a storey)
+        clear = clearance.Clearance(self.t, self.blds)(mid[over, :2], mid[over, 2] - 0.2)            # (0.2: the top of the rock under a house lies at the edge of a storey)
         self.assertGreater(over.sum(), 10000)
         self.assertGreater(clear.min(), -0.15)                                       # (half a cell of the lattice)
         keys = {p.key for p in self.t["plants"]}
@@ -411,16 +413,17 @@ class IslandTest(unittest.TestCase):
         self.assertEqual(buried, [])
 
     def test_no_rock_hangs(self):
-        """Every piece of rock stands on rock or ground (parts/rockskin.py hanging): one leaf with none under it hung on the cliff beside the road like a block stuck on. And the check
-        sees one: a box in the air beside a pillar that stands."""
-        few = land.ROCKSKIN["hang"]["few"]
-        hung = np.round(self.t["rock"].hung / 3.0).astype(int)
-        self.assertLess(np.unique(hung, axis=0, return_counts=True)[1].max(initial=0), 2 * few, hung[:3] * 3)
-        F = np.full((30, 30, 20), 1.0)
-        F[2:8, 2:8, :15] = -1.0
-        self.assertFalse(rockskin.hanging(F, np.zeros(3, int), np.zeros_like(self.t["Hc"]) - 0.1).any())
-        F[15:25, 15:25, 8:12] = -1.0
-        self.assertTrue(rockskin.hanging(F, np.zeros(3, int), np.zeros_like(self.t["Hc"]) - 0.1)[15:25, 15:25, 8].any())
+        """Every piece of rock goes down into the ground: the lowest point of what holds together in the mesh lies in it, and no stone stands in the air."""
+        rock = self.t["rock"]
+        points, at = np.unique(np.round(rock.positions, 3), axis=0, return_inverse=True)
+        f = at.reshape(-1)[rock.indices]
+        sides = np.concatenate([f[:, :2], f[:, 1:]])
+        _n, piece = connected_components(coo_matrix((np.ones(len(sides)), (sides[:, 0], sides[:, 1])), shape=(len(points), len(points))), directed=False)
+        over = points[:, 2] - beds.at_grid(self.t["Hc"], points[:, 0], points[:, 1])
+        low = np.full(piece.max() + 1, 99.0)
+        np.minimum.at(low, piece[f.ravel()], over[f.ravel()])
+        drawn = np.unique(piece[f.ravel()])
+        self.assertEqual([points[piece == k].mean(axis=0).round(1).tolist() for k in drawn if low[k] > 0.05], [])
 
     def test_the_walls_of_the_cuts_are_straight_and_stand_off_the_ways(self):
         """A wall that holds a bank (parts/cutwalls.py) is high enough to be one, bends only at corners, and its foot leaves the ways free; no rock comes through its face."""
@@ -445,24 +448,6 @@ class IslandTest(unittest.TestCase):
             before = (along > 0.5) & (along < line.length - 0.5) & (mid[:, 2] < pc["top"].max())        # (at its ends the rock closes up to it)
             self.assertGreater(shapely.distance(line, points[before]).min(initial=9.0), 0.3, pc["p"][0])
 
-    def test_the_skin_of_a_block_is_closed_and_sharp(self):
-        """The skin of one box is closed (every edge has two triangles) and keeps the corners of the box, which lie between the points of the lattice: dual contouring puts a point where
-        the planes of a cell meet. The flat cells are joined, so it needs few triangles."""
-        size = np.array([1.37, 0.91, 1.13])
-        planes = np.concatenate([np.c_[np.eye(3), size], np.c_[-np.eye(3), size]])
-        bl = dict(planes=[planes], box=np.array([[-size - 0.6, size + 0.6]]), bed=np.zeros(1, int), var=np.zeros(1))
-        room = lambda p, z: np.full(len(p), 9.0)
-        tris, _of = rockskin.skin(bl, *rockskin.field(bl, room), room)
-        points, index = np.unique(np.round(tris.reshape(-1, 3), 5), axis=0, return_inverse=True)
-        index = index.reshape(-1, 3)
-        edges_ = np.sort(np.concatenate([index[:, [0, 1]], index[:, [1, 2]], index[:, [2, 0]]]), axis=1)
-        self.assertEqual(set(np.unique(edges_, axis=0, return_counts=True)[1]), {2})
-        for corner in np.array(np.meshgrid(*[(-1, 1)] * 3)).reshape(3, -1).T * size:
-            self.assertLess(np.linalg.norm(points - corner, axis=1).min(), 0.03)
-        out = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
-        self.assertTrue(((out * tris.mean(axis=1)).sum(axis=1) > 0).all())            # they look outward
-        self.assertLess(len(tris), 0.6 * 2 * 8 * (size[0] * size[1] + size[1] * size[2] + size[0] * size[2]) / land.ROCKSKIN["cell"] ** 2)
-
     def test_ledges_carry_plants(self):
         """What grows on the ledges stands on the rock, off the ways, the same each time."""
         grown, f = planting.ledges(self.t), land.FLOWERS["ledges"]
@@ -470,7 +455,7 @@ class IslandTest(unittest.TestCase):
         self.assertGreater(len(grown), 150)
         ways = planting.ways_of(self.t)
         for p in grown:
-            self.assertGreaterEqual(p.z, f["above"] - 0.1)
+            self.assertGreaterEqual(p.z, f["above"] - f["sunk"] - 0.1)
             self.assertGreater(ways.distance(Point(p.x, p.y)), f["clear"] - 0.2)
 
     def test_the_lighthouse_holds_its_furniture(self):

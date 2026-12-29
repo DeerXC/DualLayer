@@ -1,4 +1,4 @@
-"""Room for the rock beside a way (docs/DESIGN.md 7.13): where a cliff stands so near a way that the rock (rockskin.py), which keeps clear of the way, has no place before it, the
+"""Room for the rock beside a way (docs/DESIGN.md 7.13): where a cliff stands so near a way that the rock (sculpted.py), which keeps clear of the way, has no place before it, the
 hill is cut back. The rock then stands in the room between, in the blocks and leaves of every other cliff; before, the bare ground showed there as large smooth sheets.
 
     cut_back  the ground t['Hc'] lowered there to the foot of its cliff

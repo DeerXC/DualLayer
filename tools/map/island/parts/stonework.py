@@ -1,5 +1,5 @@
 """Stones as they are drawn: slabs with a worn nose, flags, blocks of a wall, copings, posts of timber. Each has its own form and tone, and each corner the share of the sky it sees
-(DESIGN 7.13, Flights). The town file takes them as one piece of art on the ramp of shades, as the rock (town rock_art): nothing is baked, so a stair follows its way when the ground moves.
+(DESIGN 7.13, Flights). The town file takes them as one piece of art on the ramp of shades, as the loose rocks (town rock_art): nothing is baked, so a stair follows its way when the ground moves.
 """
 import numpy as np
 from shapely import contains_xy

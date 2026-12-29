@@ -1,8 +1,8 @@
 """The banks beside the ways (docs/DESIGN.md 7.13): where the ground itself stands steep beside a way, and neither a wall of a cut (cutwalls.py) nor the rock
-(rockskin.py) has room before it, the ground is a wall: its face is laid stone and its brim carries a coping.
+(sculpted.py) has room before it, the ground is a wall: its face is laid stone and its brim carries a coping.
 
     bank_faces  which triangles of the ground are such a face
-    held        which of them are walls: the others, with no house and no wall near, are bare rock
+    walled      which of them are walls: the others, with no house and no wall near, are bare rock
     lay_coping  the slabs along the brims of the walls
 
 WHY the face and not the map of the kinds: that map is laid on the ground from above, so a sheer face lies in one line of it, and one texel of grass or earth was
@@ -72,7 +72,7 @@ def large(tris, face, steep, c):
     return out
 
 
-def held(tris, face, t, blds):
+def walled(tris, face, t, blds):
     """Which triangles of the faces are laid stone: those of a piece that comes within `held` m of a house or of a wall of a cut. WHY: a wall in a slope with nothing to hold and
     nothing to join read as a mistake; the same face as bare rock belongs to the hill."""
     k = np.flatnonzero(face)

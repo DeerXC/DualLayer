@@ -14,7 +14,7 @@ from .blocks import tone
 
 STONE = (0.76, 0.67, 0.54)    # the masonry of the stair and the court
 PALE = (0.86, 0.79, 0.67)     # its parapets, copings and rings, a step lighter
-ROCK = tuple(int(L.ROCKSKIN['colour'][i:i + 2], 16) / 255.0 for i in (1, 3, 5))      # the skin of the crag it stands in
+ROCK = tuple(int(L.ROCK['crag'][i:i + 2], 16) / 255.0 for i in (1, 3, 5))      # the skin of the crag it stands in
 COPPER = (0.46, 0.68, 0.60)
 TEAL = (0.24, 0.50, 0.50)     # the painted doors
 X, Y = spec.LIGHTHOUSE
@@ -308,7 +308,7 @@ def shoulder(mesh):
     with mesh.part('rock'):
         for n, (p, q) in enumerate(zip(rows, rows[1:])):
             for k in range(len(p) - 1):
-                col = tone(ROCK, L.ROCKSKIN['tones'][(n + 2 * k) % 3])
+                col = tone(ROCK, L.ROCK['tones'][(n + 2 * k) % 3])
                 mesh.tri(p[k], q[k], q[k + 1], col, 0, 0.9)
                 mesh.tri(p[k], q[k + 1], p[k + 1], col, 0, 0.9)
         for row, back in ((rows[0], False), (rows[-1], True)):
@@ -326,5 +326,5 @@ def shoulder(mesh):
             head = [(x + 0.62 * (u - x), y + 0.62 * (v - y), z + high * rng.uniform(0.85, 1.1)) for u, v in foot]
             for k in range(5):
                 j = (k + 1) % 5
-                mesh.quad((*foot[k], z - 0.1), (*foot[j], z - 0.1), head[j], head[k], tone(ROCK, L.ROCKSKIN['tones'][k % 3]), 0, 0.9)
+                mesh.quad((*foot[k], z - 0.1), (*foot[j], z - 0.1), head[j], head[k], tone(ROCK, L.ROCK['tones'][k % 3]), 0, 0.9)
                 mesh.tri(head[k], head[j], (x, y, z + high), tone(ROCK, 1.05), 0, 0.9)

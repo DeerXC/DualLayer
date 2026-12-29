@@ -12,7 +12,7 @@ ROLE = {M.ROLE_ID["plaster"]: M.ROLE_ID["limewash"], M.ROLE_ID["wood"]: M.ROLE_I
 SPOTS = np.array([(a, b, 8 - a - b) for a in range(9) for b in range(9 - a)]) / 8.0 * 0.96 + 0.04 / 3.0      # the points of a triangle that are asked, none on its edge
 
 
-def inside(tris, normals):
+def looks_in(tris, normals):
     """Which triangles (n, 3, 3) look into a room: some point just before them lies within its walls and over its floor. WHY not their middle: a wall goes on under the floor and
     over the ceiling, and of its two triangles one stayed as it was."""
     out = np.zeros(len(tris), bool)
@@ -38,7 +38,7 @@ def of_meshes(meshes):
             out.append(m)
             continue
         tris = m.positions[m.indices]
-        within = inside(tris, m.normals[m.indices].mean(axis=1))
+        within = looks_in(tris, m.normals[m.indices].mean(axis=1))
         if not within.any():
             out.append(m)
             continue
@@ -53,7 +53,7 @@ def of_triangles(tris, roles, colours):
     n = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
     n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
     roles, colours = np.array(roles), np.array(colours, float)
-    within = inside(tris, n)
+    within = looks_in(tris, n)
     for was, role in ROLE.items():
         on = within & (roles == was)
         if role == M.ROLE_ID["limewash"]:

@@ -1,5 +1,5 @@
 """The beds of the rock and the loose rocks (docs/DESIGN.md 7.13): the levels that the faces of the cliffs are cut at (parts/cliffs.py), and the shapes of the boulders
-(parts/boulders.py), rocks of a kit that lie alone. The rock of the cliffs is parts/rockskin.py.
+(parts/boulders.py), rocks of a kit that lie alone. The rock of the cliffs is parts/sculpted.py.
 
     feet        the foot of every bed, from under the sea to over the summit, each bed its own thickness (the lines of the cliffs' faces, parts/cliffs.py)
     wave        the slow wave of the beds over the island, on the grid of heights

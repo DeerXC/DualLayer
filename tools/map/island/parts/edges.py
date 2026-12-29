@@ -39,13 +39,14 @@ def cemetery(mesh, H, rng, t):
             return False
         iy, ix = T.cell(x, y)
         return 0 <= ix < T.NX and 0 <= iy < T.NY and bool(t['land'][iy, ix]) and T.height_at(H, x, y) > 4.0
-    with mesh.part('stone'):
+    with mesh.part('masonry'):
         for (x0, y0, x1, y1) in ((-62, 13, -50, 13), (-62, -1, -50, -1), (-50, -1, -50, 13)):
             n = max(1, int(math.hypot(x1 - x0, y1 - y0) / 1.5))
             for k in range(n):
                 s = (k + 0.5) / n; x = x0 + (x1 - x0) * s; y = y0 + (y1 - y0) * s
                 if on_land(x, y):
                     mesh.box((x, y, T.height_at(H, x, y) + 0.5), (1.55, 0.5, 1.3), math.atan2(y1 - y0, x1 - x0), wall)
+    with mesh.part('stone'):
         for k in range(16):
             x = -61 + (k % 4) * 2.6 + rng.uniform(-0.3, 0.3); y = 1.5 + (k // 4) * 2.6 + rng.uniform(-0.3, 0.3)
             hs = spec.HEADSTONE                                                       # a headstone stands in the ground under both its ends: none where

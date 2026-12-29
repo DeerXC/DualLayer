@@ -26,9 +26,9 @@ FLIGHTS = dict(seastair='public', st_east='public', stallstair='public', st_west
 HOUSED = ('passage_w',)          # the stairs between two rows of houses, which are their walls: the treads go from house to house
 # what the stones are made of: role and colour (sRGB); a stone has one of a few tones of it
 STONES = dict(slab=('stone', (0.70, 0.67, 0.61)), slab_b=('stone', (0.62, 0.61, 0.59)), nose=('stone', (0.77, 0.74, 0.67)), block=('stone', (0.76, 0.71, 0.62)), block_b=('stone', (0.72, 0.65, 0.55)), cap=('stone', (0.80, 0.77, 0.70)),
-              joint=('stone', (0.42, 0.39, 0.35)), moss=('stone', (0.42, 0.46, 0.27)), earth=('stone', (0.46, 0.39, 0.31)), weed=('foliage', (0.40, 0.47, 0.24)),
+              joint=('stone', (0.50, 0.45, 0.38)), moss=('stone', (0.42, 0.46, 0.27)), earth=('stone', (0.46, 0.39, 0.31)), weed=('foliage', (0.40, 0.47, 0.24)),
               cobble=('stone', (0.60, 0.59, 0.56)), brick=('stone', (0.66, 0.44, 0.34)), kerb=('stone', (0.66, 0.65, 0.62)), kerb_b=('stone', (0.58, 0.58, 0.57)),
-              rough=('stone', (0.67, 0.61, 0.52)), rough_b=('stone', (0.61, 0.56, 0.49)), plank=('wood', (0.58, 0.47, 0.36)), timber=('wood', (0.44, 0.34, 0.26)),
+              rough=('stone', (0.76, 0.70, 0.60)), rough_b=('stone', (0.70, 0.64, 0.54)), plank=('wood', (0.58, 0.47, 0.36)), timber=('wood', (0.44, 0.34, 0.26)),
               quay=('stone', (0.80, 0.73, 0.60)), quay_b=('stone', (0.72, 0.66, 0.56)), quay_edge=('stone', (0.74, 0.68, 0.58)), deck=('wood', (0.56, 0.44, 0.33)), rope=('wood', (0.66, 0.56, 0.40)), quay_face=('stone', (0.70, 0.63, 0.53)), quay_face_b=('stone', (0.62, 0.55, 0.48)),
               quay_wet=('stone', (0.36, 0.38, 0.29)), seaweed=('foliage', (0.24, 0.33, 0.16)), iron=('iron', (0.20, 0.20, 0.21)), rust=('stone', (0.55, 0.38, 0.27)), tar=('wood', (0.25, 0.20, 0.17)),
               rubber=('iron', (0.14, 0.14, 0.15)), enamel=('trim', (0.90, 0.87, 0.80)), painted=('iron', (0.33, 0.46, 0.43)))
@@ -59,8 +59,8 @@ STAIR_WALL = dict(
     all=dict(thick=0.30, slope=False, sliver=0.14, tufts=4, course=(0.17, 0.27), long=(0.32, 0.62), joint=0.012, chamfer=0.016, relief=(0.010, 0.026), rough=0.004, cool=0.3, stone='block', stone_b='block_b', tones=(0.88, 0.95, 1.0, 1.06),
              cap=0.10, cap_long=(0.75, 1.15), cap_stone='cap', cap_tone=1.0, lip=0.05, seat=-0.01, corner=0.6, stub=0.7, pier=0.44, pier_course=0.3, pier_cap=0.09, pier_over=0.24, base=(0.08, 0.2, 0.05)),
     beacon=dict(thick=0.23, lip=0.06, cap=0.13, seat=0.0, cap_long=(0.7, 1.0), cap_stone='quay', cap_tone=1.06),
-    rock=dict(slope=True, course=(0.18, 0.34), long=(0.25, 0.75), joint=0.025, chamfer=0.02, relief=(0.010, 0.032), rough=0.006, stone='rough', stone_b='rough_b', cap=0.13, cap_long=(0.4, 0.8), cap_stone='rough', cap_tone=1.08, lip=0.03),
-    garden=dict(slope=True, course=(0.16, 0.3), long=(0.25, 0.6), joint=0.02, chamfer=0.03, relief=(0.010, 0.032), rough=0.006, stone='rough', stone_b='rough_b', cap=0.12, cap_long=(0.4, 0.8), cap_stone='rough', cap_tone=1.08, lip=0.03))
+    rock=dict(slope=True, course=(0.18, 0.34), long=(0.3, 0.9), joint=0.017, chamfer=0.02, relief=(0.008, 0.02), rough=0.006, stone='rough', stone_b='rough_b', cap=0.13, cap_long=(0.4, 0.8), cap_stone='rough', cap_tone=1.08, lip=0.03),
+    garden=dict(slope=True, course=(0.16, 0.3), long=(0.3, 0.7), joint=0.017, chamfer=0.025, relief=(0.008, 0.02), rough=0.006, stone='rough', stone_b='rough_b', cap=0.12, cap_long=(0.4, 0.8), cap_stone='rough', cap_tone=1.08, lip=0.03))
 # UNITS: metres: where the drawn ground lies lower beside a wall near a corner (flights.bank_low): how far from the face, how far from the corner that is whole, where it ends, the longest edge of a triangle there
 BANK_STRIP = dict(wide=0.5, full=1.6, long=3.2, cell=0.2)
 # the shade of the corners of these stones (parts/stonework.py seen): rays over a relief of `cell` m, the metres out along each, what is lost by a ray that goes down, how much all of it counts
@@ -224,7 +224,7 @@ BEDS = dict(seed=31, span=(-12.0, 75.0), thin=(0.45, 0.75), thick=(1.1, 1.8), th
 # ROCKS: `tones` of the rock colour (mesh.P), one for each rock by chance, times `under` for a face that looks straight down to `top` for one that looks straight up, in `steps` steps.
 KIT = dict(seed=41, count=12, edges=0.5, edge=(0.76, 0.92), corners=0.3, corner=(0.62, 0.82), cuts=1, cut=(0.55, 0.75), untrue=0.06)
 ROCKS = dict(tones=(0.9, 1.0, 1.08), under=0.84, top=1.12, steps=5)
-# the slots (x0, y0, x1, y1) between a wall and a bank that a body slides out of: no rock stands there (parts/rockskin.py), since one rock dams a slot
+# the slots (x0, y0, x1, y1) between a wall and a bank that a body slides out of: no rock stands there (parts/clearance.py), since one rock dams a slot
 OPEN_SLOTS = [(21.9, -2.6, 23.7, 3.2)]                  # east of the market hall
 
 # --- the shade where rocks meet (parts/beds.py occlusion): the distances out from a face that are asked, in metres, and what each weighs; `least`: the shade where nothing
@@ -233,28 +233,16 @@ OPEN_SLOTS = [(21.9, -2.6, 23.7, 3.2)]                  # east of the market hal
 # than `step` over them (twice as large elsewhere, and where all of it sees less than `deep` of the sky), whose corners hold the shade
 CONTACT = dict(steps=(0.15, 0.4, 0.9, 1.8), weights=(0.3, 0.3, 0.25, 0.15), least=0.35, buried=0.03, side=0.7, step=0.25, deep=0.5)
 
-# --- the rock (DESIGN 7.13, parts/rockskin.py): beds `bed` m thick over the levels `span`, between two of them with the chance `soft_share` a soft one `soft` m thick, rising `dip` m a metre east and north
-# (KEEP IN SYNC: ROCK_DIP of shaders/rockface.hlsli). `joints`: degrees from east to the first of the eight directions the fronts look. On ground steeper than `steep` degrees once blurred over `blur` m
-# a bed is broken into blocks `long` m long, none under `least_long`, and into two steps where the ground goes back more than `shelf` m over its height; the slope's direction is smoothed over `turn` m. A front stands `proud` m before the ground, which is looked for up to `sheer` m out, and one of
-# `stand` m more, a soft bed `worn_back` m less; it leans back `lean` degrees. Metres cut off: `corner` at its ends, `broken` there with the chance `broken_share`, `worn` at its upper edge.
-# `drop`: the least height of a cliff; `shown`: the share of a front that must stand free, or the block is left out; `least`: m2 of rock that shows in one piece, a smaller one is left out; nearer than `near` m to what it keeps clear of a block is `near_part` as long;
-# `lap`, `foot`: how far it reaches into the bed below, or into the soil; `way`, `house`, `find`, `seat`, `plant`, `wall`: metres kept clear of each (a wall of a cut, from its line), but only by rock that
-# rises to `below` m under its ground, counted in storeys of `storey` m (`root` m more under a plant, a bench or a find); `higher`: (metres over a way, metres kept clear of it from there up); `past`: how far beyond the ends of a wall of a cut no rock stands before the plane of its face; `kerb`: how far under a way behind it its top ends; `cell`: the lattice its surface is taken from, whose cells are joined where
-# the rock is within `flat` m of flat; `tones` of the beds, `spread` between blocks, `facing` for what looks up; what looks up by more than `green` has grass on `green_share` of the blocks and on ledges over `green_wide` m2
-# `leaf`: a block whose front stands within `near` m of what the rock keeps clear of is split along its bed into leaves `high` m thick. Its front first comes out by up to `out` m where there is room,
-# or the smooth ground behind it would show in the hollows. The leaves stand back by one of `back` m, each by another than the one under it, along the whole bed; between joints `long` m apart one by
-# chance `gone` a piece that stands out is broken off as far back. A step is no less than one and a half of `cell`, the width of a cell across: two edges in one cell come out as spikes. `worn`: the metres broken off the upper edge, the lower edge and the ends of a leaf
-# `hang`: no underside reaches farther than `over` m over the air from what holds it, looked for one point and `under` m lower (rockskin.hanging). A block with `few` points of the lattice or more that do has its foot put down
-# by `down` m, `rounds` times at most, until rock or ground stands under it; one that still hangs is left out
-ROCKSKIN = dict(seed=73, span=(-3.0, 60.0), joints=12.0, dip=(0.05, 0.03), bed=(2.4, 4.4), soft=(0.65, 0.9), soft_share=0.35, long=(4.5, 9.0), least_long=2.4, shelf=1.8, turn=1.5, steep=40.0, blur=0.8, proud=0.12, sheer=1.6,
-                stand=(0.0, 0.0, 0.35, 0.7), worn_back=0.35, lean=5.0, corner=0.10, broken=0.55, broken_share=0.25, worn=0.10, drop=2.5, shown=0.5, least=5.0, near=4.0, near_part=0.6, wall=0.6, storey=0.5, below=0.1, root=1.0, lap=0.8, foot=1.6,
-                way=0.3, higher=((2.5, 0.7), (4.5, 1.1)), kerb=0.6, house=0.8, find=1.1, seat=1.8, plant=1.2, past=1.2, cell=0.3, flat=0.02,
-                leaf=dict(near=6.0, high=(0.6, 1.15), out=0.3, back=(0.0, 0.45), long=(1.2, 3.4), gone=0.4, worn=((0.05, 0.16), (0.05, 0.14), (0.1, 0.35))),
-                hang=dict(over=0.45, under=1.2, few=3, down=0.9, rounds=4),
-                tones=(0.94, 1.0, 1.06), spread=0.12, facing=0.1, green=0.9, green_share=0.6, green_wide=2.0, colour="#968D81")
-
-# --- the sculpted rock (DESIGN 7.13, parts/sculpted.py): `pieces` the names of its pieces (art/rock/NAME.py, art/rock_baked), `colour` the stone's own colour, a little paler than the blocks'
-SCULPTED = dict(pieces=('stair',), colour="#A89B87")
+# --- the rock of the cliffs (DESIGN 7.13; shaped by art/rock, stood on the island by parts/sculpted.py). `beds`: their thickness in metres from the level `from_` up to `to`, over and over; they rise
+# `dip` m a metre east and north. Ground steeper than `steep` degrees and at least `drop` m high is rock. A line of a bed is cut at squares of `square` m, and the blocks of a square draw
+# their chances from its place. `cell`: metres between the points where the height of the rock is known. `colour` the stone's own colour; `crag` and `tones` that of the crag under the
+# beacon and of its courses; `joints`: degrees from east to the first of the eight directions that a fallen boulder is turned to.
+# `clear` (parts/clearance.py): `way`, `house`, `find`, `seat`, `plant`, `wall`: metres kept clear of each (a wall of a cut, from its line), but only by rock that rises to `below` m under its
+# ground, counted in storeys of `storey` m (`root` m more under a plant, a bench or a find); `higher`: (metres over a way, metres kept clear of it from there up); `past`: how far beyond the
+# ends of a wall of a cut no rock stands before the plane of its face
+ROCK = dict(seed=9, beds=(1.3, 2.3, 1.1, 2.7, 1.6, 1.0, 2.4, 1.4), from_=-3.0, to=60.0, dip=(0.05, 0.03), steep=38.0, drop=1.8, square=12.0, cell=0.3, colour="#A89B87",
+            crag="#968D81", tones=(0.94, 1.0, 1.06), joints=12.0,
+            clear=dict(storey=0.5, below=0.1, root=1.0, way=0.3, higher=((2.5, 0.7), (4.5, 1.1)), house=0.8, find=1.1, seat=1.8, plant=1.2, wall=0.6, past=1.2))
 
 # --- the detail of the slopes (DESIGN 7.13, terrain.detail): smooth noise of `waves` ((size m, height m at one standard deviation), ...), faded in (from,
 # to) metres off the ways, the houses, the terraces and the areas of art, over (from, to) metres of height at the shore, and out over
@@ -293,7 +281,7 @@ ROAD_WALL = dict(cap_tone=0.92, ways=('lighthouseroad', 'muleroad'), fall=0.5, r
 ROAD_FLAGS = dict(bed=(2.6, 5.2), bare=(1.6, 4.0), half=0.85, ragged=0.45, apart=(0.46, 0.20), mixed=(0.45, 1.5), cracked=0.4, joint=0.04, worn=(0.015, 0.05), miss=(0.08, 0.55), over=(0.012, 0.016), colours=((0.76, 0.72, 0.64), (0.72, 0.68, 0.60), (0.72, 0.68, 0.60), (0.68, 0.64, 0.56), (0.64, 0.60, 0.52)), bank=0.06, side=(0.60, 0.52, 0.40), level=0.15, proud=0.024)
 
 # --- boulders at the foot of the rock (parts/boulders.py): one chance in each square of `spacing` m, `share` of them taken at the rock's edge and none
-# `reach` m from it; on grass at least `below` m under the rock nearest, its radius and `way` m off what the rock keeps clear of (rockskin.Clearance); a radius of `size` m (half at
+# `reach` m from it; on grass at least `below` m under the rock nearest, its radius and `way` m off what the rock keeps clear of (clearance.Clearance); a radius of `size` m (half at
 # `reach`), `wide` and `flat` (from, to) of its length across and high, its length along a joint of the rock but for `turn` degrees, tipped by up to `tip` degrees, `sink` of its height under the ground
 BOULDERS = dict(seed=61, spacing=0.7, share=0.8, reach=1.4, below=0.15, way=0.35, size=(0.25, 0.65), wide=(0.65, 0.95), flat=(0.5, 0.8), sink=0.3,
                 turn=9.0, tip=10.0)
@@ -368,7 +356,7 @@ PLANTS = dict(
     sight=0.4,                     # metres a crown stays under or beside a line of sight that an overlook promises (sight.promised)
     # shrubs: one clump at most in each square of `cell` m, at the foot of rock and walls and along the ways: the best places of `habitat` over `least`, kept with the
     # chance `often` times the habitat there. `foot`: how fast the habitat falls with the distance (m) from rock, from a wall and from a way's edge, and its weight
-    shrubs=dict(cell=4.0, least=0.25, often=0.32, above=1.6, gentle=(24.0, 40.0), foot=dict(rock=(0.9, 1.0), wall=(0.9, 1.0), way=(1.2, 0.75)), patch=9.0, bare=0.35))
+    shrubs=dict(cell=4.0, least=0.25, often=0.38, above=1.6, gentle=(24.0, 40.0), foot=dict(rock=(0.9, 1.0), wall=(0.9, 1.0), way=(1.2, 0.75)), patch=9.0, bare=0.35))
 
 # --- the flowers and the climbers (DESIGN 6.13, parts/planting.py flowers): plants of a pot, a box or a wall. Most stand where the art has made the pot or the wall for them
 # (art/harbour/kit.py Builder.plant); `placed` are the others. The prototypes are art/plants/look.py's too: a wall is their plane y = 0 and they grow toward -y, `wide` along it, from `base`
@@ -409,9 +397,9 @@ FLOWERS = dict(
     # what falls over the top of the walls of the terraces (parts/terraces.py) and of the orchard, only where a way passes within `way` m, which is where it is seen: a place every
     # `every` m along a wall of at least `least` m, taken with the chance `often`; it hangs down `reach` of the wall at most, and keeps `clear` m from a way
     falls=dict(way=5.0, every=2.0, often=0.5, least=0.9, reach=0.85, size=(0.55, 1.15), clear=0.5, find=1.2, kinds=(('curtain', 0), ('curtain', 1), ('ivyfall', 0), ('curtain', 0))),
-    # what grows on the ledges of the rock (parts/rockskin.py): one place in each square of `cell` m, `flat`: how much the rock may rise or fall round it, taken with the chance `often`; over an edge that
-    # falls `drop` m a plant hangs. It keeps `clear` m from a way in plan and is at most `near` m from one, where it is seen, `above` m over the sea; the shrubs are `shrub` of their size
-    ledges=dict(cell=1.5, often=0.60, flat=0.25, drop=1.0, clear=0.6, near=10.0, above=2.5, size=(0.7, 1.2), shrub=(0.5, 0.9), hangs=(('curtain', 0), ('curtain', 1), ('ivyfall', 0)),
+    # what grows on the ledges of the rock (parts/sculpted.py): one place in each square of `cell` m, `flat`: how much the rock may rise or fall round it, taken with the chance `often`.
+    # It keeps `clear` m from a way in plan and is at most `near` m from one, where it is seen, `above` m over the sea; the shrubs are `shrub` of their size and stand `sunk` m deep
+    ledges=dict(cell=1.5, often=0.60, flat=0.30, clear=0.6, near=10.0, above=2.5, size=(0.7, 1.2), shrub=(0.5, 0.9), sunk=0.2,
                 stands=(('shrub', 0), ('carpet', 0), ('shrub', 0), ('spires', 0), ('carpet', 1))),
 )
 

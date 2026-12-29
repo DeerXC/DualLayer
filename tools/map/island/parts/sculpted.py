@@ -1,34 +1,39 @@
-"""The sculpted rock (docs/DESIGN.md 7.13): pieces shaped for one place by art/rock/NAME.py, with maps of their own for the normals, the paint and the sky they see. A piece takes the
-place of the blocks of the skin (rockskin.py) that stand on the same ground, and is rock in every other way: a solid, kept clear of the ways, with plants on its ledges.
-Which pieces there are: land.SCULPTED.
+"""The rock of the cliffs (docs/DESIGN.md 7.13) as the island stands on it: one mesh that art/rock/make.py shaped and baked, with maps of its own for the normals, the paint and the sky it
+sees (data/rock). It is a solid, keeps clear of the ways (clearance.py), and has plants on its ledges. The numbers are land.ROCK.
 """
 from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
-from scipy.ndimage import binary_closing
 
 from .. import land as L
 from .beds import at_grid
 
-BAKED = Path(__file__).resolve().parents[4] / 'art' / 'rock_baked'
+BAKED = Path(__file__).resolve().parents[4] / 'art' / 'rock_baked' / 'island.npz'
 
 
-class Piece(NamedTuple):
-    """A piece as it was baked, in the island's metres."""
+class Rock(NamedTuple):
+    """The rock as it is drawn and stood on, in the island's metres."""
     positions: np.ndarray    # (n, 3)
     normals: np.ndarray      # (n, 3)
-    uvs: np.ndarray          # (n, 2) in the maps of the sculpted rock (data/rock)
+    uvs: np.ndarray          # (n, 2) in the maps of the rock
     indices: np.ndarray      # (m, 3)
+    top: np.ndarray          # [i, j] the height of the rock over the points of a lattice in plan, -inf where there is none
+    at: tuple                # (x, y) of top[0, 0]
 
+    @property
+    def tris(self):
+        return self.positions[self.indices]
 
-def pieces():
-    """The pieces of land.SCULPTED."""
-    out = []
-    for name in L.SCULPTED['pieces']:
-        with np.load(BAKED / (name + '.npz')) as z:
-            out.append(Piece(z['positions'].astype(np.float64), z['normals'].astype(np.float64), z['uvs'], z['indices']))
-    return out
+    def cells(self, x, y):
+        """The points of the lattice nearest to x, y."""
+        return tuple(np.rint((np.asarray(v, float) - o) / L.ROCK['cell']).astype(int) for v, o in zip((x, y), self.at))
+
+    def height(self, x, y):
+        """The top of the rock at the nearest point of the lattice, -inf where there is none."""
+        i, j = self.cells(x, y)
+        on = (i >= 0) & (j >= 0) & (i < self.top.shape[0]) & (j < self.top.shape[1])
+        return np.where(on, self.top[np.clip(i, 0, self.top.shape[0] - 1), np.clip(j, 0, self.top.shape[1] - 1)], -np.inf)
 
 
 def tops(tris, at, shape, cell):
@@ -49,34 +54,21 @@ def tops(tris, at, shape, cell):
     return out
 
 
-def stands_on(rock):
-    """The cells of the skin's lattice (rock.at, rock.top) that a sculpted piece stands on, as a set of (i, j)."""
-    mid = rock.tris[rock.sculpted].mean(axis=1)[:, :2]
-    return {tuple(c) for c in np.rint((mid - np.array(rock.at)) / L.ROCKSKIN['cell']).astype(int).tolist()}
-
-
 def stones_beside(stones, rock):
-    """The stones (x, y first) that no sculpted piece stands on: a round one that looked out of its face read as an eye."""
-    under = stands_on(rock)
-    return [s for s in stones if tuple(np.rint((np.array(s[:2]) - np.array(rock.at)) / L.ROCKSKIN['cell']).astype(int).tolist()) not in under]
+    """The stones (x, y first) that do not lie in the rock: a round one that looked out of its face read as an eye."""
+    under = set(zip(*(k.tolist() for k in rock.cells(*rock.tris.mean(axis=1)[:, :2].T))))
+    return [s for s in stones if tuple(int(k) for k in rock.cells(*s[:2])) not in under]
 
 
-def in_place(rock, H):
-    """The Rock with the pieces in the place of the blocks on the same ground. Its `sculpted` marks their triangles, which come last."""
-    cell = L.ROCKSKIN['cell']
-    x, y = (rock.at[k] + np.arange(rock.top.shape[k]) * cell for k in (0, 1))
-    ground = at_grid(H, *(v.ravel() for v in np.meshgrid(x, y, indexing='ij'))).reshape(rock.top.shape)
-    for p in pieces():
-        tris = p.positions[p.indices]
-        top = tops(tris, rock.at, rock.top.shape, cell)
-        covered = binary_closing(np.pad(top > -np.inf, 4), iterations=2)[4:-4, 4:-4]
-        i, j = (np.clip(np.rint((rock.tris.mean(axis=1)[:, k] - rock.at[k]) / cell).astype(int), 0, rock.top.shape[k] - 1) for k in (0, 1))
-        stay = ~covered[i, j] | rock.sculpted
-        n = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
-        n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
-        m = len(tris)
-        rock = rock._replace(tris=np.concatenate([rock.tris[stay], tris]), normals=np.concatenate([rock.normals[stay], n]), tones=np.concatenate([rock.tones[stay], np.ones(m)]),
-                             green=np.concatenate([rock.green[stay], np.zeros(m, bool)]), sky=np.concatenate([rock.sky[stay], np.ones((m, 3))]),
-                             sculpted=np.concatenate([rock.sculpted[stay], np.ones(m, bool)]),
-                             top=np.where(covered, np.where(top > ground, top, -np.inf), rock.top))
-    return rock
+def rock_of(H):
+    """The rock of the island (Rock) on the ground H."""
+    with np.load(BAKED) as z:
+        positions, normals, uvs, indices = z['positions'].astype(np.float64), z['normals'].astype(np.float64), z['uvs'], z['indices']
+    cell = L.ROCK['cell']
+    low = np.floor(positions[:, :2].min(axis=0) / cell).astype(int) - 2
+    shape = tuple(np.ceil(positions[:, :2].max(axis=0) / cell).astype(int) + 3 - low)
+    at = tuple((low * cell).tolist())
+    top = tops(positions[indices], at, shape, cell)
+    x, y = np.meshgrid(at[0] + np.arange(shape[0]) * cell, at[1] + np.arange(shape[1]) * cell, indexing='ij')
+    ground = at_grid(H, x.ravel(), y.ravel()).reshape(shape)
+    return Rock(positions, normals, uvs, indices, np.where(top > ground, top, -np.inf), at)          # (under the ground it is no rock to stand on)

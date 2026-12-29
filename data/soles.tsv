@@ -10,7 +10,9 @@ material	paving	stone
 material	paving trodden	-	the floor for the feet over stones and planks: the drawn ones under it are heard
 material	block	stone	the lintel's block
 material	rock	stone	
+material	sculpted	stone	the rock of the cliffs
 material	plaster	stone	a floor of mortar, a flat roof
+material	limewash	stone	the plaster of a room
 material	roof	stone	clay tiles
 material	trim	stone	the edge of a step
 material	iron	stone	no walked floor of iron yet; one would need a sound of its own
