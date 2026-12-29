@@ -442,8 +442,9 @@ class Book
     /// that nobody has looked up. WHY: by the stair five came in 40 s, and a reader of a played run no longer heeded any.
     void Tell(pages::Page page, bool always)
     {
+        const bool withAim = m_newsWaits && m_newsPage == pages::Page::List;
         m_newsWaits = m_newsWaits || always || !m_unread || m_sinceSlip >= kGather;
-        m_newsPage = m_unread && m_newsPage == pages::Page::List ? m_newsPage : page;
+        m_newsPage = withAim ? m_newsPage : page;
         m_unread = true;
     }
 
@@ -467,7 +468,8 @@ class Book
         if (!m_newsWaits)
         {
             m_newsLasts = kIconSeconds;
-            m_sinceSlip = 0.0f;
+            // WHY another aim begins anew: the clues before it were of something else, and what Aji then says of Suzu tells where to go
+            m_sinceSlip = m_newsPage == pages::Page::List ? kGather : 0.0f;
         }
     }
 

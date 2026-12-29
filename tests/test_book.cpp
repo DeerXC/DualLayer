@@ -251,6 +251,29 @@ void TestSlipsGathered()
     CHECK(shows("radio_noise", 9.0f)); // the notebook was looked at
     CHECK(!shows("suzu_letters", dl::notepage::kGather));
     CHECK(shows("stone_arch", 9.0f));
+
+    Book aim = Loaded();
+    Day night;
+    aim.Settle(night);
+    const auto pass = [&](float seconds)
+    {
+        bool shown = false;
+        for (float t = 0.0f; t < seconds; t += 0.1f)
+        {
+            aim.Update(0.1f, night);
+            shown = shown || aim.News();
+        }
+        return shown;
+    };
+    aim.SetAim("one");
+    night.Learn("bunting_tied");
+    CHECK(pass(9.0f));
+    aim.SetAim("two");
+    CHECK(pass(9.0f) && !aim.News());
+    night.Learn("suzu_heard");
+    CHECK(pass(9.0f)); // neither the clue before the other aim nor the aim itself silences it
+    aim.Open(night);
+    CHECK(Now(aim) == Page::Knows);
 }
 
 void TestHelp()
