@@ -196,15 +196,16 @@ FAIR_STALL = dict(wide=2.2, stock=(1.46, 0.0, 0.6, 0.95, 0.4), lip=0.07, cloth=0
 QUAY_COUNTER, SQUARE_COUNTER = (1.0, 1.0), (1.2, 1.1)               # the counters' depth and height, on the quay and on the market square
 SQUARE_STALLS = ((5.5, -5.0, 'bread', 'gold', 1), (19.1, -8.2, 'greens', 'green', -1), (19.1, -5.0, 'cloth', 'blue', -1), (22.5, -5.0, 'fruit', 'red', 1))   # the market's: the middle (x, y), the
 # goods, the awning's colour, the end its stock stands at; none on the hall's axis (x 11.5 to 18.5) nor by the foot of the stall stair (x 27)
-NET_POLES = dict(back=7.2, west=-2.7, east=2.65, front=-0.4, side=3.0, top=4.8)  # both moments, in the frame of the first shed: tarred poles hung with nets round the back, the west and the
-                                                                     # north of the east side (from v = side) of the first roof (they last in B: tarred); they shut the roof and the loft off
+NET_POLES = dict(back=7.2, west=-2.7, east=2.65, front=-0.4, side=3.0, top=4.8)  # both moments, in the frame of the first shed: old poles hung with nets round the back, the west and the
+                                                                     # north of the east side (from v = side) of the first roof (they last in B); they shut the roof and the loft off
                                                                      # from the lane and the sea roof; only the south of the east side is open, toward the second roof
 # the nets that dry across the arch lane (parts/edges.py drying_nets): the height of their rope, how far the poles stand over it, the width of their mesh, the height nobody gets over
 LANE_NETS = dict(rope=2.25, over=0.22, mesh=0.13, stop=3.2)
-NETS = dict(pole_every=1.5, pole_over=0.35, strip=0.32, sag=0.12, float_every=0.42)   # how the nets of the poles are drawn (only drawn: the
+NETS = dict(pole_every=1.5, pole_over=0.35, strip=0.75, sag=0.12, float_every=0.42, cord=0.32, thick=0.011)   # how the nets of the poles are drawn (only drawn: the
                                                                      # solid is NET_POLES): a pole each pole_every metres standing pole_over above
                                                                      # the net, strips `strip` metres wide hung from a rope that sags `sag` between poles, a
-                                                                     # cork each float_every metres on it
+                                                                     # cork each float_every metres on it; over the strips cords cross in diamonds `cord` m wide, `thick` m in radius:
+                                                                     # narrow strips in many tones read as a fence of dark boards
 GANGWAY = dict(a=(44.9, -30.7), b=(47.4, -33.9), width=1.6)          # A: the fair's timber gangway from the east end of the quay (on its coping) to the mole; gone in B,
                                                                     # where the mole is reached over the rocks of the east cove (harbour.gangway)
 FAIR_BOATS = [(11.62, -30.2), (11.62, -36.3)]         # A: the fair's boats moored along the east side of the pier, bow to the sea (drawn, not stood on); the west side looks at the stage
@@ -635,7 +636,7 @@ FAIR_LINES = (((-40, 8.5, CHURCH_BUNTING_Z + 1.0), (-27, 0, CHURCH_BUNTING_Z), 0
                   ((13.8 + 0.6 * k, -3.3, 12.6), (5.0 + 5.0 * k, -9.0, 12.2), 0.7) for k in (0, 1, 3, 4))
 # `bulb`: the quay's small lights, one every `step` m from x[0] to x[1], `off` m behind the quay's face and `z` high (waving by `wave`), each on an arm `arm` m
 # long from the facade drawn within `reach` m behind it; the wire runs between two that are no more than `span` m apart
-FAIR = dict(back=0.6, reach=3.0, pole=(2.5, 7.5), bulb=dict(x=(-19.0, 42.0), step=3.1, off=6.0, z=5.2, wave=0.25, arm=0.25, reach=1.5, span=6.5))
+FAIR = dict(back=0.6, reach=3.0, pole=(2.5, 7.5), wood=(0.52, 0.45, 0.38), bulb=dict(x=(-19.0, 42.0), step=3.1, off=6.0, z=5.2, wave=0.25, arm=0.25, reach=1.5, span=6.5))
 # a thing that hangs is put on the face that is drawn (island/drawn.py): the ray starts `out` m before the plan's outline and goes `reach` m behind it, at the
 # height `at` over the floor where the prop meets its wall (hooks_row: its own `up`; a shrine: its top); `low`: how far over the floor a low wall is looked for under a prop (and under the floor: the top of a wall, on which it then stands `in` m back from the face),
 # a prop

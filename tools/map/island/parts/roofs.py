@@ -112,10 +112,17 @@ def hung_net(mesh, a, b, side, top, low, col, rng):
         p0, p1 = a + (b - a) * t0 + off, a + (b - a) * t1 + off
         s0, s1 = top - n['sag'] * 4 * t0 * (1 - t0), top - n['sag'] * 4 * t1 * (1 - t1)
         foot = low + rng.uniform(0.0, 0.5)
-        c = tone(col, rng.uniform(0.8, 1.1))                                                   # each strip its own fold of light
+        c = tone(col, rng.uniform(0.95, 1.04))                                                 # each strip its own fold of light
         q = [(p0[0], p0[1], s0), (p1[0], p1[1], s1), (p1[0], p1[1], foot - 0.15 * (k % 2)), (p0[0], p0[1], foot)]
         mesh.quad(*q, c)
         mesh.quad(q[3], q[2], q[1], q[0], c)
+    long, high = float(np.linalg.norm(b - a)), top - n['sag'] - low - 0.5                          # the cords, a little before the strips, down to the shortest one
+    wide, rows = long / max(1, round(long / n['cord'])), max(1, round(high / n['cord']))
+    for i in range(int(round(long / wide))):
+        for j in range(rows):
+            up = (i + j) % 2
+            ends = [(*(a + (b - a) * (i + e) * wide / long + off * 1.4), top - n['sag'] - (j + f) * high / rows) for e, f in ((0, up), (1, 1 - up))]
+            mesh.line(ends, n['thick'], tone(col, 0.66), n=3)
 
 
 def rope_with_floats(mesh, a, b, z):
@@ -133,7 +140,7 @@ def rope_with_floats(mesh, a, b, z):
 
 
 def net_poles(mesh, shed, rng):
-    """Tarred poles hung with nets round the back, the west and the north of the east side of the roof of the first shed. They are
+    """Old poles hung with nets round the back, the west and the north of the east side of the roof of the first shed. They are
     walls (4.8 m) between that roof, with the loft on it, and the lane behind and the sea roof beside it.
     The solid is a thin wall in the colour of nets packed close; in front of it and behind it stand the round poles, the ropes with their corks and the nets hung in strips."""
     f = Frame(shed)
@@ -142,21 +149,21 @@ def net_poles(mesh, shed, rng):
     z0 = spec.SHEDROOF_Z
     z1 = z0 + r['top']
     t = 0.12
-    net = (0.62, 0.56, 0.44)
+    net = (0.64, 0.60, 0.50)
     with mesh.part('cloth'):                                                                # the solid: thin walls along the back, the west and the north of the east
-        f.box(mesh, r['west'], r['east'], r['back'], r['back'] + t, z0 - 0.3, z1, tone(net, 0.45))
-        f.box(mesh, r['west'], r['west'] + t, r['front'], r['back'], z0 - 0.3, z1, tone(net, 0.45))
-        f.box(mesh, r['east'] - t, r['east'], r['side'], r['back'], z0 - 0.3, z1, tone(net, 0.45))   # the lane does not lead onto the roof
+        f.box(mesh, r['west'], r['east'], r['back'], r['back'] + t, z0 - 0.3, z1, tone(net, 0.8))
+        f.box(mesh, r['west'], r['west'] + t, r['front'], r['back'], z0 - 0.3, z1, tone(net, 0.8))
+        f.box(mesh, r['east'] - t, r['east'], r['side'], r['back'], z0 - 0.3, z1, tone(net, 0.8))   # the lane does not lead onto the roof
     runs = [((r['west'] + t / 2, r['front']), (r['west'] + t / 2, r['back'] + t / 2)),           # (u, v) ends of each line of poles
             ((r['west'] + t / 2, r['back'] + t / 2), (r['east'] - t / 2, r['back'] + t / 2)),
             ((r['east'] - t / 2, r['back'] + t / 2), (r['east'] - t / 2, r['side']))]
-    pole = tone(P['dark'], 1.2)
+    pole = (0.36, 0.31, 0.27)
     for (u0, v0), (u1, v1) in runs:
         a, b = f.pt(u0, v0), f.pt(u1, v1)
         side = (b - a) / np.linalg.norm(b - a); side = np.array([-side[1], side[0]])
         count = max(1, int(round(np.linalg.norm(b - a) / n['pole_every'])))
         posts = [a + (b - a) * k / count for k in range(count + 1)]
-        with mesh.part('wood', False):                                                      # the tarred poles, round, each leaning a little its own way
+        with mesh.part('wood', False):                                                      # the poles, round, each leaning a little its own way
             for p in posts:
                 lean = rng.normal(0.0, 0.04, 2)
                 mesh.tube((p[0], p[1], z0 - 0.3), (p[0] + lean[0], p[1] + lean[1], z1 + n['pole_over']), 0.09, 0.07, tone(pole, rng.uniform(0.9, 1.1)), n=7)

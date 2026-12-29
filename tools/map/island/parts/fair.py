@@ -179,7 +179,7 @@ def hung(mesh, faces, ground):
             if at is None:
                 break
             with mesh.part('wood', True):                                              # no wall: a fair pole from the floor, which stops the body and the camera
-                mesh.cyl((at[0], at[1]), 0.07, 0.05, at[2], e[2] + 0.15, tuple(np.array(P['wood']) * 0.8), n=8)
+                mesh.cyl((at[0], at[1]), 0.07, 0.05, at[2], e[2] + 0.15, spec.FAIR['wood'], n=8)
             ends.append(np.array([at[0], at[1], e[2]]))
         if len(ends) < 2:
             homeless.append('fair line %d' % k)
