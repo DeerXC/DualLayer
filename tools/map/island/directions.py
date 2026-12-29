@@ -31,7 +31,7 @@ HOUSES = dict(
                  lights=((-2.30, -0.62, 1.95, 8.0, 4.9), (-1.38, -0.62, 1.75, 8.0, 4.9), (1.05, -0.55, 2.05, 8.0, 4.6))),    # two in the bay, the brightest room of the court (under 5 a light has no halo), the lamp by the door
         stall_w=dict(eave=3.3, along=False, pitch=38.0, over=0.45, door=-1.05,
                      solids=((-1.12, 1.12, 6.0, 7.05, -5.4, -2.3),),                                               # the porch of the store door
-                     lights=((0.78, 0.10, 2.0, 7.0, 4.0), (-0.24, -0.5, 2.05, 7.0, 3.0), (0.94, 7.4, -3.0, 8.0, 4.0))),     # in the hatch, by the door, by the store door
+                     lights=((0.78, 0.10, 2.0, 7.0, 4.0), (-0.24, -0.5, 2.05, 7.0, 3.0))),     # in the hatch, by the door (its store door has none: the light of the stair is the mason's, parts/lintel.py)
         stall_e=dict(eave=5.7, along=False, pitch=40.0, over=0.4, door=-0.5, chimney=dict(u=0.55, v=3.9, side=0.5, up=0.7),
                      solids=((0.33, 1.2, -0.46, 0.0, -0.4, 0.48),), lights=((0.0, 6.45, 3.9, 7.0, 4.5), (0.2, -0.5, 2.05, 7.0, 3.0))),     # in the glazed box, by the door
     ),

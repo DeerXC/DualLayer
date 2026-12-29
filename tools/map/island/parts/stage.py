@@ -19,6 +19,7 @@ from ..terrain import quay_face
 from .blocks import tone
 from .boats import FLOOR, Hull, deck_mat, hull_section, hung_tyre, lofted_hull, oar, planks_inside, planks_outside, rope, rope_posts, round_pole, rudder, stow, thwart, timber
 from .fair import fair_crate
+from . import goods as G
 from .goods import heaped_net
 from .wreck import set_down, turned
 
@@ -457,6 +458,13 @@ def made_ready(m):
     with m.part("iron", False):
         for a, b in zip(points, points[1:]):
             m.tube(a, b, 0.016, 0.016, IRON, n=4, cap=False)
+    x, y, z = on_stage(*S["practice"][:2], DECK)                                       # the lantern on the boards: an iron cage with its light
+    lamp = G.At(m, (x, y, z), ALONG)
+    lamp.lathe("iron", 0.0, 0.0, ((0.0, 0.0), (0.11, 0.0), (0.09, 0.04)), IRON, n=8)
+    lamp.lathe("iron", 0.0, 0.0, ((0.12, 0.27), (0.05, 0.36), (0.0, 0.38)), IRON, n=8)
+    lamp.line("iron", ((-0.09, 0.0, 0.28), (-0.07, 0.0, 0.46), (0.07, 0.0, 0.46), (0.09, 0.0, 0.28)), 0.007, IRON, n=4)
+    with m.part("lit", False):
+        m.cyl((x, y), 0.08, 0.095, z + 0.04, z + 0.27, G.LAMP_PAPER, n=8, cap=False, e=0.9)
     (x, y), high = S["ladder"]
     px, py, _high = S["posts"][0]
     foot, top = np.array([x, y, quay_top(x, y)]), np.array([px, py, quay_top(px, py) + high])
@@ -485,6 +493,12 @@ def solids(m):
         for x, y, high in S["posts"]:
             m.cyl((x, y), 0.07, 0.07, spec.QUAY_Z - 0.1, spec.QUAY_Z + high, POST, n=6)
         m.box(on_stage(0.1, n0 + 0.03, DECK + 1.7), (7.3, 0.06, 3.4), ALONG, POST)
+
+
+def practice_light():
+    """The light of the lantern on the boards (made_ready), over its flame so that the boards are not the brightest place."""
+    s, n, reach, strength = S["practice"]
+    return (*on_stage(s, n, DECK + 0.6), reach, strength, 0.08, ("noon", "festival", "storm"))
 
 
 def lights():

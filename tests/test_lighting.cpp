@@ -900,7 +900,8 @@ void TestLightsGoOut()
         }
     }
     CHECK(red == 1 && sail == 3);
-    CHECK(right && dark <= 3 && stay == storm && storm == 3 + candles && candles > 0);
+    // dark from the start: three lamps of the quay, the mason's lantern and the one Suzu practises by
+    CHECK(right && dark <= 5 && stay == storm && storm == 3 + candles && candles > 0);
     // the choice of a frame and the halos follow it
     if (lamps.size() < 2)
     {

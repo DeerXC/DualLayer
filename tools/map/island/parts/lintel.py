@@ -19,7 +19,7 @@ from shapely.geometry import Point, Polygon
 
 from .. import spec, terrain as T
 from ..mesh import P
-from . import looks, pieces
+from . import goods as G, looks, pieces, streetside
 from . import flights
 from .blocks import tone
 from .looks import CUBE, SPHERE
@@ -160,6 +160,18 @@ def prop_look(half):
     return parts
 
 
+def masons_lantern(mesh, f):
+    """The frame of the lantern the mason has hung on the prop, toward who comes up from the square (docs/DESIGN.md 8.10): in the evening the one light of the stair is at the thing that is about to fail."""
+    a, b = spec.STALL['prop']
+    return G.At(mesh, at(f, a - 0.5 * spec.STALL['prop_side'], b, f[3] + spec.STALL['prop_lantern']), math.atan2(f[1][1], f[1][0]) - 0.5 * math.pi)
+
+
+def prop_light(t):
+    """Its light, as harbour.town_lamps gives a lamp: it burns in the evening alone, on the festival night the mason has gone to the quay and in the storm the prop is gone."""
+    frame, light = masons_lantern(None, portal_frame(t)), spec.STREET_LANTERN
+    return (*frame.pt(*streetside.FLAME), light['range'], light['intensity'], 0.08, ('festival', 'storm'))
+
+
 def propped_lintel(mesh, t):
     """The lintel and its prop, as the noon, the evening and the festival have them (town of_the_night): drawn, and the solid of each."""
     f = portal_frame(t)
@@ -173,6 +185,7 @@ def propped_lintel(mesh, t):
             looks.to_mesh(mesh, c, half, ang, look(half))
         with mesh.collider(), mesh.part(role, True):
             mesh.box(c, tuple(2 * h for h in half), ang, STONE)
+    streetside.bracket_lantern(masons_lantern(mesh, f))
     with mesh.part('stone', False):
         for c, half in seat_boxes(f):
             looks.to_mesh(mesh, c, half, ang, seat_look(half))

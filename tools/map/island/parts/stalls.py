@@ -7,6 +7,7 @@ measure is spec.FAIR_STALL's.
 import math
 
 from .. import spec
+from ..geo import spline
 from . import goods as G
 from .blocks import stop, tone
 
@@ -28,6 +29,37 @@ def fair_stall(mesh, x, y, z, what, awning, rng, deep, high, lamp=False, foot=1)
     awning_roof(at, wide, COLOURS[awning], lamp)
     GOODS[what](at, wide, deep, high, rng)
     stock(at.sub(foot * S['stock'][0], S['stock'][1], 0.0), what, rng)
+
+
+def thrown(mesh, x, y, z, what, awning, rng, deep, high):
+    """What the wave left of a stall (the storm night): the water came from the harbour, so the counter lies on its back toward the house, two of the posts lean over it with the awning
+    fallen across, and what it sold is a line on the stones before the wall: trays, a crate on its side, weed and rope. What stops the body is the counter alone."""
+    at, wide, colour = G.At(mesh, (x, y, z), 0.07), S['wide'], COLOURS[awning]
+    back = 0.35
+    stop(mesh, x, y + back + 0.5 * high, z, wide, high, ang=0.07)
+    counter(at.sub(0.0, back, 0.5 * deep, 0.0, -0.5 * math.pi), wide, deep, high, tone(colour, 0.8), rng)
+    dark = tone(G.PLANK, 0.7)
+    for u0, u1, v1, w1 in ((-0.95, -1.25, 1.05, 1.55), (0.95, 0.55, 1.15, 1.25)):                    # the posts, broken at the foot
+        at.bar('wood', (u0, -0.15, 0.03), (u1, v1, w1), S['post'], dark, n=4)
+    n = 21                                                                                         # the cloth over them, wet: in one sag from the posts to the stones
+    line = [(float(a), float(b)) for a, b in spline(((1.25, 1.42), (0.75, 1.12), (0.25, 1.06), (-0.15, 0.70), (-0.42, 0.14), (-0.80, 0.03)), 16)]
+    for k in range(n):
+        a, b = -1.25 + 2.3 * k / n, -1.25 + 2.3 * (k + 1) / n
+        fold = lambda u, j: 0.05 * math.sin(5.0 * u + 0.35 * j) + 0.025 * math.sin(11.0 * u - 0.5 * j) - 0.10 * (u + 1.25) * max(1.0 - j / 9.0, 0.0)
+        for j, ((va, wa), (vb, wb)) in enumerate(zip(line, line[1:])):
+            p, q = [(u, va, max(wa + fold(u, j), 0.02)) for u in (a, b)], [(u, vb, max(wb + fold(u, j + 1), 0.02)) for u in (b, a)]
+            col = tone((colour, G.CREAM)[k // 3 % 2], 0.8)
+            at.quad('trim', *p, *q, col)
+            at.quad('trim', *(p + q)[::-1], col)
+    wood = G.CRATE_BLUE
+    for u, v, turn, tilt in ((-1.75, -0.55, 0.5, 0.0), (1.55, -0.25, -0.35, 0.18)):                   # trays, empty
+        G.tray(at.sub(u, v, 0.05 if tilt else 0.0, turn, tilt), 0.68, 0.46, 0.09, wood, tone(wood, 0.7))
+    G.open_crate(at.sub(1.75, 0.95, 0.24, 0.4, 0.5 * math.pi), 0.55, 0.42, 0.34, wood, rng)
+    G.coil(at.sub(-1.75, 0.7, 0.0), 0.22, 3, 0.03)
+    G.heaped_net(mesh, at.pt(0.55, -1.0, 0.0), 0.2, (1.1, 0.55, 0.30) if what != NETS else (1.9, 0.9, 0.3), rng, (0.20, 0.27, 0.20) if what != NETS else G.NET, G.CORK)
+    if what == NETS:
+        for u, v, r, k in ((-0.75, -0.95, 0.16, 0), (1.5, -0.95, 0.14, 1)):
+            G.glass_float(at.sub(u, v, 0.0), r, G.GLASS_FLOATS[k])
 
 
 def counter(at, wide, deep, high, colour, rng):

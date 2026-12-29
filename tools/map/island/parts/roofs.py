@@ -1,15 +1,13 @@
 """The second street of the harbour (docs/DESIGN.md 7.5, 7.12): what stands on the roofs and between the levels, as solids the body goes up.
 
     shed_crates   the fair's crates stacked from the quay to the roof of the second shed (each 1.1 m over the last: looked at, not climbed)
-    net_poles      tarred poles hung with nets round the back and the west of the roof of the first shed
-    hung_net, rope_with_floats   how a net hangs: strips in folds from a sagging rope with painted floats
+    roof_walls     the walls round the back and the west of the roof of the first shed
     loft           the net loft, a hut on the roof of the first shed: its walls, a pitched roof, a door toward the roofs
     loft_life      the hoist, the floats, the pennant and the lantern on it
     orchard        the three terraces of the orchard over the warehouse lane: dry-stone walls, 1.3 to 1.7 m each , a floor of earth
 """
 import math
 
-import numpy as np
 from shapely.geometry import box as sbox
 
 from .. import spec
@@ -18,7 +16,6 @@ from . import goods as G
 from .blocks import Frame, tone
 from .fair import crate_stack
 
-FLOATS = (G.RED, G.CREAM, G.GOLD, G.CREAM)            # the floats of the nets, in the fair's colours
 
 
 def crane_crates(mesh, shed, rng):
@@ -100,78 +97,19 @@ def loft_life(mesh, shed, rng):
     G.barrel_lantern(at.sub(-0.85, -0.4, 2.52), 0.13, lit=True)
 
 
-def hung_net(mesh, a, b, side, top, low, col, rng):
-    """Net hung from a rope between the points a and b (x, y), on the face of a wall that looks toward `side` (a unit vector across the line): strips of
-    NETS['strip'] metres, the rope sagging between a and b, each strip ending at its own height over `low` (a net hangs in folds, not as a sheet). Drawn on
-    both faces, since a net is seen from both."""
-    n = spec.NETS
-    a = np.asarray(a, float); b = np.asarray(b, float); off = np.asarray(side, float) * 0.04
-    count = max(1, int(round(np.linalg.norm(b - a) / n['strip'])))
-    for k in range(count):
-        t0, t1 = k / count, (k + 1) / count
-        p0, p1 = a + (b - a) * t0 + off, a + (b - a) * t1 + off
-        s0, s1 = top - n['sag'] * 4 * t0 * (1 - t0), top - n['sag'] * 4 * t1 * (1 - t1)
-        foot = low + rng.uniform(0.0, 0.5)
-        c = tone(col, rng.uniform(0.95, 1.04))                                                 # each strip its own fold of light
-        q = [(p0[0], p0[1], s0), (p1[0], p1[1], s1), (p1[0], p1[1], foot - 0.15 * (k % 2)), (p0[0], p0[1], foot)]
-        mesh.quad(*q, c)
-        mesh.quad(q[3], q[2], q[1], q[0], c)
-    long, high = float(np.linalg.norm(b - a)), top - n['sag'] - low - 0.5                          # the cords, a little before the strips, down to the shortest one
-    wide, rows = long / max(1, round(long / n['cord'])), max(1, round(high / n['cord']))
-    for i in range(int(round(long / wide))):
-        for j in range(rows):
-            up = (i + j) % 2
-            ends = [(*(a + (b - a) * (i + e) * wide / long + off * 1.4), top - n['sag'] - (j + f) * high / rows) for e, f in ((0, up), (1, 1 - up))]
-            mesh.line(ends, n['thick'], tone(col, 0.66), n=3)
-
-
-def rope_with_floats(mesh, a, b, z):
-    """The rope along the top of a net between two poles, sagging NETS['sag'], with a painted float each NETS['float_every'] metres on it: the line of colour that
-    shows from the quay and from the market where the nets are."""
-    n = spec.NETS
-    a = np.asarray(a, float); b = np.asarray(b, float)
-    mesh.line([(*(a + (b - a) * t), z - n['sag'] * 4 * t * (1 - t)) for t in np.linspace(0, 1, 5)], 0.02, (0.32, 0.27, 0.22), n=4)
-    count = int(np.linalg.norm(b - a) / n['float_every'])
-    d = (b - a) / max(np.linalg.norm(b - a), 1e-9)
-    for k in range(1, count):
-        t = k / count
-        p = a + (b - a) * t; h = z - n['sag'] * 4 * t * (1 - t)
-        mesh.tube((p[0] - d[0] * 0.07, p[1] - d[1] * 0.07, h), (p[0] + d[0] * 0.07, p[1] + d[1] * 0.07, h), 0.075, 0.075, FLOATS[k % len(FLOATS)], n=8)
-
-
-def net_poles(mesh, shed, rng):
-    """Old poles hung with nets round the back, the west and the north of the east side of the roof of the first shed. They are
-    walls (4.8 m) between that roof, with the loft on it, and the lane behind and the sea roof beside it.
-    The solid is a thin wall in the colour of nets packed close; in front of it and behind it stand the round poles, the ropes with their corks and the nets hung in strips."""
-    f = Frame(shed)
-    r = spec.NET_POLES
-    n = spec.NETS
-    z0 = spec.SHEDROOF_Z
-    z1 = z0 + r['top']
-    t = 0.12
-    net = (0.64, 0.60, 0.50)
-    with mesh.part('cloth'):                                                                # the solid: thin walls along the back, the west and the north of the east
-        f.box(mesh, r['west'], r['east'], r['back'], r['back'] + t, z0 - 0.3, z1, tone(net, 0.8))
-        f.box(mesh, r['west'], r['west'] + t, r['front'], r['back'], z0 - 0.3, z1, tone(net, 0.8))
-        f.box(mesh, r['east'] - t, r['east'], r['side'], r['back'], z0 - 0.3, z1, tone(net, 0.8))   # the lane does not lead onto the roof
-    runs = [((r['west'] + t / 2, r['front']), (r['west'] + t / 2, r['back'] + t / 2)),           # (u, v) ends of each line of poles
-            ((r['west'] + t / 2, r['back'] + t / 2), (r['east'] - t / 2, r['back'] + t / 2)),
-            ((r['east'] - t / 2, r['back'] + t / 2), (r['east'] - t / 2, r['side']))]
-    pole = (0.36, 0.31, 0.27)
-    for (u0, v0), (u1, v1) in runs:
-        a, b = f.pt(u0, v0), f.pt(u1, v1)
-        side = (b - a) / np.linalg.norm(b - a); side = np.array([-side[1], side[0]])
-        count = max(1, int(round(np.linalg.norm(b - a) / n['pole_every'])))
-        posts = [a + (b - a) * k / count for k in range(count + 1)]
-        with mesh.part('wood', False):                                                      # the poles, round, each leaning a little its own way
-            for p in posts:
-                lean = rng.normal(0.0, 0.04, 2)
-                mesh.tube((p[0], p[1], z0 - 0.3), (p[0] + lean[0], p[1] + lean[1], z1 + n['pole_over']), 0.09, 0.07, tone(pole, rng.uniform(0.9, 1.1)), n=7)
-        with mesh.part('cloth', False):
-            for p, q in zip(posts, posts[1:]):
-                rope_with_floats(mesh, p, q, z1 + 0.05)
-                for s in (1.0, -1.0):
-                    hung_net(mesh, p, q, side * s * (t / 2 + 0.02) / 0.04, z1 + 0.03, z0 + 0.6, net, rng)
+def roof_walls(mesh, shed):
+    """The walls round the back, the west and the north of the east side of the roof of the first shed (spec.ROOF_WALLS): laid stone under a coping, as high as the parapet of the lane
+    behind, so from the lane it is one low wall and over it stands the sea."""
+    f, r = Frame(shed), spec.ROOF_WALLS
+    z0, z1, t = spec.SHEDROOF_Z - 0.3, spec.SHEDROOF_Z + r['top'], r['thick']
+    stone, cap = tone(P['stone'], 0.95), tone(P['stone'], 1.0)
+    for u0, u1, v0, v1 in ((r['west'], r['east'], r['back'] - t, r['back']), (r['west'], r['west'] + t, r['front'], r['back'] - t), (r['east'] - t, r['east'], r['side'], r['back'] - t)):
+        with mesh.collider(), mesh.part('stone'):                              # higher than it is drawn: from the parapet of the roof beside it one could step onto it
+            f.box(mesh, u0, u1, v0, v1, z0, z1 + r['stop'], stone)
+        with mesh.part('masonry', False):
+            f.box(mesh, u0, u1, v0, v1, z0, z1, stone)
+        with mesh.part('stone', False):
+            f.box(mesh, u0 - r['lip'], u1 + r['lip'], v0 - r['lip'], v1 + r['lip'], z1, z1 + r['cap'], cap)
 
 
 def orchard_footprints():

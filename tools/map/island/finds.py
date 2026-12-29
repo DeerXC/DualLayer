@@ -68,10 +68,15 @@ def harbour():
     a(F('mole view', 'view', 20.0, -44.7, 'AB', 'the whole town from the mole: harbour, market, lanes, the bell tower and the lighthouse', on='mole'))
     a(F('mole lamp', 'story', 33.0, -42.1, 'AB', 'the harbour lamp half way along the mole: lit in A, its glass broken in B', on='mole', prop='mole_lamp'))
     # ---- the quay: the fair in A, its marks in B
-    a(F('quay stall w', 'story', *q(-14.3, 5.3), 'A', "a stall of the fair being packed, a child asleep on the crates", prop='stall', goods='fish', awning='red', foot=-1))
-    a(F('quay stall m', 'story', *q(31.0, 5.3), 'A', 'a stall: fried fish, a lantern, a cat', prop='stall', goods='fried', awning='blue', foot=1))
-    a(F('quay stall e', 'story', *q(20.5, 5.3), 'A', 'a stall of nets and floats', prop='stall', goods='nets', awning='gold', foot=1))
-    a(F('quay barrels', 'story', *q(38.5, 5.7), 'AB', 'barrels of the fair (A); the same barrels, burst and white with salt (B)', prop='barrels'))
+    a(F('quay stall w', 'story', *q(-14.3, 5.3), 'A', "a stall of the fair being packed, a child asleep on the crates", prop='stall', goods='fish', awning='red', foot=-1, alone=True))
+    a(F('quay stall m', 'story', *q(31.0, 5.3), 'A', 'a stall: fried fish, a lantern, a cat', prop='stall', goods='fried', awning='blue', foot=1, alone=True))
+    a(F('quay stall e', 'story', *q(20.5, 5.3), 'A', 'a stall of nets and floats', prop='stall', goods='nets', awning='gold', foot=1, alone=True))
+    # what the wave left of the three stalls and of the barrels, in the storm night alone: the shore of the quay is where the boat lies thrown on the stones
+    a(F('quay wreck w', 'story', *q(-14.3, 5.3), 'B', 'the fish stall, its counter thrown on its back against the wall, its awning down, the trays in a line where the water left them', prop='stall_wreck', goods='fish', awning='red', alone=True))
+    a(F('quay wreck m', 'story', *q(31.0, 5.3), 'B', 'the stall of fried fish, thrown down, its pan and plates gone', prop='stall_wreck', goods='fried', awning='blue', alone=True))
+    a(F('quay wreck e', 'story', *q(20.5, 5.3), 'B', 'the stall of nets and floats: the counter on its back, its nets round it', prop='stall_wreck', goods='nets', awning='gold', alone=True))
+    a(F('quay barrels', 'story', *q(38.5, 5.7), 'A', 'barrels of the fair', prop='barrels', alone=True))
+    a(F('quay barrels night', 'story', *q(38.5, 5.7), 'B', 'one of the barrels, on its side against the wall; the sea has the others', prop='barrel_down', alone=True))
     # ---- the west quay: the lock keeper, the gate, the hut
     a(F('waiting boats', 'story', *q(-16.0, 1.6), 'AB', 'three rings for the lines of boats in the stone of the west quay', prop='rings'))
     a(F('hut supper', 'story', -27.0, -23.0, 'A', "the lock keeper's supper on the table, a second chair pulled out", prop='table_supper', plates=2))
@@ -95,7 +100,6 @@ def harbour():
     a(F('crane', 'landmark', 37.4, -26.2, 'AB', 'the crane of the slipway'))
     a(F('east stair cat', 'story', 42.0, -23.4, 'AB', 'the lamp at the foot of the east stair: a cat on the step (A); its saucer (B)', prop='cat_saucer'))
     # ---- the warehouse lane
-    a(F('lane nets', 'story', -12.6, -10.2, 'A', "nets hung across the lane from wall to wall, drying: the way runs under them", prop='nets_hung', span=5.2))
     a(F('warehouse doors', 'story', 40.0, -9.3, 'AB', 'barrels of the fair (A); the doors burst by the sea, salt on the stone (B)', prop='barrels'))
     a(F('mule trough', 'story', -12.5, -8.7, 'AB', 'a trough and a ring for the mules against the bank: the mule road begins', prop='trough', against_wall=True, over=-0.05))
     return f
@@ -116,11 +120,11 @@ def market():
     a(F('hall table', 'story', 10.0, 0.6, 'A', "the fair committee's table and its accounts, a lantern, a half-eaten supper", on='hall_upper', prop='table_supper', plates=3, papers=True, district=d))
     a(F('hall clock', 'landmark', 15.0, 2.2, 'AB', 'the clock of the hall, stopped (B)', on='hall_upper', district=d))
     a(F('hall shrine', 'story', 14.0, 5.2, 'AB', 'a shrine in the wall of the hall lane: a candle (A), a candle still, newly lit (B)', prop='shrine', district=d))
+    a(F('orchard bench', 'story', 37.4, 4.3, 'AB', 'the bench at the end of the hall lane where the olive pickers rest, with the sea before it', prop='bench', facing=0.0, district=d))
     a(F('orchard ladders', 'story', 39.6, -7.0, 'A', "olive pickers' ladders and baskets", on='orchard1', prop='ladders_baskets', district=d))
     a(F('mason wall', 'reward', 40.0, -2.4, 'B', "the mason's stone garden wall, standing, his mark cut in its cap", 'Q2', on='orchard2', look='cap stone', read="THE MASON'S WALL HOLDS. HIS MARK IS ON THE CAP: A SQUARE WITH A CROSS. HE BUILT WELL.", district=d))
     a(F('orchard view', 'view', 40.0, 0.8, 'AB', 'the top of the orchard: the east cove and the sea', on='orchard3', district=d))
     a(F('niche', 'story', -9.3, -6.2, 'AB', 'a niche with a candle at the first turn of the west steps, over the net-loft passage', prop='shrine', face=(0.0, -1.0), district=d))
-    a(F('orchard gate', 'story', 37.6, 4.2, 'AB', 'a gate into the orchard: open (A), off its hinges (B)', prop='gate', district=d))
     return f
 
 
@@ -168,11 +172,9 @@ def summit():
     a(F('cottage table', 'story', 6.3, 9.0, 'A', 'a table in the cottage: two bowls, one barely touched', prop='table_supper', plates=2, laid=False, district=d))   # 1 m clear of the north wall and the door's line
     # --- the north lanes: houses on the sea side, gardens and walls on the hill side, a well court, the lamps of those who stayed
     d = 'lanes'
-    a(F('lane washing', 'story', -13.2, 37.35, 'A', 'washing hung in the north court in the cool shade, a basket on the step', prop='washing_line', length=2.6, district=d))
     a(F('lane shrine', 'story', 16.6, 34.6, 'AB', 'a niche with a saint at the south wall of the lower court: a candle (A), a candle newly lit (B)', prop='shrine', face=(0.0, 1.0), district=d))
     a(F('well court', 'story', 8.6, 27.6, 'AB', 'the well court of the upper lane: a well with its bucket (A), dry, its bucket on the ground (B)', prop='well', district=d))
     a(F('well bench', 'story', 10.6, 27.9, 'AB', 'a bench by the well, the roofs and the sea below', prop='bench', district=d))
-    a(F('arch washing', 'story', -33.3, -6.9, 'A', 'nets hung to dry at the edge of the court of the mule road, beside the way down from the church', prop='nets_hung', span=1.5, turn=36.9, district=d))
     a(F('keeper bench', 'story', *stair_seat(), 'A', "a bench half way up the keeper's timber stair, where he sat to rest his knees", prop='bench', alone=True, facing=land.STAIR_SEAT['facing'], district=d))
     a(F('keeper bench night', 'story', *spec.NIGHT_BENCH['at'], 'B', 'the same bench, blown down to the upper north lane and still upright', on='way:northup', prop='bench', alone=True,
         facing=spec.NIGHT_BENCH['facing'], district=d))

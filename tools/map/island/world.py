@@ -10,7 +10,7 @@ from shapely.ops import unary_union
 
 from .geo import place, seeded
 from . import drawn, finds, form, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import aerial, beacon, boulders, chalk, church, cliffs, cutwalls, edges, fair, favours, fish_shop, flights, floors, harbour, headland, home, houses, landmarks, lighthouse, lintel, planting, procida, rockskin, sculpted, roofs, scenes, sea_watch, seagate, setback, terraces, tubs
+from .parts import aerial, beacon, boulders, chalk, church, clearance, cliffs, cutwalls, edges, fair, favours, fish_shop, flights, floors, harbour, headland, home, houses, landmarks, lighthouse, lintel, planting, procida, sculpted, roofs, scenes, sea_watch, seagate, setback, streetside, terraces, tubs
 from .solids import beacon as solid_beacon
 from .solids.rooms import entered_rooms
 
@@ -168,6 +168,7 @@ class Shared:
     plan: list          # stairs and walls (edges.plan_stairs_walls)
     homeless: list = None    # the props that found no floor under them (scenes.dress): the checks hold it empty
     room_lamps: list = None  # the lamps that hang in the rooms (scenes.room_lamps): the town's lights are read from it
+    street_lamps: list = None  # the lanterns on the walls of the lanes (parts/streetside.py): (x, y, z, the nights each is dark)
     herbs: list = None       # the plants of the scenes' pots (scenes.dress): (x, y, z, size)
     by_moment: dict = None   # moment -> a Mesh of what is there in it alone: a prop that is `alone` in A or in B
     doors: list = None       # the doors of the houses (houses.windows): (x, y, the way out) of each, kept clear by the grass
@@ -175,7 +176,7 @@ class Shared:
 
 
 def shared(t, blds):
-    return Shared(t['paved'], t['stairm'], edges.plan_stairs_walls(t, blds), homeless=[], room_lamps=[], herbs=[], doors=[], marks=[], by_moment={k: M.Mesh() for k in ('A', 'B')})
+    return Shared(t['paved'], t['stairm'], edges.plan_stairs_walls(t, blds), homeless=[], room_lamps=[], street_lamps=[], herbs=[], doors=[], marks=[], by_moment={k: M.Mesh() for k in ('A', 'B')})
 
 
 HERO = ('hall', 'office', 'hut', 'cottage')       # built by hand (landmarks.market_hall, harbour.office, harbour.hut, headland.cottage)
@@ -252,7 +253,7 @@ def objects(t, blds, sh, art=None):
     shed = tagged['shed1']
     with m.collider():
         roofs.loft(m, shed)
-    roofs.net_poles(m, shed, np.random.default_rng(32))
+    roofs.roof_walls(m, shed)
     roofs.loft_life(m, shed, np.random.default_rng(35))
     favours.tide_line(m, shed)
     favours.lantern_place(m)
@@ -321,6 +322,8 @@ def objects(t, blds, sh, art=None):
     sh.herbs = []
     sh.homeless = scenes.dress(m, t['finds'], ground, walls, faces=faces, herbs=sh.herbs, soil=lambda x, y: float(T.surface(H, x, y)),
                                by_moment=sh.by_moment)
+    sh.street_lamps, bare_walls = streetside.furnish(m, faces)                 # windows, doors and lanterns on the bare walls of the lanes
+    sh.homeless += bare_walls
     sh.homeless += fair.hung(m, faces, ground)                                # the fair's bunting and bulbs, on what is drawn
     sh.room_lamps, none = scenes.room_lamps(m, t['finds'], faces)
     sh.homeless += none + bare

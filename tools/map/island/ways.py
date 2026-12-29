@@ -130,7 +130,7 @@ def ways():
         W('bellstair', 'stair', spec.BELLSTAIR['w'], [(spec.BELLSTAIR['x'], spec.BELLSTAIR['y0']), (spec.BELLSTAIR['x'], spec.BELLSTAIR['landing'][1] - 0.4)], on('cemetery'), spec.BELLSTAIR['floor'],
           'the bell stair: down from the cemetery path to the cellar under the mound'),
         W('cliffstair_w', 'stair', 1.8, [(-55, 1.5), (-57, -7), (-63, -1), (-64.5, -10), (-59.5, -14.9)], on('cemetery'), 2.2, 'the cliff stair', landing=(0.0, 0.8), turns=True),
-        W('upperarch_s', 'street', 2.4, [(-33.4, 13.2), (-33.5, 17), (-34, 22)], on('cemetery'), None, 'the arch lane, south half (nets across it)', closed=True),
+        W('upperarch_s', 'street', 2.4, [(-33.4, 13.2), (-33.5, 17), (-34, 22)], on('cemetery'), None, 'the arch lane, south half (behind its gate)', closed=True),
         W('upperarch_n', 'street', 2.4, [(-34, 22), (-34.5, 26), (-33.5, 30)], on('upperarch_s'), on('northup'), 'the arch lane, north half'),
     ]
     return out

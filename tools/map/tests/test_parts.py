@@ -59,7 +59,7 @@ class ShrineTest(unittest.TestCase):
             pier = np.asarray(m.V, float).reshape(-1, 3)[:36]                # the first box of it, the shaft
             low = pier[pier[:, 2] < pier[:, 2].min() + 1e-6]
             self.assertTrue(all(z < soil(x, y) for x, y, z in low), facing)
-            self.assertAlmostEqual(pier[:, 2].max(), 5.0 + 0.9)
+            self.assertAlmostEqual(pier[:, 2].max(), 5.0 + 0.88)              # the sill of the shrine lies on it
 
 
 class AerialTest(unittest.TestCase):
@@ -397,15 +397,22 @@ class NightBenchTest(unittest.TestCase):
             u = np.array([math.cos(ang), math.sin(ang)]) * long / 2
             self.assertFalse(LineString([(x, y) - u, (x, y) + u]).buffer(thick / 2, cap_style=2).intersects(way))
 
+    def night_bench(self):
+        """The triangles of the bench in the mesh of the night, which holds the wrecks of the quay too, and the solid of each."""
+        V, solid = self.made["B"][0].reshape(-1, 3, 3), self.made["B"][6]
+        near = np.hypot(*(V[:, :, :2] - self.finds["keeper bench night"].xy).transpose(2, 0, 1)).max(axis=1) < 1.0
+        return V[near], solid[near]
+
     def test_a_body_passes_it_on_the_lane(self):
         lane = next(w for w in self.t["ways"] if w["id"] == "northup")
-        bench = MultiPoint(self.made["B"][0].reshape(-1, 3)[:, :2]).convex_hull
+        bench = MultiPoint(self.night_bench()[0].reshape(-1, 3)[:, :2]).convex_hull
         edge = LineString(lane["p"]).parallel_offset(lane["w"] / 2, "left")                          # its lower edge, the north one: the line runs from west to east
         self.assertGreaterEqual(bench.distance(edge), spec.NIGHT_BENCH["free"])
         self.assertTrue(LineString(lane["p"]).buffer(lane["w"] / 2).contains(bench))              # none of it in the bank
 
     def test_its_legs_stand_on_the_ground(self):
-        V = self.made["B"][0].reshape(-1, 3, 3)[self.made["B"][6] != COLLIDER].reshape(-1, 3)      # what is drawn of it
+        V, solid = self.night_bench()
+        V = V[solid != COLLIDER].reshape(-1, 3)                                                  # what is drawn of it
         feet = V[V[:, 2] < V[:, 2].min() + 0.01]
         self.assertEqual(len(np.unique(feet[:, :2].round(3), axis=0)), 8)                         # two legs as deep as the seat, four corners each
         for x, y, z in feet:

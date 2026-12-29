@@ -338,7 +338,7 @@ def make_town(record=None):
     out.finds = fs                                                     # (not written: data/slice.csv is made from it, dlmap build)
     from . import homes_tsv                                           # (here: it reads this package's ROOT)
     out.homes = homes_tsv.home_rows(blds)                                   # (nor these: data/doors.tsv)
-    out.lamps = [(x, z, y, r, accent("A"), i, f, lit_in(dark)) for (x, y, z, r, i, f, dark) in harbour.town_lamps() + scenes.scene_lamps(fs, sh.marks) + scenes.room_lights(sh.room_lamps) + church.candle_lights() + stage.lights()]   # every lamp the warm accent of A (palette)
+    out.lamps = [(x, z, y, r, accent("A"), i, f, lit_in(dark)) for (x, y, z, r, i, f, dark) in harbour.town_lamps() + scenes.scene_lamps(fs, sh.marks) + scenes.room_lights(sh.room_lamps) + street_lights(sh.street_lamps) + church.candle_lights() + stage.lights() + [stage.practice_light(), lintel.prop_light(t)]]   # every lamp the warm accent of A (palette)
     out.lamps += [(x, z, y, r, colour, i, f, lit_in(dark)) for (x, y, z, r, colour, i, f, dark) in (studio.safelight(),)]                  # but the red one of the darkroom
     out.lamps += [(x, z, y, r, accent("A"), i, f, lit_in(dark)) for (x, y, z, r, i, f, dark) in houses.court_lights(blds)]
     out.lamps = [(*lamp, world.in_a_room(blds, lamp[0], lamp[2], lamp[1])) for lamp in out.lamps]
@@ -355,6 +355,12 @@ def make_town(record=None):
     ferries(out, mats)                                                 # after the plan: the map on paper is the island's, without a ship
     plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()) + planting.borders(t, blds) + planting.falls(t) + planting.ledges(t))
     return out
+
+
+def street_lights(lanterns):
+    """The lights of the lanterns on the walls of the lanes as the town file has them (spec.STREET_LANTERN)."""
+    s = spec.STREET_LANTERN
+    return [(x, y, z, s["range"], s["intensity"], 0.05, dark) for x, y, z, dark in lanterns]
 
 
 def lit_in(dark):

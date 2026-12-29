@@ -166,25 +166,6 @@ def washing_line(mesh, x, y, z, rng, ends=None, floor_at=None, **_):
             mesh.quad((px - ux * 0.2, py - uy * 0.2, pz), (px + ux * 0.2, py + uy * 0.2, pz), (px + ux * 0.17, py + uy * 0.17, pz - 0.6), (px - ux * 0.17, py - uy * 0.17, pz - 0.6), cols[(k // 3) % 4])
 
 
-def nets_hung(mesh, x, y, z, rng, ends=None, floor_at=None, **_):
-    """Nets hung to dry across a lane: two nets over the head of a body and of the camera that follows it, each tied to a hook on a wall or to a post where there is none (`ends`, span_ends)."""
-    if ends is None:
-        return
-    (ax_, ay_, nx1, ny1, p1), (bx_, by_, nx2, ny2, p2) = ends
-    h = z + spec.HANG['at']['nets_hung']
-    ux, uy = bx_ - ax_, by_ - ay_
-    d = max(math.hypot(ux, uy), 1e-9)
-    sx, sy = -uy / d, ux / d                                           # across the line: the second curtain hangs 0.9 m beside the first
-    for k in range(2):
-        off = 0.9 * k
-        ax2, ay2 = ax_ + sx * off, ay_ + sy * off
-        bx2, by2 = bx_ + sx * off, by_ + sy * off
-        line_end(mesh, (ax2, ay2, nx1, ny1, p1), h, floor_at)
-        line_end(mesh, (bx2, by2, nx2, ny2, p2), h, floor_at)
-        a, b = np.array((ax2 + nx1 * 0.1, ay2 + ny1 * 0.1)), np.array((bx2 + nx2 * 0.1, by2 + ny2 * 0.1))
-        G.net(G.At(mesh, (*(0.5 * (a + b)), h), math.atan2(b[1] - a[1], b[0] - a[0])), float(np.hypot(*(b - a))), 0.6, 0.0, 0.12, floats=7)
-
-
 def paper_lanterns(mesh, x, y, z, rng, **_):
     """The fair's paper lanterns along the mole (A): poles on its harbour side, a rope strung between them that sags, and round lanterns hung from it,
     each on its own short string, so that nothing floats."""
@@ -248,6 +229,21 @@ def lamp_stand(mesh, x, y, z, rng, **_):
 def stall(mesh, x, y, z, rng, goods='fish', awning='red', foot=1, **_):
     """A stall of the fair on the quay (parts/stalls.py), a lit lantern under its awning."""
     stalls.fair_stall(mesh, x, y, z, goods, awning, rng, *spec.QUAY_COUNTER, lamp=True, foot=foot)
+
+
+def stall_wreck(mesh, x, y, z, rng, goods='fish', awning='red', **_):
+    """What the wave left of a stall of the quay (parts/stalls.py thrown)."""
+    stalls.thrown(mesh, x, y, z, goods, awning, rng, *spec.QUAY_COUNTER)
+
+
+def barrel_down(mesh, x, y, z, rng, **_):
+    """A barrel on its side, as the water left it."""
+    at = G.At(mesh, (x, y + 0.2, z + 0.32), 0.35, 0.5 * math.pi)
+    col = (0.5, 0.36, 0.24)
+    stop(mesh, x, y + 0.2, z, 0.7, 0.9, ang=0.35)
+    at.lathe('wood', 0.0, 0.0, ((0.0, -0.40), (0.27, -0.40), (0.295, -0.42), (0.33, 0.0), (0.295, 0.42), (0.27, 0.40), (0.0, 0.40)), col, n=16)
+    for h in (-0.36, -0.18, 0.14, 0.32):
+        at.lathe('iron', 0.0, 0.0, ((0.325 - 0.07 * abs(h), h), (0.335 - 0.07 * abs(h + 0.05), h + 0.05)), P['dark'], n=16)
 
 
 def barrels(mesh, x, y, z, rng, **_):
@@ -360,8 +356,11 @@ def trough(mesh, x, y, z, rng, soil=None, **_):
     """A stone trough and the iron pump at its end: a post on the ground, a spout over the water."""
     stop(mesh, x, y, z, 1.8, 0.6, soil=soil)
     box(mesh, 'stone', x, y, z, 1.8, 0.6, 0.5, tone(P['stone'], 0.85), solid=False)
-    post(mesh, 'iron', x + 1.05, y, z, 0.95, 0.06, P['dark'])
-    box(mesh, 'iron', x + 0.9, y, z + 0.72, 0.3, 0.05, 0.05, P['dark'], solid=False)
+    at, iron = G.At(mesh, (x, y, z)), (0.24, 0.34, 0.32)
+    at.box('stone', -0.8, 0.8, -0.2, 0.2, 0.5, 0.503, (0.30, 0.42, 0.44))                                        # the water, level with the rim
+    at.lathe('iron', 1.1, 0.0, ((0.13, 0.0), (0.13, 0.05), (0.075, 0.08), (0.075, 0.72), (0.10, 0.74), (0.10, 0.98), (0.03, 1.06), (0.0, 1.10)), iron, n=12)
+    at.line('iron', ((1.05, 0.0, 0.84), (0.84, 0.0, 0.84), (0.76, 0.0, 0.78), (0.74, 0.0, 0.68)), 0.035, iron, n=8)
+    at.line('iron', ((1.1, 0.0, 1.06), (1.24, 0.0, 1.10), (1.42, 0.0, 0.96), (1.50, 0.0, 0.70)), 0.018, iron, n=6)
 
 
 def net_mender(mesh, x, y, z, rng, **_):
@@ -371,9 +370,19 @@ def net_mender(mesh, x, y, z, rng, **_):
 
 
 def stone_pile(mesh, x, y, z, rng, **_):
-    for k in range(6):
-        box(mesh, 'stone', x + rng.uniform(-0.7, 0.7), y + rng.uniform(-0.5, 0.5), z + 0.3 * (k // 3), rng.uniform(0.5, 0.8), rng.uniform(0.4, 0.6), 0.3, tone(P['stone'], rng.uniform(0.8, 1.0)),
-            ang=rng.uniform(0, 3))
+    """The mason's place at noon: a squared block on two battens, half cut, two finished ones set square on each other beside it, and his tools: a mallet and a chisel on the block, a bucket."""
+    at, stone = G.At(mesh, (x, y, z), 0.12), P['stone']
+    for u in (-0.62, -0.18):
+        at.box('wood', u - 0.04, u + 0.04, -0.3, 0.3, 0.0, 0.08, tone(P['wood'], 0.9))
+    at.box('stone', -0.78, -0.02, -0.25, 0.25, 0.08, 0.40, tone(stone, 0.92))
+    at.box('stone', 0.24, 0.90, -0.24, 0.24, 0.0, 0.30, tone(stone, 0.86))
+    at.sub(0.57, 0.0, 0.30, 0.09).box('stone', -0.32, 0.32, -0.22, 0.22, 0.004, 0.29, tone(stone, 0.95))
+    at.bar('iron', (-0.62, -0.08, 0.415), (-0.40, -0.02, 0.415), 0.012, P['dark'])
+    m = at.sub(-0.24, 0.05, 0.40, 0.7)
+    m.bar('wood', (-0.05, 0.0, 0.05), (0.22, 0.0, 0.02), 0.014, tone(P['wood'], 1.15))
+    m.box('wood', -0.10, -0.01, -0.07, 0.07, 0.0, 0.10, tone(P['wood'], 0.8))
+    at.lathe('wood', 0.02, 0.48, ((0.10, 0.0), (0.13, 0.24), (0.115, 0.24), (0.11, 0.17), (0.0, 0.17)), tone(P['wood'], 0.95), n=12)
+    at.line('iron', [(0.02 + 0.125 * math.cos(a), 0.48, 0.23 + 0.13 * math.sin(a)) for a in np.linspace(0.0, math.pi, 7)], 0.007, P['dark'], n=4)
 
 
 def crates(mesh, x, y, z, rng, **_):
@@ -406,23 +415,40 @@ def on_wall(mesh, role, x, y, z, nrm, w, d, h, col, solid=False, e=0.0):
 
 
 def shrine(mesh, x, y, z, rng, facing=(0.0, -1.0), pier=False, soil=None, **_):
-    """A niche with a candle in a wall: a stone frame on the face of the wall, 0.7 m wide and 0.9 m high from 0.9 m over the floor, a dark recess in it, and the candle.
-    `pier`: no wall there is as high as it (dress): it is a wayside shrine on a stone pier of its own, a slim shaft with
-    a head for the niche under a small cap (a pier of one width read as a plain grey post). The pier goes down to the
-    lowest ground under its corners (`soil(x, y)`): moved to the face of a low wall it stood past the floor of its place, and half of its foot hung in the air."""
+    """A wayside shrine, one form on the whole island: a little house of pale stone, open to the front, under a gable of red tiles, a candle and a cup of flowers in it. On a wall it stands
+    on a bracket of stone; `pier`: no wall there is as high as it (dress), and it stands on a shaft of laid stone, down to the lowest ground under its corners (`soil(x, y)`).
+    Rejected: a dark box on a grey post, which was taken for a meter or a letter box."""
+    nx, ny = facing
+    at = G.At(mesh, (x, y, z), math.atan2(nx, -ny))                                     # u along the wall, -v out of it
+    pale, deep = tone(P['stone'], 1.06), 0.40
     if pier:
-        nx, ny = facing
-        foot = min([z] + [soil(x - ny * a + nx * o, y + nx * a + ny * o) - PIER_SUNK for a in (-0.23, 0.23) for o in (0.0, 0.3)])
-        on_wall(mesh, 'stone', x, y, foot, facing, 0.46, 0.3, z + 0.9 - foot, tone(P['stone'], 0.82), solid=False)
-        on_wall(mesh, 'stone', x, y, z + 0.9, facing, 0.76, 0.3, 0.96, tone(P['stone'], 0.82), solid=False)
-        on_wall(mesh, 'stone', x - facing[0] * 0.05, y - facing[1] * 0.05, z + 1.86, facing, 0.94, 0.52, 0.1, tone(P['stone'], 0.95), solid=False)
+        foot = min([z] + [soil(x - ny * a + nx * o, y + nx * a + ny * o) - PIER_SUNK for a in (-0.26, 0.26) for o in (0.0, 0.42)])
+        at.box('masonry', -0.26, 0.26, -0.42, 0.0, foot - z, 0.88, tone(P['stone'], 0.95))
         round_it = [(x - ny * a + nx * o, y + nx * a + ny * o) for a in np.linspace(-0.6, 0.6, 7) for o in np.linspace(-0.3, 0.7, 6)]
         with mesh.collider():                                                                            # one body for all of it, so high that nobody steps on its roof from the bank behind
-            on_wall(mesh, 'stone', x, y, foot, facing, 0.76, 0.44, stop_top(z + 1.96, round_it, soil) - foot, P['stone'], solid=True)
-        x, y = x + facing[0] * 0.3, y + facing[1] * 0.3
-    on_wall(mesh, 'stone', x, y, z + 0.9, facing, 0.7, 0.14, 0.9, tone(P['stone'], 0.9), solid=False)
-    on_wall(mesh, 'plaster', x + facing[0] * 0.14, y + facing[1] * 0.14, z + 1.1, facing, 0.4, 0.04, 0.4, (0.2, 0.18, 0.2), solid=False)
-    glow(mesh, x + facing[0] * 0.2, y + facing[1] * 0.2, z + 1.15, 0.1, (1.0, 0.72, 0.4))
+            on_wall(mesh, 'stone', x, y, foot, facing, 0.76, 0.44, stop_top(z + 1.9, round_it, soil) - foot, P['stone'], solid=True)
+    else:
+        at.box('stone', -0.22, 0.22, -0.26, 0.0, 0.72, 0.88, tone(P['stone'], 0.95))
+    at.box('stone', -0.38, 0.38, -deep - 0.06, 0.0, 0.88, 0.96, P['stone'])                      # the sill, the two cheeks, the back, the head
+    for s in (-1, 1):
+        at.box('stone', *sorted((s * 0.34, s * 0.25)), -deep, 0.0, 0.96, 1.46, pale)
+    at.box('stone', -0.25, 0.25, -0.06, 0.0, 0.96, 1.46, (0.56, 0.42, 0.34))
+    at.box('stone', -0.34, 0.34, -deep, 0.0, 1.46, 1.54, pale)
+    tile = P['roof'][0]
+    at.quad('stone', (-0.34, -deep, 1.54), (0.34, -deep, 1.54), (0.0, -deep, 1.76), (0.0, -deep, 1.76), pale)
+    for s in (-1, 1):                                                                            # the two slopes of the roof, a slab each
+        a, b = (s * 0.46, 1.50), (0.0, 1.80)
+        for w, col in ((0.0, tile), (-0.045, tone(tile, 0.8))):
+            q = [(a[0], -deep - 0.08, a[1] + w), (a[0], 0.0, a[1] + w), (b[0], 0.0, b[1] + w), (b[0], -deep - 0.08, b[1] + w)]
+            at.quad('roof', *(q if (s > 0) == (w == 0.0) else q[::-1]), col)
+        q = [(a[0], -deep - 0.08, a[1] - 0.045), (b[0], -deep - 0.08, b[1] - 0.045), (b[0], -deep - 0.08, b[1]), (a[0], -deep - 0.08, a[1])]
+        at.quad('roof', *(q if s < 0 else q[::-1]), tone(tile, 0.9))
+        q = [(a[0], 0.0, a[1] - 0.045), (a[0], -deep - 0.08, a[1] - 0.045), (a[0], -deep - 0.08, a[1]), (a[0], 0.0, a[1])]
+        at.quad('roof', *(q if s < 0 else q[::-1]), tone(tile, 0.9))
+    at.lathe('plaster', 0.06, -0.2, ((0.035, 0.96), (0.035, 1.07), (0.0, 1.07)), (0.95, 0.91, 0.80), n=8)
+    glow(mesh, *at.pt(0.06, -0.2, 1.075), 0.05, (1.0, 0.72, 0.4))
+    at.lathe('trim', -0.14, -0.22, ((0.03, 0.96), (0.045, 1.04), (0.0, 1.04)), G.GLAZE[0], n=8)
+    G.bouquet(at.sub(-0.14, -0.22, 1.0), 0.07, G.BLOOMS[int(rng.integers(4))], rng)
 
 
 def ledger_desk(mesh, x, y, z, rng, ang=0.0, **_):      # (the keyword against_wall of the table goes to **_)
@@ -434,13 +460,6 @@ def sign(mesh, x, y, z, rng, facing=(0.0, -1.0), **_):
     """A shop sign on a bracket from a wall: an iron arm out of the face, a board hung from its end."""
     on_wall(mesh, 'iron', x, y, z + 2.3, facing, 0.06, 0.9, 0.06, P['dark'])
     on_wall(mesh, 'wood', x + facing[0] * 0.8, y + facing[1] * 0.8, z + 1.6, facing, 0.9, 0.05, 0.55, tone(P['wood'], 0.7))
-
-
-def gate(mesh, x, y, z, rng, floor_at=None, **_):
-    """A gate of two posts, open. Each post stands on the floor under itself (from one floor for both, one post hung in the air on a slope)."""
-    for sx in (-0.7, 0.7):
-        post(mesh, 'wood', x + sx, y, floor_at(x + sx, y) if floor_at else z, 1.4, 0.07, tone(P['wood'], 0.8))
-    box(mesh, 'wood', x - 0.7, y - 0.4, z + 0.3, 0.06, 0.8, 0.9, tone(P['wood'], 0.9), solid=False)
 
 
 def ladders_baskets(mesh, x, y, z, rng, **_):
@@ -457,17 +476,29 @@ def ladders_baskets(mesh, x, y, z, rng, **_):
 
 
 def well(mesh, x, y, z, rng, soil=None, **_):
-    """A well in a court: a stone ring, a post and a beam, a bucket on its rope (the rope is a line)."""
+    """A well in a court: a round wall under a coping, the dark water in it, two posts with a roof of tiles over the windlass, a bucket on its rope and another on the coping."""
     round_it = [(x + r * math.cos(a), y + r * math.sin(a)) for r in (0.8, 1.0) for a in np.linspace(0.0, 2.0 * math.pi, 16, endpoint=False)]
     with mesh.part('stone'), mesh.collider():
         mesh.cyl((x, y), 0.8, 0.8, z, stop_top(z, round_it, soil), P['stone'], n=12)
-    with mesh.part('stone', False):
-        mesh.cyl((x, y), 0.8, 0.8, z, z + 0.85, tone(P['stone'], 0.9), n=12, capcol=tone(P['stone'], 0.6))
-    for sx in (-0.7, 0.7):
-        post(mesh, 'wood', x + sx, y, z + 0.8, 1.7, 0.06, tone(P['wood'], 0.75))
-    box(mesh, 'wood', x, y, z + 2.45, 1.6, 0.1, 0.1, tone(P['wood'], 0.75), solid=False)
-    box(mesh, 'wood', x, y, z + 1.6, 0.3, 0.3, 0.3, tone(P['wood'], 0.9), solid=False)
-    box(mesh, 'cloth', x, y, z + 1.9, 0.02, 0.02, 0.55, (0.5, 0.44, 0.34), solid=False)
+    at, wood, tile = G.At(mesh, (x, y, z)), tone(P['wood'], 0.95), P['roof'][0]
+    at.lathe('masonry', 0.0, 0.0, ((0.80, -0.2), (0.78, 0.74)), tone(P['stone'], 0.95), n=20)
+    at.lathe('stone', 0.0, 0.0, ((0.78, 0.74), (0.86, 0.74), (0.86, 0.85), (0.56, 0.85), (0.56, 0.35)), P['stone'], n=20)
+    at.lathe('stone', 0.0, 0.0, ((0.56, 0.35), (0.0, 0.35)), (0.10, 0.15, 0.17), n=20)
+    for s in (-1, 1):
+        at.box('wood', s * 0.70 - 0.05, s * 0.70 + 0.05, -0.05, 0.05, 0.85, 2.25, wood)
+        for w, col in ((0.0, tile), (-0.05, tone(tile, 0.8))):                                       # the roof's two slopes, over and under
+            q = [(-0.95, s * 0.62, 2.12 + w), (0.95, s * 0.62, 2.12 + w), (0.95, 0.0, 2.5 + w), (-0.95, 0.0, 2.5 + w)]
+            at.quad('roof', *(q if (s < 0) == (w == 0.0) else q[::-1]), col)
+        q = [(-0.95, s * 0.62, 2.07), (0.95, s * 0.62, 2.07), (0.95, s * 0.62, 2.12), (-0.95, s * 0.62, 2.12)]
+        at.quad('wood', *(q if s < 0 else q[::-1]), tone(wood, 0.8))
+        for e in (-1, 1):
+            at.bar('wood', (e * 0.70, 0.0, 2.38), (e * 0.70, s * 0.5, 2.10), 0.03, wood)
+    at.bar('wood', (-0.72, 0.0, 1.72), (0.72, 0.0, 1.72), 0.055, tone(wood, 1.1), n=9)
+    at.line('iron', ((0.72, 0.0, 1.72), (0.86, 0.0, 1.72), (0.86, 0.0, 1.48), (0.98, 0.0, 1.48)), 0.014, P['dark'])
+    at.bar('cloth', (0.0, 0.0, 1.70), (0.0, 0.0, 1.28), 0.012, (0.62, 0.54, 0.40), n=4)
+    for u, v, w in ((0.0, 0.0, 0.98), (-0.45, -0.54, 0.85)):
+        at.lathe('wood', u, v, ((0.0, w), (0.10, w), (0.135, w + 0.24), (0.12, w + 0.24), (0.115, w + 0.19), (0.0, w + 0.19)), tone(wood, 1.15), n=12)
+        at.line('iron', [(u + 0.13 * math.cos(a), v, w + 0.22 + 0.12 * math.sin(a)) for a in np.linspace(0.0, math.pi, 7)], 0.007, P['dark'], n=4)
 
 
 def beehives(mesh, x, y, z, rng, **_):
@@ -534,9 +565,9 @@ def candles(mesh, x, y, z, rng, facing=(0.0, -1.0), pier=False, **_):
 
 
 BUILDERS = {k: v for k, v in dict(well=well, beehives=beehives, oilskins=oilskins, pews=pews, altar=altar, tally=tally, candles=candles, table_supper=table_supper, planters=planters,
-                                  washing_line=washing_line, nets_hung=nets_hung, paper_lanterns=paper_lanterns, nest=nest, mole_lamp=mole_lamp, lamp_stand=lamp_stand, stall=stall, barrels=barrels,
+                                  washing_line=washing_line, paper_lanterns=paper_lanterns, nest=nest, mole_lamp=mole_lamp, lamp_stand=lamp_stand, stall=stall, stall_wreck=stall_wreck, barrel_down=barrel_down, barrels=barrels,
                                   rings=rings, rope_coil=rope_coil, cradle=cradle, cat_saucer=cat_saucer, bench=bench, garland_bench=garland_bench, pew_garlands=pew_garlands, trough=trough, net_mender=net_mender, stone_pile=stone_pile, crates=crates,
-                                  shrine=shrine, ledger_desk=ledger_desk, sign=sign, gate=gate, ladders_baskets=ladders_baskets).items()}
+                                  shrine=shrine, ledger_desk=ledger_desk, sign=sign, ladders_baskets=ladders_baskets).items()}
 
 # the scenes that carry a light: prop -> (height, range, intensity)
 LIT = dict(candles=(1.1, 5.0, 5.0), table_supper=(1.75, 10.0, 4.9), shrine=(1.3, 5.0, 6.0), mole_lamp=(2.9, 12.0, 14.0))
@@ -550,7 +581,7 @@ LIT = dict(candles=(1.1, 5.0, 5.0), table_supper=(1.75, 10.0, 4.9), shrine=(1.3,
 STAND, WALL, SPAN = 'stand', 'wall', 'span'
 PIER_SUNK = 0.1                    # UNITS: metres: how far the pier of a shrine goes into the lowest ground under it
 PIER = ('shrine', 'candles')       # what stands on a stone pier of its own where no wall is as high as it: a wayside shrine, a ledge of candles
-MOUNT = dict(shrine=WALL, sign=WALL, tally=WALL, candles=WALL, washing_line=SPAN, nets_hung=SPAN)
+MOUNT = dict(shrine=WALL, sign=WALL, tally=WALL, candles=WALL, washing_line=SPAN)
 
 
 def snap_to_wall(x, y, walls, reach=1.5):

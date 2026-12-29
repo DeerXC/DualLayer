@@ -11,7 +11,7 @@ from shapely.strtree import STRtree
 from .. import land, terrain as T, spec
 from ..geo import seeded
 from ..mesh import P
-from . import flights, floors, goods as G, roofs
+from . import flights, floors, goods as G
 from .blocks import tone
 from .boulders import stone as broken_stone
 from .fair import crate_stack
@@ -58,7 +58,9 @@ def cemetery(mesh, H, rng, t):
         path = next(w for w in t['ways'] if w['id'] == 'cemetery')
         pz = float(path['z'][int(np.argmin(np.hypot(*(np.asarray(path['p']) - g['c']).T)))])
         z0 = min(pz, T.height_at(H, *g['c'])) - 0.2
-        mesh.box((g['c'][0], g['c'][1], 0.5 * (z0 + pz + g['top'])), (g['size'][0], g['size'][1], pz + g['top'] - z0), g['ang'], wall)
+        with mesh.part('masonry'):
+            mesh.box((g['c'][0], g['c'][1], 0.5 * (z0 + pz + g['top'] - 0.1)), (g['size'][0], g['size'][1], pz + g['top'] - 0.1 - z0), g['ang'], wall)
+        mesh.box((g['c'][0], g['c'][1], pz + g['top'] - 0.05), (g['size'][0] + 0.1, g['size'][1] + 0.1, 0.1), g['ang'], P['stone'])
 
 
 def north_landing(mesh):
@@ -616,29 +618,40 @@ def cheek(mesh, base, thick, ends, tops, col, capcol):
             mesh.quad((*b0, z1 - t), (*b1, z1 - t), (*b1, z1), (*b0, z1), col_)
 
 
-BLOCK = {'upperarch_s': 'net', 'm_ruin': 'house'}   # the closed ways (ways.py) that a block stands across
+BLOCK = {'upperarch_s': 'gate', 'm_ruin': 'house'}   # the closed ways (ways.py) that a block stands across
 
 
-def drying_nets(mesh, at, way, z, wide):
-    """Nets hung to dry across a lane that goes along `way`: three tarred poles, a rope with floats from pole to pole, and a net of crossed cords in each bay down to the ground. Nobody
-    pushes through them: the solid is a thin wall in their plane, not drawn, over the height of a jump."""
-    look, across = spec.LANE_NETS, np.array([-math.sin(way), math.cos(way)])
-    with mesh.collider():
-        with mesh.part('cloth'):
-            mesh.box((*at, z + 0.5 * look['stop'] - 0.3), (0.16, wide, look['stop'] + 0.6), way, G.NET)
-    ends = [np.asarray(at) + across * wide * k for k in (-0.5, 0.0, 0.5)]
-    top = z + look['rope']
-    for k, p in enumerate(ends):
-        lean = (0.05, -0.03, 0.06)[k] * np.array([math.cos(way), math.sin(way)])
-        with mesh.part('wood', False):
-            mesh.tube((*p, z - 0.6), (*(p + lean), top + look['over'] - 0.05 * k), 0.065, 0.05, tone(P['dark'], 1.2), n=8)
-    for a, b in zip(ends, ends[1:]):
-        roofs.rope_with_floats(mesh, a, b, top)
-        G.net(G.At(mesh, (*(0.5 * (a + b)), top - 0.02), way + 0.5 * math.pi), float(np.linalg.norm(b - a)) - 0.1, look['rope'] - 0.05, spec.NETS['sag'], look['mesh'])
+def lane_gate(mesh, at, way, z, wide):
+    """The gate that shuts a lane which goes along `way` (spec.LANE_GATE): laid stone from side to side, a door of planks in it, shut, on both its faces."""
+    g = spec.LANE_GATE
+    f = G.At(mesh, (*at, z), way + 0.5 * math.pi)
+    half, t, (dw, dh) = 0.5 * wide, 0.5 * g['thick'], (0.5 * g['door'][0], g['door'][1])
+    stone, wood = tone(P['stone'], 0.95), tone(G.PLANK, 0.85)
+    with mesh.collider(), mesh.part('stone'):
+        mesh.box((*at, z + 0.5 * g['stop'] - 0.3), (0.3, wide, g['stop'] + 0.6), way, P['stone'])
+    for u0, u1, w0 in ((-half, -dw, -0.6), (dw, half, -0.6), (-dw, dw, dh)):
+        f.box('masonry', u0, u1, -t, t, w0, g['high'], stone)
+    f.box('stone', -half, half, -t - g['lip'], t + g['lip'], g['high'], g['high'] + g['cap'], P['stone'])
+    long, low, thin = g['wing']
+    for s in (-1, 1):                                                       # the garden wall it stands in
+        u0, u1 = sorted((s * half, s * (half + long)))
+        x, y, _z = f.pt(0.5 * (u0 + u1), 0.0, 0.0)
+        with mesh.collider(), mesh.part('stone'):
+            mesh.box((x, y, z + 0.5 * g['stop'] - 0.8), (thin, long, g['stop'] + 1.6), way, stone)
+        f.box('masonry', u0, u1, -0.5 * thin, 0.5 * thin, -1.6, low, stone)
+        f.box('stone', u0, u1, -0.5 * thin - g['lip'], 0.5 * thin + g['lip'], low, low + g['cap'], P['stone'])
+    n = max(1, round(2 * dw / g['plank']))
+    for s in (-1, 1):
+        v = sorted((s * (t - 0.10), s * (t - 0.14)))
+        for k in range(n):
+            f.box('wood', -dw + 2 * dw * k / n + 0.005, -dw + 2 * dw * (k + 1) / n - 0.005, *v, 0.02, dh, tone(wood, (0.94, 1.04)[k % 2]))
+        for w in (0.35, dh - 0.45):
+            f.box('iron', -dw, dw - 0.12, *sorted((s * (t - 0.10), s * (t - 0.085))), w, w + 0.07, P['dark'])
+        f.bar('iron', (dw - 0.2, s * (t - 0.07), 1.0), (dw - 0.2, s * (t - 0.07), 1.16), 0.018, P['dark'])
 
 
 def emit(mesh, t, art=()):
-    """What stands across a closed way: nets hung to dry, or a house. A house whose way is in `art` (spec.ART pieces) is drawn by its art: its solid stays,
+    """What stands across a closed way: a wall with a shut gate, or a house. A house whose way is in `art` (spec.ART pieces) is drawn by its art: its solid stays,
     as the collider."""
     for w in t['ways']:
         kind = BLOCK.get(w['id'])
@@ -655,7 +668,7 @@ def emit(mesh, t, art=()):
         p = w['p'][i]; d = w['p'][min(i + 2, len(w['p']) - 1)] - w['p'][max(i - 2, 0)]
         ang = math.atan2(d[1], d[0])
         z = float(w['z'][i])
-        drying_nets(mesh, p, ang, z, w['w'] + 1.2)
+        lane_gate(mesh, p, ang, z, w['w'] + 1.2)
 
 
 def fallen_house(mesh, w):

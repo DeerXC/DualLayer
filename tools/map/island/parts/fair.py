@@ -162,7 +162,7 @@ def hung(mesh, faces, ground):
     """The bunting (spec.FAIR_LINES) and the quay's bulbs (spec.FAIR bulb), each held by what is drawn. `faces`: drawn.Faces; `ground(x, y, z, below,
     above)`: the floor near a place (world.objects). Returns the names of the lines an end of which found neither a wall nor a floor: the checks hold it empty."""
     f = spec.FAIR
-    homeless = []
+    homeless, poles = [], set()                                                    # (two lines may share a pole)
     for k, (a, b, sag) in enumerate(spec.FAIR_LINES):
         ends = []
         for e, other in ((np.array(a, float), np.array(b, float)), (np.array(b, float), np.array(a, float))):
@@ -178,8 +178,10 @@ def hung(mesh, faces, ground):
             at = ground(e[0], e[1], e[2] - 0.5 * (lo + hi), below=0.5 * (hi - lo), above=0.5 * (hi - lo))
             if at is None:
                 break
-            with mesh.part('wood', True):                                              # no wall: a fair pole from the floor, which stops the body and the camera
-                mesh.cyl((at[0], at[1]), 0.07, 0.05, at[2], e[2] + 0.15, spec.FAIR['wood'], n=8)
+            if (round(at[0], 1), round(at[1], 1)) not in poles:                        # no wall: a fair pole from the floor, which stops the body and the camera
+                with mesh.part('wood', True):
+                    mesh.cyl((at[0], at[1]), 0.07, 0.05, at[2], e[2] + 0.15, spec.FAIR['wood'], n=8)
+                poles.add((round(at[0], 1), round(at[1], 1)))
             ends.append(np.array([at[0], at[1], e[2]]))
         if len(ends) < 2:
             homeless.append('fair line %d' % k)
