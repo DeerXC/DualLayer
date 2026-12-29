@@ -331,7 +331,7 @@ PLANTS = dict(
             # low shrubs on the narrow verges of the keeper's path
             ('shrub', 4.1, 16.7, 0.65), ('shrub', 4.5, 19.0, 0.6), ('shrub', 13.9, 15.8, 0.65),
             ('shrub', 41.2, 9.1, 0.7), ('shrub', 43.0, 10.6, 0.8),      # the slope beside the top of the olive path, where `bare` keeps the trees off
-            ('pine', -13.75, 30.0, 0.9), ('shrub', -18.4, 29.6, 0.8),      # over the wall under the father's bench
+            ('shrub', -18.4, 29.6, 0.8),      # over the wall under the father's bench
             # olives where the banks of the courts (DESIGN 7.2) and the north valley are gentle enough
             ('olive', -40.7, -0.7, 0.93), ('olive', -42.7, -1.2, 0.87), ('olive', -1.6, 41.7, 0.93), ('olive', -6.3, 40.45, 0.9), ('olive', -2.9, 45.4, 1.0),
             ('olive', -5.6, 46.9, 1.07), ('olive', 11.7, 46.8, 1.0),
