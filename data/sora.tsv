@@ -4,8 +4,8 @@
 #   points  her feet, x y z in metres in the game's axes, with ; between two points. The last point lies beside the ways Nagi needs: she
 #           stays there, and until the finale Nagi comes no nearer than [sight] stop_distance
 # The first point is where she sets off, not across the way that Nagi comes: the two then wait for each other (test_route walks out of each photo).
-# The ways are those test_route prints for the night, without the points that lie within 0.45 m of the line between their neighbours.
-N1	6.5 39 18; 6 37.4 20; 3.5 35.6 20.5; 3.5 35.7 21; 2.5 35.2 21; 2 34.8 22; 0.5 34 22; 0.5 34 22.5; -3.5 31.8 22.5; -3.5 31.8 22; -5.5 30.8 22; -6.5 30.1 21; -11.5 27.8 21; -13.5 25.9 24; -13.5 24 27.5; -10 21.3 31; -10 20.4 33; -20.5 18.9 33; -22.5 19.5 33; -24.5 21.1 33.5; -24.5 21.1 35; -26.5 22 34.5; -28 22.1 33.5; -29 22.3 28.5; -30 22.7 28; -30.5 23.2 26; -31.5 23.4 26; -31.5 24.9 22.5; -31.5 25 19; -36 25 19; -36 24.8 12.5; -32 24.6 12
-N2	-8 1 -25; -8 1 -26; -14.5 1 -26; -14.5 1 -26.5; -27.5 1 -26.5; -30.5 0.1 -26.5; -30.5 0.1 -24
-N3	14 17.1 6; 18.5 17.3 6; 24 15.9 6; 24 15.9 7
+# The ways lie on the lanes of the map (tools/map/island/ways.py), with the heights of the ground there; test_island checks them, since she walks along the points as they are.
+N1	6.6 38.9 18.2; 6.8 38.6 19; 6.9 37.9 19.5; 7.1 37.9 20.3; 6.4 37.1 21.1; 6 37.1 21.4; 4.3 36 22.4; 1.5 34.4 23.3; -1.5 33 23.4; -4 32 23.1; -7.3 30.2 21.9; -9.4 29.1 20.6; -10.9 28.7 20.9; -11.2 28.3 21; -11.5 28.3 21.4; -11.6 27.9 21.6; -12.5 27.2 22.9; -13.8 24.5 27.2; -10.2 21.4 31.4; -10.1 20.9 32.5; -10 20.2 32.7; -10 20.2 33; -15.2 20.2 33.2; -20.1 20.2 34.4; -25 20.2 34.6; -28.9 20.2 33.7; -32.4 20.4 31.7; -33.7 20.8 29; -34.5 22 26; -34 23.2 22.5; -33.4 24.6 13.2; -32.6 24.6 9.6; -28 24.6 -0.5
+N2	-8 1 -25; -8 1 -26; -14.5 1 -26; -14.5 1 -26.5; -27 1 -27; -28 0.9 -27; -28.8 0.2 -27.2; -30.5 0 -27.5
+N3	14 17 6; 15.5 17.4 7; 17 16.8 7; 21.5 14.9 7; 25.5 13.2 7; 28.5 13.2 11
 N6	-31 24.6 3; -31 24.7 11.5

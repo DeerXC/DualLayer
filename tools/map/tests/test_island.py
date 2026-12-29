@@ -457,6 +457,18 @@ class IslandTest(unittest.TestCase):
             before = (along > 0.5) & (along < line.length - 0.5) & (mid[:, 2] < pc["top"].max())        # (at its ends the rock closes up to it)
             self.assertGreater(shapely.distance(line, points[before]).min(initial=9.0), 0.3, pc["p"][0])
 
+    def test_sora_walks_on_the_ground(self):
+        """The points of data/sora.tsv and the lines between them keep within 1 m of the ground (a step of a stair is no more): she walks along them as they are, so a ground that was changed under
+        them left her in the air or in the hill."""
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "data", "sora.tsv"), encoding="utf-8") as file:
+            rows = [line.rstrip("\n").split("\t") for line in file if line[0] == "N"]
+        self.assertEqual(len(rows), 4)
+        for photo, points in rows:
+            p = np.array([[float(v) for v in point.split()] for point in points.split(";")])
+            for a, b in zip(p, p[1:]):
+                for x, y, z in np.linspace(a, b, 2 + int(4 * np.linalg.norm(b - a))):
+                    self.assertLess(abs(y - self.t["Hc"][terrain.cell(x, z)]), 1.0, (photo, round(x, 1), round(z, 1)))
+
     def test_a_free_end_of_a_wall_of_a_cut_goes_into_the_bank(self):
         """As it is built, a wall of a cut that ends in the open goes round a corner (cutwalls.winged): its last point lies in the bank, or the bank could not be reached in `turn` m; the
         line that was planned is kept."""
