@@ -344,7 +344,7 @@ prompt::Shown TownSession::KeyPrompt(const Frame& frame, bool lineShown) const
     const bool active = free && m_scene.Camera().Reach() <= 0.0f; // the camera in her hands: E does nothing
     const bool offerMap = !m_opening && !m_beat.Playing() && m_ending.empty() && !m_mapOpened && m_walkSeconds >= kMapOfferSeconds &&
                           m_walkSeconds < kMapOfferSeconds + kMapOfferStays;
-    const bool told = free && !m_shot.Active(); // what is only told waits for the shot of a photo to end
+    const bool told = free && !m_shot.Active() && !m_gpu.models.Switching(); // what is only told waits for a shot, and for the print whose caption stands in its place
     prompt::Asked now;
     now.talking = m_talk.Running();
     now.lineRead = m_talk.LineRead();

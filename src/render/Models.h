@@ -259,6 +259,10 @@ class Models
     /// `shape`: Print for the way into a photo.
     bool GoTo(const scene::Scenery& target, float seconds, LayerRipple::Shape shape = LayerRipple::Shape::Round);
     /// The time of a ripple from the config ([ripple] seconds).
+    float RippleOpened() const
+    {
+        return m_ripple.Opened();
+    }
     float RippleSeconds() const
     {
         return m_rippleSeconds;

@@ -166,7 +166,7 @@ struct RippleConstants
     float distortion;
     float mask[2];   // ripple.hlsl MaskPS: +1 keeps the outside, -1 the inside; the margin past the edge (screen heights)
     DirectX::XMFLOAT3 glowColor; // linear
-    float print;     // ripple.hlsl: 1 the square print with its white edge (LayerRipple::Shape::Print), 0 the circle
+    float print;     // ripple.hlsl: 1 and the part passed of a square print (LayerRipple::Shape::Print), 0 the circle
 };
 
 // KEEP IN SYNC: cbuffer Lamps in shaders/frame.hlsli and kMaxLamps in render/Lights.h.

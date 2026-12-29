@@ -141,7 +141,7 @@ void TestMonotonic()
     CHECK(last > 0.99f);                              // it was almost fully open before it finished
 }
 
-/// The way into a photo: the print stands, then comes nearer, ever faster, and is the whole picture at the end.
+/// The way into a photo: the print stands, then comes nearer, ever faster, and is the whole picture before its time is over.
 void TestPrint()
 {
     dl::LayerRipple r;
@@ -150,7 +150,7 @@ void TestPrint()
     CHECK(r.Opens() == dl::LayerRipple::Shape::Print && Near(r.Opened(), 0.0f));
     float last = 0.0f;
     float step = 0.0f;
-    for (int i = 0; i < 70; ++i)
+    for (int i = 0; i < 57; ++i)
     {
         r.Update(0.01f);
         CHECK(r.Opened() - last >= step - 1e-4f);
@@ -158,6 +158,8 @@ void TestPrint()
         last = r.Opened();
     }
     CHECK(last > 0.6f && last < 1.0f);
+    r.Update(0.05f); // it fills the screen, and the eye still gets used to the light
+    CHECK(r.Active() && Near(r.Opened(), 1.0f) && r.Passed() > dl::LayerRipple::kFills);
     r.Update(0.2f);
     CHECK(!r.Active() && r.OnScreen() == SceneryOf(Moment::Noon));
     CHECK(r.GoTo(SceneryOf(Moment::Night), 1.0f) && r.Opens() == dl::LayerRipple::Shape::Round); // the way back is the circle

@@ -18,6 +18,7 @@ namespace
 {
 
 constexpr float kLetGoSeconds = 0.6f;  // UNITS: seconds from her eye out to behind her, once the moment has opened
+constexpr float kLetGoFirst = 1.4f;    // UNITS: seconds, the same out of the first photo
 constexpr char kLineBack[] = "THE LINE IS TOO SHORT: BACK TO ITS PLACE"; // a row of data/text_ja.tsv
 constexpr char kLineFell[] = "THE LINE IS TOO SHORT: IT FELL"; // the same, in the evening
 constexpr char kTinBox[] = "tin box"; // the thing of the map
@@ -218,11 +219,14 @@ void TownSession::PlayScene(Frame& frame)
     }
     if (!m_gpu.models.Switching())
     {
-        constexpr float kPast = 0.20f; // UNITS: radians: as the view leaves her eye it turns this much, so that her head is not before
-                                       // what the photo shows. TUNE: 0.15 .. 0.3
+        // as the view leaves her eye it turns this much, so that her head is not before what the photo shows; the first time round to her
+        // side and level, for what she makes of it to be seen. UNITS: radians. TUNE: 0.15 .. 0.3; 0.7 .. 1.2
+        const float past = m_firstStep ? 1.0f : 0.20f;
+        constexpr float kLevel = -0.16f; // UNITS: radians
         const float before = m_eyeHeld;
-        m_eyeHeld = std::max(0.0f, m_eyeHeld - frame.dt / kLetGoSeconds);
-        m_camera.SetPose(m_camera.Position(), m_camera.Yaw() + kPast * (before - m_eyeHeld), m_camera.Pitch());
+        m_eyeHeld = std::max(0.0f, m_eyeHeld - frame.dt / (m_firstStep ? kLetGoFirst : kLetGoSeconds));
+        const float level = m_firstStep && before > 0.0f ? (kLevel - m_camera.Pitch()) * (1.0f - std::exp(-3.0f * frame.dt)) : 0.0f;
+        m_camera.SetPose(m_camera.Position(), m_camera.Yaw() + past * (before - m_eyeHeld), m_camera.Pitch() + level);
     }
     if (!out.go)
     {
@@ -235,8 +239,9 @@ void TownSession::PlayScene(Frame& frame)
     m_leadLeft = out.to != day::Moment::Night ? 0.0f : m_leadLeft; // what the way back took from her hands is said there
     // no switch runs: `allowed` asks for it. In through the print in the viewfinder, back out by the circle round her
     const bool entersPhoto = out.to != day::Moment::Night;
+    m_firstStep = entersPhoto && m_story && !m_scene.Returned();
     m_printCaption = entersPhoto ? m_book.PhotoCaption(framed) : std::string();
-    m_gpu.models.GoTo(scene::SceneryOf(out.to), m_gpu.models.RippleSeconds() * (entersPhoto ? LayerRipple::kPrintLonger : 1.0f),
+    m_gpu.models.GoTo(scene::SceneryOf(out.to), m_gpu.models.RippleSeconds() * (!entersPhoto ? 1.0f : m_firstStep ? LayerRipple::kPrintFirst : LayerRipple::kPrintLonger),
                       entersPhoto ? LayerRipple::Shape::Print : LayerRipple::Shape::Round);
     if (out.place)
     {

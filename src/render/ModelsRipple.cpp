@@ -97,7 +97,7 @@ RippleConstants Models::RippleOfFrame(const D3D11_VIEWPORT& viewport) const
         ripple.ringWidth = square.edge;
         ripple.distortion = square.foot; // nothing is bent at a print: the slot has the paper below it
         ripple.mask[1] = 2.0f / viewport.Height;
-        ripple.print = 1.0f;
+        ripple.print = 1.0f + (std::max)(m_ripple.Passed(), 0.001f);
     }
     return ripple;
 }

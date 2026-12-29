@@ -29,7 +29,9 @@ class LayerRipple
         Print
     };
     static constexpr float kStands = 0.5f;      ///< the part of the time in which the print only stands there: its caption is read. TUNE: 0.3 .. 0.6
+    static constexpr float kFills = 0.78f;      ///< and the part after which it fills the screen: the rest is the eye getting used to the light
     static constexpr float kPrintLonger = 1.6f; ///< a print takes this many times the seconds of the circle
+    static constexpr float kPrintFirst = 2.5f;  ///< and the first of a game this many
 
     /// Goes to `target` in `seconds`; 0 (or less) is a cut. False, and nothing changes, while a ripple runs.
     bool GoTo(const scene::Scenery& target, float seconds, Shape shape = Shape::Round)
@@ -100,13 +102,19 @@ class LayerRipple
         return m_shape;
     }
 
+    /// The part of the time that has passed, 0 .. 1.
+    float Passed() const
+    {
+        return m_progress;
+    }
+
     /// How far it has opened, 0 .. 1. The circle is fast at the start and slow at the end, like a wave; the print is slow at the
     /// start and fast at the end, like a thing one walks up to and through.
     float Opened() const
     {
         if (m_shape == Shape::Print)
         {
-            const float gone = std::clamp((m_progress - kStands) / (1.0f - kStands), 0.0f, 1.0f);
+            const float gone = std::clamp((m_progress - kStands) / (kFills - kStands), 0.0f, 1.0f);
             return gone * gone;
         }
         const float rest = 1.0f - std::clamp(m_progress, 0.0f, 1.0f);

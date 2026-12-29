@@ -797,6 +797,12 @@ void TownSession::PlaceEye(const Frame& frame)
             m_camera.SetPose(view.eye, view.yaw, view.pitch);
         }
     }
+    if (m_eyeHeld > 0.0f) // the step through the print: a hand's breadth ahead, with the dip of a step, and back as the view leaves her eye
+    {
+        const float on = m_gpu.models.Switching() ? m_gpu.models.RippleOpened() : 1.0f;
+        const Vec3 at = town::Along(m_camera.Position(), follow::Forward(yaw, 0.0f), 0.16f * on * AtEye());
+        m_camera.SetPose({at.x, at.y - 0.035f * std::sin(3.1415927f * on) * AtEye(), at.z}, m_camera.Yaw(), m_camera.Pitch());
+    }
     m_cut = frame.orbit && !m_shot.Active() ? std::max(0.0f, m_cut - m_boom * AtEye()) : 0.0f; // the eye goes forward, the wall stays
     if (m_shot.Active()) // a framed shot (scene/FramedShot.h): the follow pose is kept under it, the view mixed toward it
     {
