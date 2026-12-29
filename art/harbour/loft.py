@@ -26,8 +26,8 @@ T = L["thick"]
 U0, U1, V0, V1 = L["u0"], L["u1"], L["v0"], L["v1"]
 IU0, IU1, IV0, IV1 = U0 + T, U1 - T, V0 + T, V1 - T              # the room inside the walls
 
-TAR = (0.30, 0.26, 0.23)                                         # tarred boards: a dark middle value
-BATTEN = (0.24, 0.21, 0.19)
+TAR = (0.47, 0.41, 0.35)                                         # weathered boards: darker, its gable in the shade read as an open hole in the roof
+BATTEN = (0.38, 0.33, 0.29)
 FLOORBOARD = (0.60, 0.50, 0.38)                                  # raw boards indoors
 ROOF = (0.46, 0.40, 0.35)                                        # the roof's boards and felt: a middle value, never the darkest thing (6.12)
 NETS = (0.34, 0.40, 0.36)                                        # the dark green-grey of a tanned cotton net, a step under the boards' value
@@ -110,10 +110,13 @@ def roof(b, Mm):
     b.quad(Mm["batten"], [(u0, vm, ridge - 0.08), (u1, vm, ridge - 0.08), (u1, v0, Z1 - 0.08), (u0, v0, Z1 - 0.08)])     # the boards under
     b.quad(Mm["batten"], [(u1, vm, ridge - 0.08), (u0, vm, ridge - 0.08), (u0, v1, Z1 - 0.08), (u1, v1, Z1 - 0.08)])     # them, seen from inside
     top = Z1 + (vm - V0) * slope
-    for u in (U0, U1):                                                                                  # the gables over the side walls, both faces
-        pts = [(u, V0, Z1), (u, V1, Z1), (u, vm, top)]
-        b.quad(Mm["tar"], pts)
-        b.quad(Mm["tar"], list(reversed(pts)))
+    for u, out in ((U0, -1), (U1, 1)):                                                                  # the gables over the side walls: two faces a board apart,
+        for w, way in ((u, out), (u - 0.05 * out, -out)):                                               # as two in one place took the light of the inner one
+            pts = [(w, V0, Z1), (w, V1, Z1), (w, vm, top)]
+            b.quad(Mm["tar"], pts if way > 0 else pts[::-1])
+        for k in range(1, 6):                                                                           # the battens over the joints of the boards
+            v = V0 + k * (V1 - V0) / 6
+            b.box(Mm["batten"], min(u, u + 0.03 * out), max(u, u + 0.03 * out), v - 0.03, v + 0.03, Z1, Z1 + (vm - V0 - abs(v - vm)) * slope - 0.02)
     b.tube(Mm["batten"], (u0, vm, ridge + 0.03), (u1, vm, ridge + 0.03), 0.06, n=4)                    # the ridge board
     for k in range(1, 6):                                                                               # the rolls where the strips of felt meet
         u = u0 + k * (u1 - u0) / 6
