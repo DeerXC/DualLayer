@@ -5,6 +5,7 @@
 #include "core/Log.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace dl
 {
@@ -23,8 +24,10 @@ void TownSession::BookKeys(Frame& frame)
     // read always: they remember the keys, so one held down as the book opens does nothing in it
     const bool q = input::PressedOnce('Q', m_bookDown, frame.focused);
     const bool m = input::PressedOnce('M', m_mapDown, frame.focused);
-    const bool on = input::PressedOnce('D', m_pageOnDown, frame.focused);
-    const bool back = input::PressedOnce('A', m_pageBackDown, frame.focused);
+    const bool right = input::PressedOnce(VK_RIGHT, m_rightDown, frame.focused) && !m_book.OnMap(); // there the arrows move the map
+    const bool left = input::PressedOnce(VK_LEFT, m_leftDown, frame.focused) && !m_book.OnMap();
+    const bool on = input::PressedOnce('D', m_pageOnDown, frame.focused) || right;
+    const bool back = input::PressedOnce('A', m_pageBackDown, frame.focused) || left;
     const float width = static_cast<float>(m_gpu.device->Width());
     const float height = static_cast<float>(m_gpu.device->Height());
     const day::Day& day = m_scene.Progress();
@@ -70,8 +73,9 @@ void TownSession::BookKeys(Frame& frame)
         }
         return;
     }
-    if (q || m_window.ConsumeEscape() || (m && m_book.OnMap()))
+    if (q || m_window.ConsumeEscape() || frame.backPressed || (m && m_book.OnMap()))
     {
+        SpendBack(frame);
         CloseBook();
         return;
     }
@@ -92,10 +96,11 @@ void TownSession::BookKeys(Frame& frame)
         m_book.TurnNext();
         m_sound.Play("photo_show");
     }
+    int cx = 0;
+    int cy = 0;
+    bool grabbed = false;
     if (m_window.ConsumeMapClick())
     {
-        int cx = 0;
-        int cy = 0;
         const pages::Page page = m_book.Pages().Current().page;
         const int turned = m_book.Turned();
         const bool inside = m_window.CursorClient(cx, cy);
@@ -116,12 +121,46 @@ void TownSession::BookKeys(Frame& frame)
             {
                 ApplyMapOption(frame, clicked);
             }
+            grabbed = clicked < 0 && map.Inside(static_cast<float>(cx), static_cast<float>(cy));
         }
     }
     if (m_book.OnMap())
     {
         MapKeys(frame);
+        MoveMapByHand(frame, grabbed, cx, cy);
     }
+}
+
+void TownSession::MoveMapByHand(const Frame& frame, bool grabbed, int x, int y)
+{
+    const int width = m_gpu.device->Width();
+    const int height = m_gpu.device->Height();
+    if (grabbed)
+    {
+        m_mapHeld = true;
+        m_mapHeldX = x;
+        m_mapHeldY = y;
+    }
+    m_mapHeld = m_mapHeld && frame.focused && input::IsDown(VK_LBUTTON);
+    const bool pointer = !m_run.Active() && m_window.CursorClient(x, y);
+    if (m_mapHeld && pointer)
+    {
+        const MapFrame map = ComputeMapFrame(width, height, MakeMapScene(frame));
+        m_mapPanX -= static_cast<float>(x - m_mapHeldX) / map.Scale(); // the paper goes with the hand
+        m_mapPanZ += static_cast<float>(y - m_mapHeldY) / map.Scale();
+        m_mapHeldX = x;
+        m_mapHeldY = y;
+    }
+    MapWindow window{m_mapZoom, m_mapPanX, m_mapPanZ};
+    if (frame.wheel != 0.0f)
+    {
+        const float zoom = std::clamp(m_mapZoom * std::pow(kMapZoomStep, frame.wheel), 1.0f, 4.0f);
+        window = ZoomedAt(width, height, MakeMapScene(frame), zoom, pointer ? static_cast<float>(x) : -1.0f, static_cast<float>(y));
+    }
+    window = Held(width, height, MakeMapScene(frame), window);
+    m_mapZoom = window.zoom;
+    m_mapPanX = window.panX;
+    m_mapPanZ = window.panZ;
 }
 
 void TownSession::MapKeys(const Frame& frame)
@@ -224,6 +263,7 @@ void TownSession::OpenBook(bool map)
     m_mapZoom = 1.0f; // the whole town
     m_mapPanX = 0.0f;
     m_mapPanZ = 0.0f;
+    m_mapHeld = false;
     m_wasCaptured = m_window.MouseCaptured();
     m_window.SetMouseCaptured(false); // the pointer is free: it picks and marks
     m_window.SetCaptureAllowed(false);

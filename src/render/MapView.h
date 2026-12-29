@@ -136,6 +136,49 @@ inline MapFrame ComputeMapFrame(int width, int height, const MapScene& s)
     return f;
 }
 
+/// The part of the island that the paper shows.
+struct MapWindow
+{
+    float zoom = 1.0f;
+    float panX = 0.0f; ///< UNITS: metres
+    float panZ = 0.0f;
+};
+
+/// `w` with its pan held to where the paper can go. WHY: a pan kept beyond the edge has to come all the way back before the map moves.
+inline MapWindow Held(int width, int height, MapScene s, MapWindow w)
+{
+    s.zoom = w.zoom;
+    s.panX = w.panX;
+    s.panZ = w.panZ;
+    const MapFrame f = ComputeMapFrame(width, height, s);
+    s.zoom = 1.0f;
+    const MapFrame whole = ComputeMapFrame(width, height, s);
+    if (!f.valid || !whole.valid)
+    {
+        return w;
+    }
+    w.panX = f.wx0 + 0.5f * f.extent - (whole.wx0 + 0.5f * whole.extent);
+    w.panZ = f.wz1 - 0.5f * f.Down() - (whole.wz1 - 0.5f * whole.Down());
+    return w;
+}
+
+/// The window of `s` at `zoom`, with the place under the pointer (x, y) left under it as far as the edge of the island allows; off the
+/// paper its middle stays.
+inline MapWindow ZoomedAt(int width, int height, MapScene s, float zoom, float x, float y)
+{
+    const MapFrame before = ComputeMapFrame(width, height, s);
+    const MapWindow now = Held(width, height, s, {s.zoom, s.panX, s.panZ});
+    if (!before.valid || !before.Inside(x, y))
+    {
+        return Held(width, height, s, {zoom, now.panX, now.panZ});
+    }
+    s.zoom = zoom;
+    const float shrink = ComputeMapFrame(width, height, s).extent / before.extent;
+    const float fromX = (x - (before.px + 0.5f * before.size)) / before.Scale(); // metres from the middle to the place, before
+    const float fromZ = -(y - (before.py + 0.5f * before.high)) / before.Scale();
+    return Held(width, height, s, {zoom, now.panX + fromX * (1.0f - shrink), now.panZ + fromZ * (1.0f - shrink)});
+}
+
 /// Where button `k` is: x, y, width, height in pixels.
 inline void MapOptionRect(const MapFrame& f, int k, float& x, float& y, float& w, float& h)
 {

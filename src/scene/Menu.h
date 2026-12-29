@@ -478,6 +478,16 @@ class Menu
         return Action::None;
     }
 
+    /// The row under the cursor is a bar: the wheel and a held arrow move it.
+    bool OnBar() const
+    {
+        return m_screen == Screen::Settings && IsBar(Items()[static_cast<std::size_t>(m_cursor)]);
+    }
+    int Rows() const
+    {
+        return static_cast<int>(Items().size());
+    }
+
     /// The pointer moved onto row `row`: the cursor goes there, unless the row cannot be chosen.
     void Point(int row)
     {
@@ -768,6 +778,36 @@ class Menu
     bool m_canContinue = false;
     std::string m_saveError;
     Chapter m_chapter = Chapter::Opening;
+};
+
+/// A key held down does its work again and again: ten steps of a bar are one hold and not ten presses. Only what this saw go down
+/// counts, so a key still held from the screen before does nothing.
+class Repeat
+{
+  public:
+    /// Once a frame. `pressed`: the key went down in this frame. True when it acts.
+    bool Take(bool pressed, bool held, float seconds)
+    {
+        m_runs = held && (m_runs || pressed);
+        if (pressed)
+        {
+            m_wait = kFirst;
+            return true;
+        }
+        m_wait -= seconds;
+        if (!m_runs || m_wait > 0.0f)
+        {
+            return false;
+        }
+        m_wait = kNext;
+        return true;
+    }
+
+  private:
+    static constexpr float kFirst = 0.4f; ///< UNITS: seconds, longer than a press meant once. TUNE: 0.3 .. 0.5
+    static constexpr float kNext = 0.09f; ///< UNITS: seconds. TUNE
+    bool m_runs = false;
+    float m_wait = 0.0f;
 };
 
 /// The sound of what a key or a click did, "" for none: a screen or a game chosen sounds like a photo shown; back, and the pause

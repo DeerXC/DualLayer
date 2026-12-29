@@ -27,7 +27,7 @@
 3080 down TAB
 3150 up TAB
 3640 report candles
-# E3: the photo itself shown to Teru, who takes a lamp along
+# E3: the photo itself shown to Teru, who takes a lamp along; the talk goes on by the left button and Space too, and the right one puts the photos away
 4220 put 9.5 38.21 16.47 -1.9199 0.3142
 4280 down MOUSERIGHT
 4380 tap MOUSELEFT
@@ -35,8 +35,10 @@
 4570 report evening3
 4580 put 3 39.1 14.4 -1.8 0
 4640 tap E
-4730 tap E
-4820 tap E
+4730 tap MOUSELEFT
+4820 tap SPACE
+4860 tap Q
+4885 tap MOUSERIGHT
 4910 tap Q
 4944 tap D
 4952 tap D
@@ -46,8 +48,8 @@
 4984 tap D
 4992 tap D
 5000 tap D
-5040 tap E
-5220 tap E
+5040 tap MOUSELEFT
+5220 tap MOUSELEFT
 5400 tap E
 5580 tap E
 5700 put 9.5 38.21 16.47 -1.9199 0.3142

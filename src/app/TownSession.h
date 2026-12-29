@@ -181,6 +181,9 @@ class TownSession
         bool shutterPressed = false; ///< the left button went down (the click that captures the mouse is none)
         bool returnHeld = false;   ///< Tab is down
         bool useHeld = false;      ///< E is down
+        bool backPressed = false;  ///< the right button went down: a way back where the game stands still
+        bool onPressed = false;    ///< the left button or Space, the camera down: a line that waits goes on
+        float wheel = 0.0f;        ///< UNITS: notches of the wheel, for the menus and the map
         int notches = 0;           ///< the wheel: -1, 0 or +1 for a photo of the hand
         bool walking = false;      ///< the body walks (not flying, not without collision)
         bool thirdPerson = false;  ///< [player] third_person
@@ -204,6 +207,12 @@ class TownSession
     /// Q: the notebook opens over the view at the page last read, M: at the map; the game stands still behind it. A or D turns,
     /// the pointer picks a tab or a photo.
     void BookKeys(Frame& frame);
+    /// The right button closed something: it raises no camera until it has come up.
+    void SpendBack(Frame& frame);
+    /// The left button and Space do what E does where a line or a photo in the hand waits for the player.
+    void GoOnByClick(Frame& frame);
+    /// The map under the hand: the wheel and a held left button.
+    void MoveMapByHand(const Frame& frame, bool grabbed, int x, int y);
     /// The keys of a talk: Q raises the photos (docs/DESIGN.md 3.11); while they are up A, D or the wheel choose, Space turns one
     /// over, E shows it, Q or Esc put them away, and she stands still.
     void PhotoKeys(Frame& frame, bool q, int step);
@@ -221,6 +230,8 @@ class TownSession
     // the title and the pause (TownSessionMenu.cpp)
     /// The keys and the pointer of an open menu, and Esc, which opens the pause. An open menu has every key of the frame.
     void MenuKeys(Frame& frame);
+    /// The pointer on the rows of a menu: over them, a click, a bar held and the wheel.
+    menu::Action MenuPointer(const Frame& frame, menu::Menu& before);
     void OpenPause();
     void DoMenu(menu::Action action);
     /// The window as the settings have it: full or framed.
@@ -505,6 +516,12 @@ class TownSession
     SoraWord m_soraWord = SoraWord::Open;
     std::string m_leadLine;        ///< her word of it as it changes,
     float m_mouseStill = 0.0f;     ///< UNITS: seconds since the mouse last moved (LookWithMouse)
+    bool m_backSpent = false;    ///< the right button is still down from a way back
+    bool m_mapHeld = false;      ///< the left button holds the map
+    int m_mapHeldX = 0;          ///< UNITS: pixels
+    int m_mapHeldY = 0;
+    bool m_leftDown = false;     ///< the arrows that turn a page
+    bool m_rightDown = false;
     bool m_raiseWasHeld = false; ///< the button of the camera, a frame ago
     std::string m_studioTold;      ///< what she has said last at the studio, in this moment, of why it is not yet time
     float m_airSeconds = 0.0f;     ///< UNITS: seconds of the breeze round her (render/Breeze.h)
@@ -593,6 +610,8 @@ class TownSession
     float m_enterSeconds = menuscreen::kEnterSeconds; ///< UNITS: seconds since the game began out of black; at kEnterSeconds it is clear
     std::array<bool, 13> m_menuKeyDown{}; ///< the memory of the menu's keys (TownSessionMenu.cpp kMenuKeys)
     float m_menuSeconds = 0.0f; ///< UNITS: seconds since the title or the pause was opened: what of it is there (render/MenuScreen.h)
+    std::array<menu::Repeat, 13> m_menuRepeat{};
+    int m_menuHeld = -1;       ///< the row whose bar the left button holds; -1: none
     int m_menuX = -1;          ///< UNITS: pixels: the pointer in the frame before; a still one leaves the cursor to the keys
     int m_menuY = -1;
     bool m_fromEye = false;    ///< --from-eye

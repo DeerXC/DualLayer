@@ -374,7 +374,7 @@ class Book
             prompttag::AddStrip(batch, width, height, {turn, {"CLICK", "SEE THE BACK"}, close}, "", 1.0f, false);
             break;
         case pages::Page::Map:
-            prompttag::AddStrip(batch, width, height, {turn, {"ARROWS", "MOVE"}, {"E", words::kOptMark}, close}, "", 1.0f, false);
+            prompttag::AddStrip(batch, width, height, {turn, {"DRAG", "MOVE"}, {"E", words::kOptMark}, close}, "", 1.0f, false);
             break;
         default:
             prompttag::AddStrip(batch, width, height, {turn, close}, "", 1.0f, false);

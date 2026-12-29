@@ -115,13 +115,13 @@ What a step printed, its log and its reports stay in `build/check/NAME` until it
 | Ctrl | walk or jog (press once to change; jog is the usual pace) |
 | Shift | sprint |
 | E | use what the prompt names (open, grab, take, give, read, untie, tie, hang up, talk, knock, go up and others); held, it winds the clockwork |
-| right button (held) | raise the camera to the eye |
-| left button | the shutter: into a photo when it lines up with the world and the frame is warm |
+| right button (held) | raise the camera to the eye; in a menu, the notebook and with the photos in the hand: one step back |
+| left button | the shutter: into a photo when it lines up with the world and the frame is warm; the camera down, a line that waits goes on (Space too) |
 | Tab (held 1 s) | from a photo's moment back to the night |
 | Q | the notebook at the page last read: A and D turn the pages, a click picks a tab or turns a photo over. In a talk: the photos in her hand; A and D or the wheel choose, Space turns one over, E shows it |
-| M | the notebook's map: E places a marker, T picks its next shape, + and - zoom, C or R bring the view back to the body, the arrow keys move the view |
+| M | the notebook's map: E places a marker, T picks its next shape, + and - or the wheel zoom, C or R bring the view back to the body, a held left button or the arrow keys move the view |
 | R | back to the last way the body stood still on |
-| Esc | the pause: resume, settings, back to the title, quit (arrows or W A S D, E or Enter, the mouse). In a developer view (`--start`, `--moment`): free the mouse; a second Esc quits |
+| Esc | the pause: resume, settings, back to the title, quit (arrows or W A S D, E or Enter, the mouse; a held arrow, a dragged bar and the wheel move a setting). In a developer view (`--start`, `--moment`): free the mouse; a second Esc quits |
 | L | debug, outside the story: cycle the light (full, no shadow, no lamps, shadow only, lamps only, plain) |
 | F / N | debug, outside the story: fly / fly without collision (Space and E up, Q down) |
 | Z / X | debug, outside the story: wireframe / level of detail |

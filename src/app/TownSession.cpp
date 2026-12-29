@@ -203,7 +203,8 @@ int TownSession::Run()
         m_costs.Begin(CostMeter::kPlay);
 
         // the wheel is read every frame, so notches turned behind the paper or away from the orbit are dropped
-        float notches = follow::WheelTaken(m_window.ConsumeWheel(), Orbiting(), m_book.IsOpen());
+        frame.wheel = m_window.ConsumeWheel();
+        float notches = follow::WheelTaken(frame.wheel, Orbiting(), m_book.IsOpen());
         ReadPad(frame);
         if (Orbiting() && !m_book.IsOpen() && !InMenu() && !m_fan.OnScreen()) // the cross of the controller does what the wheel does
         {
@@ -219,6 +220,7 @@ int TownSession::Run()
         if (!InMenu())
         {
             BookKeys(frame);
+            GoOnByClick(frame);
         }
         PlaySounds(frame.dt);
         m_enterSeconds += InMenu() ? 0.0f : frame.dt;

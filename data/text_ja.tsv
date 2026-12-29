@@ -130,7 +130,7 @@ CLOSE	閉じる
 TURN THE PAGE	ページをめくる
 SEE THE BACK	裏を見る
 CLICK	クリック
-ARROWS	矢印キー
+DRAG	ドラッグ
 
 # what the prompt calls each thing (island/parts/looks.py LABELS)
 keeper	灯台守

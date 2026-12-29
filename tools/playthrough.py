@@ -80,7 +80,8 @@ PARTS = [
 ]
 # the pause, the title again and two chapters; a chapter is played on no save, so none may be there at its end
 MENUS = Part("menus", "play_menus", "the pause and the chapters, played", alone=("--title",), log=[("story: goes on from the save", 1, None)],
-             reports=[("chapter", "moment night"), ("paused", r"\| pause"), ("title again", r"\| title"), ("evening", "moment evening"), ("finale", "finale 1")])
+             reports=[("chapter", "moment night"), ("paused", r"\| pause"), ("from settings", r"\| pause"), ("played on", r"light full \| moment night *$"),
+                      ("title again", r"\| title"), ("evening", "moment evening"), ("finale", "finale 1")])
 
 # what the one run has no room for, each from a chapter's save
 FAVOURS = Part("favours", "play_favours", "the small favours and Teru's lamp, played", chapter="free_part",

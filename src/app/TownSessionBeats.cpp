@@ -127,7 +127,7 @@ void TownSession::PlayBeats(Frame& frame)
         places.push_back("tin_box");
     }
     // E goes on to the next line where it can mean nothing else: stopped, in a shot, or at the box while the photos are told
-    if (frame.usePressed && (m_beat.Locked() || m_shot.Holds() || (m_beat.Playing() && !places.empty() && !m_opening)) && m_beat.Hurry())
+    if ((frame.usePressed || frame.onPressed) && (m_beat.Locked() || m_shot.Holds() || (m_beat.Playing() && !places.empty() && !m_opening)) && m_beat.Hurry())
     {
         frame.usePressed = false;
     }

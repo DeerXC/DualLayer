@@ -198,6 +198,25 @@ void TestFrame()
         s.panX = 0.0f;
         s.panZ = 0.0f;
     }
+    // the wheel: the place under the pointer stays under it, and at the edge the map stops instead of keeping a pan that must come back
+    s.zoom = 2.0f;
+    const MapFrame close = dl::ComputeMapFrame(1600, 900, s);
+    const float px = close.px + 0.6f * close.size;
+    const float py = close.py + 0.45f * close.high;
+    float wasX = 0.0f, wasZ = 0.0f, isX = 0.0f, isZ = 0.0f;
+    CHECK(close.ToWorld(px, py, wasX, wasZ));
+    const dl::MapWindow in = dl::ZoomedAt(1600, 900, s, 2.5f, px, py);
+    s.zoom = in.zoom;
+    s.panX = in.panX;
+    s.panZ = in.panZ;
+    CHECK(dl::ComputeMapFrame(1600, 900, s).ToWorld(px, py, isX, isZ) && Near(wasX, isX, 0.05f) && Near(wasZ, isZ, 0.05f));
+    const dl::MapWindow edge = dl::Held(1600, 900, s, {2.5f, 500.0f, -500.0f});
+    const dl::MapWindow again = dl::Held(1600, 900, s, edge);
+    CHECK(edge.panX < 200.0f && edge.panZ > -200.0f && Near(edge.panX, again.panX, 0.01f) && Near(edge.panZ, again.panZ, 0.01f));
+    const dl::MapWindow out = dl::ZoomedAt(1600, 900, s, 1.0f, px, py);
+    CHECK(Near(out.panX, 0.0f, 0.01f) && Near(out.panZ, 0.0f, 0.01f));
+    s.panX = 0.0f;
+    s.panZ = 0.0f;
     s.zoom = std::nanf("");
     CHECK(Near(dl::ComputeMapFrame(1600, 900, s).extent, whole.extent, 1e-3f));
     s.zoom = 0.2f;

@@ -353,6 +353,13 @@ inline float BarAt(const Layout& l, int row, float x)
     return std::clamp((std::floor((x - bar.x) / l.pitch) + 1.0f) / static_cast<float>(l.steps), 0.0f, 1.0f);
 }
 
+/// The same for a pointer that holds the bar: past either end it stays there.
+inline float BarHeldAt(const Layout& l, int row, float x)
+{
+    const Box& bar = l.rows[static_cast<std::size_t>(row)].bar;
+    return bar.w <= 0.0f ? -1.0f : BarAt(l, row, std::clamp(x, bar.x - 1.0f, bar.Right()));
+}
+
 /// The rows of `layout` on their sheet of the notebook, `part` (0 .. 1) of them there.
 inline void DrawOnPaper(OverlayBatch& batch, const Layout& layout, float part)
 {

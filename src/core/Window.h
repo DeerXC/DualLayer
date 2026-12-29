@@ -95,6 +95,11 @@ class Window
     /// True once after a left click while capture is disabled (the map UI).
     bool ConsumeMapClick();
 
+    /// The right button went down since the last call: a way back on a still screen, the camera in play (app/TownSessionInput.cpp).
+    bool ConsumeBackClick();
+    /// The same from the script of a played run.
+    void PlayBackClick();
+
     /// True (the default): a click into the window captures the mouse. False: the pointer stays free (the map is open).
     void SetCaptureAllowed(bool allowed)
     {
@@ -129,6 +134,7 @@ class Window
     bool m_captured = false;
     bool m_escapeQuits = true;
     bool m_escape = false;
+    bool m_backClick = false;
     bool m_mapClick = false;
     bool m_captureAllowed = true;
     bool m_played = false; ///< the pointer is where the last played click was, and Windows is not asked

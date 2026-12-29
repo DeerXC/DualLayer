@@ -225,7 +225,7 @@ inline constexpr Name kNames[] = {
     {"A D", "LB RB"},
     {"W A S D", "LEFT STICK"},
     {"MOUSE", "RIGHT STICK"},
-    {"ARROWS", "D-PAD"},
+    {"DRAG", "D-PAD"},
     {"WHEEL", "D-PAD"},
     {"CLICK", "X"},
     {"SPACE", "X"},

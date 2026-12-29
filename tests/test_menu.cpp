@@ -470,6 +470,8 @@ bool Picked(const dl::menuscreen::Layout& l)
             ok = ok && std::fabs(BarAt(l, i, x) * static_cast<float>(l.steps) - static_cast<float>(step + 1)) < 1e-3f;
         }
         ok = ok && BarAt(l, i, r.text.x) < 0.0f;
+        const float held = r.bar.w > 0.0f ? 1.0f : -1.0f; // a hand that holds a bar and leaves it to either side
+        ok = ok && dl::menuscreen::BarHeldAt(l, i, l.width) == held && dl::menuscreen::BarHeldAt(l, i, 0.0f) == std::min(held, 0.0f);
     }
     return ok;
 }
@@ -669,6 +671,33 @@ void TestSounds()
 
 } // namespace
 
+void TestRepeat()
+{
+    constexpr float kFrame = 1.0f / 60.0f;
+    const auto acts = [](dl::menu::Repeat& key, bool pressed, int frames)
+    {
+        int n = 0;
+        for (int i = 0; i < frames; ++i)
+        {
+            n += key.Take(pressed && i == 0, true, kFrame) ? 1 : 0;
+        }
+        return n;
+    };
+    dl::menu::Repeat key;
+    CHECK(acts(key, false, 120) == 0); // held since the screen before
+    CHECK(!key.Take(false, false, kFrame));
+    CHECK(acts(key, true, 20) == 1); // a press meant once
+    CHECK(!key.Take(false, false, kFrame));
+    const int second = acts(key, true, 60);
+    CHECK(second >= 6 && second <= 9);
+
+    Menu m(kSave, Volumes{}, MenuSettings{});
+    m.OpenPause();
+    CHECK(!m.OnBar());
+    CHECK(CursorTo(m, Item::Settings) && m.Press(Key::Confirm) == Action::None && m.OnBar());
+    CHECK(CursorTo(m, Item::InvertY) && !m.OnBar()); // a held arrow would turn a switch over and over
+}
+
 int main()
 {
     dl::OverlayBatch::SetFace(dl::Face::Dot12);
@@ -686,6 +715,7 @@ int main()
     InBothFaces([&] { TestDraw(); });
     InBothFaces([&] { TestArrival(); });
     TestSounds();
+    TestRepeat();
     std::filesystem::remove_all(kFolder);
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

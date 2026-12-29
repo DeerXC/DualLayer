@@ -142,6 +142,8 @@ void TownSession::HoldForMenu(bool open)
     m_window.ConsumeEscape();   // what was pressed before belongs to the one before
     m_window.ConsumeMapClick();
     m_menuKeyDown.fill(true);   // a key still held from the game, or from the menu before, must come up first
+    m_menuRepeat.fill({});
+    m_menuHeld = -1;
     m_menuX = -1;
     if (open)
     {
@@ -177,6 +179,11 @@ void TownSession::MenuKeys(Frame& frame)
     frame.usePressed = false; // the menu's keys are no keys of the game
     frame.turnOverPressed = false;
     frame.shutterPressed = false;
+    const bool back = frame.backPressed;
+    if (back)
+    {
+        SpendBack(frame);
+    }
     if (m_leaving != GameStart::None)
     {
         m_leaveSeconds += frame.dt;
@@ -186,7 +193,7 @@ void TownSession::MenuKeys(Frame& frame)
     if (m_menu.Shown() == menu::Screen::Title && !m_run.Active() && m_menuSeconds < menuscreen::kTitleSeconds)
     {
         // WHY it takes no choice yet: a second click after "to the title" would land on a row that is still black
-        bool pressed = m_window.ConsumeEscape();
+        bool pressed = m_window.ConsumeEscape() || back;
         pressed = m_window.ConsumeMapClick() || pressed;
         for (std::size_t i = 0; i < std::size(kMenuKeys); ++i)
         {
@@ -199,36 +206,21 @@ void TownSession::MenuKeys(Frame& frame)
     menu::Action action = menu::Action::None;
     for (std::size_t i = 0; i < std::size(kMenuKeys); ++i)
     {
-        if (input::PressedOnce(kMenuKeys[i].code, m_menuKeyDown[i], frame.focused) && action == menu::Action::None)
+        const menu::Key key = kMenuKeys[i].key;
+        const bool pressed = input::PressedOnce(kMenuKeys[i].code, m_menuKeyDown[i], frame.focused);
+        const bool again = key == menu::Key::Up || key == menu::Key::Down || ((key == menu::Key::Left || key == menu::Key::Right) && m_menu.OnBar());
+        if (m_menuRepeat[i].Take(pressed, m_menuKeyDown[i] && again, frame.dt) && action == menu::Action::None)
         {
-            action = m_menu.Press(kMenuKeys[i].key);
+            action = m_menu.Press(key);
         }
     }
-    if (m_window.ConsumeEscape() && InMenu())
+    if ((m_window.ConsumeEscape() || back) && InMenu())
     {
         action = m_menu.Press(menu::Key::Back);
     }
-    int x = 0;
-    int y = 0;
-    const bool click = m_window.ConsumeMapClick();
-    // a played run is not told where the pointer of the computer is: someone may be using it meanwhile
-    if (!m_run.Active() && InMenu() && m_window.CursorClient(x, y))
+    if (const menu::Action pointed = MenuPointer(frame, before); pointed != menu::Action::None)
     {
-        const menuscreen::Layout layout =
-            menuscreen::Arrange(static_cast<float>(m_gpu.device->Width()), static_cast<float>(m_gpu.device->Height()), m_menu);
-        const int row = menuscreen::RowAt(layout, static_cast<float>(x), static_cast<float>(y));
-        if (click || x != m_menuX || y != m_menuY)
-        {
-            m_menu.Point(row);
-        }
-        m_menuX = x;
-        m_menuY = y;
-        if (click && row >= 0 && row == m_menu.Cursor()) // a faint row does not take the cursor, nor the click
-        {
-            before.Point(row); // the pointer may have come to it in this very frame: the row stays lit until the picture is black
-            const float part = menuscreen::BarAt(layout, row, static_cast<float>(x));
-            action = part >= 0.0f ? m_menu.SetBar(part) : m_menu.Press(menu::Key::Confirm);
-        }
+        action = pointed;
     }
     if (const char* sound = menu::SoundOf(before.Shown(), m_menu.Shown(), action); sound[0] != '\0')
     {
@@ -239,6 +231,47 @@ void TownSession::MenuKeys(Frame& frame)
     {
         m_menu = before; // a choice closes the menu: it stays on the screen, and holds the game, until the picture is black
     }
+}
+
+menu::Action TownSession::MenuPointer(const Frame& frame, menu::Menu& before)
+{
+    menu::Action action = menu::Action::None;
+    int x = 0;
+    int y = 0;
+    const bool click = m_window.ConsumeMapClick();
+    m_menuHeld = InMenu() && frame.focused && input::IsDown(VK_LBUTTON) && m_menuHeld < m_menu.Rows() ? m_menuHeld : -1;
+    // a played run is not told where the pointer of the computer is: someone may be using it meanwhile
+    if (m_run.Active() || !InMenu() || !m_window.CursorClient(x, y))
+    {
+        return action;
+    }
+    const menuscreen::Layout layout =
+        menuscreen::Arrange(static_cast<float>(m_gpu.device->Width()), static_cast<float>(m_gpu.device->Height()), m_menu);
+    if (m_menuHeld >= 0) // the bar goes with the hand, wherever the pointer is
+    {
+        m_menu.Point(m_menuHeld);
+        const float part = menuscreen::BarHeldAt(layout, m_menuHeld, static_cast<float>(x));
+        return part >= 0.0f ? m_menu.SetBar(part) : action;
+    }
+    const int row = menuscreen::RowAt(layout, static_cast<float>(x), static_cast<float>(y));
+    if (click || x != m_menuX || y != m_menuY)
+    {
+        m_menu.Point(row);
+    }
+    m_menuX = x;
+    m_menuY = y;
+    if (click && row >= 0 && row == m_menu.Cursor()) // a faint row does not take the cursor, nor the click
+    {
+        before.Point(row); // the pointer may have come to it in this very frame: the row stays lit until the picture is black
+        const float part = menuscreen::BarAt(layout, row, static_cast<float>(x));
+        m_menuHeld = part >= 0.0f ? row : -1;
+        action = part >= 0.0f ? m_menu.SetBar(part) : m_menu.Press(menu::Key::Confirm);
+    }
+    else if (frame.wheel != 0.0f && row == m_menu.Cursor() && m_menu.OnBar())
+    {
+        action = m_menu.Press(frame.wheel > 0.0f ? menu::Key::Right : menu::Key::Left);
+    }
+    return action;
 }
 
 void TownSession::LeaveTo(GameStart next)

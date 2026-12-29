@@ -70,7 +70,10 @@ void TownSession::ReadKeys(Frame& frame)
     // the buttons of the mouse count while the game has the mouse; the click that hands it over is not a shutter
     const bool mouse = m_run.Active() || m_mouseReady || pad::Named(); // the triggers of a controller need no mouse
     const bool shutter = input::PressedOnce(VK_LBUTTON, m_shutterDown, focused); // read always: it remembers the button
-    frame.raiseHeld = focused && mouse && input::IsDown(VK_RBUTTON);
+    const bool right = input::IsDown(VK_RBUTTON);
+    m_backSpent = m_backSpent && right;
+    frame.backPressed = m_window.ConsumeBackClick() && focused;
+    frame.raiseHeld = focused && mouse && right && !m_backSpent;
     frame.shutterPressed = shutter && mouse;
     frame.returnHeld = focused && input::IsDown(VK_TAB);
     frame.useHeld = focused && input::IsDown('E');
@@ -78,6 +81,32 @@ void TownSession::ReadKeys(Frame& frame)
     frame.walking = m_walk && m_collide;
     frame.thirdPerson = !m_fromEye && m_config.GetBool("player", "third_person", true);
     frame.orbit = Orbiting();
+}
+
+void TownSession::SpendBack(Frame& frame)
+{
+    m_backSpent = true;
+    frame.backPressed = false;
+    frame.raiseHeld = false;
+}
+
+void TownSession::GoOnByClick(Frame& frame)
+{
+    if (InMenu() || m_book.IsOpen() || frame.raiseHeld || m_scene.Camera().Reach() > 0.0f || (!m_beat.Prompt().empty() && m_beat.Prompt() != "use"))
+    {
+        return; // the button is the pointer's, or the shutter's
+    }
+    const bool photos = m_fan.Raised(); // Space turns the photo over
+    frame.onPressed = frame.shutterPressed || (frame.turnOverPressed && !photos);
+    // WHY only where E can mean nothing else: in play a click that opened doors and untied lines would be spent by accident
+    const bool waits = photos || m_talk.Running();
+    if (waits || (m_beat.Locked() && m_beat.Prompt() == "use"))
+    {
+        frame.usePressed = frame.usePressed || frame.onPressed;
+        frame.shutterPressed = frame.shutterPressed && !frame.onPressed;
+        frame.turnOverPressed = frame.turnOverPressed && !frame.onPressed;
+    }
+    frame.useHeld = frame.useHeld || (waits && frame.focused && input::IsDown(VK_LBUTTON)); // the cap of E is filled for either
 }
 
 void TownSession::LookWithMouse(float notches, float dt)
@@ -166,6 +195,10 @@ void TownSession::PlayInput()
         case script::Step::Kind::Down:
         case script::Step::Kind::Up:
             input::SetPlayedKey(step.key, step.kind == script::Step::Kind::Down);
+            if (step.key == VK_RBUTTON && step.kind == script::Step::Kind::Down)
+            {
+                m_window.PlayBackClick();
+            }
             if (step.key == VK_ESCAPE && step.kind == script::Step::Kind::Down)
             {
                 m_window.PlayEscape(); // the window has a part of its own in it (the mouse, the close)

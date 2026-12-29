@@ -216,6 +216,18 @@ bool Window::ConsumeMapClick()
     return r;
 }
 
+bool Window::ConsumeBackClick()
+{
+    const bool r = m_backClick;
+    m_backClick = false;
+    return r;
+}
+
+void Window::PlayBackClick()
+{
+    m_backClick = true;
+}
+
 void Window::PlayMove(long dx, long dy)
 {
     if (m_captured)
@@ -347,7 +359,7 @@ LRESULT Window::HandleMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
                               lParam); // WHY: WM_INPUT must reach DefWindowProc so Windows can free its data
     }
     case WM_MOUSEWHEEL:
-        if (m_captured)
+        if (m_captured || !m_captureAllowed) // the game's, or a menu's and the map's
         {
             m_wheel += GET_WHEEL_DELTA_WPARAM(wParam); // WHY added up: several messages can come between two frames
         }
@@ -363,6 +375,7 @@ LRESULT Window::HandleMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
         }
         return 0;
     case WM_RBUTTONDOWN: // raising the camera needs the mouse to turn it (docs/DESIGN.md 3.1)
+        m_backClick = true;
         if (m_captureAllowed)
         {
             SetMouseCaptured(true);

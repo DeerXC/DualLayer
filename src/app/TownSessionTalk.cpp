@@ -239,9 +239,10 @@ void TownSession::PhotoKeys(Frame& frame, bool q, int step)
             m_photosRaised = true;
         }
     }
-    else if (q || escape)
+    else if (q || escape || frame.backPressed)
     {
         m_fan.PutAway();
+        SpendBack(frame);
     }
     else
     {
