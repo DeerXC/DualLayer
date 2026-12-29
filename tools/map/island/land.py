@@ -156,7 +156,7 @@ COURT_FLOORS = dict(
 # earth and at most `proud`, none smaller than `least` m²; `inside`: the least share of a stone in the court; `level`: metres its ground may lie off the court's height; `tilt`: the most it falls by the metre; `group`: fewer stones together
 # than that are strays; `past`: how far a way goes over the court's edge; `ring`: metres of paving round the seat of a tree; `grass`: the strip at
 # the foot of a house, metres. The stone is a plain grey: the light of the noon makes a pale warm grey of it. The `colours` lie on the steps of mesh.COLOUR_STEP, one hue at three tones: a grey
-# between two steps was rounded to pink or to green by chance (so with RUBBLE)
+# between two steps was rounded to pink or to green by chance
 FLAGGED = dict(wide=1.6, long=(0.5, 0.9), three=0.35, joint=0.035, worn=0.05, over=0.012, proud=0.05, least=0.14, past=0.3, ring=1.2, grass=0.4, inside=0.6, level=0.2, tilt=0.05, group=4,
                colours=((0.68, 0.68, 0.68), (0.64, 0.64, 0.64), (0.72, 0.72, 0.72)))
 
@@ -519,14 +519,11 @@ HOUSE_CUT = dict(margin=1.4, reach=2.5)
 UNDER_HOUSE = dict(front=1.2, rim=0.75, sill=0.6, hump=0.3)
 # --- the stone plinth of a house of the plan (DESIGN 7.13, houses.plinth_line): its face `out` m outside the walls, from the foot of the
 # walls up to `height` m over the floor, and where the ground is higher in level courses of `rise` m over that; cut every `step` m along a wall; ground up to `slack` m over the floor asks for no course. At the door it stops at the floor, a
-# step of `door` m to each side of the door's middle. Where the ground lies more than `deep` m under the floor the house stands over a drop, on a foot of rubble (RUBBLE)
+# step of `door` m to each side of the door's middle. Where the ground lies more than `deep` m under the floor the house stands over a drop, on a foot of the same stone
 # up to `deep` m under the floor, `rock_out` m out at its top and leaning out `rock_batter` m for a metre down, at most `rock_max` m out (under 1.2 m, the reach of houses.wall_foot, so its foot is
-# under the ground) (houses.plinth). Its colour is the base course's (spec.PLAIN base), its ledge `ledge` times as bright.
+# under the ground) (houses.plinth). Its colour is the base course's (spec.PLAIN base), its ledge `ledge` times as bright, its foot `foot` times; no foot within `way` m of the edge of a way, where its wall stands.
 PLINTH = dict(height=0.6, rise=0.6, slack=0.15, out=0.12, step=0.5, door=0.7, deep=2.5, rock_out=0.35, rock_batter=0.08, rock_max=1.0,
-              ledge=1.12)
-# the rubble of the foot of a house over a drop (houses.rubble): courses `high` m high of stones `long` m long, their corners drawn by up to `drawn` m, `joint` m between two of them, standing `proud` m out of the
-# dark core, their edges worn over `worn` m, the stones of the top course up to `over` m higher or lower than it; none within `clear` m of the edge of a way, where its wall stands
-RUBBLE = dict(high=(0.4, 0.6), long=(0.4, 0.7), drawn=0.05, joint=0.03, proud=(0.05, 0.14), worn=0.05, over=(-0.08, 0.22), clear=0.32, colours=((0.80, 0.76, 0.68), (0.76, 0.72, 0.64), (0.72, 0.68, 0.60)), core=0.5)
+              ledge=1.12, foot=0.92, way=0.32)
 # where a lane crosses a flight that climbs on through it: beside the flight the lane falls to the treads over `ease` m (carve.ease_crossings)
 CROSSING = [dict(flight='seastair', lane='lowlane', ease=1.5)]
 # where a way passes a house closer than that margin, the cut dug a slot between the way's edge and the wall, metres under the way; ground within `way` m of the edge

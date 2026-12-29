@@ -8,7 +8,7 @@ from shapely.geometry import LineString, MultiPoint, Point
 from shapely.ops import unary_union
 
 from .. import land, terrain as T
-from ..geo import frame, seeded
+from ..geo import frame
 from .. import spec
 from ..mesh import P, plaster
 from ..solids import church as CH
@@ -194,15 +194,14 @@ def plinth_line(H, b, zbot, door=None, level=False):
 
 
 def ways_walled(t):
-    """The ground of the ways with the walls beside them, in plan: a foot of rubble that came through such a wall stood in the way as loose slabs and splinters (plinth `ways`)."""
-    return unary_union([LineString(np.asarray(w['p'])[:, :2]).buffer(w['w'] / 2 + land.RUBBLE['clear'], cap_style='flat') for w in t['ways']])
+    """The ground of the ways with the walls beside them, in plan: a foot that came through such a wall stood in the way (plinth `ways`)."""
+    return unary_union([LineString(np.asarray(w['p'])[:, :2]).buffer(w['w'] / 2 + land.PLINTH['way'], cap_style='flat') for w in t['ways']])
 
 
 def plinth(mesh, H, b, zbot, door=None, level=False, stone_face=True, ways=None):
     """Draws the plinth of plinth_line in dry stone: a face, the ledge from its top back to the wall and a cheek where the top steps (at the door); and where the
-    ground lies more than `deep` under the floor, a foot of rubble in front of it (`foot`, `rubble`), large stones under
-    the small ones of the plinth. `stone_face`: False leaves the stone of the plinth to the art, the foot stays. Drawn things (not stood on): the wall behind them is solid already. `ways`: the ground
-    of the ways, where no stone of the foot is drawn."""
+    ground lies more than `deep` under the floor, a foot of the same stone in front of it (`foot`). `stone_face`: False leaves the stone of the plinth to the art, the foot stays. Drawn things (not stood on): the wall behind them is solid already. `ways`: the ground
+    of the ways, where no foot is drawn."""
     p = land.PLINTH
     stone = spec.PLAIN['base']['colour']
     ledge = tone(stone, p['ledge'])
@@ -217,24 +216,17 @@ def plinth(mesh, H, b, zbot, door=None, level=False, stone_face=True, ways=None)
                 mesh.quad((*w1, lo), (*f1, lo), (*f1, hi), (*w1, hi), stone, 0, 0.7)
                 mesh.quad((*f1, lo), (*w1, lo), (*w1, hi), (*f1, hi), stone, 0, 0.7)
     tops, faces = foot(H, b, zbot)
-    r = land.RUBBLE
-
-    def clear(points):
-        return ways is None or not any(ways.contains(Point(q[:2])) for q in points)
-    with mesh.part('stone', False):
-        for q in filter(clear, tops):
-            mesh.quad(*q, r['colours'][1], 0, 0.9)
-        for q in filter(clear, faces):
-            mesh.quad(*q, tone(r['colours'][0], r['core']), 0, 0.6)
-        for quads, colour in rubble(H, b):
-            for q in quads if clear(quads[0]) else ():
-                mesh.quad(*q, colour, 0, 0.9)
+    with mesh.part('masonry', False):
+        for quads, colour in ((tops, ledge), (faces, tone(stone, p['foot']))):
+            for q in quads:
+                if ways is None or not any(ways.contains(Point(v[:2])) for v in q):
+                    mesh.quad(*q, colour, 0, 0.7)
 
 
 def foot(H, b, zbot):
-    """The foot of rock of a house over a drop (land.PLINTH), as two lists of quads: its top, back to the plinth, and its face, one a column of `step` m. It stands
+    """The foot of stone of a house over a drop (land.PLINTH), as two lists of quads: its top, back to the plinth, and its face, one a column of `step` m. It stands
     wherever the ground lies more than `deep` under the floor, from the foot of the walls up to `deep` under the floor, `rock_out` m out at its top and leaning
-    out `rock_batter` m for a metre down. It is the dark core that is seen in the joints of its stones (`rubble`)."""
+    out `rock_batter` m for a metre down."""
     p = land.PLINTH
     pad, ro = b['pad'], p['rock_out']
     tops, faces = [], []
@@ -261,46 +253,8 @@ def foot(H, b, zbot):
     return tops, faces
 
 
-def rubble(H, b):
-    """The stones on the foot of a house (land.RUBBLE), each (its quads, its colour): courses from the ground up to the top of the foot, a stone's face a quad with its corners drawn
-    by chance and its four worn edges back to the core. A stone wholly in the ground is left out."""
-    p, r = land.PLINTH, land.RUBBLE
-    top = b['pad'] - p['deep']
-    rng = seeded('rubble', *np.round(b['c'], 1))
-    out = []
-    for (a, bb, nrm, _dot) in faces_of(b):
-        long = float(np.linalg.norm(bb - a))
-        u = (bb - a) / long
-        ground = lambda f: float(T.height_at(H, *(a + (bb - a) * f + nrm * p['rock_out'])))
-        low = min(ground(f) for f in np.linspace(0.0, 1.0, 1 + int(math.ceil(long / p['step']))))
-
-        def at(f, z, proud):
-            """The point of the face at the share f of the wall and the height z, as `foot` has it, `proud` m out."""
-            o = min(p['rock_out'] + p['rock_batter'] * max(top - z, 0.0), p['rock_max']) + proud
-            return (*(a + (bb - a) * f + nrm * o + u * o * (2 * f - 1)), z)
-        z1 = top
-        while z1 > low - 0.1:                                                    # a course, from the top down
-            z0 = z1 - rng.uniform(*r['high'])
-            cuts = [0.0]
-            while cuts[-1] < long:
-                cuts.append(cuts[-1] + rng.uniform(*r['long']))
-            cuts = np.array(cuts) / cuts[-1]
-            for f0, f1 in zip(cuts, cuts[1:]):
-                rise = rng.uniform(*r['over']) if z1 == top else 0.0
-                drawn, proud, colour = rng.uniform(-r['drawn'], r['drawn'], (4, 2)), rng.uniform(*r['proud']), r['colours'][rng.integers(len(r['colours']))]
-                if min(ground(f0), ground(f1)) > z1 + rise:
-                    continue
-                j, w = r['joint'] / 2, r['worn']
-                corner = [(f0, z0, 1, 1), (f1, z0, -1, 1), (f1, z1 + rise, -1, -1), (f0, z1 + rise, 1, -1)]
-                back = [at(f + s * j / long, z + v * j, -0.03) for f, z, s, v in corner]
-                face = [at(f + (s * (j + w) + 0.5 * df) / long, z + v * (j + w) + 0.5 * dz, proud) for (f, z, s, v), (df, dz) in zip(corner, drawn)]
-                out.append(([face] + [(back[k], back[(k + 1) % 4], face[(k + 1) % 4], face[k]) for k in range(4)], colour))
-            z1 = z0
-    return out
-
-
 def foot_outlines(t, blds):
-    """The ground that the feet of rubble take up in plan, one polygon a column: nothing is planted in them (parts/planting.py borders)."""
+    """The ground that the feet of the houses take up in plan, one polygon a column: nothing is planted in them (parts/planting.py borders)."""
     out = []
     for b in blds:
         if b.get('plinth'):

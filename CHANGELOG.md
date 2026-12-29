@@ -1006,6 +1006,11 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Low walls beside a lane stand only over a drop, two walls of the upper north way end in a corner and in the rock, and a wall holds the foot of Shira's house over the cliff (2026-12-29, DESIGN 7.13, `land.PARAPET`, `land.CUT_WALL` placed).
 - The steps of a stair lie square to their flight and its landings take the turns: the cliff stair, the cliff path, the west steps (2026-12-29, DESIGN 7.10, `island/parts/blocks.py` flight_treads).
 - One wall holds the flight to the lighthouse over the lower north lane, from its foot to the wall of the court, and one the upper lane over the steps of the well, both in the place of a bare bank (2026-12-30, `land.CUT_WALL` placed).
+- One set of materials for all rooms: pale washed walls without outdoor weather, warm wood (2026-12-30, DESIGN 6.12, `town/indoors.py`).
+- Steep ground beside a way with nothing built near is bare rock, no wall (2026-12-30, DESIGN 7.13, `parts/banks.py`).
+- The rock of the cliffs shaped as one worn stone with painted maps, in place of blocks with sharp edges (2026-12-30, DESIGN 7.13, `art/rock/`).
+- Calm pale walls in every room, the lighthouse and the market passage among them (2026-12-30, DESIGN 6.12, `shaders/paintwork.hlsli`).
+- The foot of a house over a drop in the masonry of its plinth, in place of loose stones (2026-12-30, DESIGN 7.13, `parts/houses.py`).
 
 ## m1-models (done, 2026-11-17)
 
