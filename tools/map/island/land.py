@@ -331,6 +331,7 @@ PLANTS = dict(
             # low shrubs on the narrow verges of the keeper's path
             ('shrub', 4.1, 16.7, 0.65), ('shrub', 4.5, 19.0, 0.6), ('shrub', 13.9, 15.8, 0.65),
             ('shrub', 41.2, 9.1, 0.7), ('shrub', 43.0, 10.6, 0.8),      # the slope beside the top of the olive path, where `bare` keeps the trees off
+            ('pine', -13.75, 30.0, 0.9), ('shrub', -18.4, 29.6, 0.8),      # over the wall under the father's bench
             # olives where the banks of the courts (DESIGN 7.2) and the north valley are gentle enough
             ('olive', -40.7, -0.7, 0.93), ('olive', -42.7, -1.2, 0.87), ('olive', -1.6, 41.7, 0.93), ('olive', -6.3, 40.45, 0.9), ('olive', -2.9, 45.4, 1.0),
             ('olive', -5.6, 46.9, 1.07), ('olive', 11.7, 46.8, 1.0),
@@ -497,7 +498,7 @@ CUT_WALL = dict(off=0.75, sag=1.5, round=0.8, simplify=0.3, every=1.6, length=2.
                         dict(a=(29.6, -8.7), b=(29.6, -6.4), low=(7.1, 8.8), top=(9.0, 9.8), front=0.8),      # the stair to the stalls, over the bank beside it
                         dict(a=(10.5, 34.4), b=(8.45, 33.1), low=(13.2, 14.4), top=16.8, front=0.5),      # on from the path to the north landing, round to its stair
                         dict(a=(8.45, 33.1), b=(8.45, 31.6), low=14.6, top=(16.8, 17.8), front=0.4),
-                        dict(a=(-13.5, 30.95), b=(-16.3, 31.0), low=20.2, top=22.9, front=1.0)))      # the upper north way under the look-out: the wall behind the drying racks, on to the rock at the keeper's stair
+                        dict(a=(-12.8, 30.75), b=(-16.3, 31.0), low=20.2, top=(23.6, 23.0), front=1.0, ledge=1.2)))      # the upper north way under the look-out: the wall behind the drying racks, on to the keeper's stair
 # where the ground itself is the face of a bank beside a way (parts/banks.py): steeper than `steep` degrees, within `reach` m of the way in plan and `up` m in height, the ground rising less
 # than `most` m within `window` m, in pieces of `area` m2 and `high` m or more,
 # the share `sheer` of them steeper than `upright` degrees, bent no more than `bend` (0 a plane, 1 a ring). Its coping, on a brim that falls less than `fall` m to a metre, `clear` m off a way that is not `high` m under it: slabs `thick` m, `over` m over the brim, `proud` m before it and `deep` m behind, on brims of `length` m or more, straight within `simplify` m
@@ -571,7 +572,7 @@ LOOKOUT = dict(at=dict(o3=(-5.8, 25.5), o4=(-28.7, 37.25), o5=(-57.8, 1.9), o6=(
 # the father's bench half way up the keeper's stair (finds.py `keeper bench`): its shelf outside the turn, level with the tread beside it, reached through a gap in the wall beside the flight:
 # the way, the shelf's middle (x, y), its size (along the flight, across it), the way the seat looks (radians, 0 the south), how far behind the shelf's middle the bench stands, the ease,
 # how wide the gap is at the least
-STAIR_SEAT = dict(way='keeperstair', at=(-15.03, 28.69), size=(2.8, 2.3), facing=0.853, back=0.35, ease=0.8, mouth=1.0)
+STAIR_SEAT = dict(way='keeperstair', at=(-15.03, 28.69), size=(2.8, 2.3), facing=0.853, back=0.35, ease=1.2, mouth=1.0)
 SEA_RING = 5.5             # metres: the ground is drawn this far out from the coast: there the sea bed is level (terrain.SEA_FLOOR)
 SHORE = dict(step=0.1)     # metres: one step of the distance from the coast that the town file holds for the glowing sea (DESIGN 6.6): a byte a point of the grid, 0 on land, at most 255 steps
 
@@ -611,7 +612,7 @@ GROUND = dict(
     sand_under=0.9,        # metres of height: sand and tide rock under it
     # banks (x0, y0, x1, y1) that stay earth and grass where a cell is steeper than a cliff's edge: beside the stall stair single steep cells were drawn as beds of rock
     # over a dark slope, plates with spikes between the stair and the wall of the mule road
-    banks=((28.8, -9.6, 33.4, -3.6), (26.2, -5.4, 27.2, -2.9), (-16.6, 27.6, -12.0, 30.8)),      # (the last: the brim of the look-out over the keeper's stair)
+    banks=((28.8, -9.6, 33.4, -3.6), (26.2, -5.4, 27.2, -2.9), (-16.6, 27.6, -10.0, 32.0)),      # (the last: the brim of the look-out over the keeper's stair)
     # and where the paving of a way wider than its steps lay bare beside them, in points: grey sand like the quay's stone; grass stood there as two green wedges (the foot of the little stair to the shed roofs)
     beside_steps=((33.2, -15.45, 34.45, -13.8), (36.45, -15.45, 38.4, -13.8)),
     bank_under=0.1,        # metres: the grass of a bank goes this far under the ends of the steps
