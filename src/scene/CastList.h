@@ -429,7 +429,7 @@ inline float CalmOf(const std::string& name)
 /// in the way, whose body the line between the two goes through or who is so near before the camera that a third of the picture is theirs, else 1.
 /// Round the body and before the camera it falls softly, so that whoever she runs past fades and does not blink.
 /// WHY not the camera pulled in as before a wall: it would jump at everybody she walks past.
-inline constexpr float kGhost = 0.2f;
+inline constexpr float kGhost = 0.25f;
 inline float SeenShare(const Vec3& eye, const Vec3& her, const Vec3& feet)
 {
     constexpr float kBody = 0.38f;   // UNITS: metres round the middle: shoulders and sleeves ...

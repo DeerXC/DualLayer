@@ -34,6 +34,11 @@ constexpr float kBodyCome = 14.0f; // UNITS: 1 / seconds: she is there a fifth o
 constexpr float kBodyGo = 45.0f;   // UNITS: 1 / seconds: and gone in 0.06 s, before the camera is in her head. TUNE: 30 .. 80
 constexpr float kNearest = 0.72f;  // UNITS: metres from the camera to her head: from nearer she fills the picture, and is not drawn. TUNE: 0.65 .. 0.85
 constexpr float kBackFrom = 0.90f; // UNITS: metres: and drawn again from here on. Apart, because a corner she runs past pulls the camera in for a moment: with 5 cm between them she was gone for one frame
+// a wall outside brings the camera as near as this: she turns to glass on the way and is seen as long as the camera is not in her head
+constexpr float kWholeFrom = 0.80f; // UNITS: metres: nearer than this she is seen through. TUNE: 0.7 .. 1.1
+constexpr float kGlassAt = 0.45f;   // UNITS: metres: here one sample of a pixel's four is left (seethrough.hlsli SEE_LEFT)
+constexpr float kInHead = 0.32f;    // UNITS: metres: nearer the camera is in her hair, and she is not drawn
+constexpr float kGlass = 0.25f;     // the share that is left at kGlassAt
 constexpr float kMapOfferSeconds =
     40.0f; // UNITS: seconds of walking before M is offered to a player who has not opened the map
 constexpr float kMapOfferStays = 15.0f; // UNITS: seconds of walking it stays. TUNE: 10 .. 60: a prompt that never goes is not read any more
@@ -179,22 +184,24 @@ void TownSession::BuildDrawTable(const Frame& frame)
         }
         // the cooked traveller is drawn by the skinned pass (PlacePlayerSkin below)
         // (and on the way to her eye until the camera is at her side: the arm's part ends there, render/CameraReach.h)
-        // WHY by time and not by the distance: before a wall the camera stands still at a metre, and she would stay half drawn
+        // WHY by time and not by the distance: the act is hers, and takes as long wherever the camera stood
         // under a framed shot the eye is not the one behind her: in a narrow room that one stands at her back, and she was missing
         const Vec3 eye = m_camera.Position();
         const Vec3 head = m_player.Eye();
         const float shot = std::sqrt((eye.x - head.x) * (eye.x - head.x) + (eye.y - head.y) * (eye.y - head.y) + (eye.z - head.z) * (eye.z - head.z));
         const float away = m_shot.Weight() > 0.5f || m_shot.Coming() ? shot : m_boom * (1.0f - AtEye());
         m_shotHides = m_shot.HidesHer(feet) || (m_shotHides && m_shot.Coming());
-        const bool tooNear = away < (m_bodySeen > 0.0f || m_shot.KeepsHer() ? kNearest : kBackFrom);
+        const bool follows = AtEye() <= 0.0f && !m_shot.Active();
+        const bool tooNear = away < (follows ? kInHead : m_bodySeen > 0.0f || m_shot.KeepsHer() ? kNearest : kBackFrom);
         const bool seen = !tooNear && m_scene.Camera().Reach() < CameraReach::kSeen && !m_shotHides;
-        const float wanted = seen ? 1.0f : 0.0f;
+        const float glass = follows ? kGlass + (1.0f - kGlass) * std::clamp((away - kGlassAt) / (kWholeFrom - kGlassAt), 0.0f, 1.0f) : 1.0f;
+        const float wanted = seen ? glass : 0.0f;
         m_bodySeen += (wanted - m_bodySeen) * (1.0f - std::exp(-(wanted > 0.0f ? kBodyCome : kBodyGo) * frame.dt));
         if (AtEye() <= 0.0f && (!m_shot.Active() || m_shot.KeepsHer()))
         {
-            m_bodySeen = wanted; // a wall or a scene moves the camera, no act of hers: a half drawn face over the whole picture is worse than a cut
+            m_bodySeen = wanted; // a wall or a scene moves the camera, no act of hers: what is wanted follows the distance by itself
         }
-        skinShown = m_bodySeen > 0.03f && m_gpu.playerSkinIndex >= 0; // under one pixel of 16
+        skinShown = m_bodySeen > 0.03f && m_gpu.playerSkinIndex >= 0; // under one pixel of 16, at one sample a pixel
         m_gpu.models.SetSkinnedSeen(m_gpu.playerSkinIndex, m_bodySeen > 0.97f ? 1.0f : m_bodySeen);
     }
     else

@@ -35,6 +35,9 @@ constexpr float kDefaultLandDip =
     0.035f;
 constexpr float kDefaultLandDipMax = 0.15f; // UNITS: metres, the deepest dip. TUNE: [camera] land_dip_max
 constexpr float kLandDipReturn = 14.0f; // UNITS: 1 / seconds; the eye comes back up in about 0.2 s
+constexpr float kLowestView = -1.1f; // UNITS: radians: a wall behind her swings the view down to here, below what the mouse can look. TUNE: -0.95 .. -1.4; at -1.35 it is a view from straight above
+constexpr float kSwingToEye = 4.0f; // UNITS: radians a second: as she raises the camera the swing is gone within the 0.4 s of the act, or she would aim at the ground
+constexpr float kRoomWanted = 1.6f; // UNITS: metres: with less free way than this outside the view swings on. TUNE: 1.2 .. 2
 constexpr float kPivotRoom = 0.22f; // UNITS: metres round the point the view turns round that no wall may take: just over the ball of the camera
 static_assert(kFarPlane <= town::kViewDistance,
               "scene/TownEffects.h kViewDistance must reach the far plane: the sea is sized by it");
@@ -739,6 +742,8 @@ void TownSession::PlaceEye(const Frame& frame)
         m_moments.PushOut(turnsRound, kPivotRoom, frame.solidState);
         Vec3 pivot = m_talkView.Middle({turnsRound.x, eye.y, turnsRound.z}, m_talk.Running(), m_talk.At(), frame.dt);
         pivot.y -= s.pivotDrop;
+        float ceiling = 0.0f;
+        const bool room = m_moments.FloorAt(pivot.x, pivot.z, pivot.y + follow::Boom::kCeiling, pivot.y, frame.solidState, ceiling);
         // how far the wall pulls the camera in along the player's own view, eased: the swing and the lens follow it
         // (docs/DESIGN.md 3.7). Measured along the player's view and not the swung one, so that swinging up never
         // changes the measure that made it swing.
@@ -749,9 +754,14 @@ void TownSession::PlaceEye(const Frame& frame)
         m_pull += (follow::Pull(s, levelClear) - m_pull) * (m_viewPut ? 1.0f : 1.0f - std::exp(-s.pullEase * frame.dt)); // put elsewhere: as it is there
         m_fovDeg = follow::FovDeg(s, m_pull);
         // no swing at her eye; on the way there it goes with the camera
-        const float wanted = (playerPitch - follow::ViewPitch(s, playerPitch, m_pull)) * (1.0f - AtEye());
-        const float most = m_viewPut ? view::kRound : follow::kSwing * frame.dt;
-        const float viewPitch = std::max(s.pitchMin, playerPitch - m_swing - std::clamp(wanted - m_swing, -most, most));
+        float rise = playerPitch - follow::ViewPitch(s, playerPitch, m_pull);
+        if (!room && levelClear < kRoomWanted) // outside no wall is cut: over her head there is room
+        {
+            rise = std::max(rise, town::RiseFor(m_moments, level, yaw, playerPitch, kRoomWanted, playerPitch - kLowestView, frame.solidState, left));
+        }
+        const float wanted = rise * (1.0f - AtEye());
+        const float most = m_viewPut ? view::kRound : (AtEye() > 0.0f ? kSwingToEye : follow::kSwing) * frame.dt;
+        const float viewPitch = std::max(std::min(s.pitchMin, kLowestView), playerPitch - m_swing - std::clamp(wanted - m_swing, -most, most));
         m_swing = playerPitch - viewPitch;
         // the orbit centre is lifted over the pivot so the head sits under the centre of the frame (the boom of the
         // last frame: the lift is a few centimetres, a frame late is not seen)
@@ -763,9 +773,7 @@ void TownSession::PlaceEye(const Frame& frame)
         {
             m_way.Reset(m_boom);
         }
-        float ceiling = 0.0f;
-        const bool room = m_moments.FloorAt(pivot.x, pivot.z, pivot.y + follow::Boom::kCeiling, pivot.y, frame.solidState, ceiling);
-        m_boom = m_way.Update(clear, room ? std::min(s.distance, follow::Boom::kRoom) : s.distance, frame.dt);
+        m_boom = m_way.Update(clear, room ? std::min(s.distance, follow::Boom::kRoom) : s.distance, room, frame.dt);
         m_cut = follow::Boom::Cut(m_boom, clear);
         m_camera.SetPose(town::Along(centre, direction, -m_boom), yaw, viewPitch);
     }
@@ -824,8 +832,8 @@ void TownSession::WatchTurn(const Frame& frame)
     constexpr float kMost = 1.02f * (view::kMost + follow::kSwing); // UNITS: radians a second: a look, and a wall that swings the view meanwhile
     const CameraPose now{m_camera.Position(), m_camera.Yaw(), m_camera.Pitch()};
     const float turned = view::Between(m_viewLast.yaw, m_viewLast.pitch, now.yaw, now.pitch);
-    // not of itself: the mouse, a walk of the script, a body put elsewhere under black, the scenes that stop her
-    const bool own = m_viewPut || m_mouseStill <= 0.0f || m_walkTurns || m_beat.Locked();
+    // not of itself: the mouse, the camera she raises, a walk of the script, a body put elsewhere under black, the scenes that stop her
+    const bool own = m_viewPut || AtEye() > 0.0f || m_mouseStill <= 0.0f || m_walkTurns || m_beat.Locked();
     if (m_run.Active() && frame.walking && !own && turned > kMost * frame.dt)
     {
         DL_LOG_ERROR("Main", "--play: the view turned by %.3f in one frame of %.3f s at frame %d", turned, frame.dt, m_run.Frame());

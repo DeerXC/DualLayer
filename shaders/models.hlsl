@@ -67,6 +67,23 @@
 #include "common.hlsli"
 #include "lighting.hlsli"
 #include "seethrough.hlsli"
+
+// The samples of a pixel that are written (SV_Coverage) of a thing of which `share` is left. At one sample a pixel there is nothing to share out:
+// whole pixels are left out in Bayer's order, which spreads the holes evenly over a square of 4 x 4. No blending, so nothing is sorted.
+static const float kSeenOrder[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
+uint SamplesLeft(float share, float2 pixel)
+{
+    const int samples = (int)GetRenderTargetSampleCount();
+    if (samples < 2)
+    {
+        const uint2 at = uint2(pixel) & 3;
+        clip(share - (kSeenOrder[at.y * 4 + at.x] + 0.5) / 16.0);
+        return 1;
+    }
+    const int left = SeeSamples(share, samples);
+    clip(left - 0.5);
+    return (1u << left) - 1u;
+}
 #include "rain.hlsli"
 
 #include "frame.hlsli"
@@ -531,7 +548,7 @@ float4 PSTown(VSOut input) : SV_Target
 }
 
 // The depth of the squares of the town between the eye and the traveller (render/ModelsTown.cpp DrawTown): what stands before her is seen
-// through (seethrough.hlsli). The share of the pixel's samples that is left goes out in alpha (alpha-to-coverage, as the leaves), and the light
+// through (seethrough.hlsli). The samples of the pixel that are left go out as its coverage (SamplesLeft), and the light
 // (PSTown) is then worked out for the samples whose depth was written. The ground stays whole: the camera never lies behind it.
 cbuffer Slim : register(b9)
 {
@@ -539,16 +556,14 @@ cbuffer Slim : register(b9)
     float4 slimB[SEE_SLIM]; // the other end and the share left out; those with none come last
 };
 
-float4 PSTownHole(VSOut input) : SV_Target
+void PSTownHole(VSOut input, out uint samples : SV_Coverage)
 {
     float through = input.knobs.x < -0.5 ? 0.0 : SeeThrough(input.worldPosition, normalize(input.worldNormal), eye, contact.xyz);
     for (int i = 0; i < SEE_SLIM && slimB[i].w > 0.0; ++i)
     {
         through = max(through, SeeSlim(input.worldPosition, slimA[i].xyz, slimA[i].w, slimB[i].xyz, slimB[i].w));
     }
-    const float covered = saturate((1.0 - through) * 1.25 - 0.25 * PixelNoise(input.position.xy));
-    clip(covered - 0.01);
-    return float4(0.0, 0.0, 0.0, covered); // the light goes over the black
+    samples = SamplesLeft(1.0 - through, input.position.xy);
 }
 
 // ---- materials (render/Material.h, render/ModelsMaterials.cpp)

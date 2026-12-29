@@ -22,7 +22,7 @@ int main()
     float fastest = 0.0f;
     for (int i = 0; i < 60; ++i)
     {
-        const float now = boom.Update(0.1f, 3.0f, kFrame);
+        const float now = boom.Update(0.1f, 3.0f, true, kFrame);
         fastest = std::max(fastest, std::fabs(now - last) / kFrame);
         CHECK(now >= Boom::kLeast - 1.0e-3f && now <= last + 1.0e-4f);
         last = now;
@@ -31,33 +31,40 @@ int main()
     // free again: it waits, then goes out without passing its place
     for (float t = 0.0f; t < Boom::kWait - 2.0f * kFrame; t += kFrame)
     {
-        CHECK(std::fabs(boom.Update(3.0f, 3.0f, kFrame) - Boom::kLeast) < 0.02f);
+        CHECK(std::fabs(boom.Update(3.0f, 3.0f, true, kFrame) - Boom::kLeast) < 0.02f);
     }
     for (int i = 0; i < 120; ++i)
     {
-        const float now = boom.Update(3.0f, 3.0f, kFrame);
+        const float now = boom.Update(3.0f, 3.0f, true, kFrame);
         CHECK(now <= 3.0f + 1.0e-3f && std::fabs(now - last) / kFrame < 12.0f);
         last = now;
     }
     CHECK(std::fabs(last - 3.0f) < 0.01f);
     // a gap between two pillars does not let it out
     boom.Reset(1.5f);
-    boom.Update(1.5f, 3.0f, kFrame);
+    boom.Update(1.5f, 3.0f, true, kFrame);
     for (int i = 0; i < 6; ++i)
     {
-        CHECK(std::fabs(boom.Update(3.0f, 3.0f, kFrame) - 1.5f) < 0.02f);
+        CHECK(std::fabs(boom.Update(3.0f, 3.0f, true, kFrame) - 1.5f) < 0.02f);
     }
     // a room, and a player who has set the camera nearer than kLeast
     for (int i = 0; i < 120; ++i)
     {
-        boom.Update(9.0f, Boom::kRoom, kFrame);
+        boom.Update(9.0f, Boom::kRoom, true, kFrame);
     }
     CHECK(std::fabs(boom.Length() - Boom::kRoom) < 0.01f);
     for (int i = 0; i < 120; ++i)
     {
-        boom.Update(9.0f, 1.0f, kFrame);
+        boom.Update(9.0f, 1.0f, true, kFrame);
     }
     CHECK(std::fabs(boom.Length() - 1.0f) < 0.01f);
+    // outside it does not stay behind a wall: there within a sixth of a second, and nearer than kLeast
+    boom.Reset(3.0f);
+    for (int i = 0; i < 10; ++i)
+    {
+        boom.Update(0.4f, 3.0f, false, kFrame);
+    }
+    CHECK(boom.Length() < 0.4f + Boom::kFace && boom.Length() >= 0.4f);
     // the cut: nothing before a free way; up to the wall; never into her
     CHECK(Boom::Cut(2.0f, 2.0f) == 0.0f && Boom::Cut(1.2f, 3.0f) == 0.0f);
     CHECK(std::fabs(Boom::Cut(3.0f, 1.0f) - (2.0f - Boom::kFace)) < 1.0e-4f);
@@ -69,10 +76,10 @@ int main()
     fast.Reset(3.0f);
     for (int i = 0; i < 6; ++i)
     {
-        slow.Update(1.5f, 3.0f, 1.0f / 30.0f);
+        slow.Update(1.5f, 3.0f, true, 1.0f / 30.0f);
         for (int k = 0; k < 4; ++k)
         {
-            fast.Update(1.5f, 3.0f, 1.0f / 120.0f);
+            fast.Update(1.5f, 3.0f, true, 1.0f / 120.0f);
         }
     }
     CHECK(std::fabs(slow.Length() - fast.Length()) < 0.01f);

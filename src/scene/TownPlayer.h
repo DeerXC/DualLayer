@@ -105,4 +105,30 @@ inline float CameraClearDistance(const Moments& moments, const Vec3& pivot, cons
     return stop < 0.0f ? reach : stop;
 }
 
+/// How far the camera has to look further down than `pitch` to find `least` metres of free way behind the pivot, up to `most` radians: 0
+/// when it has them already. Where no pitch has them it is the one with the longest way.
+inline float RiseFor(const Moments& moments, const Vec3& pivot, float yaw, float pitch, float least, float most, int state, int other)
+{
+    constexpr int kSteps = 6;
+    float best = 0.0f;
+    float longest = -1.0f;
+    for (int i = 0; i <= kSteps; ++i)
+    {
+        const float rise = most * static_cast<float>(i) / static_cast<float>(kSteps);
+        const float down = pitch - rise;
+        const Vec3 forward{std::sin(yaw) * std::cos(down), std::sin(down), std::cos(yaw) * std::cos(down)};
+        const float clear = CameraClearDistance(moments, pivot, forward, least, state, other);
+        if (clear > longest + 0.05f)
+        {
+            longest = clear;
+            best = rise;
+        }
+        if (clear >= least)
+        {
+            break;
+        }
+    }
+    return best;
+}
+
 } // namespace dl::town

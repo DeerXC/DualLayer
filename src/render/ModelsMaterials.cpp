@@ -114,7 +114,7 @@ bool Models::BindMaterial(ID3D11DeviceContext* context, std::size_t index, bool 
     const bool coverage = cutout && !shadow;
     const bool blended = material.alphaMode == AlphaMode::Blend && !shadow;
     ID3D11BlendState* blend = coverage ? m_coverageBlend.Get() : (blended ? m_waterBlend.Get() : m_blendState.Get());
-    context->OMSetBlendState(blend, nullptr, 0xffffffff);
+    context->OMSetBlendState(blend, nullptr, m_figureSamples);
     MaterialConstants constants{};
     constants.baseColorFactor = XMFLOAT4(material.baseColorFactor);
     constants.alpha = XMFLOAT4(cutout ? material.alphaCutoff : 0.0f, coverage ? 1.0f : 0.0f, blended ? 1.0f : 0.0f, 0.0f);

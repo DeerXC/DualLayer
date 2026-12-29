@@ -813,6 +813,7 @@ class Models
 
     // ---- the samples of a pixel (SetSamples)
     UINT m_samples = 1;
+    UINT m_figureSamples = 0xffffffff; ///< the samples of a pixel the figure drawn now may write (SetSkinnedSeen); all of them for everything else
     // ---- the copies of the picture and its depth, one sample a pixel (CopyForReflection): the water, the halos
     ReflectCopies m_reflect;
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_resolveBuffer;            // post.hlsl cbuffer Resolve (b8): the exposure

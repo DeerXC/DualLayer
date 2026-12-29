@@ -39,6 +39,12 @@ int main()
     CHECK(CameraClearDistance(m, eye, forward, 4, kNight, kNoon) == blocked);
     CHECK(CameraClearDistance(m, eye, forward, 4, kNoon, kEvening) == 4.0f); // a ripple between two states without the wall
     CHECK(CameraClearDistance(m, {0, 1, -2}, forward, 4, kNight, kNight) == 0.0f);
+    // a wall 0.6 m behind her: the view has to look further down until 1.2 m are free; nothing with room enough, or without the wall
+    const Vec3 close{0, 1, -1.4f};
+    const float rise = RiseFor(m, close, 0.0f, -0.1f, 1.2f, 1.2f, kNight, kNight);
+    CHECK(rise > 0.8f && rise <= 1.2f);
+    CHECK(CameraClearDistance(m, close, {0, std::sin(-0.1f - rise), std::cos(-0.1f - rise)}, 1.2f, kNight, kNight) >= 1.2f);
+    CHECK(RiseFor(m, eye, 0.0f, -0.1f, 1.2f, 1.2f, kNight, kNight) == 0.0f && RiseFor(m, close, 0.0f, -0.1f, 1.2f, 1.2f, kNoon, kNoon) == 0.0f);
     // a post 0.2 m thick with room on both sides: the camera goes on behind it, never stands in it, and nothing jumps as it is passed;
     // the same post with a wall at its side blocks as the wall does
     TriMesh post;

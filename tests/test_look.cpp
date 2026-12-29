@@ -919,12 +919,14 @@ void TestSeeThrough()
     CHECK(on(0.0f, 0.75f, -0.9f) == 0.0f);
     CHECK(on(0.0f, 1.0f, -0.2f) == 0.0f && on(0.0f, 1.0f, 2.0f) == 0.0f);   // what she leans on, and what is behind her
     CHECK(SeeThrough(float3(0.0f, 3.0f, 0.0f), float3(0.0f, 1.0f, 0.0f), float3(0.0f, 5.0f, 0.0f), feet) >= 0.0f); // from straight above: a number
-    // soft: from whole to nothing over a hand's width of her outline, never back
+    // an even veil: one of four samples in the hole, all of them outside it, and never none at two
+    CHECK(SeeSamples(SEE_LEFT, 4) == 1 && SeeSamples(1.0f, 4) == 4 && SeeSamples(SEE_LEFT, 2) == 1 && SeeSamples(0.0f, 4) == 0);
+    // from whole to nothing over a few centimetres of her outline, never back
     float last = on(0.0f, 1.45f, -1.5f);
     for (int k = 1; k <= 60; ++k)
     {
         const float now = on(0.01f * static_cast<float>(k), 1.45f, -1.5f);
-        CHECK(now <= last + 1.0e-6f && last - now < 0.12f);
+        CHECK(now <= last + 1.0e-6f && last - now < 0.3f);
         last = now;
     }
 }

@@ -239,15 +239,13 @@ float PlantNear(float3 p)
 }
 
 // The wood and the core of the plants beside the eye, or between it and the traveller.
-float4 PSPlantNear(VSPlantOut input) : SV_Target
+float4 PSPlantNear(VSPlantOut input, out uint samples : SV_Coverage) : SV_Target
 {
     const float ndlWidth = fwidth(dot(normalize(input.worldNormal), normalize(toLight)));
-    const float pattern = PixelNoise(input.position.xy);
     const float metres = distance(input.worldPosition, eye);
     const float whole = lerp(smoothstep(WOOD_NEAR, WOOD_WHOLE, metres), smoothstep(lerp(CORE_NEAR, FOLLOW_CORE_NEAR, Follows()), lerp(CORE_WHOLE, FOLLOW_CORE_WHOLE, Follows()), metres), input.bough);
-    const float covered = saturate(whole * (1.0 - input.open) * PlantLeft(input.worldPosition) * 1.25 - 0.25 * pattern);
-    clip(covered - 0.01);
-    return float4(PlantShade(input, input.tone, ndlWidth), covered);
+    samples = SamplesLeft(whole * (1.0 - input.open) * PlantLeft(input.worldPosition), input.position.xy);
+    return float4(PlantShade(input, input.tone, ndlWidth), gradeMoment.x);
 }
 
 // The cards: the share of the pixel's samples the leaf covers goes out in alpha (alpha-to-coverage, as CoverageOf in models.hlsl). Both sides of a card take the light

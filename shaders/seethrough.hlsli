@@ -10,10 +10,10 @@
 static const float SEE_LOW = 1.10f;   // the part of her the hole keeps free, over her feet: from the waist, for a table or a low wall may hide her legs ...
 static const float SEE_HIGH = 1.55f;  // ... to over the head
 static const float SEE_WHOLE = 0.28f; // the hole is whole for a ray that passes her this near ...
-static const float SEE_EDGE = 0.60f;  // ... and ends here
+static const float SEE_EDGE = 0.36f;  // ... and ends here: a clear outline, as that of a pane, and no mist round her
 static const float SEE_BEFORE = 0.35f; // what is nearer to her than this along the ray stays: what she leans on or holds
 static const float SEE_CLEAR = 0.90f; // ... and what is this far before her is seen through whole
-static const float SEE_LEFT = 0.12f;  // the share of the thing that stays in the hole, so that it does not seem to be gone
+static const float SEE_LEFT = 0.25f;  // the share of the thing that stays in the hole, so that it does not seem to be gone: one sample of a pixel's four
 static const int SEE_SLIM = 8;        // the slim things a picture can leave out at once (render/SlimThings.h kSlimShown)
 
 // How much of the thing at `p` is left out, 0 .. 1, for a camera at `from` and a figure whose feet are at `feet`. The distance is that of
@@ -48,6 +48,13 @@ float SeeSlim(float3 p, float3 a, float radius, float3 b, float share)
     const float3 ap = p - a;
     const float3 off = ap - ab * saturate(dot(ap, ab) / max(dot(ab, ab), 1.0e-6f));
     return dot(off, off) < (radius + 0.01f) * (radius + 0.01f) ? share * (1.0f - SEE_LEFT) : 0.0f;
+}
+
+// How many of a pixel's `samples` a thing is drawn in of which `share` is left. WHY whole samples and no noise: every pixel then has the same
+// ones, and the thing is an even veil, as glass is; a share worked out by a pattern of pixels is a cloud of dots.
+int SeeSamples(float share, int samples)
+{
+    return (int)(saturate(share) * (float)samples + 0.5f);
 }
 
 #endif

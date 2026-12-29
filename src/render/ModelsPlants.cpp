@@ -160,10 +160,8 @@ void Models::DrawPlants(ID3D11DeviceContext* context, const Picture& picture, bo
                 if (!m_cellNear.empty())
                 {
                     context->PSSetShader(m_shaders.plantNearPS.Get(), nullptr, 0);
-                    context->OMSetBlendState(m_coverageBlend.Get(), nullptr, 0xffffffff);
                     drawn += DrawRuns(shape.cells, m_cellNear, draw);
                     context->PSSetShader(m_shaders.plantPS.Get(), nullptr, 0);
-                    context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
                 }
             }
             drawn += DrawRuns(shape.cells, m_cellOrder, draw);

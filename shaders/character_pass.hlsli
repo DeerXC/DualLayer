@@ -30,9 +30,9 @@ cbuffer Joints : register(b5)
     float4 onBoat;    // x, y: the middle of the boat the figure is on; z: 1 when it is on one (Models::SetSkinnedRide)
 };
 
-// The pixels of a figure that stands between the camera and the traveller are left out in a pattern (Models::SetSkinnedSeen): each
-// place of a square of 4 x 4 has its own threshold (Bayer's order, which spreads the holes evenly). No blending, so nothing is sorted.
-static const float kSeenOrder[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
+// The pixels of a figure that stands between the camera and the traveller are left out in a pattern (Models::SetSkinnedSeen) where a pixel has one
+// sample; with more the sample mask leaves them out (render/ModelsSkinned.cpp) and clothSpan.z is 1. Each place of a square of 4 x 4 has its own
+// threshold (models.hlsl kSeenOrder). No blending, so nothing is sorted.
 void LeaveHoles(float2 pixel)
 {
     const uint2 at = uint2(pixel) & 3;

@@ -1,9 +1,11 @@
 // Boom.h - how far behind her the follow camera is when walls come and go, and what is cut away so that she is always seen
 // (docs/DESIGN.md 3.7 "The camera").
-// Least:  the camera comes no nearer than kLeast, whatever stands behind her. In a room a turn of the view used to bring it into her head:
+// Least:  in a room the camera comes no nearer than kLeast, whatever stands behind her. In a room a turn of the view used to bring it into her head:
 //         she was not drawn in one direction of five, and a whole turn moved the camera 2 m in and out.
 // Cut:    what lies between the camera and the inner face of that wall is cut away by the near plane of the projection (Cut), as the open
 //         side of a doll's house is. So the camera may be behind a wall for a moment, too, and need not jump before it.
+// Outside: nothing is kept behind a wall, because the hollow inside of the hill lies there: the camera comes in as near as the free way, faster, and
+//         the view swings up to find room (scene/TownPlayer.h RiseFor).
 // Moves:  a spring without overshoot (critically damped): its speed never jumps, in or out. It goes out only when the way has been free for
 //         kWait, or a row of doors and pillars would pump it.
 // Rooms:  under a low ceiling it stays at kRoom at most, so that there is less to pull in when she turns.
@@ -23,6 +25,7 @@ class Boom
     static constexpr float kRoom = 2.3f;    ///< TUNE: 1.8 .. 3
     static constexpr float kCeiling = 3.2f; ///< a ceiling lower than this over her head makes a room; a nave is no such room
     static constexpr float kIn = 0.12f;     ///< the time of the spring on the way in. TUNE: 0.08 .. 0.2
+    static constexpr float kInOpen = 0.05f; ///< the same outside, where nothing may be cut for long. TUNE: 0.03 .. 0.08
     static constexpr float kOut = 0.35f;    ///< and on the way out. TUNE: 0.25 .. 0.6
     static constexpr float kWait = 0.2f;    ///< how long the way has to be free. TUNE: 0.1 .. 0.5
     static constexpr float kFace = 0.31f;   ///< from the end of the free way to the face of the wall: the ball of the camera and one step (scene/TownPlayer.h)
@@ -37,13 +40,14 @@ class Boom
     }
 
     /// One frame. `clear`: the way that is free behind her; `most`: how far the player has set the camera, or kRoom.
-    float Update(float clear, float most, float dt)
+    /// `room`: she is under a ceiling, and the walls may be cut.
+    float Update(float clear, float most, bool room, float dt)
     {
-        const float goal = std::clamp(clear, std::min(kLeast, most), most);
+        const float goal = std::clamp(clear, room ? std::min(kLeast, most) : 0.0f, most);
         const bool out = goal > m_length;
         m_free = out ? m_free + dt : 0.0f;
         const float to = out && m_free < kWait ? m_length : goal;
-        const float rate = 2.0f / (out ? kOut : kIn);
+        const float rate = 2.0f / (out ? kOut : room ? kIn : kInOpen);
         const float fade = std::exp(-rate * dt);
         const float off = m_length - to;
         const float push = (m_speed + rate * off) * dt; // the exact step of the spring, so that the frame rate changes nothing

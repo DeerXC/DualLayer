@@ -688,7 +688,7 @@ bool Models::WritePalette(ID3D11DeviceContext* context, const GpuSkinned& model,
     float* span = reinterpret_cast<float*>(run + 4);
     span[0] = model.clothSpan[0];
     span[1] = model.clothSpan[1];
-    span[2] = model.seen;
+    span[2] = m_samples > 1 ? 1.0f : model.seen; // more samples: m_figureSamples
     span[3] = shadow ? 0.0f : 1.0f; // the body gives way to the skirt in the picture alone
     float* knees = span + 4;
     for (std::size_t side = 0; side < 2; ++side)
@@ -819,6 +819,14 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
         {
             continue;
         }
+        // seen in part: the same samples of every pixel for all its parts, an even veil through which nothing inside it shows. WHY not SV_Coverage from the
+        // shader: writing it turns the alpha-to-coverage of the cut-out clothes off, and their holes are filled with black
+        const int left = shadow || m_samples < 2 ? 32 : static_cast<int>(model.seen * static_cast<float>(m_samples) + 0.5f);
+        if (left == 0)
+        {
+            continue;
+        }
+        m_figureSamples = left >= 32 || left >= static_cast<int>(m_samples) ? 0xffffffffu : (1u << left) - 1u;
         UploadPendingMoves(context, model);
         if (!WritePalette(context, model, picture.scenery == Target() ? model.wet : model.wetBefore, shadow))
         {
@@ -855,6 +863,7 @@ void Models::DrawSkinnedModels(ID3D11DeviceContext* context, const Picture& pict
             DrawOutline(context, model, face, light, outlinePerMetre, counter);
         }
     }
+    m_figureSamples = 0xffffffffu;
     if (!shadow)
     {
         UploadLamps(context, picture, m_lamps); // all of them again, for the glass and the water that follow

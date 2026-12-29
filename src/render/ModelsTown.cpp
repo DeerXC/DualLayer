@@ -94,7 +94,7 @@ bool Models::BeforeFigure(const Picture& picture, const BatchCell& cell) const
     const float eyeAt[3] = {picture.eye.x, picture.eye.y, picture.eye.z};
     const float low[3] = {m_contact.x, m_contact.y, m_contact.z};
     const float high[3] = {m_contact.x, m_contact.y + 1.55f, m_contact.z}; // seethrough.hlsli SEE_HIGH
-    const float wide = 0.6f;                                              // SEE_EDGE
+    const float wide = 0.36f;                                             // SEE_EDGE
     for (int a = 0; a < 3; ++a)
     {
         if (cell.hi[a] < std::min(eyeAt[a], low[a]) - wide || cell.lo[a] > std::max(eyeAt[a], high[a]) + wide)
@@ -266,9 +266,7 @@ void Models::DrawTown(ID3D11DeviceContext* context, const Picture& picture)
             WriteSlim(context);
             BindTown(context, *town);
             context->PSSetShader(m_shaders.townHolePS.Get(), nullptr, 0);
-            context->OMSetBlendState(m_coverageBlend.Get(), nullptr, 0xffffffff);
             DrawRuns(town->cells, m_cellNear, draw);
-            context->OMSetBlendState(m_blendState.Get(), nullptr, 0xffffffff);
         }
         context->PSSetShader(nullptr, nullptr, 0);
         m_drawCalls += DrawTownShape(context, *town, town->cells, m_cellOrder);
