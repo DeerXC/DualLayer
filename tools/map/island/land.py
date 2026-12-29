@@ -496,12 +496,13 @@ CUT_WALL = dict(off=0.75, sag=1.5, round=0.8, simplify=0.3, every=1.6, length=2.
                         dict(a=(37.1, -13.75), b=(39.6, -13.75), low=4.4, top=5.9, front=0.6),        # the lane right of the little stair
                         dict(a=(29.6, -8.7), b=(29.6, -6.4), low=(7.1, 8.8), top=(9.0, 9.8), front=0.8),      # the stair to the stalls, over the bank beside it
                         dict(a=(10.5, 34.4), b=(8.45, 33.1), low=(13.2, 14.4), top=16.8, front=0.5),      # on from the path to the north landing, round to its stair
-                        dict(a=(8.45, 33.1), b=(8.45, 31.6), low=14.6, top=(16.8, 17.8), front=0.4)))
+                        dict(a=(8.45, 33.1), b=(8.45, 31.6), low=14.6, top=(16.8, 17.8), front=0.4),
+                        dict(a=(-13.5, 30.95), b=(-16.3, 31.0), low=20.2, top=22.9, front=1.0)))      # the upper north way under the look-out: the wall behind the drying racks, on to the rock at the keeper's stair
 # where the ground itself is the face of a bank beside a way (parts/banks.py): steeper than `steep` degrees, within `reach` m of the way in plan and `up` m in height, the ground rising less
 # than `most` m within `window` m, in pieces of `area` m2 and `high` m or more,
 # the share `sheer` of them steeper than `upright` degrees, bent no more than `bend` (0 a plane, 1 a ring). Its coping, on a brim that falls less than `fall` m to a metre, `clear` m off a way that is not `high` m under it: slabs `thick` m, `over` m over the brim, `proud` m before it and `deep` m behind, on brims of `length` m or more, straight within `simplify` m
 BANKS = dict(steep=52.0, reach=2.5, up=6.0, most=6.0, window=1.0, area=4.0, high=1.2, upright=70.0, sheer=0.70, bend=0.25, clear=0.3, fall=0.7, thick=0.14, over=0.07, proud=0.06, deep=0.28, length=1.5, simplify=0.12,
-             leave=((-30.0, -45.0, 60.0, -5.0), (-14.0, -5.0, -3.0, -1.0), (3.0, 11.0, 7.6, 15.6)))      # boxes (x0, y0, x1, y1) left as they are: the harbour and the head of the west steps, whose walls are placed by hand (CUT_WALL `placed`); the slope at the tower, no bank
+             leave=((-16.6, 27.0, -11.0, 31.6), (-30.0, -45.0, 60.0, -5.0), (-14.0, -5.0, -3.0, -1.0), (3.0, 11.0, 7.6, 15.6)))      # boxes (x0, y0, x1, y1) left as they are: under the look-out beside the keeper's stair, which is sculpted rock (SCULPTED); the harbour and the head of the west steps, whose walls are placed by hand (CUT_WALL `placed`); the slope at the tower, no bank
 # room for the rock beside a way (DESIGN 7.13, parts/setback.py): a cliff higher than a bank may be (BANKS most) that rises `rise` m or more over the ground within `back` m of it, not `close` m past
 # the edge of a way, is cut to the lowest ground within `back` m, with the points round it that stand `rest` m over theirs, out to `reach` m from the way; under a house only where the cliff goes on
 # `under` m or more below it; `wall`: metres kept off the line of a wall of a cut. The boxes of BANKS `leave` are left as they are here too
@@ -610,7 +611,7 @@ GROUND = dict(
     sand_under=0.9,        # metres of height: sand and tide rock under it
     # banks (x0, y0, x1, y1) that stay earth and grass where a cell is steeper than a cliff's edge: beside the stall stair single steep cells were drawn as beds of rock
     # over a dark slope, plates with spikes between the stair and the wall of the mule road
-    banks=((28.8, -9.6, 33.4, -3.6), (26.2, -5.4, 27.2, -2.9)),
+    banks=((28.8, -9.6, 33.4, -3.6), (26.2, -5.4, 27.2, -2.9), (-16.6, 27.6, -12.0, 30.8)),      # (the last: the brim of the look-out over the keeper's stair)
     # and where the paving of a way wider than its steps lay bare beside them, in points: grey sand like the quay's stone; grass stood there as two green wedges (the foot of the little stair to the shed roofs)
     beside_steps=((33.2, -15.45, 34.45, -13.8), (36.45, -15.45, 38.4, -13.8)),
     bank_under=0.1,        # metres: the grass of a bank goes this far under the ends of the steps
