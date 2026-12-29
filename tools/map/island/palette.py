@@ -11,6 +11,8 @@ Read by the exporter (tools/map/town):
 # --- the colours of materials. Chroma in OKLab units (0 grey, about 0.3 the most a screen shows).
 ALBEDO = {
     "A": dict(
+        cool=dict(role="plaster", hue=285.0, wide=90.0, keep=0.1),      # a plaster of this hue (degrees) keeps this part of its chroma, one `wide` degrees off all of it: the blue of
+                                           # the shade and the grade push a pale lilac to a strong violet, the one loud wall of the harbour
         chroma=0.050,                      # the most chroma a material keeps (6.2; the roles below have caps of their own)
         chroma_of=dict(trim=0.080,         # roles allowed more: the trim (doors, shutters at the eye), the one contrast of hue on a building (6.12), about a tenth of it;
                        wood=0.065,         # planks, doors and crates: a warm brown in every light (6.2), so that the clear night's blue leaves them brown (6.11)
@@ -18,6 +20,7 @@ ALBEDO = {
                        roof=0.100,         # the roofs, dark and saturated (6.2: 0.06 to 0.10)
                        foliage=0.090, flower=0.150)),      # leaves, and petals: the only strong colour of the island (6.2)
     "B": dict(
+        cool=dict(role="plaster", hue=285.0, wide=90.0, keep=0.1),
         chroma=0.020,
         chroma_of=dict(sculpted=0.006, wood=0.045, wood_in=0.060, limewash=0.035, foliage=0.036, flower=0.060),      # plants keep the ratio to the rest that they have in A; wood has more: the night's blue light on a brown leaves a grey of it, and of 0.045 a grey brown
         turn_of=dict(wood=20.0),           # degrees of hue toward yellow: the same light draws a brown toward red
