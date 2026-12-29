@@ -65,8 +65,11 @@ def hold(t):
             top = np.minimum(np.minimum(np.maximum.accumulate(top), np.maximum.accumulate(top[::-1])[::-1]), top + c['sag'])
             out.append(dict(p=q, low=gaussian_filter1d(low[a:b], 1.0, mode='nearest'), top=top, front=c['off'] + T.RES, ledge=c['ledge'], off_house=c['ground']))
     for w in c['placed']:
-        p = shapely.get_coordinates(LineString([w['a'], w['b']]).segmentize(c['every']))
-        out.append(dict(p=p, low=np.linspace(*np.broadcast_to(w['low'], 2), len(p)), top=np.linspace(*np.broadcast_to(w['top'], 2), len(p)), front=w['front'], ledge=w.get('ledge', c['ledge']), off_house=c['house'], alone=w.get('alone', False), flush=w.get('flush', False)))
+        corners = np.array([w['a'], *w.get('by', ()), w['b']])
+        p = shapely.get_coordinates(LineString(corners).segmentize(c['every']))
+        go, at = (np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(q, axis=0).T))]) for q in (p, corners))
+        low, top = (np.interp(go, at if np.size(w[k]) == len(at) else (0.0, at[-1]), np.broadcast_to(w[k], max(np.size(w[k]), 2))) for k in ('low', 'top'))
+        out.append(dict(p=p, low=low, top=top, front=w['front'], ledge=w.get('ledge', c['ledge']), off_house=w.get('house', c['house']), alone=w.get('alone', False), flush=w.get('flush', False)))
     houses = distance_transform_edt(~t['footprint']) * T.RES
     for pc in out:
         ls = LineString(pc['p'])

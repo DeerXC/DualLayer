@@ -265,13 +265,16 @@ DETAIL = dict(seed=53, waves=((2.5, 0.15), (5.0, 0.35)), gentle=(20.0, 32.0),
 # --- a tree and a loose stone stand on the lowest ground under their foot, and on none steeper than this many degrees across it (terrain.footing)
 STEEP = 45.0
 
-# --- the edges of the paths of the hills (DESIGN 7.13, parts/edges.py path_edges): the earth ways outside the town, `ways`, have no walls but within
-# `shrine` m of a shrine set in one; where the ground falls `fall` m or more within `reach` m of the edge, a kerb of dry stones of radius `kerb`, the next one
+# --- the edges of the paths of the hills (DESIGN 7.13, parts/edges.py path_edges): the earth ways outside the town, `ways`, have no parapet; where the ground falls `fall` m or more within `reach` m of the edge, a kerb of dry stones of radius `kerb`, the next one
 # `gap` m on and by chance `miss` none, `out` m past the edge; elsewhere a loose stone of radius loose[1] by chance loose[0] for each `step` m and side,
 # `off` m (plus its radius) past the edge; a kerb stone lies on the ground, and where that is already `drop` m under the way there is none; each stone `rough`, `flat`, `sink` (as the boulders) in a tone of the rock's colour in `tone`
 PATH_EDGE = dict(ways=('olive', 'muleroad', 'lighthouseroad', 'cliffpath_n', 'keeperpath'), fall=1.0, reach=2.0,
                  gap=(0.3, 1.2), miss=0.45, kerb=(0.08, 0.26), out=0.0, step=1.5, loose=(0.5, (0.06, 0.12)), off=(0.25, 0.8), rough=0.25, flat=0.5,
-                 sink=0.35, tone=(0.95, 1.15), shrine=2.5, drop=0.2)
+                 sink=0.35, tone=(0.95, 1.15), drop=0.2)
+
+# --- the parapet of a lane over a drop (DESIGN 7.13, parts/edges.py parapets): a box for each `step` points of the way, its middle `off` m past the edge, where the ground there lies `least` m under
+# the lane and `past` m further out `fall` m or more; `high` m over the lane, down to the ground but no more than `deep` m under it, `thick` m
+PARAPET = dict(step=3, off=0.28, past=0.6, least=0.5, fall=1.0, high=0.9, deep=1.3, thick=0.32)
 
 # --- the roads that lead somewhere (DESIGN 7.13, parts/edges.py road_walls): on the side where the ground falls `fall` m or more within `reach` m of the edge, a low
 # wall `high` m over the road and `thick` m, `off` m past the edge, under a pale coping that slopes with the road; a piece from each `step`-th point of the way's line to
@@ -479,8 +482,8 @@ TERRACE_WALL = dict(front=0.3, back=0.3, batter=0.1, foot=0.3, shade=0.3, cap=0.
                     tone=dict(face=0.9, cap=1.15, shade=0.7))     # of the stone colour (mesh.P): the face, the pale cap, the shaded foot
 # where a way is cut into a bank a wall of the same make holds it (parts/cutwalls.py), its line `off` m past the edge of the way, rounded over `round` m and then straight within `simplify`, a point at least
 # every `every` m, in pieces of at least `length`: where the ground rises `rise` m or more within `reach` m, and at most `most` m high; behind it a ledge `ledge` m deep; `house`, `flight`, `plant`: metres kept
-# off each, `ground`: off a house, whose floor is laid on the ground round it, the ground keeps its height; `placed`: the walls the rule does not find, from a to b with the bank on the left, the ground level `front` m
-# before them, `low` and `top` one height or that at each end, `ledge` where there is no room for the common one, `alone` where it is the wall of a flight too, which gets none of its own before it, `flush` where its cap is level with the way it holds, whose edge it is; `batter`: less than a terrace's, for its face is higher and its foot must stay off the way
+# off each, `ground`: off a house, whose floor is laid on the ground round it, the ground keeps its height; `placed`: the walls the rule does not find, from a over the corners `by` to b with the bank on the left, the ground level `front` m
+# before them, `low` and `top` one height, that at each end or that at each corner, `house` where the ground behind it goes on to a house (under 0: and under its floor), `ledge` where there is no room for the common one, `alone` where it is the wall of a flight too, which gets none of its own before it, `flush` where its cap is level with the way it holds, whose edge it is; `batter`: less than a terrace's, for its face is higher and its foot must stay off the way
 CUT_WALL = dict(off=0.75, sag=1.5, round=0.8, simplify=0.3, every=1.6, length=2.2, rise=1.2, reach=1.6, most=4.2, ledge=1.0, house=0.3, ground=1.3, flight=0.45, plant=1.8, batter=0.06,
                 placed=(dict(a=(29.0, -12.45), b=(33.8, -12.45), low=5.1, top=7.1, front=1.3),        # the lane over the roofs of the sheds, left of the little stair
                         dict(a=(-3.42, -6.15), b=(-2.0, -4.9), low=(8.6, 9.6), top=11.6, front=1.2),          # the court over the west steps
@@ -500,7 +503,9 @@ CUT_WALL = dict(off=0.75, sag=1.5, round=0.8, simplify=0.3, every=1.6, length=2.
                         dict(a=(29.6, -8.7), b=(29.6, -6.4), low=(7.1, 8.8), top=(9.0, 9.8), front=0.8),      # the stair to the stalls, over the bank beside it
                         dict(a=(10.5, 34.4), b=(8.45, 33.1), low=(13.2, 14.4), top=16.8, front=0.5),      # on from the path to the north landing, round to its stair
                         dict(a=(8.45, 33.1), b=(8.45, 31.6), low=14.6, top=(16.8, 17.8), front=0.4),
-                        dict(a=(-12.8, 30.75), b=(-16.3, 31.0), low=20.2, top=(23.6, 23.0), front=1.0, ledge=1.2)))      # the upper north way under the look-out: the wall behind the drying racks, on to the keeper's stair
+                        dict(a=(-13.79, 29.61), by=((-12.95, 30.55), (-13.15, 30.82)), b=(-16.3, 31.0), low=(23.2, 22.2, 20.4, 20.2), top=(24.0, 23.7, 23.65, 23.0), front=0.6, ledge=1.2),      # the upper north way under the look-out: the wall behind the drying racks, round its corner and up beside the keeper's stair to the shelf of the bench
+                        dict(a=(-2.7, 27.5), by=((-2.98, 27.5),), b=(-4.3, 26.2), low=20.2, top=24.4, front=0.3),      # the west end of the wall on the same way, on into the rock
+                        dict(a=(19.42, 41.74), by=((19.85, 44.2), (12.56, 45.49)), b=(12.1, 42.83), low=(10.0, 7.2, 7.2, 10.2), top=10.7, front=0.6, ledge=1.7, house=-1.0)))      # under shira, whose sea side stood 4.6 m over the slope: a shelf that takes half of it
 # where the ground itself is the face of a bank beside a way (parts/banks.py): steeper than `steep` degrees, within `reach` m of the way in plan and `up` m in height, the ground rising less
 # than `most` m within `window` m, in pieces of `area` m2 and `high` m or more,
 # the share `sheer` of them steeper than `upright` degrees, bent no more than `bend` (0 a plane, 1 a ring). Its coping, on a brim that falls less than `fall` m to a metre, `clear` m off a way that is not `high` m under it: slabs `thick` m, `over` m over the brim, `proud` m before it and `deep` m behind, on brims of `length` m or more, straight within `simplify` m

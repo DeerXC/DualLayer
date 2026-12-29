@@ -142,7 +142,6 @@ def plan_stairs_walls(t, blds):
     lane_boxes = [LineString(w['p']).buffer(w['w'] / 2 + 0.2) for w in ways]
     lane_tree = STRtree(lane_boxes)
     walked = [i for i, w in enumerate(ways) if not w.get('closed')]                 # a way that nobody walks takes no wall from the lane beside it: the hall lane had an open drop to one
-    shrines = [f.xy for f in t.get('finds', ()) if f.prop == 'shrine']
     alone = unary_union([LineString(pc['p']) for pc in t['cut_walls'] if pc.get('alone')]).buffer(0.9)      # where a wall of the cuts is the flight's too (land.CUT_WALL placed)
     out = []
     for w in ways:                 # stairs: one solid each (blocks.stair_solid), narrowed where a house is near; the cheek walls beside it
@@ -214,47 +213,51 @@ def plan_stairs_walls(t, blds):
             out.append(('wall', ((xa + xb) / 2, (ya + yb) / 2, (low + high) / 2), (math.hypot(xb - xa, yb - ya), thick, high - low), math.atan2(yb - ya, xb - xa), tone_))
     banked = MultiLineString([pc['p'] for pc in t['cut_walls']]).buffer(0.9)          # where a wall of the cuts holds the bank (cutwalls)
     shapely.prepare(banked)
-    for w in ways:                 # walls beside the lanes; beside a path of the hills, a kerb or loose stones (path_edges)
+    for w in ways:                 # a parapet beside a lane over a drop; beside a path of the hills, a kerb or loose stones (path_edges)
         if w['kind'] == 'stair' or w.get('flat') is not None or w.get('plaza') or w.get('nocarve'):
             continue
-        hill = w['id'] in land.PATH_EDGE['ways']
-        if hill:
+        if w['id'] in land.PATH_EDGE['ways']:
             low = road_walls(t, w, foot, ways, lane_boxes, lane_tree) if w['id'] in land.ROAD_WALL['ways'] else []
             held = MultiPoint([item[1][:2] for item in low]).buffer(1.2)
             out += low + (road_flags(t, w) if low else []) + [item for item in path_edges(t, w, foot, ways, lane_boxes, lane_tree) if not held.contains(Point(*item[1][:2]))]   # no kerb at the foot of a wall
-        p, z = w['p'], w['z']
-        step = 3
-        along = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
-        for i in range(0, len(p) - step, step):
-            j = i + step
-            m = (p[i] + p[j]) / 2; tv = p[j] - p[i]; L = np.hypot(*tv)
-            if L < 0.3:
-                continue
-            nrm = np.array([-tv[1], tv[0]]) / L
-            zc = float((z[i] + z[j]) / 2)
-            for sg in (-1, 1):
-                q = m + nrm * sg * (w['w'] / 2 + 0.28)
-                pt = Point(*q)
-                reach = pt.buffer(0.9)       # a wall piece is 1.6 m long: it may not touch the corridor of another way either
-                if foot.contains(pt) or banked.contains(pt) or any(ways[k] is not w and k in walked and lane_boxes[k].intersects(reach) for k in lane_tree.query(reach)):
-                    continue
-                far = np.abs(along - along[i]) > 4.0                                      # nor on the inside of a hairpin, where the piece would stand in the corridor of the road's other leg
-                if far.any() and (np.hypot(*(p[far] - q).T) < w['w'] / 2 + 0.15).any():
-                    continue
-                iy_, ix_ = T.cell(q[0], q[1])
-                if not (0 <= ix_ < T.NX and 0 <= iy_ < T.NY) or not t['land'][iy_, ix_]:
-                    continue
-                terr = T.height_at(H, q[0], q[1])
-                if hill and not any(np.hypot(q[0] - x, q[1] - y) < land.PATH_EDGE['shrine'] for x, y in shrines):
-                    continue                                                       # a path of the hills keeps a wall only where a shrine is set in it
-                if terr > zc + 0.35:
-                    top = min(terr + 0.1, zc + 1.7); bot = zc - 0.3
-                elif terr < zc - 0.5:
-                    top = zc + 0.9; bot = max(terr - 0.2, zc - 1.3)
-                else:
-                    continue
-                out.append(('wall', (q[0], q[1], (top + bot) / 2), (L + 0.1, 0.32, top - bot), math.atan2(tv[1], tv[0]), 1.0))
+            continue
+        if not w.get('closed'):
+            out += parapets(t, w, foot, banked, [lane_boxes[k] for k in walked if ways[k] is not w])
     out += floors.flags(t)
+    return out
+
+
+def parapets(t, w, foot, banked, others):
+    """The boxes of the parapet beside the lane w, where the ground past it lies land.PARAPET `fall` m or more under the lane: [('wall', centre, size, angle, tone, its top at each end)]. `foot`: the houses,
+    `banked`: the walls of the cuts, `others`: the corridors of the other ways, on none of which it stands. Where the ground rises no box stands: that bank is held by a wall of the cuts
+    (cutwalls.py) or is rock, and a low box before it held nothing."""
+    c, H, p, z = land.PARAPET, t['Hc'], w['p'], w['z']
+    along = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+    out = []
+    for i in range(0, len(p) - c['step'], c['step']):
+        j = i + c['step']
+        tv = p[j] - p[i]
+        long = float(np.hypot(*tv))
+        if long < 0.3:
+            continue
+        nrm = np.array([-tv[1], tv[0]]) / long
+        level = float((z[i] + z[j]) / 2)
+        for sg in (-1, 1):
+            q = (p[i] + p[j]) / 2 + nrm * sg * (w['w'] / 2 + c['off'])
+            pt = Point(*q)
+            if foot.contains(pt) or banked.contains(pt) or any(box.intersects(pt.buffer(0.9)) for box in others):       # (a piece is 1.6 m long)
+                continue
+            far = np.abs(along - along[i]) > 4.0                                      # nor on the inside of a hairpin, in the corridor of the other leg
+            if far.any() and (np.hypot(*(p[far] - q).T) < w['w'] / 2 + 0.15).any():
+                continue
+            iy_, ix_ = T.cell(q[0], q[1])
+            if not (0 <= ix_ < T.NX and 0 <= iy_ < T.NY) or not t['land'][iy_, ix_]:
+                continue
+            past = q + nrm * sg * c['past']
+            if min(level - float(T.height_at(H, *at)) for at in (q, past)) < c['least'] or level - float(T.height_at(H, *past)) < c['fall']:
+                continue
+            top, low = level + c['high'], max(float(T.height_at(H, *q)) - 0.2, level - c['deep'])
+            out.append(('wall', (q[0], q[1], (top + low) / 2), (long, c['thick'], top - low), math.atan2(tv[1], tv[0]), 1.0, (float(z[i]) + c['high'], float(z[j]) + c['high'])))
     return out
 
 
@@ -464,8 +467,7 @@ def broken_floor(long, rng, e):
 
 
 def path_edges(t, w, foot, ways, lane_boxes, lane_tree):
-    """The edges of a path of the hills (DESIGN 7.13, the mountain paths; land.PATH_EDGE): no wall, but where a shrine is set in one (`shrine` m, the turn of
-    the mule road: plan_stairs_walls keeps that piece). Its uphill side is the ground's own cut, with rocks set into it where it is steep (parts/beds.py): the box walls
+    """The edges of a path of the hills (DESIGN 7.13, the mountain paths; land.PATH_EDGE): no parapet. Its uphill side is the ground's own cut, with rocks set into it where it is steep (parts/beds.py): the box walls
     of the lanes, up to 1.7 m high every 1.5 m, stood there as slabs. Where the ground falls `fall` m or more within `reach` m of its edge, a kerb of dry
     stones of uneven size and spacing along the edge (`gap`, `miss`), on the way's level (radius `kerb`); elsewhere a loose stone (radius loose[1]) by chance
     loose[0] for each `step` m and side, on the ground clear of the tread (`off`). Each is a broken stone (boulders.stone: `rough`, `flat`, `sink`), the kerb's solid. Stones of boxes read as crates and posts, and a
@@ -578,7 +580,12 @@ def emit_stairs_walls(mesh, plan, H):
             cheek(mesh, c[2] - size[2] / 2, size[1], item[6], item[5], tuple(np.array(stone) * tone), tread)
             continue
         with mesh.part('masonry', True):
-            mesh.box(c, size, ang, stone, tread)
+            if len(item) > 5:                                                      # a parapet: its top goes with the lane
+                along, across = np.array([math.cos(ang), math.sin(ang)]) * size[0] / 2, np.array([-math.sin(ang), math.cos(ang)]) * size[1] / 2
+                a, b = np.array(c[:2]) - along, np.array(c[:2]) + along
+                mesh.ramp((a - across, a + across), (b - across, b + across), *item[5], c[2] - size[2] / 2, stone, tread)
+            else:
+                mesh.box(c, size, ang, stone, tread)
 
 
 def cheek(mesh, base, thick, ends, tops, col, capcol):
