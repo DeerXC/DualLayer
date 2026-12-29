@@ -1129,6 +1129,28 @@ class StopTest(unittest.TestCase):
             self.assertGreaterEqual(tri[body][:, :, 2].max(), spec.BLOCK, name)
 
 
+class SceneTest(unittest.TestCase):
+    def test_the_cut_stones_of_the_mason_lie_side_by_side(self):
+        """The pile was six boxes at random turns, each through the next."""
+        m = Mesh()
+        scenes.stone_pile(m, 0.0, 0.0, 0.0, np.random.default_rng(1))
+        tri = np.asarray(m.V, float)[np.asarray(m.X) == 1]
+        stones = [tri[k:k + 12].reshape(-1, 3) for k in range(0, len(tri), 12)]
+        self.assertEqual(len(stones), 13)
+        for k, a in enumerate(stones):
+            for b in stones[k + 1:]:
+                if min(a[:, 2].max(), b[:, 2].max()) - max(a[:, 2].min(), b[:, 2].min()) > 0.001:
+                    self.assertLess(MultiPoint(a[:, :2]).convex_hull.intersection(MultiPoint(b[:, :2]).convex_hull).area, 1e-6)
+
+    def test_no_prop_lies_under_the_roof_that_is_walked(self):
+        """The rope of the sheds was put at the height of the ground, 0.7 m under the slabs."""
+        t, blds = kept.world()
+        roofs = [b["poly"] for b in blds if b.get("tag") in ("shed1", "shed2", "shed3")]
+        for f in t["finds"]:
+            if f.prop and any(r.contains(Point(f.xy)) for r in roofs):
+                self.assertGreaterEqual(f.z, spec.SHEDROOF_Z - 0.01, f.id)
+
+
 class RoomTest(unittest.TestCase):
     def test_a_lamp_in_a_room_is_told_from_one_outside(self):
         """The plan's rooms: the office on both floors, the lock keeper's hut, the darkroom, the nave and the keeper's room of the lighthouse; outside, a lamp of the quay, the stage, the arcade

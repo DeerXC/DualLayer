@@ -8,7 +8,7 @@
 noon evening	flowers	-10.75 7.0 -8.65	-8 0 0	
 noon evening	flowers	-11.02 7.0 -8.75	62 0 0	
 noon evening	bucket	-11.36 7.0 -8.65	12 0 0	
-noon evening	laundry	-2.98 12.20 -0.69	86 -14 -8	
+noon evening	laundry	-3.10 13.20 1.45	20 0 0	
 noon evening	stool	-2.61 13.20 1.54	116 0 0	
 noon evening	bicycle	8.85 15.93 6.17	68 -15 9	firm
 noon evening	crate	-19.08 8.80 -11.85	-14 -3 -22	
@@ -87,9 +87,9 @@ night	closed_blue	-37.90 24.60 5.28	90 -20 3
 night	closed_straw	-37.93 24.60 5.48	90 -19 -3	
 night	lantern	7.88 15.39 3.60	84 -15 -6	
 # the first landing over the market: who carries apples up to the fair sat down there for a while
-noon evening	crate	6.20 15.19 4.95	65 11 -2	
-evening	apples	6.30 15.15 5.45	0 1 -2	
-evening	stool	6.80 15.14 4.75	250 -0 0	
+noon evening	crate	6.75 15.14 5.95	0 0 0	
+evening	apples	6.10 15.15 5.90	0 0 0	
+evening	stool	6.90 15.14 5.25	250 0 0	
 # the storm night, from the lighthouse down to the square of the church: the first who ran, and on the square lies a line of pennants
 night	lantern	8.10 38.40 19.20	40 13 17	
 night	suitcase	2.90 35.32 23.20	95 -24 4	

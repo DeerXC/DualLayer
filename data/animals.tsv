@@ -26,3 +26,6 @@ cat_red	evening	sit	-8.58 22.85 7.18	60
 gull	evening	stand	1.47 35.12 24.8	20	-8 27 46
 gull	noon	stand	1.47 35.12 24.8	340	-8 27 46
 gull	evening	stand	6.6 37.45 22.8	160	-8 27 46
+# the cliff stair: a gull on the wall at the corner of its landing, before the sea
+gull	noon	stand	-57.0 14.04 -8.4	200	-70 14 -16
+gull	evening	stand	-57.0 14.04 -8.4	250	-70 14 -16

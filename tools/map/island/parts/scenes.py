@@ -16,6 +16,8 @@ from . import fair, goods as G, harbour, looks, stalls, tubs
 
 NET, CORK = (0.46, 0.36, 0.26), (0.62, 0.46, 0.30)     # a net tanned with bark, and its corks
 WARM = (1.0, 0.78, 0.46)
+TARRED = (0.28, 0.2, 0.14)
+WATER = (0.24, 0.42, 0.44)
 
 
 def box(mesh, role, x, y, z, sx, sy, sz, col, ang=0.0, solid=True, e=0.0, **kw):
@@ -143,27 +145,23 @@ def line_end(mesh, end, h, floor_at):
         on_wall(mesh, 'iron', ex, ey, h - 0.04, (nx, ny), 0.06, 0.1, 0.08, P['dark'])
 
 
-def washing_line(mesh, x, y, z, rng, ends=None, floor_at=None, **_):
-    """A line of washing from wall to wall, or between posts where there is no wall (`ends`, span_ends): a rope, the cloths hung along it, sagging a little."""
+def nets_hung(mesh, x, y, z, rng, ends=None, floor_at=None, **_):
+    """Nets hung to dry across a lane: two nets over the head of a body and of the camera that follows it, each tied to a hook on a wall or to a post where there is none (`ends`, span_ends)."""
     if ends is None:
         return
-    (ax_, ay_, nx1, ny1, _p1), (bx_, by_, nx2, ny2, _p2) = ends
-    h = z + spec.HANG['at']['washing_line']
-    for end in ends:
-        line_end(mesh, end, h, floor_at)
-    n = 12
-    pts = []
-    for k in range(n + 1):
-        t = k / n
-        pts.append((ax_ + (bx_ - ax_) * t + nx1 * 0.1 * (1 - t) + nx2 * 0.1 * t, ay_ + (by_ - ay_) * t + ny1 * 0.1 * (1 - t) + ny2 * 0.1 * t, h - 0.25 * 4 * t * (1 - t)))
-    with mesh.part('cloth', False):
-        for k in range(n):
-            mesh.tube(pts[k], pts[k + 1], 0.01, 0.01, (0.4, 0.34, 0.26), n=4)
-        cols = [(0.92, 0.9, 0.86), (0.72, 0.3, 0.3), (0.3, 0.46, 0.7), (0.9, 0.8, 0.4)]
-        for k in range(1, n, 3):
-            px, py, pz = pts[k]
-            ux, uy = (bx_ - ax_), (by_ - ay_); L = max(np.hypot(ux, uy), 1e-6); ux, uy = ux / L, uy / L
-            mesh.quad((px - ux * 0.2, py - uy * 0.2, pz), (px + ux * 0.2, py + uy * 0.2, pz), (px + ux * 0.17, py + uy * 0.17, pz - 0.6), (px - ux * 0.17, py - uy * 0.17, pz - 0.6), cols[(k // 3) % 4])
+    (ax_, ay_, nx1, ny1, p1), (bx_, by_, nx2, ny2, p2) = ends
+    h = z + spec.HANG['at']['nets_hung']
+    ux, uy = bx_ - ax_, by_ - ay_
+    d = max(math.hypot(ux, uy), 1e-9)
+    sx, sy = -uy / d, ux / d                                           # across the line: the second curtain hangs 0.9 m beside the first
+    for k in range(2):
+        off = 0.9 * k
+        ax2, ay2 = ax_ + sx * off, ay_ + sy * off
+        bx2, by2 = bx_ + sx * off, by_ + sy * off
+        line_end(mesh, (ax2, ay2, nx1, ny1, p1), h, floor_at)
+        line_end(mesh, (bx2, by2, nx2, ny2, p2), h, floor_at)
+        a, b = np.array((ax2 + nx1 * 0.1, ay2 + ny1 * 0.1)), np.array((bx2 + nx2 * 0.1, by2 + ny2 * 0.1))
+        G.net(G.At(mesh, (*(0.5 * (a + b)), h), math.atan2(b[1] - a[1], b[0] - a[0])), float(np.hypot(*(b - a))), 0.6, 0.0, 0.12, floats=7)
 
 
 def paper_lanterns(mesh, x, y, z, rng, **_):
@@ -204,16 +202,6 @@ def paper_lanterns(mesh, x, y, z, rng, **_):
                 c = colours[(k + j) % 3]
                 mesh.cyl((r[0], r[1]), 0.08, 0.17, r[2] - 0.6, r[2] - 0.42, c, n=8, e=1.0)
                 mesh.cyl((r[0], r[1]), 0.17, 0.08, r[2] - 0.42, r[2] - 0.25, c, n=8, e=1.0)
-
-
-def nest(mesh, x, y, z, rng, **_):
-    """Twigs lying anywhere on the stone, and three birds in a row."""
-    for k in range(5):
-        dx, dy = rng.uniform(-0.6, 0.6), rng.uniform(-0.6, 0.6)
-        box(mesh, 'wood', x + dx, y + dy, z, rng.uniform(0.3, 0.6), 0.06, 0.06, tone(P['wood'], 0.7), ang=rng.uniform(0, 3), solid=False)
-    for k in range(3):
-        with mesh.part('plaster', False):
-            mesh.blob(np.array([x + 0.5 * k - 0.5, y, z + 0.12]), 0.13, 0.8, (0.92, 0.92, 0.9), rng, colvar=0.03)
 
 
 def mole_lamp(mesh, x, y, z, rng, **_):
@@ -277,9 +265,10 @@ def rings(mesh, x, y, z, rng, **_):
 
 
 def rope_coil(mesh, x, y, z, rng, **_):
-    with mesh.part('cloth', False):
-        mesh.cyl((x, y), 0.4, 0.4, z, z + 0.22, (0.28, 0.2, 0.14), n=10)
-    box(mesh, 'wood', x + 0.9, y + 0.4, z, 0.12, 0.12, 0.3, (0.62, 0.6, 0.52), solid=False)
+    """A tarred rope laid down in rings, its end beside it."""
+    at = G.At(mesh, (x, y, z), rng.uniform(0.0, math.pi))
+    G.coil(at, 0.42, 4, 0.03, TARRED)
+    at.line('cloth', [(0.42, 0.0, 0.03), (0.6, 0.12, 0.03), (0.72, 0.34, 0.03), (0.66, 0.55, 0.03)], 0.03, TARRED)
 
 
 def cradle(mesh, x, y, z, rng, **_):
@@ -353,14 +342,17 @@ def pew_garlands(mesh, x, y, z, rng, **_):
 
 
 def trough(mesh, x, y, z, rng, soil=None, **_):
-    """A stone trough and the iron pump at its end: a post on the ground, a spout over the water."""
+    """A stone trough full of water with a ring to tie a mule to, and the iron pump at its end: a post on the ground, its spout over the water, its handle at the back."""
     stop(mesh, x, y, z, 1.8, 0.6, soil=soil)
-    box(mesh, 'stone', x, y, z, 1.8, 0.6, 0.5, tone(P['stone'], 0.85), solid=False)
-    at, iron = G.At(mesh, (x, y, z)), (0.24, 0.34, 0.32)
-    at.box('stone', -0.8, 0.8, -0.2, 0.2, 0.5, 0.503, (0.30, 0.42, 0.44))                                        # the water, level with the rim
-    at.lathe('iron', 1.1, 0.0, ((0.13, 0.0), (0.13, 0.05), (0.075, 0.08), (0.075, 0.72), (0.10, 0.74), (0.10, 0.98), (0.03, 1.06), (0.0, 1.10)), iron, n=12)
-    at.line('iron', ((1.05, 0.0, 0.84), (0.84, 0.0, 0.84), (0.76, 0.0, 0.78), (0.74, 0.0, 0.68)), 0.035, iron, n=8)
-    at.line('iron', ((1.1, 0.0, 1.06), (1.24, 0.0, 1.10), (1.42, 0.0, 0.96), (1.50, 0.0, 0.70)), 0.018, iron, n=6)
+    stone, wall, high = tone(P['stone'], 0.85), 0.1, 0.5
+    for u, v, long, deep in ((0.0, -0.25, 1.8, wall), (0.0, 0.25, 1.8, wall), (-0.85, 0.0, wall, 0.4), (0.85, 0.0, wall, 0.4)):
+        box(mesh, 'stone', x + u, y + v, z, long, deep, high, stone, solid=False)
+    box(mesh, 'glass', x, y, z, 1.6, 0.4, high - 0.08, WATER, solid=False)
+    post(mesh, 'iron', x + 1.05, y, z, 1.05, 0.05, P['dark'])
+    at = G.At(mesh, (x, y, z))
+    at.line('iron', [(1.05, 0.0, 0.8), (0.88, 0.0, 0.82), (0.76, 0.0, 0.78), (0.74, 0.0, 0.68)], 0.03, P['dark'], n=6)
+    at.line('iron', [(1.05, 0.0, 1.02), (1.2, 0.0, 1.1), (1.38, 0.0, 0.82)], 0.018, P['dark'], n=6)
+    at.line('iron', [(-0.55 + 0.07 * math.sin(a), -0.29 - 0.01 * math.cos(a), 0.3 + 0.07 * math.cos(a)) for a in np.linspace(0.0, 2.0 * math.pi, 13)], 0.01, P['dark'], n=5)
 
 
 def net_mender(mesh, x, y, z, rng, **_):
@@ -370,19 +362,17 @@ def net_mender(mesh, x, y, z, rng, **_):
 
 
 def stone_pile(mesh, x, y, z, rng, **_):
-    """The mason's place at noon: a squared block on two battens, half cut, two finished ones set square on each other beside it, and his tools: a mallet and a chisel on the block, a bucket."""
-    at, stone = G.At(mesh, (x, y, z), 0.12), P['stone']
-    for u in (-0.62, -0.18):
-        at.box('wood', u - 0.04, u + 0.04, -0.3, 0.3, 0.0, 0.08, tone(P['wood'], 0.9))
-    at.box('stone', -0.78, -0.02, -0.25, 0.25, 0.08, 0.40, tone(stone, 0.92))
-    at.box('stone', 0.24, 0.90, -0.24, 0.24, 0.0, 0.30, tone(stone, 0.86))
-    at.sub(0.57, 0.0, 0.30, 0.09).box('stone', -0.32, 0.32, -0.22, 0.22, 0.004, 0.29, tone(stone, 0.95))
-    at.bar('iron', (-0.62, -0.08, 0.415), (-0.40, -0.02, 0.415), 0.012, P['dark'])
-    m = at.sub(-0.24, 0.05, 0.40, 0.7)
-    m.bar('wood', (-0.05, 0.0, 0.05), (0.22, 0.0, 0.02), 0.014, tone(P['wood'], 1.15))
-    m.box('wood', -0.10, -0.01, -0.07, 0.07, 0.0, 0.10, tone(P['wood'], 0.8))
-    at.lathe('wood', 0.02, 0.48, ((0.10, 0.0), (0.13, 0.24), (0.115, 0.24), (0.11, 0.17), (0.0, 0.17)), tone(P['wood'], 0.95), n=12)
-    at.line('iron', [(0.02 + 0.125 * math.cos(a), 0.48, 0.23 + 0.13 * math.sin(a)) for a in np.linspace(0.0, math.pi, 7)], 0.007, P['dark'], n=4)
+    """The mason's cut stone: squared blocks in courses on two battens, side by side, none through another, the last course not full."""
+    long, deep, high, gap = 0.62, 0.42, 0.28, 0.03
+    for v in (-0.3, 0.3):
+        box(mesh, 'wood', x, y + v, z, 1.95, 0.1, 0.08, tone(P['wood'], 0.8), solid=False)
+    for course, row in enumerate(((-1, 0, 1), (-1, 0, 1), (-0.5,))):
+        for k in row:
+            for v in (-0.5, 0.5):
+                if course == 2 and v > 0:
+                    continue
+                box(mesh, 'stone', x + k * (long + gap) + rng.uniform(-0.01, 0.01), y + v * (deep + gap), z + 0.08 + course * high, long, deep, high - 0.01,
+                    tone(P['stone'], rng.uniform(0.88, 1.0)), ang=rng.uniform(-0.02, 0.02))
 
 
 def crates(mesh, x, y, z, rng, **_):
@@ -550,7 +540,7 @@ def tally(mesh, x, y, z, rng, facing=(0.0, -1.0), **_):
 
 
 def candles(mesh, x, y, z, rng, facing=(0.0, -1.0), pier=False, **_):
-    """Candles burned down to their dishes, in a row on a ledge on a wall (a stone ledge on the face, 0.15 m deep).
+    """Candles in their dishes, burned down unevenly, in groups on a ledge on a wall (a stone ledge on the face, 0.15 m deep).
     `pier`: no wall there is as high as the ledge (dress): 'floor', the ledge is the top of a low stone bench from the floor; 'top', their floor is the top of
     a wall: they stand on it."""
     ax, ay = -facing[1], facing[0]
@@ -559,13 +549,15 @@ def candles(mesh, x, y, z, rng, facing=(0.0, -1.0), pier=False, **_):
         on_wall(mesh, 'stone', x + ax * 0.7, y + ay * 0.7, z, facing, 1.7, 0.18, 0.85, tone(P['stone'], 0.8))
     if pier != 'top':
         on_wall(mesh, 'stone', x + ax * 0.7, y + ay * 0.7, z + 0.85, facing, 1.8, 0.2, 0.05, tone(P['stone'], 0.9))
-    for k in range(5):
-        u = 0.35 * k
-        on_wall(mesh, 'plaster', x + ax * u, y + ay * u, z + up, facing, 0.1, 0.1, 0.1 + 0.03 * (k % 3), (0.9, 0.88, 0.8))
+    at = G.At(mesh, (x + facing[0] * 0.09, y + facing[1] * 0.09, z + up), math.atan2(ay, ax))
+    for u, v, r, high in ((0.0, 0.0, 0.035, 0.16), (0.11, 0.03, 0.03, 0.09), (0.36, -0.01, 0.04, 0.2), (0.47, 0.03, 0.03, 0.12), (0.57, -0.02, 0.035, 0.06), (0.95, 0.0, 0.035, 0.13), (1.07, 0.02, 0.03, 0.07)):
+        at.lathe('iron', u, v, ((r + 0.025, 0.0), (r + 0.03, 0.012), (0.0, 0.012)), P['dark'], n=10)
+        at.lathe('plaster', u, v, ((r, 0.012), (0.95 * r, high), (0.5 * r, high - 0.008), (0.0, high - 0.008)), (0.93, 0.89, 0.78), n=10)
+        at.line('iron', [(u, v, high - 0.01), (u + 0.004, v, high + 0.018)], 0.003, P['dark'], n=4)
 
 
 BUILDERS = {k: v for k, v in dict(well=well, beehives=beehives, oilskins=oilskins, pews=pews, altar=altar, tally=tally, candles=candles, table_supper=table_supper, planters=planters,
-                                  washing_line=washing_line, paper_lanterns=paper_lanterns, nest=nest, mole_lamp=mole_lamp, lamp_stand=lamp_stand, stall=stall, stall_wreck=stall_wreck, barrel_down=barrel_down, barrels=barrels,
+                                  nets_hung=nets_hung, paper_lanterns=paper_lanterns, mole_lamp=mole_lamp, lamp_stand=lamp_stand, stall=stall, barrels=barrels,
                                   rings=rings, rope_coil=rope_coil, cradle=cradle, cat_saucer=cat_saucer, bench=bench, garland_bench=garland_bench, pew_garlands=pew_garlands, trough=trough, net_mender=net_mender, stone_pile=stone_pile, crates=crates,
                                   shrine=shrine, ledger_desk=ledger_desk, sign=sign, ladders_baskets=ladders_baskets).items()}
 
@@ -581,7 +573,7 @@ LIT = dict(candles=(1.1, 5.0, 5.0), table_supper=(1.75, 10.0, 4.9), shrine=(1.3,
 STAND, WALL, SPAN = 'stand', 'wall', 'span'
 PIER_SUNK = 0.1                    # UNITS: metres: how far the pier of a shrine goes into the lowest ground under it
 PIER = ('shrine', 'candles')       # what stands on a stone pier of its own where no wall is as high as it: a wayside shrine, a ledge of candles
-MOUNT = dict(shrine=WALL, sign=WALL, tally=WALL, candles=WALL, washing_line=SPAN)
+MOUNT = dict(shrine=WALL, sign=WALL, tally=WALL, candles=WALL, nets_hung=SPAN)
 
 
 def snap_to_wall(x, y, walls, reach=1.5):

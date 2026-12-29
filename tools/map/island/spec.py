@@ -196,27 +196,14 @@ FAIR_STALL = dict(wide=2.2, stock=(1.46, 0.0, 0.6, 0.95, 0.4), lip=0.07, cloth=0
 QUAY_COUNTER, SQUARE_COUNTER = (1.0, 1.0), (1.2, 1.1)               # the counters' depth and height, on the quay and on the market square
 SQUARE_STALLS = ((5.5, -5.0, 'bread', 'gold', 1), (19.1, -8.2, 'greens', 'green', -1), (19.1, -5.0, 'cloth', 'blue', -1), (22.5, -5.0, 'fruit', 'red', 1))   # the market's: the middle (x, y), the
 # goods, the awning's colour, the end its stock stands at; none on the hall's axis (x 11.5 to 18.5) nor by the foot of the stall stair (x 27)
-# what stands on the bare walls of the lanes (parts/streetside.py): (kind, x, y, z, the way the wall looks in degrees from x by the eye, more). z: the sill of a window, the floor of a door, the foot of a
-# lantern's bracket. `colour`: an index of PLAIN trims, the trim of the house; `shut`: the leaves are closed (a room that is entered has no window there); `flowers`: an index of goods.BLOOMS; `framed`: the doorway has its own frame and step.
-# A wall has at most two windows, at the height of its floors, and a lantern burns only where a way turns or a stair begins
-STREETSIDE = (('window', -10.75, -13.9, 9.7, 9.0, dict(colour=0, flowers=0)), ('window', -10.45, -15.8, 9.7, 9.0, dict(colour=0, shut=True)),      # the west side of the net-loft passage
-              ('window', 12.2, -12.9, 9.9, 0.0, dict(colour=0, shut=True)), ('window', 12.2, -15.1, 9.9, 0.0, dict(colour=0, flowers=2)),           # the wall over the sea stair
-              ('window', 8.0, -1.9, 17.3, 180.0, dict(colour=1, shut=True)), ('window', 8.0, 1.2, 17.3, 180.0, dict(colour=1, shut=True)),            # the west gable of the market hall
-              ('window', -21.75, -16.4, 13.4, 191.0, dict(colour=0)), ('window', -21.3, -18.6, 13.4, 191.0, dict(colour=0, shut=True)),               # the gable of the west house, over the mule road
-              ('window', 45.9, -15.9, 7.7, 166.0, dict(colour=2, flowers=1)), ('window', 45.3, -18.3, 7.7, 166.0, dict(colour=2, shut=True)),       # the warehouse beside the east stair
-              ('door', -59.32, 5.3, 17.66, -8.0, dict(colour=0, wide=1.02, high=2.2, framed=True)), ('door', -0.08, -6.28, 9.14, -90.0, dict(colour=0, wide=0.96, high=2.2, framed=True)),                                 # two doorways that were walled up
-              ('window', -10.35, -17.0, 6.2, 9.0, dict(colour=0, shut=True)), ('window', -7.2, -16.3, 6.2, 189.0, dict(colour=1, shut=True)),            # low in the passage, one to each side
-              ('window', 8.0, -0.35, 13.9, 180.0, dict(colour=1, flowers=1)), ('window', 18.4, -14.0, 6.35, 180.0, dict(colour=0, shut=True)),        # the hall's lower floor; beside the sea stair
-              ('lantern', -10.75, -12.9, 9.3, 9.0, {}), ('lantern', 12.2, -11.35, 9.9, 0.0, {}))                                                        # the head of the passage, the head of the sea stair
-STREET_LANTERN = dict(range=8.0, intensity=8.0)     # UNITS: metres; the light of each
-# the walls round the roof of the first shed (parts/roofs.py roof_walls), in the frame of the shed: along its back, its west and the north of its east side (from v = side); only the south of the
-# east side is open, toward the second roof. `top` over the roof: as high as the parapet of the lane behind; `thick`, under a coping `cap` high that stands `lip` out; what stops a body goes `stop` over it.
-# Rejected: old poles hung with nets, 4.8 m high: from the lane they were a dark fence before the sea, held by nothing and closing nothing (the parapet of the lane does)
-ROOF_WALLS = dict(back=7.2, west=-2.7, east=2.65, front=-0.4, side=3.0, top=2.75, stop=1.2, thick=0.3, cap=0.1, lip=0.04)
-# the gate that shuts the arch lane (parts/edges.py lane_gate): a wall `high` and `thick` from side to side with a door of planks `door` wide and high in its middle, shut in every state; `wing`: the garden wall that goes on from
-# it to each side, how long, how high and how thick.
-# Rejected: nets hung across the lane, because a net is something one lifts and walks under
-LANE_GATE = dict(wing=(3.2, 1.25, 0.32), high=2.7, thick=0.4, cap=0.1, lip=0.05, door=(1.3, 2.1), stop=3.2, plank=0.16)
+NET_POLES = dict(back=7.2, west=-2.7, east=2.65, front=-0.4, side=3.0, top=4.8)  # both moments, in the frame of the first shed: old poles hung with nets round the back, the west and the
+                                                                     # north of the east side (from v = side) of the first roof (they last in B); they shut the roof and the loft off
+                                                                     # from the lane and the sea roof; only the south of the east side is open, toward the second roof
+# the nets that dry across the arch lane (parts/edges.py drying_nets): the height of their rope, how far the poles stand over it, the width of their mesh, the height nobody gets over
+LANE_NETS = dict(rope=2.25, over=0.22, mesh=0.13, stop=3.2)
+# how the nets of the poles are drawn (the solid is NET_POLES): a pole each `pole_every` metres standing `pole_over` above the net, which hangs from a rope that sags `sag` between two poles,
+# a painted float each `float_every` metres on it, its cords crossing in diamonds `cord` m wide: wide enough that the sea is seen through
+NETS = dict(pole_every=1.5, pole_over=0.35, sag=0.12, float_every=0.42, cord=0.2)
 GANGWAY = dict(a=(44.9, -30.7), b=(47.4, -33.9), width=1.6)          # A: the fair's timber gangway from the east end of the quay (on its coping) to the mole; gone in B,
                                                                     # where the mole is reached over the rocks of the east cove (harbour.gangway)
 FAIR_BOATS = [(11.62, -30.2), (11.62, -36.3)]         # A: the fair's boats moored along the east side of the pier, bow to the sea (drawn, not stood on); the west side looks at the stage
@@ -653,7 +640,7 @@ FAIR = dict(back=0.6, reach=3.0, pole=(2.5, 7.5), wood=(0.52, 0.45, 0.38), bulb=
 # height `at` over the floor where the prop meets its wall (hooks_row: its own `up`; a shrine: its top); `low`: how far over the floor a low wall is looked for under a prop (and under the floor: the top of a wall, on which it then stands `in` m back from the face),
 # a prop
 # that stands on a pier of its own (scenes.PIER); `free`: how far behind the place of the table its back stands where nothing is behind it; `span`: how long a hung line is when the table does not say
-HANG = dict(out=0.5, reach=1.0, low=0.3, span=2.8, free=0.45, **{'in': 0.15}, at=dict(shrine=1.75, sign=2.3, tally=1.6, candles=0.87, washing_line=2.3))
+HANG = dict(out=0.5, reach=1.0, low=0.3, span=2.8, free=0.45, **{'in': 0.15}, at=dict(shrine=1.75, sign=2.3, tally=1.6, candles=0.87, nets_hung=3.35))
 FIND_REACH = 0.3                   # a prop is put on the drawn floor within this of the height of what holds it (finds.settle): over it, it finds no floor and the build stops
 SCENE_FLOOR = dict(below=1.6, above=1.0)   # the floor under another point of a scene on a slope (scenes.dress floor_at): within this under and over the floor of the scene
 MOLE_WIDTH = 3.6

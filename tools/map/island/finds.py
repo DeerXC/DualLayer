@@ -85,13 +85,12 @@ def harbour():
     a(F('office press', 'story', 2.9, -12.6, 'AB', 'the tall press on the north wall of the ground floor, too heavy for the storm (the cupboard of solids/office.py, drawn by art/harbour/office.py)'))
     # ---- the corner house: a roof terrace in A, a ruin that is walked in B
     a(F('corner garden', 'story', -4.95, -13.9, 'A', 'a roof garden: basil in pots, a washing line, an old man and his chair', on='roof:corner', prop='planters', wild=False))
-    a(F('corner washing', 'story', -4.95, -12.0, 'A', 'washing hung to dry in the evening wind', on='roof:corner', prop='washing_line', length=2.6))
     a(F('corner supper', 'story', -4.95, -17.2, 'AB', 'a table laid for three over the harbour, to see the lights of the festival from: the family never sat down', on='roof:corner', prop='table_supper', plates=3, candle=False))
     a(F('corner lamp', 'story', -4.35, -20.7, 'AB', 'a lantern on the quay beside the door of the corner house, lit by someone who stayed', prop='lamp_stand'))
     # ---- the sheds and the roof by the sea stair: the roofs are the second street
     a(F('crates', 'way', 34.6, -26.4, 'A', "the fair's crates, landed by the crane", on='crate'))
     a(F('shed roofs view', 'view', 32.7, -19.0, 'AB', 'the whole harbour from the roofs of the sheds (overlook 2)', on='roof:shed2'))
-    a(F('shed rope', 'story', 34.5, -17.0, 'AB', 'a coil of tarred rope (it lasts) beside a pale stub (rotted)', on='ground', prop='rope_coil'))
+    a(F('shed rope', 'story', 34.5, -17.0, 'AB', 'a coil of tarred rope', on='roof:shed3', prop='rope_coil'))
     a(F('sea roof view', 'view', 20.3, -11.4, 'AB', 'the sea stair from above, the market terrace and the clock of the hall', on='roof:sea_roof'))
     a(F('sea roof garden', 'story', 20.3, -13.2, 'AB', 'a bench, a telescope on a post, planters (A); the same, wild (B)', on='roof:sea_roof', prop='planters', wild=None))
     a(F('sea roof bench', 'story', 21.6, -12.0, 'AB', 'a bench facing the stair', on='roof:sea_roof', prop='bench', against_wall=True))
@@ -120,7 +119,7 @@ def market():
     a(F('hall table', 'story', 10.0, 0.6, 'A', "the fair committee's table and its accounts, a lantern, a half-eaten supper", on='hall_upper', prop='table_supper', plates=3, papers=True, district=d))
     a(F('hall clock', 'landmark', 15.0, 2.2, 'AB', 'the clock of the hall, stopped (B)', on='hall_upper', district=d))
     a(F('hall shrine', 'story', 14.0, 5.2, 'AB', 'a shrine in the wall of the hall lane: a candle (A), a candle still, newly lit (B)', prop='shrine', district=d))
-    a(F('orchard bench', 'story', 37.4, 4.3, 'AB', 'the bench at the end of the hall lane where the olive pickers rest, with the sea before it', prop='bench', facing=0.0, district=d))
+    a(F('apple crate', 'story', 6.7, 5.7, 'A', 'the crate of apples somebody carries up to the fair, put down by the wall (data/left.tsv)', district=d))
     a(F('orchard ladders', 'story', 39.6, -7.0, 'A', "olive pickers' ladders and baskets", on='orchard1', prop='ladders_baskets', district=d))
     a(F('mason wall', 'reward', 40.0, -2.4, 'B', "the mason's stone garden wall, standing, his mark cut in its cap", 'Q2', on='orchard2', look='cap stone', read="THE MASON'S WALL HOLDS. HIS MARK IS ON THE CAP: A SQUARE WITH A CROSS. HE BUILT WELL.", district=d))
     a(F('orchard view', 'view', 40.0, 0.8, 'AB', 'the top of the orchard: the east cove and the sea', on='orchard3', district=d))
@@ -144,9 +143,9 @@ def church():
     a(F('mule shrine', 'story', -28.17, -3.62, 'AB', 'a shrine against the bank beside the mule road, half way from the court to the church road: a candle, a ribbon, a coin', prop='shrine', face=(0.5, -0.866), district=d))
     a(F('road bench', 'story', -26.4, 5.6, 'AB', 'a bench at the last bend before the square, facing the sea', prop='bench', facing=0.58, district=d))
     a(F('grave candles', 'story', -54.7, 10.3, 'AB', 'candles on the ledge of the cemetery wall, where the path turns: lit in A for the fair, burned down in B', prop='candles', district=d))
+    a(F('cliff gull', 'story', -57.3, -7.5, 'A', 'a gull on the wall at the corner of a landing of the cliff stair, over the sea (data/animals.tsv)', district=d))
     a(F('cemetery view', 'view', -51.6, 13.3, 'AB', 'the cemetery wall: the sunset side', district=d))
     a(F('cliff stair view', 'view', -62.6, -1.4, 'AB', 'half way down the cliff stair: the sea, the rocks below, the swell on them', district=d))
-    a(F('cliff gulls', 'story', -57.3, -7.5, 'AB', 'gulls at the corner of a landing of the cliff stair', prop='nest', district=d))
     return f
 
 

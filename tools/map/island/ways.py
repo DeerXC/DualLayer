@@ -95,7 +95,7 @@ def ways():
           'the hall lane, behind the market hall', heights=[(-4.2, -2.9, 11.5), (0.2, 0.3, 13.1), (6.1, 3.9, 15.0), (10.7, 5.8, 16.4), (15.7, 6.6, 17.39), (25.4, 6.7, 13.2)]),
         W('westcourt', 'street', 3.0, [(-9.8, -4.0), (-8.4, -4.2), (-6.6, -4.1)], L.COURTS['west']['z'], L.COURTS['west']['z'], 'the west court', flat=L.COURTS['west']['z'], plaza=True, je=['halllane']),
         W('eastcourt', 'street', 4.0, [(27.0, 6.4), (32.0, 6.6), (37.6, 7.0)], L.COURTS['east']['z'], L.COURTS['east']['z'], 'the east court', flat=L.COURTS['east']['z'], plaza=True, js=['halllane']),
-        W('orchardsteps', 'stair', 1.6, [(38.8, 6.2), (41.4, 2.9)], L.COURTS['east']['z'], spec.ORCHARD[2]['top'], 'the steps to the orchard', js=['eastcourt']),
+        W('orchardsteps', 'stair', 1.6, [(37.9, 6.3), (41.4, 2.9)], L.COURTS['east']['z'], spec.ORCHARD[2]['top'], 'the steps to the orchard', js=['eastcourt']),
         W('st_west', 'stair', 2.0, spec.WEST_STEPS, on('lowlane'), L.COURTS['west']['z'], 'the west steps', je=['halllane']),
         W('st_east', 'stair', 2.2, [(34.5, -10.6), (35.0, 4.2)], on('lowlane'), L.COURTS['east']['z'], 'the steps of the sheds', je=['eastcourt'], landing=(11.4, 14.9)),
         W('stallstair', 'stair', 2.6, spec.STALLSTAIR, SQUARE_Z, L.COURTS['east']['z'], 'the stall stair', js=['square'], je=['eastcourt'],

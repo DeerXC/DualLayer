@@ -1031,6 +1031,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Another window in front opens the pause, 2026-12-29 (DESIGN 4).
 - The feet stand on the paving of the quay, the mole, the pier and the shed roofs, which lies 1 to 3 cm over the floor of the body (2026-12-30, `quayside.paver`, `Moments::FootFloorAt`).
 - Sora walks on the ground again at noon, along the lanes as they are now, and waits off the ways: in the yard over the east court, on the beach, in the corner of the church square (2026-12-30, DESIGN 3.15, `data/sora.tsv`).
+- Props without a use are gone (washing posts in two lanes, a gate without a fence, a net before a door, a nest of white balls); the trough, the cut stone, the candles, the rope and the nets of the sheds are made as what they are (2026-12-30, `island/finds.py`, `island/parts/scenes.py`).
 - The last hairpin of the cliff path is drawn as two wide corners, so its steps go round the post and no earth stands over them (2026-12-30, `island/ways.py`).
 
 ## m1-models (done, 2026-11-17)

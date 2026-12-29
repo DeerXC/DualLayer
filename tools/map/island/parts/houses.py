@@ -251,10 +251,11 @@ def plinth_courses(mesh, segs, zbot, kept=None, stone=spec.PLAIN['base']['colour
 def hill_feet(mesh, t, blds, faces):
     """The stone at the foot of the houses that were cut into the hill (world.on_plinth says which are not), where the ground beside a wall lies over the floor
     inside: the plaster met the lane in a ruled line there. Up to the floor such a house has the base course of its art. A segment stands only before a
-    wall that is drawn (`faces`, drawn.Faces): not over a door, an arch, a window, or where another house stands. The top of a run is one straight line that goes with
+    wall that is drawn (`faces`, drawn.Faces): not over a door, an arch, a window, or where another house stands, nor in a gap between two houses narrower than `gap`,
+    where a foot came up through the walked roof of the boat sheds. The top of a run is one straight line that goes with
     the ground, as the wall beside a stair does; rejected: the level courses of plinth_line, which beside a flight stood as a row of loose slabs. Returns how many stand."""
     p, H, n = land.PLINTH, t['Hc'], 0
-    solid = [b['poly'] for b in blds]
+    solid = unary_union([b['poly'] for b in blds]).buffer(p['gap'] / 2, join_style='mitre').buffer(-p['gap'] / 2, join_style='mitre')
     backs = [dict(t=tuple(a['t']), c=tuple(a['o'] + a['n'] * a['depth'] / 2 + a['t'] * (a['sides'][1] - a['sides'][0]) / 2), front=tuple(-a['n']), w=a['gap'] + sum(a['sides']), d=a['depth'],
                   pad=blds[0]['pad']) for a in t['arches'] if a['kind'] != 'wall']                        # the houses over the lanes stand on the quay as their neighbours do
     for b in [b for b in blds if not b.get('plinth')] + backs:
@@ -263,7 +264,7 @@ def hill_feet(mesh, t, blds, faces):
         for (w0, f0, w1, f1, g0, g1, *_rest) in segs:
             mid, out = (f0 + f1) / 2, (f0 - w0) + (f1 - w1)
             out = out / max(np.linalg.norm(out), 1e-9)
-            meets = max(g0, g1) > b['pad'] + p['slack'] and not any(q.contains(Point(mid + out * 0.05)) for q in solid)
+            meets = max(g0, g1) > b['pad'] + p['slack'] and not solid.contains(Point(mid + out * 0.05))
             for z in np.linspace(min(g0, g1) + 0.1, max(g0, g1) + p['over'], 4) if meets else ():
                 met = faces.first((*(mid + out * p['before']), z), (*-out, 0.0), p['before'] + p['out'] + p['flat'])
                 meets = meets and met is not None and met > p['before']
