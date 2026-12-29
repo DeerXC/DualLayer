@@ -289,6 +289,9 @@ void TestSurface()
     CHECK(Near(half.up[2], 0.5f * (0.3f + lum), 1.0e-6f) && Near(half.down[1], 0.02f, 1.0e-6f));
     // the face that looks straight up has a hue of its own: here the whole zenith while the upright face has none of it
     CHECK(Near(greySky.flat[2], 0.3f, 1.0e-6f) && Near(greySky.flat[0], 0.1f, 1.0e-6f));
+    // ... and takes its share of the bounce, which an upright face has from its tilt
+    const dl::SkyLightColours lifted = dl::SkyLightOf(zenith, bounce, 0.5f, 0.0f, 1.0f, 0.5f);
+    CHECK(Near(lifted.flat[1], greySky.flat[1] + 0.01f, 1.0e-6f) && lifted.up[1] == greySky.up[1] && lifted.down[1] == greySky.down[1]);
     // the bands change what a tilted face gets of the sun, not a face squarely in it
     StyleParams bands = Neutral();
     bands.toon = 1.0f;
@@ -980,10 +983,10 @@ void TestPaintwork()
     for (int kind = static_cast<int>(Paint::Plaster); kind <= static_cast<int>(Paint::Iron); ++kind)
     {
         const bool roof = kind == PAINT_ROOF;
+        const float wide = std::max(1.0f, 4.0f * PAINT_KINDS[kind].broad); // the larger its patches are, the more wall it takes for their mean
         for (const float pixel : {0.004f, 0.02f, 0.05f})
         {
             double sum = 0.0;
-        const float wide = std::max(1.0f, 4.0f * PAINT_KINDS[kind].broad); // the larger its patches are, the more wall it takes for their mean
             float least = 2.0f;
             float most = 0.0f;
             const int n = 300;

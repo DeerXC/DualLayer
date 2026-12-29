@@ -233,6 +233,7 @@ void TestLightingSets()
                         {"sky_light", &dl::LightingSet::skyLight},
                         {"sky_light_hue", &dl::LightingSet::skyLightHue},
                         {"sky_light_hue_flat", &dl::LightingSet::skyLightHueFlat},
+                        {"sky_light_bounce_flat", &dl::LightingSet::skyLightBounceFlat},
                         {"sky_side", &dl::LightingSet::skySide},
                         {"sky_band", &dl::LightingSet::skyBand},
                         {"sky_clouds", &dl::LightingSet::skyClouds},

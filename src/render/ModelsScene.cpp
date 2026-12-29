@@ -254,7 +254,7 @@ void Models::SetSkyFields(FrameConstants& frame, const Picture& picture, const L
     frame.fogDensity = light.fog;
     // the shade is lit by the sky that is drawn, the colour of its zenith (DESIGN 6.2, 6.3)
     const SkyLightColours sky =
-        SkyLightOf(light.skyTop, light.bounce, light.skyLight, light.skyLightHue, light.skyLightHueFlat);
+        SkyLightOf(light.skyTop, light.bounce, light.skyLight, light.skyLightHue, light.skyLightHueFlat, light.skyLightBounceFlat);
     frame.skyUp = XMFLOAT3(sky.up[0], sky.up[1], sky.up[2]);
     frame.skyDown = XMFLOAT3(sky.down[0], sky.down[1], sky.down[2]);
     frame.skyFlat = XMFLOAT4(sky.flat[0], sky.flat[1], sky.flat[2], m_lighting.nightDim);

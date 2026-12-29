@@ -55,6 +55,7 @@ struct LightingSet
     float skyLight = 1.0f;      ///< 0 .. 16: the part of the zenith that lights the shade
     float skyLightHue = 1.0f;   ///< 0 .. 1: how much of the zenith's hue that light keeps (0: a grey as bright; SkyLightOf)
     float skyLightHueFlat = 1.0f; ///< 0 .. 1: the same on a face that looks straight up, which sees the whole sky (SkyLightOf)
+    float skyLightBounceFlat = 0.0f; ///< 0 .. 1: the share of the bounce that such a face takes too (SkyLightOf)
     float skySide = 0.0f;       ///< 0 .. 0.9: how much more sky light an upright face gets on the side of the sun, and less on the other (shaders/lighting.hlsli SkySide)
     float skyBand = 0.5f;       ///< 0.05 .. 1: the sine of the height at which the sky has turned from horizon to zenith
     float skyClouds = 0.0f;     ///< 0 .. 1: the clouds and the banks of the sky, how strong (shaders/sky.hlsli)
@@ -246,6 +247,7 @@ inline LightingSet Sanitize(const LightingSet& in)
     s.skyLight = Clamp(s.skyLight, 0.0f, 16.0f, d.skyLight);
     s.skyLightHue = Clamp(s.skyLightHue, 0.0f, 1.0f, d.skyLightHue);
     s.skyLightHueFlat = Clamp(s.skyLightHueFlat, 0.0f, 1.0f, d.skyLightHueFlat);
+    s.skyLightBounceFlat = Clamp(s.skyLightBounceFlat, 0.0f, 1.0f, d.skyLightBounceFlat);
     s.skySide = Clamp(s.skySide, 0.0f, 0.9f, d.skySide);
     s.skyBand = Clamp(s.skyBand, 0.05f, 1.0f, d.skyBand);
     s.skyClouds = Clamp(s.skyClouds, 0.0f, 1.0f, d.skyClouds);
@@ -319,6 +321,7 @@ inline LightingSet ReadLightingSet(const Config& c, int index)
     s.skyLight = c.GetFloat(k, "sky_light", d.skyLight);
     s.skyLightHue = c.GetFloat(k, "sky_light_hue", d.skyLightHue);
     s.skyLightHueFlat = c.GetFloat(k, "sky_light_hue_flat", d.skyLightHueFlat);
+    s.skyLightBounceFlat = c.GetFloat(k, "sky_light_bounce_flat", d.skyLightBounceFlat);
     s.skySide = c.GetFloat(k, "sky_side", d.skySide);
     s.skyBand = c.GetFloat(k, "sky_band", d.skyBand);
     s.skyClouds = c.GetFloat(k, "sky_clouds", d.skyClouds);

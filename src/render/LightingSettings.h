@@ -234,6 +234,8 @@ inline LightingSettings ReadLightingSettings(const Config& c)
 /// `hueFlat` (sky_light_hue_flat) is the same for a face that looks straight up: the ground, a platform, a pier sees the
 /// whole sky over it, and the clear night's ultramarine of 6.11 lives on it, while an upright wall and a pitched roof
 /// keep `hue` (the shader takes `flat` in from a tilt of 26 degrees to flat).
+/// `bounceFlat` (sky_light_bounce_flat) is the share of the bounce that such a face takes too: the light that sunlit walls and paving hand on to the ground
+/// in their shade. Without it a wall in the shade had half of the bounce and the ground at its foot none, so at noon a lane in the shade was nearly black.
 struct SkyLightColours
 {
     float up[3];
@@ -241,14 +243,14 @@ struct SkyLightColours
     float down[3];
 };
 
-inline SkyLightColours SkyLightOf(const float zenith[3], const float bounce[3], float strength, float hue, float hueFlat)
+inline SkyLightColours SkyLightOf(const float zenith[3], const float bounce[3], float strength, float hue, float hueFlat, float bounceFlat = 0.0f)
 {
     SkyLightColours c{};
     const float grey = 0.2126f * zenith[0] + 0.7152f * zenith[1] + 0.0722f * zenith[2];
     for (int i = 0; i < 3; ++i)
     {
         c.up[i] = (grey + (zenith[i] - grey) * hue) * strength;
-        c.flat[i] = (grey + (zenith[i] - grey) * hueFlat) * strength;
+        c.flat[i] = (grey + (zenith[i] - grey) * hueFlat) * strength + bounceFlat * bounce[i];
         c.down[i] = bounce[i];
     }
     return c;

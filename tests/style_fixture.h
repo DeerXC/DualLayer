@@ -114,7 +114,7 @@ inline float3 Triple3(const float c[3])
 inline float3 SkyLightOn(const dl::LightingSet& look, const float3& n)
 {
     const dl::SkyLightColours c =
-        dl::SkyLightOf(look.skyTop, look.bounce, look.skyLight, look.skyLightHue, look.skyLightHueFlat);
+        dl::SkyLightOf(look.skyTop, look.bounce, look.skyLight, look.skyLightHue, look.skyLightHueFlat, look.skyLightBounceFlat);
     const float3 above = lerp(float3(c.up[0], c.up[1], c.up[2]), float3(c.flat[0], c.flat[1], c.flat[2]),
                               std::clamp((n.y - 0.9f) * 10.0f, 0.0f, 1.0f));
     return lerp(float3(c.down[0], c.down[1], c.down[2]), above, n.y * 0.5f + 0.5f);
