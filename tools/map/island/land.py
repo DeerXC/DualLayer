@@ -27,7 +27,7 @@ HOUSED = ('passage_w',)          # the stairs between two rows of houses, which 
 # what the stones are made of: role and colour (sRGB); a stone has one of a few tones of it
 STONES = dict(slab=('stone', (0.70, 0.67, 0.61)), slab_b=('stone', (0.62, 0.61, 0.59)), nose=('stone', (0.77, 0.74, 0.67)), block=('stone', (0.76, 0.71, 0.62)), block_b=('stone', (0.72, 0.65, 0.55)), cap=('stone', (0.80, 0.77, 0.70)),
               joint=('stone', (0.50, 0.45, 0.38)), moss=('stone', (0.42, 0.46, 0.27)), earth=('stone', (0.46, 0.39, 0.31)), weed=('foliage', (0.40, 0.47, 0.24)),
-              cobble=('stone', (0.60, 0.59, 0.56)), brick=('stone', (0.66, 0.44, 0.34)), kerb=('stone', (0.66, 0.65, 0.62)), kerb_b=('stone', (0.58, 0.58, 0.57)),
+              cobble=('stone', (0.60, 0.59, 0.56)), brick=('stone', (0.62, 0.53, 0.46)), kerb=('stone', (0.66, 0.65, 0.62)), kerb_b=('stone', (0.58, 0.58, 0.57)),
               rough=('stone', (0.80, 0.71, 0.57)), rough_b=('stone', (0.74, 0.65, 0.51)), plank=('wood', (0.58, 0.47, 0.36)), timber=('wood', (0.44, 0.34, 0.26)),
               quay=('stone', (0.80, 0.73, 0.60)), quay_b=('stone', (0.72, 0.66, 0.56)), quay_edge=('stone', (0.74, 0.68, 0.58)), deck=('wood', (0.56, 0.44, 0.33)), rope=('wood', (0.66, 0.56, 0.40)), quay_face=('stone', (0.70, 0.63, 0.53)), quay_face_b=('stone', (0.62, 0.55, 0.48)),
               quay_wet=('stone', (0.36, 0.38, 0.29)), seaweed=('foliage', (0.24, 0.33, 0.16)), iron=('iron', (0.20, 0.20, 0.21)), rust=('stone', (0.55, 0.38, 0.27)), tar=('wood', (0.25, 0.20, 0.17)),
@@ -157,7 +157,7 @@ COURT_FLOORS = dict(
 # than that are strays; `past`: how far a way goes over the court's edge; `ring`: metres of paving round the seat of a tree; `grass`: the strip at
 # the foot of a house, metres. The stone is a plain grey: the light of the noon makes a pale warm grey of it. The `colours` lie on the steps of mesh.COLOUR_STEP, one hue at three tones: a grey
 # between two steps was rounded to pink or to green by chance
-FLAGGED = dict(wide=1.6, long=(0.5, 0.9), three=0.35, joint=0.045, worn=0.09, over=0.004, proud=0.04, least=0.14, past=0.3, ring=1.2, grass=0.4, inside=0.6, level=0.2, tilt=0.05, group=4,
+FLAGGED = dict(wide=1.6, long=(0.5, 0.9), three=0.35, joint=0.045, worn=0.09, over=0.012, proud=0.04, least=0.14, past=0.3, ring=1.2, grass=0.4, inside=0.6, level=0.2, tilt=0.05, group=4,
                colours=((0.60, 0.60, 0.60), (0.56, 0.56, 0.56), (0.64, 0.64, 0.64)))
 
 # --- the relief (DESIGN 7.13): the rise and the shelves are blurred into a few large forms, then shaped by a hand-placed skeleton of lines, exaggerated
@@ -384,7 +384,7 @@ FLOWERS = dict(
     # by hand, on bare walls: (kind, x, y, z of the foot, the way the wall faces in degrees from x, size, the colour of the flowers)
     placed=(('ivy', 1.42, -3.9, 10.2, -4.9, 0.8, 0),        # the gable at the west end of the market square, over the steps
             ('ivy', 18.02, -19.0, 2.0, 178.3, 0.75, 0),       # the wall beside the quay's stair
-            ('ivy', 12.27, -12.6, 6.0, 0.0, 1.0, 0),          # the bare end over the sea stair
+            ('ivy', 12.18, -12.6, 6.0, 0.7, 1.0, 0),          # the bare end over the sea stair
             ('ivy', -40.9, 9.08, 24.3, 90.0, 1.0, 0)),       # the foot of the church's north wall
     # borders of low plants along the foot of a rock or a wall: `line` where it runs, `kinds` drawn from in turn with their colour of flowers; one plant in
     # each `every` m, moved up to `wander` m, one in `gap` left out, so the row is no hedge. None stands in a way (its stem `way` m from the edge), within `find` m of a find, in a
