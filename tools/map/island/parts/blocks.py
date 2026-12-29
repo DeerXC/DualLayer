@@ -134,18 +134,25 @@ def flight_treads(p, z, width, ground, clip=None):
         s0 = edge * d_plan[-1] / d[-1]
         sides.append(np.array([c[(d_plan >= s - S['taper']) & (d_plan <= s + S['taper'])].min() for s in s0]))
     left, right = float(sides[0].max()), float(sides[1].max())               # (the widest, for the turn: narrowed below where a turn asks it)
+    level = [(edge[k], edge[k + 1]) for k in range(1, n - 1) if edge[k + 1] - edge[k] > S['land']]
     head = []
     for s in edge:
-        u = at(min(s + S['smooth'] / 2, d[-1])) - at(max(s - S['smooth'] / 2, 0.0))
+        lo, hi = max(s - S['smooth'] / 2, 0.0), min(s + S['smooth'] / 2, d[-1])
+        for start, end in level:                                              # an edge looks along its own flight, never over a landing: the landing takes the turn
+            lo, hi = max(lo, end) if s >= end else lo, min(hi, start) if s <= start else hi
+        u = at(hi) - at(lo)
         head.append(math.atan2(u[1], u[0]))
     raw = np.unwrap(head)
-    while True:                                                               # a turn sharper than the narrow side allows is spread over the treads beside
+    while True:                                                               # a turn sharper than the narrow side allows is shared with the treads beside
         head = raw.copy()                                                     # it (`passes` times at most); where that is not enough the flight is narrower,
         most = (np.diff(edge) - S['hold']) / max(left, right)                 # down to `least`: the turn from one edge to the next that leaves `hold` of the
         for _ in range(S['passes']):                                          # going at the narrow side
             if (np.abs(np.diff(head)) <= most + 1e-9).all():
                 break
-            head[1:-1] = (head[:-2] + 2 * head[1:-1] + head[2:]) / 4
+            for k in range(n):                                                # (pair by pair, no farther than needed: an average over all laid whole flights askew)
+                turn = head[k + 1] - head[k]
+                past = max(abs(turn) - most[k], 0.0) / 2
+                head[k], head[k + 1] = head[k] + math.copysign(past, turn), head[k + 1] - math.copysign(past, turn)
         if (np.abs(np.diff(head)) <= most + 1e-9).all() or max(left, right) <= S['least'] / 2:
             break
         left, right = (max(S['least'] / 2, v - S['narrow']) if v == max(left, right) else v for v in (left, right))

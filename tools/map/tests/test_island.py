@@ -22,7 +22,7 @@ import kept  # noqa: E402
 import town  # noqa: E402
 from island import checks, finds, ground, land, lots, net, sight, spec, terrain, ways, world  # noqa: E402
 from island.mesh import Mesh  # noqa: E402
-from island.parts import beacon, beds, church, clearance, edges, houses, lighthouse, planting, scenes, stage, terraces, tubs  # noqa: E402
+from island.parts import beacon, beds, church, edges, flights, houses, lighthouse, planting, rockskin, scenes, stage, terraces, tubs  # noqa: E402
 from town import plants  # noqa: E402
 
 
@@ -314,6 +314,15 @@ class IslandTest(unittest.TestCase):
         def drawn_at(p):
             return drawn[np.floor((p[:, 1] - terrain.Y0) / terrain.RES).astype(int) + 1, np.floor((p[:, 0] - terrain.X0) / terrain.RES).astype(int) + 1]
         self.assertEqual(int((drawn_at(mid + nrm) == drawn_at(mid - nrm)).sum()), 0)
+
+    def test_the_treads_of_the_cliff_stair_lie_square(self):
+        """Where feet can stand, 0.4 m off the ends of a tread, the ramp that carries them lies level with the tread (blocks.flight_treads): the turns had been averaged over whole flights."""
+        ground = lambda x, y: terrain.surface(self.t["Hc"], x, y)
+        plan = edges.plan_stairs_walls(self.t, self.blds)
+        item = flights.flights_of(self.t, plan)["cliffstair_w"]
+        for q in flights.laid(plan, item, ground):
+            off = [float(ground(*q.at(f, q.deep / 2))) - q.top for f in (0.4 / q.wide, 0.5, 1.0 - 0.4 / q.wide)]
+            self.assertLess(np.abs(off).max(), 0.2, q.a0)
 
     def test_a_parapet_stands_only_over_a_drop(self):
         """Beside a lane that is walked, with ground `fall` m or more under it on the far side; the pieces of a run meet in one line and at one height (land.PARAPET)."""

@@ -1004,9 +1004,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The crown of a tree stays off a way and off the wall of its stair, or hangs 2 m over it (2026-12-29, DESIGN 6.13, `island/parts/planting.py`).
 - The shutter, the pencil, both horns, the stair's fall and the boat's crash cut from recordings, and a knock at the doors (2026-12-29, DESIGN 10.8, `tools/sound/recorded.toml`).
 - Low walls beside a lane stand only over a drop, two walls of the upper north way end in a corner and in the rock, and a wall holds the foot of Shira's house over the cliff (2026-12-29, DESIGN 7.13, `land.PARAPET`, `land.CUT_WALL` placed).
-- One set of materials for all rooms: pale washed walls without outdoor weather, warm wood (2026-12-30, DESIGN 6.12, `town/indoors.py`).
-- Steep ground beside a way with nothing built near is bare rock, no wall (2026-12-30, DESIGN 7.13, `parts/banks.py`).
-- The rock of the cliffs shaped as one worn stone with painted maps, in place of blocks with sharp edges (2026-12-30, DESIGN 7.13, `art/rock/`).
+- The steps of a stair lie square to their flight and its landings take the turns: the cliff stair, the cliff path, the west steps (2026-12-29, DESIGN 7.10, `island/parts/blocks.py` flight_treads).
 
 ## m1-models (done, 2026-11-17)
 

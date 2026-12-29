@@ -103,7 +103,7 @@ def to_the_walls(treads, runs, houses, reach, least):
             js = np.arange(min(own), max(own) + 1)
             s = np.interp(js, sorted(own), [own[j] for j in sorted(own)])
             way = 1.0 if s[-1] >= s[0] else -1.0
-            even = 0.75 * abs(s[-1] - s[0]) / max(len(js) - 1, 1)                       # no tread is much narrower at a wall than the others there
+            even = 0.75 * float(np.median(np.abs(np.diff(s)))) if len(js) > 1 else 0.0   # no tread is much narrower at a wall than the others there (a landing counts as one of them)
             for j, v in zip(js, spaced(s * way, max(least, even)) * way):
                 on = float(np.clip(v, 0.0, faces[f].length))                       # (past an end of the wall straight on)
                 p, q = (np.array(faces[f].interpolate(float(np.clip(on + e, 0.0, faces[f].length))).coords[0]) for e in (-0.05, 0.05))
@@ -118,6 +118,7 @@ def to_the_walls(treads, runs, houses, reach, least):
                 on = wall.project(Point(*end)) if wall is not None else 0.0
                 if wall is not None and 0.0 < on < wall.length:
                     end[:] = wall.interpolate(on).coords[0]
+    left, right = in_order(left, right, 0.7 * least)                                  # (the order last: an end some centimetres off a wall is hidden, a step without a width is seen)
     return [Tread(left[j], right[j], left[j + 1], right[j + 1], tr.top, tr.below) for j, tr in enumerate(treads)]
 
 
@@ -292,7 +293,8 @@ def stone_flight(heap, t, treads, held, k, rng):
 
 
 def bay(heap, tr, runs, k, rng):
-    """The corner that the walls make beside a landing, past the straight line between the ends of its two edges: one flag that goes under them."""
+    """The corner that the walls make beside a landing, past the straight line between the ends of its two edges: flags in rows along that line, cut off
+    under the walls. One stone of up to 12 m2 read as bare ground between the laid steps."""
     for a, b, sign in ((tr.a0, tr.a1, -1), (tr.b0, tr.b1, 1)):
         along = unit(b - a)
         out = np.array([along[1], -along[0]]) * (1 if np.array([along[1], -along[0]]) @ tr.right * sign > 0 else -1)
@@ -305,7 +307,17 @@ def bay(heap, tr, runs, k, rng):
             if far:
                 far = sorted(far, key=lambda q: (q - a) @ along)
                 back = [b + out * 0.1, *(q + out * 0.1 for q in reversed(far)), a + out * 0.1]
-                heap.face([(*v, tr.top - 0.008) for v in (a - out * 0.05, b - out * 0.05, *back)], (0, 0, 1), k['tread'], float(tones(rng, k)))
+                floor = shapely.make_valid(Polygon([a - out * 0.05, b - out * 0.05, *back]))
+                heap.face([(*v, tr.top - 0.03) for v in (a - out * 0.05, b - out * 0.05, *back)], (0, 0, 1), 'joint', 1.0, [0.7] * (len(back) + 2))
+                s, d = (np.asarray(shapely.get_coordinates(floor) - a) @ v for v in (along, out))
+                rows, g = along_row(d.max() - d.min(), k['flag'], rng), k['joint'] / 2
+                for d0, d1 in zip(d.min() + rows, d.min() + rows[1:]):
+                    cuts = s.min() + along_row(s.max() - s.min(), k['long'], rng)
+                    for s0, s1 in zip(cuts, cuts[1:]):
+                        stone = footprint(*(a + along * u + out * v for u, v in ((s0 + g, d0 + g), (s1 - g, d0 + g), (s1 - g, d1 - g), (s0 + g, d1 - g))))
+                        for part in shapely.get_parts(floor.intersection(stone)):
+                            if part.geom_type == 'Polygon' and part.area > 0.01:
+                                flag(heap, shapely.get_coordinates(part.exterior)[:-1], tr.top + rng.uniform(-1, 1) * k['uneven'] * 0.7, k, float(tones(rng, k)), rng)
 
 
 def landing_flags(heap, tr, left, start, tuck, k, rng):
