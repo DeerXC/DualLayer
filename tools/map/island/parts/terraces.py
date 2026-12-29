@@ -188,10 +188,13 @@ def lay_cap(mesh, p, m, z):
         for a, b in zip(cuts[:-1], cuts[1:]):
             s = np.array([a, b])
             q, side, high = at(p, s), at(m, s), np.interp(s, go, z) + rng.uniform(-1, 1) * c['uneven']
-            along = np.r_[(q[1] - q[0]) / np.hypot(*(q[1] - q[0])), 0.0]
+            run = np.hypot(*(q[1] - q[0]))
+            along = np.r_[(q[1] - q[0]) / run, 0.0]
+            level = lambda v: high[0] + (high[1] - high[0]) * np.dot(v - q[0], along[:2]) / run      # the slab is flat: a corner cut on the mitre lies in its plane
             proud = c['front'] + c['overhang'] + rng.uniform(-1, 1) * c['uneven']
-            ring = lambda inset, drop: [np.r_[q[k] + side[k] * w, high[k] - drop] + along * (inset if k == 0 else -inset)      # its corners: the front of both ends, then the back
-                                        for k, w in ((0, inset - proud), (1, inset - proud), (1, c['back'] - inset), (0, c['back'] - inset))]
+            flat = lambda inset: [q[k] + side[k] * w + along[:2] * (inset if k == 0 else -inset)      # its corners in plan: the front of both ends, then the back
+                                  for k, w in ((0, inset - proud), (1, inset - proud), (1, c['back'] - inset), (0, c['back'] - inset))]
+            ring = lambda inset, drop: [np.r_[v, level(v) - drop] for v in flat(inset)]
             crown, brow, sole = ring(e, 0.0), ring(0.0, e), ring(0.0, thick)
             shade = tone(col, rng.uniform(*c['slab_tone']))
             face(mesh, *crown, up, shade)
