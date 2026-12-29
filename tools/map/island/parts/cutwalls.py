@@ -113,12 +113,14 @@ def winged(t, blds, beside):
                     break
                 ground = lies(q + away * c['turn_step'])
                 more.append(q)
-                feet.append(min(ground, top[e]))
+                feet.append(min(ground, top[e], *(lies(q + away * out) for out in (0.0, 0.3, 0.8))) - c['turn_foot'])
                 if ground >= top[e]:
                     break
             if len(more) and top[e] - lies(p[e] + away * c['turn_step'] + into * c['turn_step']) > c['turn_high']:
                 more, feet = np.array(more), np.array(feet)
                 more, feet, tops = (more[::-1], feet[::-1], np.full(len(feet), top[e])) if first else (more, feet, np.full(len(feet), top[e]))
+                low = low.copy()                                                         # the corner stands on the lowest ground round it: on a slope its foot hung as a point
+                low[e] = min(low[e], *(lies(p[e] + away * u + into * v) for u in (0.0, 0.4, 0.8) for v in (-0.6, -0.3, 0.0))) - c['turn_foot']
                 p, low, top = (np.concatenate([a, b] if first else [b, a]) for a, b in ((more, p), (feet, low), (tops, top)))
         out.append(dict(pc, p=p, low=low, top=top))
     return out

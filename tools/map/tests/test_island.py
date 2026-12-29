@@ -470,7 +470,7 @@ class IslandTest(unittest.TestCase):
             for e, end in ((0, plan["p"][0]), (-1, plan["p"][-1])):
                 more = float(np.hypot(*(built["p"][e] - end)))
                 self.assertLessEqual(more, land.CUT_WALL["turn"] + 1e-6)
-                reached += more > 0.0 and built["top"][e] - built["low"][e] < 0.05
+                reached += more > 0.0 and built["top"][e] - built["low"][e] < 2 * land.CUT_WALL["turn_foot"]
         self.assertGreater(reached, 8)
 
     def test_the_skin_of_a_block_is_closed_and_sharp(self):
