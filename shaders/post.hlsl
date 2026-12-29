@@ -276,7 +276,8 @@ float4 PSResolveColour(VSOut input) : SV_Target
 
 // The nearest of a pixel's samples (0 the near plane, 1 the far: the smallest). A depth cannot be averaged as a colour is: at an
 // edge the mean of a wall and the sky behind it is a surface that is not there. The nearest keeps the edge on the thing in front,
-// so a halo ends at it and the water's reflection does not reach behind it.
+// so a halo ends at it and the water's reflection does not reach behind it. The first sample is left out: it is the one a veil is drawn in
+// (models.hlsl SamplesLeft, render/ModelsSkinned.cpp), and what is seen through counts here as not there, or the lamp behind it lost its glow.
 float PSNearestDepth(VSOut input) : SV_Target
 {
     uint width;
@@ -285,7 +286,7 @@ float PSNearestDepth(VSOut input) : SV_Target
     pictureDepth.GetDimensions(width, height, samples);
     const int2 pixel = int2(input.position.xy);
     float nearest = 1.0;
-    for (uint i = 0; i < samples; ++i)
+    for (uint i = samples > 1 ? 1 : 0; i < samples; ++i)
     {
         nearest = min(nearest, pictureDepth.Load(pixel, i));
     }

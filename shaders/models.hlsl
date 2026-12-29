@@ -68,7 +68,7 @@
 #include "lighting.hlsli"
 #include "seethrough.hlsli"
 
-// The samples of a pixel that are written (SV_Coverage) of a thing of which `share` is left. At one sample a pixel there is nothing to share out:
+// The samples of a pixel that are written (SV_Coverage) of a thing of which `share` is left, from the first on (post.hlsl PSNearestDepth). At one sample a pixel there is nothing to share out:
 // whole pixels are left out in Bayer's order, which spreads the holes evenly over a square of 4 x 4. No blending, so nothing is sorted.
 static const float kSeenOrder[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
 uint SamplesLeft(float share, float2 pixel)
