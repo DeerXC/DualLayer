@@ -383,6 +383,7 @@ class TownSession
     const beats::Shot* ShotOf(const std::string& name) const; ///< by name from the tables of the ending and of the opening
     void NoteAim(); ///< the aim of now, written over the list
     void SayInPassing(const Frame& frame); ///< a line of data/passing.tsv where she comes past, while it is quiet
+    bool SayHere(); ///< starts what is said at this place (data/passing.tsv), if something is
     bool LineShown() const;                ///< somebody speaks, or she thinks aloud: the words are on the screen
     bool Free(const Frame& frame) const;   ///< she is free to walk, and nothing else is said or shown
     bool Quiet(const Frame& frame) const;  ///< and neither the memory nor the church's light is still to come
@@ -494,7 +495,8 @@ class TownSession
 
     // ---- the scene side (docs/DESIGN.md 3.1, 4)
     std::string m_vain;                  ///< the scene of a try that did not help (data/beats.tsv *_loose, *_late, *_lee), shown once the night is back; "": none
-    bool m_openingDue = false;           ///< and before it the evening that she remembers
+    bool m_openingDue = false;           ///< the names are copied: the evening that she remembers comes as she looks up from them
+    ScenePlay::Place m_openingFrom;      ///< where she stood as it began, and stands again after it
     bool m_churchDue = false;            ///< the first return has still to show the light in the church (first_return)
     std::set<std::string> m_nightFlags; ///< the flags whose scene the night has shown (ShowSaved), and those of the save
     ScenePlay m_scene;         ///< the progress, the moment, the camera at the eye

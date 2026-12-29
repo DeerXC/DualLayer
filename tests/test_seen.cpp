@@ -49,12 +49,6 @@ struct Night
     }
 };
 
-/// UNITS: radians from the middle of the picture, to the side.
-float Aside(const Vec3& feet, float yaw, const Vec3& at)
-{
-    return std::remainder(std::atan2(at.x - feet.x, at.z - feet.z) - yaw, 6.2831853f);
-}
-
 void TestSeen()
 {
     dl::talk::Talks people;
@@ -74,20 +68,11 @@ void TestSeen()
             stands.push_back({s.id, s.stand});
         }
     }
-    const dl::beats::Standing* road = places.FindStand("first_night");
-    CHECK(road != nullptr);
-    if (road == nullptr)
-    {
-        return;
-    }
-    const dl::beats::Standing* door = places.FindStand("first_lamp");
-    CHECK(door != nullptr);
-    if (door == nullptr)
-    {
-        return;
-    }
-    stands.push_back({"first_night", road->feet});
-    stands.push_back({"first_lamp", door->feet});
+    // where the first return leaves her: before the lighthouse's door, or on the gallery (its photo's stand); and the steps on the way down
+    const Vec3 door{4.0f, 39.2f, 14.0f};
+    const Vec3 steps{-2.5f, 38.3f, 9.25f};
+    stands.push_back({"the lighthouse's door", door});
+    stands.push_back({"the steps down", steps});
     int parts = 0;
     for (const dl::beats::Sequence& s : beats.Sequences())
     {
@@ -108,7 +93,6 @@ void TestSeen()
     }
     CHECK(parts > 0);
 
-    constexpr float kInView = 0.35f; // UNITS: radians: TownSession::InView: no turn
     const dl::beats::Shot* lantern = places.FindShot("lantern_night");
     const dl::beats::Shot* church = places.FindShot("church_light");
     const dl::beats::Shot* crate = places.FindShot("crate_night");
@@ -117,8 +101,7 @@ void TestSeen()
     {
         return;
     }
-    CHECK(night.Sees(door->feet, *lantern) && night.Sees(road->feet, *church));
-    CHECK(std::fabs(Aside(door->feet, door->yaw, lantern->at)) < kInView && std::fabs(Aside(road->feet, road->yaw, church->at)) < kInView);
+    CHECK(night.Sees(door, *lantern) && night.Sees(steps, *church)); // on the way down from the first return both are shown
     CHECK(night.Sees({23.0f, 8.3f, -7.0f}, *crate));
 }
 

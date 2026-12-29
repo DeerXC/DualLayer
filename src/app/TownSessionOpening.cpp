@@ -1,10 +1,9 @@
 // TownSessionOpening.cpp - TownSession (app/TownSession.h), the opening's beats 0 to 7 (docs/DESIGN.md 5.1): the evening of the festival
-// from the ferry at 19:30 to the boats on the reef, as Nagi remembers it after the first return from a photo. The steps are rows of
+// from the ferry at 19:30 to the boats on the reef, as Nagi remembers it once she has copied the names at the church. The steps are rows of
 // data/beats.tsv (`opening`), their places, shots and people rows of data/opening.tsv (scene/BeatPlaces.h); here is what each step does to
 // the town.
-// Memory:   the Day stands still in the night meanwhile, and nothing is found or changed. It ends under black where the light in the church is
-//           in the picture, on the steps down from the lighthouse; or by the lantern she hung, if she has not seen it burn (EndOpening).
-//           The flag kRemembered keeps it from coming again; a save whose names are copied is past it without the flag.
+// Memory:   the Day stands still in the night meanwhile, and nothing is found or changed. It ends under black where it began.
+//           The flag kRemembered keeps it from coming again; a game closed in the middle of it plays it anew.
 // The two evenings: until the stair falls the props are those of the festival night, under the clear sky and then in the
 //           light of the storm; the fall is the change to the props of the storm night, which the rest of the game has.
 #include "app/TownSession.h"
@@ -35,13 +34,14 @@ constexpr float kWalkTold = 4.0f;      // UNITS: metres walked after which the k
 bool TownSession::OpeningDue() const
 {
     const day::Day& day = m_scene.Progress();
-    return m_beats.Find("opening") != nullptr && !day.Has(kRemembered) && !day.Has(pages::kCopied);
+    return m_beats.Find("opening") != nullptr && day.Has(pages::kCopied) && !day.Has(kRemembered);
 }
 
 void TownSession::StartOpening()
 {
     m_look.Stop(); // what was not seen yet of her first result stays due
     m_opening = true;
+    m_openingFrom = {m_player.Feet(), m_camera.Yaw(), m_camera.Pitch()};
     m_boxShut = true; // that evening she had no camera
     m_gone.clear();
     for (const beats::Figure& f : m_places.Figures())
@@ -73,11 +73,7 @@ void TownSession::EndOpening()
     m_sound.Silence("song_drum");
     m_gpu.models.GoTo(scene::SceneryOf(day::Moment::Night), 0.0f);
     m_shot.HandBack();
-    const bool lampUnseen = std::any_of(m_due.begin(), m_due.end(), [](const Due& d) { return d.scene != nullptr && d.scene->name == "lantern_saved"; });
-    if (const beats::Standing* at = m_endPlaces.FindStand(lampUnseen ? "first_lamp" : "first_night"); at != nullptr)
-    {
-        PutBody({at->feet, at->yaw, at->pitch});
-    }
+    PutBody(m_openingFrom);
     m_scene.Progress().Set(kRemembered);
     m_nightFlags.insert(kRemembered);
     if (const beats::Sequence* back = m_beats.Find(m_things.IsOpen("door lantern") ? "remembered_lit" : "remembered_dark"); back != nullptr)

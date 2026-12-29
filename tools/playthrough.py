@@ -55,16 +55,16 @@ class Part:
 
 WALKED = "walked there in"
 PARTS = [
-    Part("opening", "play_opening", "the title, the first photo and the evening remembered, played", 60, alone=("--title",),
-         save=dict(photos="N1", moved="door_lantern:noon:eaves"),   # hung by her own hands, in the first noon
+    Part("opening", "play_opening", "the title, the first photo, the names and the evening remembered, played", 60, alone=("--title",),
+         save=dict(photos="N1", moved="door_lantern:noon:eaves", flags="names_copied remembered"),   # hung by her own hands, in the first noon
          log=[("story: a new game", 1, None), ("the tin box is open", 1, None), ("the lantern hung under the eaves", 1, 1), ("seen in the night: lantern_saved", 1, 1),
               ("the opening: the evening she remembers", 1, 1), ("the opening is over", 1, 1)],
          reports=[("title", r"\| title"), ("box", "moment night"), ("noon1", "moment noon"), ("quay", "opening 1 festival"), ("stage", "opening 2 festival"), ("lintel", "opening 3 festival"),
                   ("home", "opening 4 festival"), ("carried", "opening 5 festival"), ("dark", "opening 5 festival"), ("surge", "opening 5 festival"), ("fallen", "opening 6"), ("night", "moment night")]),
-    Part("aerial", "play_aerial", "the aerial's thread, start to end", 3020, chapter="first_thread",
+    Part("aerial", "play_aerial", "the aerial's thread, start to end", 5490, start="-36.95 24.6 2.85 0 0", chapter="first_thread",
          save=dict(flags="aerial names_copied remembered", facts="shelter_radio radio_noise suzu_heard aerial_bent bunting_tied aerial_askew kochi_noise", photos="N1 E2 N2"),
          # the photos (docs/DESIGN.md 12.1): drawn as she reads the board, and again in the night after the line was tied elsewhere at noon
-         log=[(WALKED, 7, 7), ("in vain: bunting_line_late", 1, 1), ("seen in the night: aerial_saved", 1, 1), ("said at .* by aji", 2, None), ("log paper clear: read", 1, None), ("the photos show the world as it is", 2, None)]),
+         log=[(WALKED, 4, 7), ("in vain: bunting_line_late", 1, 1), ("seen in the night: aerial_saved", 1, 1), ("said at .* by aji", 2, None), ("log paper clear: read", 1, None), ("the photos show the world as it is", 2, None)]),
     # E1 is entered after the change: Suzu is off the stage by then, so her dress cannot be seen there (data/clues.tsv)
     Part("sea_watch", "play_sea_watch", "the sea watch, start to end", 300, start=RADIO_ROOM,
          save=dict(flags="sea_watch", facts="suzu_letters suzu_practice suzu_sea sea_from_square", talked="suzu:noon", photos="N3 N6 E1"),
@@ -136,7 +136,7 @@ def fields(save):
 def save_before(part):
     """The save that a game has when it comes to `part`: that of a chapter (data/chapters), with the marks of the parts since."""
     if part is SKIP:
-        return "[day]\nversion = 1\nflags =\nfacts =\ntalked =\nphotos = N1\nmoved =\nend = 1\n"
+        return "[day]\nversion = 1\nflags = names_copied\nfacts =\ntalked =\nphotos = N1\nmoved =\nend = 1\n"
     if part.chapter:
         return (ROOT / "data" / "chapters" / (part.chapter + ".txt")).read_text(encoding="utf-8")
     names = [p.name for p in PARTS]

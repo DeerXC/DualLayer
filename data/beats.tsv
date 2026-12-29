@@ -5,7 +5,7 @@
 # checks every row, the speakers and the glyphs.
 
 # The opening is played in the order 8 (`gallery`), 9 and 10 (the lessons of the camera), the return, then 0 to 7: the evening as Nagi
-# remembers it after the first photo (DESIGN 5.1). She does not know in it what the player has seen. Every line of it that DESIGN 5.1 does not
+# remembers it over the names of the dead (DESIGN 5.1). She does not know in it what the player has seen. Every line of it that DESIGN 5.1 does not
 # quote is a draft, for the author to correct.
 # 0: from the lantern that burns to the dark town, and in the same picture back four hours
 opening	0		lock				
@@ -311,7 +311,7 @@ gallery	8	time:5.1	line		nagi		『ここから船が見える』……
 # away (DESIGN 3.15). A draft (2026-12-27)
 near_sora	14		line		nagi	sorrow	……ソラ。ごめん、まだ会えない
 
-# The memory is over, and the night goes on, the lit church in the picture (DESIGN 5.1, 10.6): the answer to the first words of the game, with the
+# The memory is over, and the night goes on at the board with the names (DESIGN 5.1, 10.6): the answer to the first words of the game, with the
 # lantern hung or without it. Drafts (2026-12-27)
 remembered_lit	11		fade_out	0			
 remembered_lit	11		fade_in	0.8			
@@ -320,7 +320,7 @@ remembered_dark	11		fade_out	0
 remembered_dark	11		fade_in	0.8			
 remembered_dark	11	time:0.8	line		nagi		写真の中は、まだ昼だった。……まだ、間に合う
 
-# The first return to the night (DESIGN 10.6): from where the memory leaves her the light is in the picture already
+# The first return to the night (DESIGN 10.6): the light is shown as soon as it can be seen from where she is
 first_return	11	seen	shot	church_light			
 
 # The shutter pressed beside the view of a photo: the game answers, and says what is asked (a draft)

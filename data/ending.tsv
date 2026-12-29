@@ -45,10 +45,6 @@ shot	beam_sea	8 74 48	-8 50 -14	0 14 0
 
 # the gallery before the first photo: her place in it, and her eyes 20 degrees over its view (data/beats.tsv gallery)
 stand	first_photo	-2.14 58.4 11.34	155 -20	
-# where the memory leaves her (app/TownSessionOpening.cpp EndOpening): on the steps that go down round the lighthouse, the lit church beside her in the
-# picture; or, when the lantern she hung burns and she has not seen it, before the door it hangs at
-stand	first_night	-2.5 38.3 9.25	251 -8	
-stand	first_lamp	4 39.2 14	285 6	
 # the front of the church over its board, from the gallery (data/beats.tsv first_return)
 shot	church_light	-2.14 59.85 11.34	-37.82 30.4 2.28	1 4 1
 # the same lantern at noon, out on its stone, with the empty hook beside the door in one picture: what to do is seen as she says why (data/beats.tsv pass_lamp)

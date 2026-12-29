@@ -285,12 +285,19 @@ void TownSession::SayInPassing(const Frame& frame)
             return;
         }
     }
+    SayHere();
+}
+
+bool TownSession::SayHere()
+{
     const std::string* said = m_passings.Said(m_player.Feet(), m_scene.Progress(), m_scene.Moment());
     if (const beats::Sequence* s = said != nullptr ? m_beats.Find(*said) : nullptr; s != nullptr)
     {
         m_beat.Start(*s);
         DL_LOG_INFO("Stage", "in passing: %s", said->c_str());
+        return true;
     }
+    return false;
 }
 
 const beats::Shot* TownSession::ShotOf(const std::string& name) const

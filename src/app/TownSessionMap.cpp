@@ -279,6 +279,9 @@ void TownSession::CopyNames()
     NoteAim(); // the names are what she is about now
     m_book.OpenAt(pages::Page::List, m_scene.Progress());
     m_offerBookLeft = kBookOfferSeconds;
+    m_openingDue = m_story && OpeningDue();
+    m_churchDue = false; // she has found it
+    std::erase_if(m_due, [](const Due& d) { return d.scene != nullptr && d.scene->name == "first_return"; });
 }
 
 void TownSession::CloseBook()

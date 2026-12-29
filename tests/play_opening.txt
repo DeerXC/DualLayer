@@ -1,5 +1,5 @@
 # The game from its title, played by tools/playthrough.py: a new game at 23:30 on the lighthouse gallery (docs/DESIGN.md 5.1, beat 8), the tin
-# box, the first photo with the lantern, the return, and the evening that she remembers (beats 0 to 7) up to the night again. The ways are
+# box, the first photo with the lantern, the return, the names at the church, and the evening that she remembers (beats 0 to 7) up to the night again. The ways are
 # printed by test_route from the map as it is. A walk ends where the scene stops her: the waits after it are longer than the scene.
 60 report title
 120 tap E
@@ -19,23 +19,29 @@
 2740 report lantern
 2760 down TAB
 2830 up TAB
-# the lantern burns, and she says so; then the evening before
-3530 report back1
-4490 report quay
-4529 wait
-4530 walk build/check/way_pier.txt
-5010 report stage
+# the lantern burns, and she says so; the way down shows the light in the church
+3230 report back1
+3300 put 1.95 40.0 14.85 5.56 -0.1
+3400 walk build/check/way_church.txt
+# the names on its board; the evening before comes as the book is shut
+4950 tap E
+4990 report board
+5200 tap Q
+6110 report quay
+6149 wait
+6150 walk build/check/way_pier.txt
+6690 report stage
 # E: Suzu says who has waited
-5050 tap E
-5860 report lintel
-6310 report home
+6730 tap E
+7540 report lintel
+7990 report home
 # the box on the bed
-6650 tap E
-6710 report carried
-6880 report dark
-7392 report surge
-7814 wait
-7815 walk build/check/way_foot.txt
-8325 report fallen
-9485 report night
-9505 close
+8330 tap E
+8390 report carried
+8560 report dark
+9072 report surge
+9494 wait
+9495 walk build/check/way_foot.txt
+10005 report fallen
+11165 report night
+11185 close

@@ -906,6 +906,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - What is only seen is noted after a look of 1.2 s from near, never by nearness alone (2026-12-28, DESIGN 4, `src/scene/Clues.h` Looks).
 - A photo of the evening that a mended thread has changed is noted once and dotted in the album (2026-12-28, DESIGN 3.3, `data/changed.tsv`).
 - The crate of apples under the lintel is seen crushed on the first return, and is played by `tests/play_crate.txt` (2026-12-28, DESIGN 8.10).
+- The evening is remembered over the names at the church, and no longer at the first return (2026-12-29, DESIGN 5.1, 10.6)
 - The step into a photo: flash, developing print, light on the night, the day too bright at first; the first of a game longer, seen from her side (2026-12-29, DESIGN 3.1)
 - The camera keeps 1.2 m from her before every wall, what stands between is cut away, rooms keep it nearer, and people and posts fade softly (2026-12-29, DESIGN 3.7)
 - Before the first photo Nagi does not leave the lighthouse, and says why: who walked off at once had no camera and no help (2026-12-29, DESIGN 5.1)
