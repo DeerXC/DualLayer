@@ -628,6 +628,8 @@ GROUND = dict(
     lanes=('halllane', 'northlow'),
     # where earth or sand runs up to the foot of rock the grass comes back: a strip `wide` m from the rock, more or less by `wander` m over some `size` m, `most` m at most, none where it is under `least` or the rock stands less than `above` m over it.
     # Before, the face stood on the bare ground along one clean line, beside stairs whose every stone is drawn
+    # the worn middle of a way that is no stair: `share` of its half width, more or less by `wander` over some `size` m, so it narrows and breaks off here and there
+    worn=dict(seed=72, share=0.42, wander=0.22, size=1.6, flag=128),       # `flag`: added to the brush of a texel, whose own is under it
     foot=dict(seed=71, wide=0.55, wander=0.2, most=0.85, size=1.1, least=0.2, above=0.3),
 )
 # how the shader draws the map (written into the town file with it, src/render/GroundMap.h)

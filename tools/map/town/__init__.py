@@ -369,7 +369,7 @@ def ground_of(t, kinds):
     col_a = [fit(hex_colour(P.GROUND[n]), "A") for n in names]
     col_b = [fit(hex_colour(P.GROUND_B.get(n, P.GROUND[n])), "B") for n in names]
     slow = (*L.GREYER, L.SCRUB["size"], L.SCRUB["share"], L.BRUSH_WAVE, L.BLEND)
-    return (L.GROUND["texel"], T.X0, T.Y0, col_a, col_b, slow, np.stack([kinds, G.brushes(kinds, t["Hc"])], axis=-1))
+    return (L.GROUND["texel"], T.X0, T.Y0, col_a, col_b, slow, np.stack([kinds, G.brushes(kinds, t["Hc"]) + np.uint8(L.GROUND["worn"]["flag"]) * G.worn(t, kinds)], axis=-1))
 
 
 def shore_of(t):

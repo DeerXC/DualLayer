@@ -4,7 +4,7 @@
 // Data:    written by the map tool into the town file (version 18, tools/map/dlt.py, tools/map/island/ground.py kinds and
 //          brushes), read by scene/Town.h, uploaded by render/ModelsMeshes.cpp SetGround: two bytes a texel, the number
 //          of its kind and how far noise may move an edge there (its brush, in centimetres: the smallest of the kinds near
-//          it), and for each kind a colour before the storm and after it.
+//          it; 128 more in the worn middle of a way, land.GROUND worn), and for each kind a colour before the storm and after it.
 // Drawn:   shaders/ground.hlsli GroundAlbedo reads the four texels round a point (Load: a kind is a number, and the mean of
 //          two numbers is a third kind, so the texture is never filtered) at a point moved by noise as far as the brush
 //          there, weighs each kind as a bilinear filter would, and cuts a crisp line where the two heaviest kinds weigh
@@ -35,7 +35,7 @@ struct GroundMap
     float scrubShare = 0.0f;                 ///< how much of the scrub's colour at the middle of a patch
     float brushWave = 0.0f;                  ///< UNITS: metres: the size of the lumps of the brush's noise
     float blend = 0.0f;                      ///< UNITS: metres: the width of the blend across an edge
-    std::vector<std::uint8_t> texels;        ///< nx * nz pairs: the kind (under kGroundKinds), the brush (centimetres)
+    std::vector<std::uint8_t> texels;        ///< nx * nz pairs: the kind (under kGroundKinds), the brush (centimetres; + 128: worn)
 
     /// True when the town has a map of its ground (a town without one draws its terrain in its material's colour).
     bool Valid() const

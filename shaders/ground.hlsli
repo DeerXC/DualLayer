@@ -16,9 +16,10 @@ cbuffer Ground : register(b6)
     float4 groundSize;       // nx, nz (texels), the width of the blend across an edge, the size of the lumps of the brush's noise (metres)
     float4 groundSlow;       // the height where the grass greys from, to, the size of a patch of scrub (metres), its share
 };
-Texture2D<uint2> groundMap : register(t7); // a texel: x its kind, y how far the brush may move an edge there (centimetres)
+Texture2D<uint2> groundMap : register(t7); // a texel: x its kind, y how far the brush may move an edge there (centimetres), and GROUND_WORN more in the worn middle of a way
 
 #define GROUND_KINDS 9
+#define GROUND_WORN 128 // KEEP IN SYNC: tools/map/island/land.py GROUND worn flag
 #define GROUND_GRASS 0
 #define GROUND_ROCK 1
 #define GROUND_SAND 3
@@ -35,10 +36,10 @@ uint2 GroundTexel(int2 ij)
     return groundMap.Load(int3(clamp(ij, int2(0, 0), int2(groundSize.xy) - 1), 0));
 }
 
-// The four texels round the point p (x, z), each with its bilinear weight: the brush there in metres (their weighted mean),
+// The four texels round the point p (x, z), each with its bilinear weight: the brush there in metres (their weighted mean), the share of the worn middle of a way,
 // and the two kinds that weigh most, with their weights. The kinds are weighed one by one instead of filtering the texture:
 // the mean of kind 2 and kind 4 would be kind 3, which is not there.
-void GroundAround(float2 p, out float brush, out uint first, out float firstWeight, out uint second, out float secondWeight)
+void GroundAround(float2 p, out float brush, out float worn, out uint first, out float firstWeight, out uint second, out float secondWeight)
 {
     const float2 t = (p - groundPlace.xy) * groundPlace.z - 0.5; // in texels, 0 at the centre of the first
     const int2 i = (int2)floor(t);
@@ -47,10 +48,12 @@ void GroundAround(float2 p, out float brush, out uint first, out float firstWeig
     const float w[4] = {(1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y};
     float weight[GROUND_KINDS] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
     brush = 0.0;
+    worn = 0.0;
     [unroll] for (int k = 0; k < 4; ++k)
     {
         weight[texel[k].x] += w[k];
-        brush += w[k] * 0.01 * (float)texel[k].y;
+        brush += w[k] * 0.01 * (float)(texel[k].y % GROUND_WORN);
+        worn += texel[k].y >= GROUND_WORN ? w[k] : 0.0;
     }
     first = 0;
     firstWeight = -1.0;
@@ -91,18 +94,19 @@ float3 GroundKindColour(uint kind, float3 position, uint moment)
 
 // The two kinds at a point and how far it lies inside the first, in metres (0 on the edge between them), with the edge drawn like a brush (DESIGN 7.13): the point
 // is moved by smooth noise in world space, as far as the brush there, and the map is read where it lands; the edge is where the two heaviest kinds weigh the same.
-float GroundKinds(float3 position, out uint first, out uint second)
+// `worn`: the share of the worn middle of a way at the point.
+float GroundKinds(float3 position, out float worn, out uint first, out uint second)
 {
     float brush;
     float firstWeight, secondWeight;
-    GroundAround(position.xz, brush, first, firstWeight, second, secondWeight);
+    GroundAround(position.xz, brush, worn, first, firstWeight, second, secondWeight);
     // two sizes of lumps, the second a third of the first and half as strong: -1 .. 1 on each axis
     const float2 n = position.xz / groundSize.w;
     const float2 wobble = float2(CloudNoise(n.x, n.y) + 0.5 * CloudNoise(n.x * 3.0 + 5.2, n.y * 3.0 + 1.3),
                                  CloudNoise(n.x + 41.7, n.y + 12.9) + 0.5 * CloudNoise(n.x * 3.0 + 23.1, n.y * 3.0 + 7.7)) /
                               1.5 * 2.0 - 1.0;
     float unused;
-    GroundAround(position.xz + wobble * brush, unused, first, firstWeight, second, secondWeight);
+    GroundAround(position.xz + wobble * brush, unused, worn, first, firstWeight, second, secondWeight);
     // across a straight edge the difference of the two weights grows by 2 over one texel, so half of it times the texel is
     // the distance to the edge in metres (0 on it)
     return 0.5 * (firstWeight - secondWeight) * groundPlace.w;
@@ -111,8 +115,9 @@ float GroundKinds(float3 position, out uint first, out uint second)
 // How far a point lies inside the grass, in metres; under 0 it lies out on earth or sand beside it, and far under 0 anywhere else.
 float GroundGrass(float3 position)
 {
+    float worn;
     uint first, second;
-    const float inside = GroundKinds(position, first, second);
+    const float inside = GroundKinds(position, worn, first, second);
     const bool soft = second == GROUND_GRASS && (first == GROUND_EARTH || first == GROUND_SAND);
     return first == GROUND_GRASS ? inside : (soft ? -inside : -1000.0);
 }
@@ -123,8 +128,9 @@ float GroundGrass(float3 position)
 float3 GroundAlbedo(float3 position, float2 footprint, out float joint, out float rock)
 {
     const uint moment = StormLook() ? 1 : 0;
+    float worn;
     uint first, second;
-    const float inside = GroundKinds(position, first, second);
+    const float inside = GroundKinds(position, worn, first, second);
     const float t = saturate(0.5 + inside / max(groundSize.z, length(footprint)));
     float3 colour = lerp(GroundKindColour(second, position, moment), GroundKindColour(first, position, moment), t);
     const bool bare = first == GROUND_EARTH || first == GROUND_SAND || first == GROUND_LANE;
@@ -138,6 +144,7 @@ float3 GroundAlbedo(float3 position, float2 footprint, out float joint, out floa
     {
         colour *= 1.0 + 0.5 * GroundTones(position.x, position.z, max(footprint.x, footprint.y));
     }
+    colour *= 1.0 + EARTH_WORN_TONE * GroundWorn(position.x, position.z, worn, max(footprint.x, footprint.y));
     rock = first == GROUND_ROCK ? t : (second == GROUND_ROCK ? 1.0 - t : 0.0);
     joint = 0.0;
     float tone = 1.0;

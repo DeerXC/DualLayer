@@ -175,6 +175,25 @@ def brushes(kinds, H=None):
     return np.rint(out * 100).astype(np.uint8)
 
 
+def worn(t, k):
+    """Where the feet have worn the middle of a way (land.GROUND `worn`), bool [iy, ix]: on earth, paving and lanes, along the line of every way that is no stair. The shader draws
+    it a tone lighter with a broken edge."""
+    w, s = L.GROUND['worn'], L.GROUND['texel']
+    XF, YF = texels()
+    lumps = gaussian_filter(np.random.default_rng(w['seed']).standard_normal(k.shape), w['size'] / s)
+    lumps /= lumps.std()
+    out = np.zeros(k.shape, bool)
+    for way in t['ways']:
+        if way.get('aloft') or way['kind'] == 'stair':
+            continue
+        line = LineString(np.asarray(way['p'])[:, :2])
+        x0, y0, x1, y1 = line.buffer(way['w']).bounds
+        win = (slice(max(0, int((y0 - T.Y0) / s)), max(0, int((y1 - T.Y0) / s) + 2)), slice(max(0, int((x0 - T.X0) / s)), max(0, int((x1 - T.X0) / s) + 2)))
+        off = shapely.distance(line, shapely.points(XF[win], YF[win]))
+        out[win] |= off < way['w'] / 2 * (w['share'] + w['wander'] * lumps[win])
+    return out & np.isin(k, [KIND[name] for name in ('earth', 'paving', 'lane')])
+
+
 def _surface(corners, s):
     """The heights of the two triangles across the corners (a, b, c, d) of a square of s cells at its (s + 1) x (s + 1) points of the grid, [v, u], split along the
     diagonal over which the height changes less (as a single cell is)."""
