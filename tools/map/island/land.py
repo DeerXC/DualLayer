@@ -485,6 +485,8 @@ CUT_WALL = dict(off=0.75, sag=1.5, round=0.8, simplify=0.3, every=1.6, length=2.
                         dict(a=(-7.95, -10.4), b=(-7.6, -12.9), low=(6.7, 5.4), top=(7.25, 7.35), front=0.6, flush=True),      # the lane beside the last treads of the passage, right and left
                         dict(a=(-11.15, -12.3), b=(-11.2, -10.35), low=(5.8, 6.6), top=7.03, front=0.6, flush=True),
                         dict(a=(19.0, 33.94), b=(13.0, 33.56), low=13.2, top=17.5, front=0.3),        # the flight over the path to the north landing
+                        dict(a=(6.05, 34.45), by=((6.05, 34.95), (4.9, 34.95), (0.0, 34.95)), b=(-4.95, 34.9), low=(13.9, 13.2, 13.2, 13.4, 13.6), top=(14.9, 14.3, 15.9, 17.6, 17.8), front=0.5, ledge=0.6),      # the flight to the lighthouse over the lower north lane, its top rising with the flight
+                        dict(a=(20.4, 30.95), by=((17.15, 30.95),), b=(17.15, 30.15), low=(16.5, 18.6, 19.3), top=19.95, front=0.3, flush=True),      # the upper north lane over the steps of the well, round to their head
                         dict(a=(-30.7, -4.05), b=(-25.4, -0.65), low=(15.7, 18.3), top=24.6, front=0.6),     # the church square over the mule road
                         dict(a=(-4.3, 2.2), b=(0.8, 2.6), low=13.2, top=17.2, front=1.2),        # the lane over the court of the west steps
                         dict(a=(37.1, -13.75), b=(39.6, -13.75), low=4.4, top=5.9, front=0.6),        # the lane right of the little stair
