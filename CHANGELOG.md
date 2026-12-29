@@ -1010,6 +1010,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Steep ground beside a way with nothing built near is bare rock, no wall (2026-12-30, DESIGN 7.13, `parts/banks.py`).
 - The rock of the cliffs shaped as one worn stone with painted maps, in place of blocks with sharp edges (2026-12-30, DESIGN 7.13, `art/rock/`).
 - Calm pale walls in every room, the lighthouse and the market passage among them (2026-12-30, DESIGN 6.12, `shaders/paintwork.hlsli`).
+- The rock in larger, calmer faces and without black hollows, also on the banks between the terraces; the base of the lighthouse in laid stone (2026-12-30, DESIGN 7.13, `art/rock/`, `parts/beacon.py`).
 - The foot of a house over a drop in the masonry of its plinth, in place of loose stones (2026-12-30, DESIGN 7.13, `parts/houses.py`).
 
 ## m1-models (done, 2026-11-17)

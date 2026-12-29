@@ -35,7 +35,7 @@ ACCENT = {"A": "#FDCE7A", "B": "#F7B470"}
 # its share of colour is half of what is meant to be seen, for the reason given for the lanes below.
 GROUND = dict(
     grass="#84894A", grass_high="#87876A", scrub="#425A2A",
-    rock="#8E877C", wall="#B0A38C", sand="#8C8075",
+    rock="#A0937F", wall="#B0A38C", sand="#8C8075",
     earth="#988A77", paving="#C2A885", stair="#8F8A80", quay="#B8A485",
     lane="#8F8A80",
 )

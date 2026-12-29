@@ -8,6 +8,7 @@ import pickle
 import sys
 
 import numpy as np
+import shapely
 from scipy.ndimage import distance_transform_edt, gaussian_filter, label, maximum, minimum
 from shapely.geometry import LineString
 from shapely.ops import split, unary_union
@@ -25,7 +26,11 @@ ROCK = land.ROCK
 def write_plan():
     t, blds = world.build_world()
     room = clearance.Clearance(t, blds)
-    H, may = t['Hc'], t['land'] & ~t['terraced'] & ~t['hole']
+    H = t['Hc']
+    # (a step of the terraces is drawn as their wall; a bank among them that no wall stands before is rock)
+    lines = shapely.union_all([LineString(np.asarray(w['p'])[:, :2]) for w in t['terrace_walls'] + t['cut_walls']])
+    walled = t['terraced'] & (shapely.distance(lines, shapely.points(T.GX, T.GY)) < ROCK['terrace'])
+    may = t['land'] & ~t['hole'] & ~walled
     gy, gx = np.gradient(gaussian_filter(H, 0.8 / T.RES), T.RES)
     steep = (np.degrees(np.arctan(np.hypot(gx, gy))) > ROCK['steep']) & may
     lab, n = label(steep)

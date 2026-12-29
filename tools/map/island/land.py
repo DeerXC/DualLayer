@@ -28,7 +28,7 @@ HOUSED = ('passage_w',)          # the stairs between two rows of houses, which 
 STONES = dict(slab=('stone', (0.70, 0.67, 0.61)), slab_b=('stone', (0.62, 0.61, 0.59)), nose=('stone', (0.77, 0.74, 0.67)), block=('stone', (0.76, 0.71, 0.62)), block_b=('stone', (0.72, 0.65, 0.55)), cap=('stone', (0.80, 0.77, 0.70)),
               joint=('stone', (0.50, 0.45, 0.38)), moss=('stone', (0.42, 0.46, 0.27)), earth=('stone', (0.46, 0.39, 0.31)), weed=('foliage', (0.40, 0.47, 0.24)),
               cobble=('stone', (0.60, 0.59, 0.56)), brick=('stone', (0.66, 0.44, 0.34)), kerb=('stone', (0.66, 0.65, 0.62)), kerb_b=('stone', (0.58, 0.58, 0.57)),
-              rough=('stone', (0.76, 0.70, 0.60)), rough_b=('stone', (0.70, 0.64, 0.54)), plank=('wood', (0.58, 0.47, 0.36)), timber=('wood', (0.44, 0.34, 0.26)),
+              rough=('stone', (0.80, 0.71, 0.57)), rough_b=('stone', (0.74, 0.65, 0.51)), plank=('wood', (0.58, 0.47, 0.36)), timber=('wood', (0.44, 0.34, 0.26)),
               quay=('stone', (0.80, 0.73, 0.60)), quay_b=('stone', (0.72, 0.66, 0.56)), quay_edge=('stone', (0.74, 0.68, 0.58)), deck=('wood', (0.56, 0.44, 0.33)), rope=('wood', (0.66, 0.56, 0.40)), quay_face=('stone', (0.70, 0.63, 0.53)), quay_face_b=('stone', (0.62, 0.55, 0.48)),
               quay_wet=('stone', (0.36, 0.38, 0.29)), seaweed=('foliage', (0.24, 0.33, 0.16)), iron=('iron', (0.20, 0.20, 0.21)), rust=('stone', (0.55, 0.38, 0.27)), tar=('wood', (0.25, 0.20, 0.17)),
               rubber=('iron', (0.14, 0.14, 0.15)), enamel=('trim', (0.90, 0.87, 0.80)), painted=('iron', (0.33, 0.46, 0.43)))
@@ -234,14 +234,14 @@ OPEN_SLOTS = [(21.9, -2.6, 23.7, 3.2)]                  # east of the market hal
 CONTACT = dict(steps=(0.15, 0.4, 0.9, 1.8), weights=(0.3, 0.3, 0.25, 0.15), least=0.35, buried=0.03, side=0.7, step=0.25, deep=0.5)
 
 # --- the rock of the cliffs (DESIGN 7.13; shaped by art/rock, stood on the island by parts/sculpted.py). `beds`: their thickness in metres from the level `from_` up to `to`, over and over; they rise
-# `dip` m a metre east and north. Ground steeper than `steep` degrees and at least `drop` m high is rock. A line of a bed is cut at squares of `square` m, and the blocks of a square draw
+# `dip` m a metre east and north. Ground steeper than `steep` degrees and at least `drop` m high is rock, on the terraces only farther than `terrace` m from the line of a wall. A line of a bed is cut at squares of `square` m, and the blocks of a square draw
 # their chances from its place. `cell`: metres between the points where the height of the rock is known. `colour` the stone's own colour; `crag` and `tones` that of the crag under the
 # beacon and of its courses; `joints`: degrees from east to the first of the eight directions that a fallen boulder is turned to.
 # `clear` (parts/clearance.py): `way`, `house`, `find`, `seat`, `plant`, `wall`: metres kept clear of each (a wall of a cut, from its line), but only by rock that rises to `below` m under its
 # ground, counted in storeys of `storey` m (`root` m more under a plant, a bench or a find); `higher`: (metres over a way, metres kept clear of it from there up); `past`: how far beyond the
 # ends of a wall of a cut no rock stands before the plane of its face
-ROCK = dict(seed=9, beds=(1.3, 2.3, 1.1, 2.7, 1.6, 1.0, 2.4, 1.4), from_=-3.0, to=60.0, dip=(0.05, 0.03), steep=38.0, drop=1.8, square=12.0, cell=0.3, colour="#A89B87",
-            crag="#968D81", tones=(0.94, 1.0, 1.06), joints=12.0,
+ROCK = dict(seed=9, beds=(1.3, 2.3, 1.1, 2.7, 1.6, 1.0, 2.4, 1.4), from_=-3.0, to=60.0, dip=(0.05, 0.03), steep=38.0, drop=1.8, terrace=1.0, square=12.0, cell=0.3, colour="#A89B87",
+            crag="#A89B87", tones=(0.94, 1.0, 1.06), joints=12.0,
             clear=dict(storey=0.5, below=0.1, root=1.0, way=0.3, higher=((2.5, 0.7), (4.5, 1.1)), house=0.8, find=1.1, seat=1.8, plant=1.2, wall=0.6, past=1.2))
 
 # --- the detail of the slopes (DESIGN 7.13, terrain.detail): smooth noise of `waves` ((size m, height m at one standard deviation), ...), faded in (from,

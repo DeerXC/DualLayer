@@ -81,14 +81,13 @@ def stroke(p, n, wide, long, seed):
 @nb.njit
 def paint_at(q, n, convex, wide, sky):
     """The tone of the paint, a half the stone's own colour. `convex`, `wide`: how far the field lies under its mean over some 10 and 30 cm: over 0 an edge, under 0 a hollow."""
-    one, two = stroke(q, n, 0.15, 0.80, 11), stroke(q, n, 0.07, 0.36, 23)
+    one, two = stroke(q, n, 0.15, 0.50, 11), stroke(q, n, 0.07, 0.24, 23)
     turn = min(max(ease(0.10, 0.42, convex) + 0.8 * ease(0.5, 1.6, abs(wide)), 0.0), 1.0)
-    some = ease(0.60, 0.72, drift(q[0] / 0.7, q[1] / 0.7, q[2] / 0.5, 5) + 0.10 * (one - 0.5))                 # and in a few drifts of its own
-    much = max(turn * ease(0.35, 0.55, drift(q[0] / 0.3, q[1] / 0.3, q[2] / 0.3, 6) + 0.35 * turn), 0.8 * some)
+    much = turn * ease(0.35, 0.55, drift(q[0] / 0.3, q[1] / 0.3, q[2] / 0.3, 6) + 0.35 * turn)
     tone = 0.5 + 0.12 * (drift(q[0] / 1.3, q[1] / 1.3, q[2] / 0.9, 9) - 0.5)
-    tone += much * ((np.floor(one * 4) / 3 - 0.5) * 0.27 + (np.floor(two * 3) / 2 - 0.5) * 0.13)
+    tone += much * ((np.floor(one * 4) / 3 - 0.5) * 0.18 + (np.floor(two * 3) / 2 - 0.5) * 0.09)
     tone += 0.20 * ease(0.16, 0.38, convex + 0.22 * (two - 0.5) + 0.10 * (drift(q[0] / 0.4, q[1] / 0.4, q[2] / 0.4, 7) - 0.5))
-    return tone - 0.24 * ease(0.10, 0.40, -convex) - 0.10 * ease(0.4, 2.0, -wide) - 0.06 * ease(0.0, 0.6, 1 - sky)
+    return tone - 0.13 * ease(0.10, 0.40, -convex) - 0.06 * ease(0.4, 2.0, -wide) - 0.06 * ease(0.0, 0.6, 1 - sky)
 
 
 @nb.njit
@@ -99,7 +98,7 @@ def sky_at(q, n, G, H, lo):
         u = (q + n * step - lo) / CELL
         ground = H[min(max(int(u[0]), 0), H.shape[0] - 1), min(max(int(u[1]), 0), H.shape[1] - 1)]
         lost += weight * min(max(1 - min(at(G, u), (u[2] * CELL + lo[2] - ground) * 0.7) / step, 0.0), 1.0)
-    return 1 - 0.92 * min(max(lost, 0.0), 1.0)
+    return 1 - 0.72 * min(max(lost, 0.0), 1.0)
 
 
 @nb.njit

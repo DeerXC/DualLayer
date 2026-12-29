@@ -15,6 +15,7 @@ from .blocks import tone
 STONE = (0.76, 0.67, 0.54)    # the masonry of the stair and the court
 PALE = (0.86, 0.79, 0.67)     # its parapets, copings and rings, a step lighter
 ROCK = tuple(int(L.ROCK['crag'][i:i + 2], 16) / 255.0 for i in (1, 3, 5))      # the skin of the crag it stands in
+BASE = tone(P['stone'], L.TERRACE_WALL['tone']['face'])                        # the laid stone under it, as every wall that holds a bank
 COPPER = (0.46, 0.68, 0.60)
 TEAL = (0.24, 0.50, 0.50)     # the painted doors
 X, Y = spec.LIGHTHOUSE
@@ -302,13 +303,13 @@ def keepers_things(mesh):
 
 
 def shoulder(mesh):
-    """The rock that bears the piers, one plain body in large faces: from beside the road up to the seats of the feet (spec.BEACON `rock`)."""
+    """The base that bears the piers, one body of laid stone in large faces: from beside the road up to the seats of the feet (spec.BEACON `rock`)."""
     rows = [[S.tower_at(r, d, S.FLOOR + z) for r, z in ((r0, z0), (r0, z1), (r1, 0.6 * z2 + 0.4 * z1), (r1 - 0.12, z2), (B['stair']['bed'], z2))]
             for d, z0, r0, z1, r1, z2 in B['rock']]
-    with mesh.part('rock'):
+    with mesh.part('masonry'):
         for n, (p, q) in enumerate(zip(rows, rows[1:])):
             for k in range(len(p) - 1):
-                col = tone(ROCK, L.ROCK['tones'][(n + 2 * k) % 3])
+                col = tone(BASE, L.ROCK['tones'][(n + 2 * k) % 3])
                 mesh.tri(p[k], q[k], q[k + 1], col, 0, 0.9)
                 mesh.tri(p[k], q[k + 1], p[k + 1], col, 0, 0.9)
         for row, back in ((rows[0], False), (rows[-1], True)):
@@ -316,7 +317,7 @@ def shoulder(mesh):
             face = [low, *row]
             face = face[::-1] if back else face
             for k in range(1, len(face) - 1):
-                mesh.tri(face[0], face[k], face[k + 1], ROCK, 0, 0.9)
+                mesh.tri(face[0], face[k], face[k + 1], BASE, 0, 0.9)
     rng = np.random.default_rng(23)
     with mesh.part('rock', False):                                            # loose stones on the ledge between the piers, half sunk
         for d, r, size in B['rubble']:

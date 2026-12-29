@@ -138,11 +138,11 @@ def field_of(D, tile):
     core = np.maximum(over - thick[:, :, None] + facets(tile.shape, tile.lo, 1.1, 0.30, SEED + 21), G - 0.9)
     core[inner <= 0] = 9.0
     G = np.minimum(G, core)
-    G = G + facets(tile.shape, tile.lo, 1.9, 0.10, SEED + 4) + facets(tile.shape, tile.lo, 0.80, 0.13, SEED)
+    G = G + facets(tile.shape, tile.lo, 2.2, 0.12, SEED + 4) + facets(tile.shape, tile.lo, 1.00, 0.085, SEED)
     # worn: an edge is rounded, by chance more, and the stone near it is broken small; a wide face stays whole
     edge = np.clip(gaussian_filter(G, 0.11 / CELL) - G, 0, None)
     G = G + edge * (0.7 + 1.3 * np.clip(noise(tile.shape, tile.lo, 0.42, SEED + 30) * 1.6, 0, 1)) + 0.02 * noise(tile.shape, tile.lo, 0.17, SEED + 31) * np.clip(edge / 0.03, 0, 1)
-    G = G + facets(tile.shape, tile.lo, 0.36, 0.11, SEED + 9) * np.clip(gaussian_filter(edge, 0.08 / CELL) / 0.02, 0, 1)
+    G = G + facets(tile.shape, tile.lo, 0.40, 0.08, SEED + 9) * np.clip(gaussian_filter(edge, 0.08 / CELL) / 0.02, 0, 1)
     room = room_of(D, tile, A, B)
     G = np.maximum(G, 0.05 - room)                                   # kept off the ways and the houses
     # the strip between the rock and the edge of a way, too narrow for a block, is covered thinly
