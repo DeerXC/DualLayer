@@ -5,8 +5,11 @@
 //                   normal (a pattern laid on the wall drew rings on what is round). It is stretched along the grain. Rejected: a texture, because a polygon of
 //                   the town file has no place on its wall, and because a tile of it is seen to repeat.
 // Painted, no blur: a noise is cut into three flat tones (PaintTones); left smooth it looks like the airbrush on a toy.
-// Weather:          rain runs of plaster stand where the occlusion map grows darker upward, which is under a ledge, and bare patches there and where it grows
-//                   darker downward, at a foot (PaintSide). Rejected: wherever the map is dark, runs then began in the middle of a wall beside a neighbour.
+// Plaster:          one calm colour with a few large patches; the strokes of the brush move the edges of the patches and show nowhere else (PaintWash).
+//                   Rejected: small marks inside the patches, which read as clouds on a wall that fills the picture.
+// Weather:          plaster is cooler and a little darker where the occlusion map grows darker upward, which is under a ledge, with a few runs of rain, and warm and
+//                   dark in a ragged band where it grows darker downward, at a foot (PaintSide). Rejected: wherever the map is dark, runs then began in the
+//                   middle of a wall beside a neighbour; round patches where the coat has gone, which read as stains without a cause.
 // Far away:         a mark goes out by its own size before it is as small as a pixel (PaintSeen); else it is noise from pixel to pixel and shimmers.
 // Cost:             two noises a pixel; for shaded plaster two samples of the occlusion map and up to four noises more. Nothing where a pixel is wider than
 //                   PAINT_FAR, and nothing for a vertex without a kind.
@@ -45,7 +48,7 @@ struct PaintKind
 static const PaintKind PAINT_KINDS[10] = {
     // broad, tone,   fine,   tone,   slim,  soft,   calm, warm,   shine, power
     {1.00f, 0.000f, 1.000f, 0.000f, 1.0f, 0.100f, 0.0f, 0.000f, 0.04f, 8.0f},   // 0 none
-    {0.85f, 0.050f, 0.110f, 0.055f, 3.0f, 0.045f, 1.0f, 0.015f, 0.00f, 8.0f},   // 1 plaster: a wash laid on with a wide brush, without a shine
+    {2.20f, 0.085f, 0.130f, 0.000f, 1.6f, 0.012f, 0.0f, 0.018f, 0.00f, 8.0f},   // 1 plaster: a few wide patches, without a shine; fine is the width of the strokes at their edges (PaintWash)
     {0.45f, 0.045f, 0.050f, 0.050f, 1.5f, 0.080f, 0.0f, 0.012f, 0.02f, 8.0f},   // 2 stone: speckled
     {0.07f, 0.090f, 0.016f, 0.100f, 22.0f, 0.060f, 0.0f, 0.030f, 0.03f, 8.0f},  // 3 wood: bands and lines along the board
     {0.90f, 0.050f, 0.210f, 1.000f, 1.0f, 0.120f, 0.0f, 0.030f, 0.04f, 10.0f},  // 4 roof: its marks are the tiles, which have their own tones (PaintTiles)
@@ -126,15 +129,23 @@ float2 PaintSide(float above, float below)
     return float2(smoothstep(0.03f, 0.12f, below - above), smoothstep(0.03f, 0.12f, above - below));
 }
 
-// The weather of plaster at (x, y, z), `side` from PaintSide, a pixel `pixel` metres wide: x the runs of rain, narrow and tall, under a ledge; y the patches where the coat has gone.
+// The large patches of plaster, -1, 0 and 1, from their noise `wide` and that of the strokes `stroke`: two thirds of a wall keep its own colour. A stroke moves the
+// noise by a little, so it changes the tone only where the noise is near a border: the edge of a patch is drawn by the brush, its inside stays flat.
+float PaintWash(float wide, float stroke, float soft)
+{
+    const float moved = wide + 0.10f * (stroke - 0.5f);
+    return smoothstep(0.31f - soft, 0.31f + soft, moved) + smoothstep(0.69f - soft, 0.69f + soft, moved) - 1.0f;
+}
+
+// The weather of plaster at (x, y, z), `side` from PaintSide, a pixel `pixel` metres wide: x under a ledge, the shade that the brush left there and the runs of
+// rain, narrow and tall; y the dark band at a foot, its upper edge in tall strokes and higher in some places than in others.
 float2 PaintWeather(float x, float y, float z, float2 side, float pixel)
 {
     const float run = smoothstep(0.64f, 0.74f, PaintNoise(x / 0.10f, y / 2.2f, z / 0.10f)) * smoothstep(0.40f, 0.60f, PaintNoise(x / 0.9f, y / 9.0f, z / 0.9f));
-    // the end of the shade moves the edge of a patch, so it closes in a curve there; the small noise makes that edge ragged
-    const float ragged = lerp(0.5f, PaintNoise(x / 0.09f, y / 0.07f, z / 0.09f), PaintSeen(0.07f, pixel));
-    const float coat = PaintNoise(x / 0.45f + 40.0f, y / 0.3f, z / 0.45f) + 0.16f * ragged;
-    const float bare = smoothstep(0.79f, 0.82f, coat - 0.45f * (1.0f - max(side.x, side.y)));
-    return float2(side.x * run * PaintSeen(0.10f, pixel), bare * PaintSeen(0.3f, pixel));
+    const float stroke = lerp(0.5f, PaintNoise(x / 0.13f, y / 0.55f, z / 0.13f), PaintSeen(0.13f, pixel));
+    const float edge = 0.12f + 0.48f * stroke + 0.32f * PaintNoise(x / 1.3f + 40.0f, y / 4.0f, z / 1.3f); // where the band ends, a part of PaintSide
+    const float soft = 0.06f + pixel;
+    return float2(0.6f * smoothstep(edge - soft, edge + soft, side.x) + 0.4f * side.x * run * PaintSeen(0.10f, pixel), smoothstep(edge - soft, edge + soft, side.y));
 }
 
 // The paint of kind number `kind` at the point (x, y, z), on a surface whose normal rises by `ny`; (gx, gz) are the level parts of the unit
@@ -159,11 +170,12 @@ Paint PaintworkAt(int kind, float x, float y, float z, float ny, float gx, float
         const float pz = z - gz * press;
         const float near = 1.0f - smoothstep(0.5f * PAINT_FAR, PAINT_FAR, pixel);
         const float wide = PaintNoise(px / k.broad, py / k.broad, pz / k.broad);
-        const float broad = near * PaintSeen(k.broad, pixel) * PaintTones(wide, 2.0f * k.soft);
+        const float seen = PaintSeen(k.fine, pixel);
+        const float stroke = kind == PAINT_PLASTER && seen > 0.0f ? lerp(0.5f, PaintNoise(px / k.fine, py / (4.0f * k.fine), pz / k.fine), seen) : 0.5f;
+        const float broad = near * PaintSeen(k.broad, pixel) * (kind == PAINT_PLASTER ? PaintWash(wide, stroke, k.soft + 0.5f * pixel) : PaintTones(wide, 2.0f * k.soft));
         o.tone += k.broadTone * broad;
         o.warm = k.warm * broad;
-        const float seen = PaintSeen(k.fine, pixel);
-        if (seen > 0.0f)
+        if (seen > 0.0f && k.fineTone > 0.0f)
         {
             const float mark = kind == PAINT_ROOF ? PaintTiles(x * gx + z * gz, y, ny)
                                                   : PaintTones(PaintNoise(px / k.fine, py / k.fine, pz / k.fine), k.soft);
@@ -173,8 +185,8 @@ Paint PaintworkAt(int kind, float x, float y, float z, float ny, float gx, float
         if (kind == PAINT_PLASTER && side.x + side.y > 0.0f)
         {
             const float2 weather = PaintWeather(x, y, z, side, pixel) * near;
-            o.tone -= 0.08f * weather.x + 0.08f * weather.y;
-            o.warm += 0.02f * weather.x + 0.05f * weather.y; // dust in the runs, earth under the coat
+            o.tone -= 0.12f * weather.x + 0.17f * weather.y;
+            o.warm += 0.07f * weather.y - 0.03f * weather.x; // earth thrown up by the rain; the cool of a shade
         }
     }
     return o;

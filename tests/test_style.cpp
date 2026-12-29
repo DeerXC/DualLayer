@@ -983,13 +983,14 @@ void TestPaintwork()
         for (const float pixel : {0.004f, 0.02f, 0.05f})
         {
             double sum = 0.0;
+        const float wide = std::max(1.0f, 4.0f * PAINT_KINDS[kind].broad); // the larger its patches are, the more wall it takes for their mean
             float least = 2.0f;
             float most = 0.0f;
             const int n = 300;
             for (int i = 0; i < n * n; ++i)
             {
-                const float x = 0.0531f * static_cast<float>(i % n);
-                const float y = 0.0473f * static_cast<float>(i / n);
+                const float x = 0.0531f * wide * static_cast<float>(i % n);
+                const float y = 0.0473f * wide * static_cast<float>(i / n);
                 const float tone = PaintworkAt(kind, x, y, -25.3f, roof ? slope : 0.0f, roof ? 1.0f : 0.68f, roof ? 0.0f : 0.68f, float2(0.0f, 0.0f), pixel).tone;
                 sum += tone;
                 least = std::min(least, tone);
@@ -1021,25 +1022,44 @@ void TestPaintwork()
         return sum;
     };
     CHECK(change(true, true) * 4.0 < change(true, false) && change(false, true) * 4.0 < change(false, false));
-    // the weather of plaster: runs under a ledge alone, patches there and at a foot, nothing on an open wall or in an even shade
+    // plaster: most of a wall keeps its own colour, and what is not flat is the edge of a patch
+    int own = 0;
+    int between = 0;
+    for (int i = 0; i < 40000; ++i)
+    {
+        const float x = 0.11f * static_cast<float>(i % 200);
+        const float y = 0.13f * static_cast<float>(i / 200);
+        const float off = std::fabs(PaintworkAt(PAINT_PLASTER, x, y, 5.0f, 0.0f, 0.68f, 0.68f, float2(0.0f, 0.0f), 0.004f).tone - 1.0f);
+        own += off < 0.001f ? 1 : 0;
+        between += off >= 0.001f && off < PAINT_KINDS[PAINT_PLASTER].broadTone - 0.001f ? 1 : 0;
+    }
+    CHECK(own > 20000 && own < 34000 && between < 6000);
+    // its weather: a shade under a ledge alone, a band at a foot alone, nothing on an open wall or in an even shade
     const float2 ledge = PaintSide(0.6f, 0.9f);
     const float2 foot = PaintSide(0.9f, 0.6f);
     const float2 even = PaintSide(0.7f, 0.71f);
     CHECK(ledge.x == 1.0f && ledge.y == 0.0f && foot.x == 0.0f && foot.y == 1.0f && even.x == 0.0f && even.y == 0.0f);
-    int runs = 0;
-    int patches = 0;
+    int shaded = 0;
+    int band = 0;
     bool clean = true;
     for (int i = 0; i < 10000; ++i)
     {
         const float x = 0.053f * static_cast<float>(i % 100);
         const float y = 0.047f * static_cast<float>(i / 100);
         const float2 none = PaintWeather(x, y, 5.0f, even, 0.004f);
-        clean = clean && none.x == 0.0f && none.y == 0.0f && PaintWeather(x, y, 5.0f, foot, 0.004f).x == 0.0f;
-        runs += PaintWeather(x, y, 5.0f, ledge, 0.004f).x > 0.3f ? 1 : 0;
-        clean = clean && PaintWeather(x, y, 5.0f, ledge, 0.06f).x == 0.0f; // a run is 0.10 m wide
-        patches += PaintWeather(x, y, 5.0f, foot, 0.004f).y > 0.3f ? 1 : 0;
+        const float2 low = PaintWeather(x, y, 5.0f, foot, 0.004f);
+        const float2 high = PaintWeather(x, y, 5.0f, ledge, 0.004f);
+        clean = clean && none.x < 0.01f && none.y < 0.01f && low.x < 0.01f && high.y < 0.01f;
+        shaded += high.x > 0.5f ? 1 : 0;
+        band += low.y > 0.9f ? 1 : 0;
     }
-    CHECK(clean && runs > 100 && runs < 3000 && patches > 100 && patches < 2000);
+    CHECK(clean && shaded > 9000 && band > 9000);
+    int part = 0; // half way out of the band its edge is ragged: here inside it, there outside
+    for (int i = 0; i < 1000; ++i)
+    {
+        part += PaintWeather(0.053f * static_cast<float>(i), 1.0f, 5.0f, float2(0.0f, 0.5f), 0.004f).y > 0.5f ? 1 : 0;
+    }
+    CHECK(part > 200 && part < 800);
     // the tiles: the same tone one place along in a tile, and the lip of the course above dark at every PAINT_TILE_HIGH up the slope
     const float rise = PAINT_TILE_HIGH * std::sqrt(1.0f - slope * slope);
     for (int row = 0; row < 20; ++row)
