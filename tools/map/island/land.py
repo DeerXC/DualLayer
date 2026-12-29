@@ -157,8 +157,8 @@ COURT_FLOORS = dict(
 # than that are strays; `past`: how far a way goes over the court's edge; `ring`: metres of paving round the seat of a tree; `grass`: the strip at
 # the foot of a house, metres. The stone is a plain grey: the light of the noon makes a pale warm grey of it. The `colours` lie on the steps of mesh.COLOUR_STEP, one hue at three tones: a grey
 # between two steps was rounded to pink or to green by chance
-FLAGGED = dict(wide=1.6, long=(0.5, 0.9), three=0.35, joint=0.035, worn=0.05, over=0.012, proud=0.05, least=0.14, past=0.3, ring=1.2, grass=0.4, inside=0.6, level=0.2, tilt=0.05, group=4,
-               colours=((0.68, 0.68, 0.68), (0.64, 0.64, 0.64), (0.72, 0.72, 0.72)))
+FLAGGED = dict(wide=1.6, long=(0.5, 0.9), three=0.35, joint=0.045, worn=0.09, over=0.004, proud=0.04, least=0.14, past=0.3, ring=1.2, grass=0.4, inside=0.6, level=0.2, tilt=0.05, group=4,
+               colours=((0.60, 0.60, 0.60), (0.56, 0.56, 0.56), (0.64, 0.64, 0.64)))
 
 # --- the relief (DESIGN 7.13): the rise and the shelves are blurred into a few large forms, then shaped by a hand-placed skeleton of lines, exaggerated
 # a ridge is raised along its line and a gully cut along its own: (the line's points, metres of lift or cut on the line, `reach` metres from the line where it ends)
@@ -469,7 +469,7 @@ TERRACE_WALL = dict(front=0.3, back=0.3, batter=0.1, foot=0.3, shade=0.3, cap=0.
                     # the cap is of slabs about `slab` m long, laid up to `uneven` m out of line, their edges broken `chamfer` m wide, each in a tone between the two of `slab_tone`
                     slab=0.85, uneven=0.012, chamfer=0.022, slab_tone=(0.94, 1.05),
                     plant=0.8,                    # a plant stands at least this far from the line of a wall (parts/planting.py): clear of its face and its cap
-                    tone=dict(face=0.9, cap=1.15, shade=0.7))     # of the stone colour (mesh.P): the face, the pale cap, the shaded foot
+                    tone=dict(face=0.9, cap=1.0, shade=0.7))     # of the stone colour (mesh.P): the face, the pale cap, the shaded foot
 # where a way is cut into a bank a wall of the same make holds it (parts/cutwalls.py), its line `off` m past the edge of the way, rounded over `round` m and then straight within `simplify`, a point at least
 # every `every` m, in pieces of at least `length`: where the ground rises `rise` m or more within `reach` m, and at most `most` m high; behind it a ledge `ledge` m deep; `house`, `flight`, `plant`: metres kept
 # off each, `ground`: off a house, whose floor is laid on the ground round it, the ground keeps its height; `placed`: the walls the rule does not find, from a over the corners `by` to b with the bank on the left, the ground level `front` m

@@ -20,10 +20,11 @@ from island import land, palette, spec
 PAVE_LIFT = 0.015                  # the top of a slab over the square's floor: the lip at its edge no taller than a joint
 SLAB = (0.9, 0.6, 0.05)            # a slab: along the square, across it, its thickness
 JOINT = 0.025                      # the gap of mortar between two slabs
-PAVING = ((0.69, 0.66, 0.60), (0.62, 0.59, 0.54), (0.75, 0.71, 0.63))      # the tones of the slabs: a warm grey limestone
-AXIS = (0.80, 0.755, 0.655)          # the paler band from the sea stair to the arch
+PAVING = ((0.68, 0.64, 0.56), (0.64, 0.60, 0.52), (0.72, 0.68, 0.60))      # the tones of the slabs: a warm limestone, near each other: wider apart the noon made a
+                                                       # board of cream and lilac. On the steps of mesh.COLOUR_STEP, of one hue: between two steps one was rounded to green
+AXIS = (0.76, 0.72, 0.64)            # the paler band from the sea stair to the arch
 AXIS_W = 1.8                       # its width
-BORDER = ((0.47, 0.47, 0.47), (0.43, 0.43, 0.44))      # the course of long slabs round the square, open where the pale band goes through it: a dark grey, since
+BORDER = ((0.56, 0.52, 0.48), (0.52, 0.48, 0.44))      # the course of long slabs round the square, open where the pale band goes through it: a dark grey, since
                                                        # a brown one read as a strip of bare sand
 BORDER_SLAB = (1.35, 0.45)         # one of them: along the side, across it
 GUTTER = 0.09                      # the open line between the border and the field, where the rain runs
