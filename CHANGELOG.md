@@ -1017,6 +1017,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Another aim begins the wait between two slips of the notebook anew, 2026-12-29 (DESIGN 4).
 - The sound of a photo grows louder and clearer with the photo in the viewfinder, 2026-12-29 (DESIGN 3.1).
 - The left button goes on, the right one goes back, wherever the game stands still; the map and the bars follow the hand, 2026-12-29 (DESIGN 4).
+- Another window in front opens the pause, 2026-12-29 (DESIGN 4).
 
 ## m1-models (done, 2026-11-17)
 

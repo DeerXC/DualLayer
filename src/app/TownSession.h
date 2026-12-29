@@ -517,6 +517,7 @@ class TownSession
     std::string m_leadLine;        ///< her word of it as it changes,
     float m_mouseStill = 0.0f;     ///< UNITS: seconds since the mouse last moved (LookWithMouse)
     bool m_backSpent = false;    ///< the right button is still down from a way back
+    bool m_wasFocused = false;   ///< the window was in front in the frame before
     bool m_mapHeld = false;      ///< the left button holds the map
     int m_mapHeldX = 0;          ///< UNITS: pixels
     int m_mapHeldY = 0;

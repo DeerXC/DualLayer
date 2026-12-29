@@ -358,6 +358,13 @@ LRESULT Window::HandleMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lPa
         return DefWindowProcW(hwnd, message, wParam,
                               lParam); // WHY: WM_INPUT must reach DefWindowProc so Windows can free its data
     }
+    case WM_MOUSEACTIVATE:
+        // the click that brings the window back to a menu chooses nothing: the pointer may lie on any row
+        if (!m_captureAllowed && LOWORD(lParam) == HTCLIENT)
+        {
+            return MA_ACTIVATEANDEAT;
+        }
+        break;
     case WM_MOUSEWHEEL:
         if (m_captured || !m_captureAllowed) // the game's, or a menu's and the map's
         {

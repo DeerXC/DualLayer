@@ -166,9 +166,11 @@ void TownSession::MenuKeys(Frame& frame)
     {
         return;
     }
+    const bool left = m_wasFocused && !frame.focused && m_story; // another window in front: the scenes and their lines wait for her
+    m_wasFocused = frame.focused;
     if (!InMenu())
     {
-        if (!m_book.IsOpen() && !m_fan.OnScreen() && m_window.ConsumeEscape()) // both close on Esc themselves
+        if (!m_book.IsOpen() && !m_fan.OnScreen() && (m_window.ConsumeEscape() || left)) // both close on Esc themselves
         {
             OpenPause();
             frame = {.focused = frame.focused, .dt = frame.dt, .seconds = frame.seconds, .walking = frame.walking, .thirdPerson = frame.thirdPerson, .orbit = frame.orbit};

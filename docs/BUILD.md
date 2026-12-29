@@ -121,7 +121,7 @@ What a step printed, its log and its reports stay in `build/check/NAME` until it
 | Q | the notebook at the page last read: A and D turn the pages, a click picks a tab or turns a photo over. In a talk: the photos in her hand; A and D or the wheel choose, Space turns one over, E shows it |
 | M | the notebook's map: E places a marker, T picks its next shape, + and - or the wheel zoom, C or R bring the view back to the body, a held left button or the arrow keys move the view |
 | R | back to the last way the body stood still on |
-| Esc | the pause: resume, settings, back to the title, quit (arrows or W A S D, E or Enter, the mouse; a held arrow, a dragged bar and the wheel move a setting). In a developer view (`--start`, `--moment`): free the mouse; a second Esc quits |
+| Esc | the pause: resume, settings, back to the title, quit (arrows or W A S D, E or Enter, the mouse; a held arrow, a dragged bar and the wheel move a setting). Another window in front pauses too. In a developer view (`--start`, `--moment`): free the mouse; a second Esc quits |
 | L | debug, outside the story: cycle the light (full, no shadow, no lamps, shadow only, lamps only, plain) |
 | F / N | debug, outside the story: fly / fly without collision (Space and E up, Q down) |
 | Z / X | debug, outside the story: wireframe / level of detail |
