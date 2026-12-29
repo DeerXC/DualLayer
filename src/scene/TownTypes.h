@@ -19,6 +19,10 @@ inline constexpr char kPath[] = "data/town.dlt";
 inline constexpr std::uint32_t kVersion = 35;
 /// The occlusion map of the art meshes (tools/map/dlt.py ART_MAP), written beside the town file by the map tool.
 inline constexpr char kArtMap[] = "data/town_ao.dds";
+/// The maps of the sculpted rock (art/rock/stair.py bakes them): its normals in the frame of the texture; its paint and the sky it sees. An art mesh of the
+/// role sculpted has its texture coordinates in them, not in kArtMap.
+inline constexpr char kRockNormal[] = "data/rock/normal.dds";
+inline constexpr char kRockPaint[] = "data/rock/paint.dds";
 /// The leaves on the cards of the plants (art/plants/leaves.py draws it; docs/DESIGN.md 6.13).
 inline constexpr char kLeafPicture[] = "data/plants/leaves.png";
 inline constexpr std::uint8_t kMaxParts = 32; ///< the parts of the look of one box (tools/map/dlt.py MAX_PARTS)

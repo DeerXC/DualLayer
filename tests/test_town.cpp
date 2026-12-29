@@ -292,14 +292,14 @@ void TestPaint()
         mixed += code < 0.5f && !same ? 1u : 0u; // the code of a window's glass goes with the height (GlassCode)
     }
     CHECK(mixed == 0);
-    std::array<std::size_t, 8> count{};
+    std::array<std::size_t, 9> count{};
     bool sound = true;
     for (const dl::BatchVertex& v : all.vertices)
     {
-        const float code = v.params[0] * scene::kPaintCodes;
+        const float code = std::round(v.params[0] * scene::kPaintCodes);
         if (code > 0.0f && v.params[0] < 0.5f)
         {
-            sound = sound && code == std::floor(code) && code <= 7.0f && v.params[1] * v.params[1] + v.params[2] * v.params[2] <= 1.0001f && v.params[3] == 0.0f;
+            sound = sound && std::abs(v.params[0] * scene::kPaintCodes - code) < 1.0e-4f && code <= 8.0f && v.params[1] * v.params[1] + v.params[2] * v.params[2] <= 1.0001f && v.params[3] == 0.0f;
             ++count[static_cast<std::size_t>(code)];
         }
     }

@@ -105,6 +105,25 @@ SamplerState artSampler : register(s2);
 // UNITS: levels: how much coarser than a pixel asks the occlusion is read. The bake has a grain of a few steps of eight bits; where its slow
 // shade crosses a cut between two flat tones (OcclusionSteps) the grain came out as dots of both. Three texels each way are its mean.
 #define ART_MAP_BIAS 1.5
+// The maps of the sculpted rock (scene/TownTypes.h kRockNormal, kRockPaint), in the texture coordinates that the other art has in artMap.
+Texture2D<float2> rockNormal : register(t23); // x, y of the normal in the frame of the texture, 0 .. 1 for -1 .. 1
+Texture2D<float2> rockPaint : register(t24);  // x: the paint (rockface.hlsli SculptedPaint), y: the sky it sees
+#define ROCK_GREEN float3(0.150, 0.175, 0.062) // the grass on its ledges, linear. KEEP IN SYNC: tools/map/island/palette.py GROUND grass
+
+// The normal that a map gives a surface without tangents in its vertices. The two directions in which the texture's x and y grow come from how the place and
+// the texture coordinates change to the next pixel across and down; art/rock/stair.py wrote the map in the same frame. `turn` is under 0 where the screen sees the
+// surface mirrored, which changes the sign of both.
+float3 MappedNormal(float3 n, float3 across, float3 down, float2 uvAcross, float2 uvDown, float2 texel)
+{
+    const float3 a = cross(down, n);
+    const float3 b = cross(n, across);
+    const float turn = dot(cross(across, down), n) < 0.0 ? -1.0 : 1.0;
+    const float3 t = a * uvAcross.x + b * uvDown.x;
+    const float3 s = a * uvAcross.y + b * uvDown.y;
+    const float scale = turn / sqrt(max(max(dot(t, t), dot(s, s)), 1.0e-24));
+    const float2 m = texel * 2.0 - 1.0;
+    return normalize(t * (m.x * scale) + s * (m.y * scale) + n * sqrt(saturate(1.0 - dot(m, m))));
+}
 // How much of the occlusion also darkens the sun is styleArt.x ([lighting] occlusion_sun): the sun is not hidden by a reveal, but a painted
 // corner reads better a little dark (0: the sky only, physical; 1: all the light).
 
@@ -334,6 +353,8 @@ float4 ScenePS(VSOut input, bool solid)
     // ... and how the place in the occlusion map and the place on a wall (along it, up it) change to the next pixel across and down
     const float2 mapAcross = ddx(input.uv);
     const float2 mapDown = ddy(input.uv);
+    const float3 placeAcross = ddx(input.worldPosition);
+    const float3 placeDown = ddy(input.worldPosition);
     const float2 wallAcross = float2(dot(ddx(input.worldPosition).xz, float2(-n.z, n.x)), ddx(input.worldPosition.y));
     const float2 wallDown = float2(dot(ddy(input.worldPosition).xz, float2(-n.z, n.x)), ddy(input.worldPosition.y));
 
@@ -383,8 +404,9 @@ float4 ScenePS(VSOut input, bool solid)
         }
         surface.shine = input.knobs.y;
         surface.power = input.knobs.z;
-        const float open = input.uv.x >= 0.0 ? artMap.SampleBias(artSampler, input.uv, ART_MAP_BIAS).r : 1.0; // how much of the sky the bake saw from here
         const int kind = PaintKindOf(input.knobs.x);
+        const float2 sculpted = kind == PAINT_SCULPTED ? rockPaint.SampleGrad(artSampler, input.uv, mapAcross, mapDown) : float2(0.5, 1.0);
+        const float open = kind == PAINT_SCULPTED ? sculpted.y : input.uv.x >= 0.0 ? artMap.SampleBias(artSampler, input.uv, ART_MAP_BIAS).r : 1.0; // how much of the sky the bake saw from here
         [branch]
         if (kind > 0) // a painted surface (scene/SceneData.h PaintCode): in the place of the shine it carries the direction of its grain
         {
@@ -404,12 +426,21 @@ float4 ScenePS(VSOut input, bool solid)
             {
                 paint = RockfaceAt(input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.y, input.knobs.y, input.knobs.z, wallPixel, dot(n, normalize(toLight)));
             }
+            else if (kind == PAINT_SCULPTED)
+            {
+                paint = SculptedPaint(sculpted.x, dot(n, normalize(toLight)));
+            }
             else
             {
                 paint = PaintworkAt(kind, input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.y, input.knobs.y, input.knobs.z, side, wallPixel);
             }
             surface.albedo *= paint.tone * float3(1.0 + paint.warm, 1.0, 1.0 - paint.warm);
             surface.normal = normalize(n + float3(paint.side * input.knobs.y, paint.up, paint.side * input.knobs.z));
+            if (kind == PAINT_SCULPTED)
+            {
+                surface.normal = MappedNormal(n, placeAcross, placeDown, mapAcross, mapDown, rockNormal.SampleGrad(artSampler, input.uv, mapAcross, mapDown));
+                surface.albedo = lerp(surface.albedo, ROCK_GREEN * (0.8 + 0.4 * sculpted.x), SculptedGreen(input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, surface.normal.y, sculpted.x));
+            }
             surface.shine = paint.shine;
             surface.power = paint.power;
         }

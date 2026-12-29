@@ -261,6 +261,8 @@ void Models::DrawTown(ID3D11DeviceContext* context, const Picture& picture)
     ID3D11ShaderResourceView* artMap = m_artMap.Get(); // the occlusion map of the hand-made town (t5, s2)
     ID3D11SamplerState* artSampler = m_artSampler.Get();
     context->PSSetShaderResources(5, 1, &artMap);
+    ID3D11ShaderResourceView* rockMaps[] = {m_rockNormal.Get(), m_rockPaint.Get()}; // the maps of the sculpted rock (t23, t24)
+    context->PSSetShaderResources(23, 2, rockMaps);
     context->PSSetSamplers(2, 1, &artSampler);
     ID3D11ShaderResourceView* groundMap = m_groundMap.Get(); // the kinds of ground and their colours (t7, b6)
     ID3D11Buffer* groundBuffer = m_groundBuffer.Get();

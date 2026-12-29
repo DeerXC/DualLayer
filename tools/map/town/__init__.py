@@ -19,7 +19,7 @@ from island import fleet, ground as G, land as L, mesh as M, palette as P, rules
 from island.geo import spline
 from island.parts import flights as flights_
 from island.parts.stonework import footprint
-from island.parts import aerial, banks, beacon, beacon_steps, beds, blocks, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, lintel, looks, planting, quayside, radio_room, scenes, sea_watch, seagate, stage, studio, wreck
+from island.parts import aerial, banks, beacon, beacon_steps, beds, blocks, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, lintel, looks, planting, quayside, radio_room, scenes, sculpted, sea_watch, seagate, stage, studio, wreck
 
 from . import art, dds, png
 from .tufts import grass_of
@@ -348,7 +348,7 @@ def make_town(record=None):
     out.yaw, out.pitch = first_frame()
     out.plan = plan_of(t, V, kinds, is_rock)
     out.rules = rules.cooked()                                         # the rules of the day (docs/DESIGN.md 3.14), read by src/scene/Ledger.h
-    art_of(out, mats, [rock_art(rock, skin, t["Hc"]), stone_art('island stairs', *stairs), stone_art('island quay', *quay[:5]), stone_art('lighthouse stair', *light), stone_art('sea gate', *sea_gate), *ferry_art()])
+    art_of(out, mats, [rock_art(rock, skin, t["Hc"]), sculpted_art(), stone_art('island stairs', *stairs), stone_art('island quay', *quay), stone_art('lighthouse stair', *light), stone_art('sea gate', *sea_gate), *ferry_art()])
     of_the_night(out, mats, t, sh.by_moment)
     ferries(out, mats)                                                 # after the plan: the map on paper is the island's, without a ship
     plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()) + planting.borders(t, blds) + planting.falls(t) + planting.ledges(t))
@@ -444,13 +444,18 @@ def rock_art(rock, skin, H):
     shade then ends on the triangles' sides as a saw."""
     tris, normals, tones, sky = beds.as_drawn(rock, H)
     meshes = toned(tris, normals, tones, sky, M.P["rock"])
-    tris, normals, tones, green, sky = skin[:5]
+    tris, normals, tones, green, sky = (a[~skin.sculpted] for a in skin[:5])
     meshes += toned(tris[~green], normals[~green], tones[~green], sky[~green], hex_colour(L.ROCKSKIN["colour"]))
     meshes += toned(tris[green], normals[green], np.ones(int(green.sum())), sky[green], hex_colour(P.GROUND["grass"]))
     RAMP_MAP.parent.mkdir(parents=True, exist_ok=True)
     png.write_grey(RAMP_MAP, art.RAMP)
     print("rock: %d rocks" % len(rock["at"]))
     return ("island rocks", meshes, RAMP_MAP)
+
+
+def sculpted_art():
+    """The sculpted rock (parts/sculpted.py) as a piece of art without an occlusion map: its texture coordinates are places in its own maps (data/rock), so they stay as they are."""
+    return ("sculpted rock", [art.ArtMesh(p.positions, p.normals, p.uvs, p.indices, hex_colour(L.SCULPTED["colour"]), M.ROLE_ID["sculpted"], both=False, mapped=True) for p in sculpted.pieces()], None)
 
 
 def on_the_quay(t, blds, plan):

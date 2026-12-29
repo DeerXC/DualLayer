@@ -9,3 +9,5 @@
 *.dlt binary
 *.dls binary
 *.dlc binary
+*.dds binary
+*.npz binary

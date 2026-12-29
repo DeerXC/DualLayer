@@ -252,6 +252,7 @@ def ledges(t):
     n = int(round(f['cell'] / cell))
     ground = T.surface(t['Hc'], *np.meshgrid(rock.at[0] + cell * np.arange(rock.top.shape[0]), rock.at[1] + cell * np.arange(rock.top.shape[1]), indexing='ij'))
     level = np.maximum(rock.top, ground)
+    shaped = {tuple(c) for c in np.rint((rock.tris[rock.sculpted].mean(axis=1)[:, :2] - np.array(rock.at)) / cell).astype(int).tolist()}   # the face of a sculpted piece leans out under its ledge: what hangs there stood off it like a cloth
     for i in range(1, rock.top.shape[0] // n - 1):
         for j in range(1, rock.top.shape[1] // n - 1):
             own = rock.top[i * n:(i + 1) * n, j * n:(j + 1) * n]
@@ -269,7 +270,7 @@ def ledges(t):
                     continue
                 rise = level[a + around[:, 0], b + around[:, 1]] - z
                 flat, falls_ = np.abs(rise) < f['flat'], rise < -f['drop']
-                if not (flat.all() or (flat.sum() >= 4 and 2 <= falls_.sum() and (flat | falls_).all())):
+                if not (flat.all() or ((a, b) not in shaped and flat.sum() >= 4 and 2 <= falls_.sum() and (flat | falls_).all())):
                     continue
                 x, y = rock.at[0] + a * cell, rock.at[1] + b * cell
                 if not f['clear'] <= ways.distance(Point(x, y)) <= f['near']:

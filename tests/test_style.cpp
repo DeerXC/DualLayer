@@ -939,8 +939,8 @@ void TestPaintwork()
 {
     using dl::scene::Paint;
     CHECK(PAINT_CODES == dl::scene::kPaintCodes && PAINT_ROOF == static_cast<int>(Paint::Roof) && PAINT_PLASTER == static_cast<int>(Paint::Plaster) &&
-          PAINT_ROCK == static_cast<int>(Paint::Rock));
-    for (int kind = 0; kind <= static_cast<int>(Paint::Rock); ++kind)
+          PAINT_ROCK == static_cast<int>(Paint::Rock) && PAINT_SCULPTED == static_cast<int>(Paint::Sculpted));
+    for (int kind = 0; kind <= static_cast<int>(Paint::Sculpted); ++kind)
     {
         CHECK(PaintKindOf(dl::scene::PaintCode(static_cast<Paint>(kind))) == kind);
     }
@@ -948,7 +948,7 @@ void TestPaintwork()
     {
         CHECK(PaintKindOf(other) == 0);
     }
-    CHECK(sizeof(PAINT_KINDS) / sizeof(PAINT_KINDS[0]) == static_cast<std::size_t>(Paint::Rock) + 1u);
+    CHECK(sizeof(PAINT_KINDS) / sizeof(PAINT_KINDS[0]) == static_cast<std::size_t>(Paint::Sculpted) + 1u);
     const float slope = 0.766f; // a roof of 40 degrees; its eave runs along x
     for (int kind = static_cast<int>(Paint::Plaster); kind <= static_cast<int>(Paint::Iron); ++kind)
     {

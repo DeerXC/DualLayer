@@ -36,9 +36,20 @@ def halved(grey):
     return ((wide[0::2, 0::2] + wide[0::2, 1::2] + wide[1::2, 0::2] + wide[1::2, 1::2] + 2) // 4).astype(np.uint8)
 
 
+def two_of(first, second):
+    """The BC5 file of two BC4 files of one size: a block of BC5 is a block of BC4 for each channel."""
+    pair = np.stack([np.frombuffer(f[128:], "<u8") for f in (first, second)], axis=1)
+    head = bytearray(first[:128])
+    head[84:88] = b"BC5U"
+    head[20:24] = struct.pack("<I", 2 * struct.unpack_from("<I", first, 20)[0])       # the bytes of the largest level
+    return bytes(head) + pair.tobytes()
+
+
 def file_of(grey):
-    """The file of 8-bit rows (height, width) whose sides are powers of two of at least 4, as bytes."""
+    """The file of 8-bit rows (height, width), or of two channels (height, width, 2), whose sides are powers of two of at least 4, as bytes."""
     grey = np.asarray(grey, np.uint8)
+    if grey.ndim == 3:                         # BC5: the blocks of the first channel and of the second in turn
+        return two_of(file_of(grey[..., 0]), file_of(grey[..., 1]))
     h, w = grey.shape
     if min(h, w) < 4 or h & (h - 1) or w & (w - 1):
         raise ValueError("a map of %d x %d texels: the sides are powers of two of at least 4" % (w, h))

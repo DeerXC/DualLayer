@@ -127,16 +127,15 @@ float Models::LightsOutOf(const scene::Scenery& scenery) const
     return scenery.light == kLightClear || scenery.state == scene::kStateFestival ? m_lightsOut : kLightsOn;
 }
 
-// The occlusion map as a texture with its whole chain of mips, straight from the file: BC4 (one channel, 8 bytes a block of 4 x 4: half a byte a
-// texel) is what the GPU samples. UNORM, not _SRGB: the map holds values, not colours, and is read as they are. No map: one white texel of R8.
-void Models::SetArtMap(const ArtMap& map)
+// A map of values as a texture with its whole chain of mips, straight from the file: BC4 (one channel, 8 bytes a block of 4 x 4: half a byte a texel) or
+// BC5 (two of them) is what the GPU samples. UNORM, not _SRGB: the map holds values, not colours, and is read as they are. No map: one texel of `plain`.
+void Models::MakeValueMap(const ArtMap& map, const std::uint8_t (&plain)[2], const char* name, ComPtr<ID3D11ShaderResourceView>& view)
 {
-    m_artMap.Reset();
+    view.Reset();
     if (!m_device)
     {
         return;
     }
-    const std::uint8_t white = 255; // every point sees all the sky
     std::vector<D3D11_SUBRESOURCE_DATA> data;
     for (const ArtMap::Level& level : map.levels)
     {
@@ -144,14 +143,14 @@ void Models::SetArtMap(const ArtMap& map)
     }
     if (map.Empty())
     {
-        data.push_back({&white, 1, 0});
+        data.push_back({plain, 2, 0});
     }
     D3D11_TEXTURE2D_DESC desc{};
     desc.Width = map.Empty() ? 1 : map.width;
     desc.Height = map.Empty() ? 1 : map.height;
     desc.MipLevels = static_cast<UINT>(data.size());
     desc.ArraySize = 1;
-    desc.Format = map.Empty() ? DXGI_FORMAT_R8_UNORM : DXGI_FORMAT_BC4_UNORM;
+    desc.Format = map.Empty() ? DXGI_FORMAT_R8G8_UNORM : (map.channels == 2 ? DXGI_FORMAT_BC5_UNORM : DXGI_FORMAT_BC4_UNORM);
     desc.SampleDesc.Count = 1;
     desc.Usage = D3D11_USAGE_IMMUTABLE;
     desc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
@@ -159,19 +158,30 @@ void Models::SetArtMap(const ArtMap& map)
     HRESULT hr = m_device->CreateTexture2D(&desc, data.data(), &texture);
     if (SUCCEEDED(hr))
     {
-        hr = m_device->CreateShaderResourceView(texture.Get(), nullptr, &m_artMap);
+        hr = m_device->CreateShaderResourceView(texture.Get(), nullptr, &view);
     }
     if (FAILED(hr))
     {
-        DL_LOG_ERROR("Models", "the occlusion map (%u x %u) could not be made (0x%08X)", desc.Width, desc.Height, static_cast<unsigned>(hr));
+        DL_LOG_ERROR("Models", "%s (%u x %u) could not be made (0x%08X)", name, desc.Width, desc.Height, static_cast<unsigned>(hr));
         if (!map.Empty())
         {
-            SetArtMap({});
+            MakeValueMap({}, plain, name, view);
         }
         return;
     }
-    SetDebugName(texture.Get(), "Models.Art.Map");
-    DL_LOG_INFO("Models", "occlusion map: %u x %u, %.1f MB with its mips", desc.Width, desc.Height, static_cast<double>(map.file.size()) / (1024.0 * 1024.0));
+    SetDebugName(texture.Get(), name);
+    DL_LOG_INFO("Models", "%s: %u x %u, %.1f MB with its mips", name, desc.Width, desc.Height, static_cast<double>(map.file.size()) / (1024.0 * 1024.0));
+}
+
+void Models::SetArtMap(const ArtMap& map)
+{
+    MakeValueMap(map, {255, 255}, "Models.Art.Map", m_artMap); // every point sees all the sky
+}
+
+void Models::SetRockMaps(const ArtMap& normal, const ArtMap& paint)
+{
+    MakeValueMap(normal, {128, 128}, "Models.Rock.Normal", m_rockNormal); // the normal of the mesh
+    MakeValueMap(paint, {128, 255}, "Models.Rock.Paint", m_rockPaint);    // its own colour, all the sky
 }
 
 void Models::SetGround(const GroundMap& ground)

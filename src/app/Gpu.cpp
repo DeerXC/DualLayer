@@ -170,6 +170,12 @@ bool Gpu::BakeTown(const Config& config)
         DL_LOG_ERROR("Gpu", "%s: the hand-made town is drawn without its occlusion", error.c_str());
     }
     models.SetArtMap(artMap);
+    ArtMap rockNormal, rockPaint;
+    if (!ReadArtMap(town::kRockNormal, rockNormal, error) || !ReadArtMap(town::kRockPaint, rockPaint, error))
+    {
+        DL_LOG_ERROR("Gpu", "%s: the sculpted rock is drawn plain", error.c_str());
+    }
+    models.SetRockMaps(rockNormal, rockPaint);
     // the plants and the picture of their leaves (docs/DESIGN.md 6.13): without it the island is drawn bare, and the log says why
     Image leaves;
     if (!town.plants.empty() && !ReadImage(town::kLeafPicture, leaves, error))

@@ -173,6 +173,8 @@ void Models::Shutdown()
     m_backFaceState.Reset();
     m_sampler.Reset();
     m_artMap.Reset();
+    m_rockNormal.Reset();
+    m_rockPaint.Reset();
     m_artSampler.Reset();
     m_groundMap.Reset();
     m_groundBuffer.Reset();

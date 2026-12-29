@@ -521,6 +521,7 @@ class Rock(NamedTuple):
     top: np.ndarray         # [i, j] the height of the rock over the points of its lattice in plan, -inf where there is none
     at: tuple               # (x, y) of top[0, 0]
     hung: np.ndarray        # (n, 3) the points of its underside that nothing holds (hanging)
+    sculpted: np.ndarray    # (n,) whether it is of a piece with maps of its own (parts/sculpted.py)
 
     def height(self, x, y):
         """The top of the rock at the nearest point of the lattice, -inf where there is none."""
@@ -625,4 +626,4 @@ def rock_of(t, room):
     x, y = np.meshgrid((np.arange(top.shape[0]) + lo[0]) * c['cell'], (np.arange(top.shape[1]) + lo[1]) * c['cell'], indexing='ij')
     top = np.where(top > at_grid(H, x.ravel(), y.ravel()).reshape(top.shape), top, -np.inf)          # (under the ground it is no rock to stand on)
     print("rock skin: %d blocks, %d triangles" % (len(bl['planes']), len(tris)))
-    return Rock(tris, n, tone, green, sky, top, (lo[0] * c['cell'], lo[1] * c['cell']), (np.argwhere(hanging(F, lo, H)) + lo) * c['cell'])
+    return Rock(tris, n, tone, green, sky, top, (lo[0] * c['cell'], lo[1] * c['cell']), (np.argwhere(hanging(F, lo, H)) + lo) * c['cell'], np.zeros(len(tris), bool))

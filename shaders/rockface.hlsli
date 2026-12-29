@@ -139,4 +139,29 @@ Paint RockfaceAt(float x, float y, float z, float ny, float gx, float gz, float 
     return RockShade(o, facing);
 }
 
+// The sculpted rock (art/rock/stair.py): what the brush did lies in a map, `tone` 0 .. 1 with the rock's own colour at a half. The map holds no light: a worn
+// edge is paler and warmer stone, a hollow darker and cooler, in every hour alike. `facing`: as in RockShade.
+#define SCULPTED_WARM 0.22f      // how much warmer the palest edge is than the deepest hollow
+#define SCULPTED_BACK_WARM 0.14f // and how much warmer that side: the light comes off the pale stone across the cut
+#define SCULPTED_SHADE 1.35f     // how much lighter the side away from the sun or the moon is: the light thrown back by the pale stone across
+Paint SculptedPaint(float tone, float facing)
+{
+    Paint o;
+    const float away = RockAway(facing);
+    o.tone = 2.0f * tone * lerp(1.0f, SCULPTED_SHADE, away);
+    o.warm = SCULPTED_WARM * (tone - 0.5f) + SCULPTED_BACK_WARM * away;
+    o.shine = 0.02f;
+    o.power = 8.0f;
+    o.up = 0.0f;
+    o.side = 0.0f;
+    return o;
+}
+
+// How much soil and grass lies on the sculpted rock where its normal rises by `ny`, 0 .. 1: on the ledges, with a ragged edge.
+float SculptedGreen(float x, float y, float z, float ny, float tone)
+{
+    const float ragged = 0.6f * PaintNoise(x / 0.45f, y / 0.45f, z / 0.45f) + 0.4f * PaintNoise(x / 0.09f, y / 0.09f, z / 0.09f);
+    return smoothstep(0.78f, 0.84f, ny + 0.30f * (ragged - 0.5f) - 0.25f * (tone - 0.5f));
+}
+
 #endif

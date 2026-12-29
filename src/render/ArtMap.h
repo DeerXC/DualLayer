@@ -1,8 +1,8 @@
 #pragma once
 
-// ArtMap.h - the occlusion map of the hand-made town as the map tool writes it (tools/map/town/dds.py): a DDS file of one channel, compressed to
-//            BC4, with every mip down to 1 x 1.
-// File:      "DDS ", a header of 124 bytes, then the levels from the largest down, nothing between them: blocks of 4 x 4 texels, 8 bytes each,
+// ArtMap.h - a map of values of the hand-made town as the map tool writes it (tools/map/town/dds.py): a DDS file of one channel, compressed to BC4 (the
+//            occlusion map), or of two, BC5 (the maps of the sculpted rock), with every mip down to 1 x 1.
+// File:      "DDS ", a header of 124 bytes, then the levels from the largest down, nothing between them: blocks of 4 x 4 texels, 8 bytes for each channel,
 //            row by row. The bytes go to the GPU as they lie in the file.
 // Refused:   any other DDS, and one whose size is not that of its levels: Direct3D would read past the end of a file that is cut short.
 // Plain C++, no Direct3D: tested without a window (tests/test_artmap.cpp).
@@ -28,6 +28,7 @@ struct ArtMap
 
     std::uint32_t width = 0;
     std::uint32_t height = 0;
+    std::uint32_t channels = 1; // 1: BC4, 2: BC5
     std::vector<Level> levels;
     std::vector<std::uint8_t> file;
 
@@ -49,12 +50,13 @@ inline bool ParseArtMap(std::vector<std::uint8_t> bytes, ArtMap& out, std::strin
         std::memcpy(&v, bytes.data() + place, sizeof(v)); // little-endian, as the file
         return v;
     };
-    if (bytes.size() < kHeader || std::memcmp(bytes.data(), "DDS ", 4) != 0 || at(4) != 124 || std::memcmp(bytes.data() + 84, "BC4U", 4) != 0)
+    if (bytes.size() < kHeader || std::memcmp(bytes.data(), "DDS ", 4) != 0 || at(4) != 124 || (std::memcmp(bytes.data() + 84, "BC4U", 4) != 0 && std::memcmp(bytes.data() + 84, "BC5U", 4) != 0))
     {
-        error = "not a BC4 map of the map tool";
+        error = "not a BC4 or BC5 map of the map tool";
         return false;
     }
     ArtMap map;
+    map.channels = bytes[86] == '5' ? 2 : 1;
     map.height = at(12);
     map.width = at(16);
     if (map.width == 0 || map.height == 0 || map.width > kMaxSide || map.height > kMaxSide || map.width % 4 != 0 || map.height % 4 != 0)
@@ -65,7 +67,7 @@ inline bool ParseArtMap(std::vector<std::uint8_t> bytes, ArtMap& out, std::strin
     std::size_t end = kHeader;
     for (std::uint32_t w = map.width, h = map.height;; w = std::max(1u, w / 2), h = std::max(1u, h / 2))
     {
-        const std::uint32_t row = (w + 3) / 4 * 8;
+        const std::uint32_t row = (w + 3) / 4 * 8 * map.channels;
         map.levels.push_back({end, row});
         end += static_cast<std::size_t>(row) * ((h + 3) / 4);
         if (w == 1 && h == 1)

@@ -253,6 +253,9 @@ ROCKSKIN = dict(seed=73, span=(-3.0, 60.0), joints=12.0, dip=(0.05, 0.03), bed=(
                 hang=dict(over=0.45, under=1.2, few=3, down=0.9, rounds=4),
                 tones=(0.94, 1.0, 1.06), spread=0.12, facing=0.1, green=0.9, green_share=0.6, green_wide=2.0, colour="#968D81")
 
+# --- the sculpted rock (DESIGN 7.13, parts/sculpted.py): `pieces` the names of its pieces (art/rock/NAME.py, art/rock_baked), `colour` the stone's own colour, a little paler than the blocks'
+SCULPTED = dict(pieces=('stair',), colour="#A89B87")
+
 # --- the detail of the slopes (DESIGN 7.13, terrain.detail): smooth noise of `waves` ((size m, height m at one standard deviation), ...), faded in (from,
 # to) metres off the ways, the houses, the terraces and the areas of art, over (from, to) metres of height at the shore, and out over
 # (from, to) degrees of the ground's slope
