@@ -313,6 +313,34 @@ class IslandTest(unittest.TestCase):
             return drawn[np.floor((p[:, 1] - terrain.Y0) / terrain.RES).astype(int) + 1, np.floor((p[:, 0] - terrain.X0) / terrain.RES).astype(int) + 1]
         self.assertEqual(int((drawn_at(mid + nrm) == drawn_at(mid - nrm)).sum()), 0)
 
+    def test_a_parapet_stands_only_over_a_drop(self):
+        """Beside a lane that is walked, with ground `fall` m or more under it on the far side; the pieces of a run meet in one line and at one height (land.PARAPET)."""
+        c = land.PARAPET
+        walls = [item for item in edges.plan_stairs_walls(self.t, self.blds) if item[0] == "wall" and len(item) > 5]
+        self.assertGreater(len(walls), 3)
+        lanes = [w for w in self.t["ways"] if not w.get("closed")]
+        ends = []
+        for _kind, at, size, turn, _tone, tops in walls:
+            way = min(lanes, key=lambda w: np.hypot(*(w["p"] - np.array(at[:2])).T).min())
+            near = way["p"][np.hypot(*(way["p"] - np.array(at[:2])).T).argmin()]
+            out = np.array([-np.sin(turn), np.cos(turn)])
+            out *= np.sign(out @ (np.array(at[:2]) - near))
+            level = sum(tops) / 2 - c["high"]
+            self.assertGreaterEqual(level - terrain.height_at(self.t["Hc"], *(np.array(at[:2]) + out * c["past"])), c["fall"] - 0.05, at)
+            go = np.array([np.cos(turn), np.sin(turn)]) * size[0] / 2
+            ends += [(*(np.array(at[:2]) + go * k), top) for k, top in zip((-1, 1), tops)]
+        for x, y, top in ends:
+            for x1, y1, top1 in ends:
+                if np.hypot(x - x1, y - y1) < 0.2:
+                    self.assertLess(abs(top - top1), 0.05, (round(x, 1), round(y, 1)))
+
+    def test_the_foot_of_shira_is_held(self):
+        """The house over the north cliff shows no more of its foot than a plinth is `deep` (land.PLINTH): the shelf under it is held by a wall."""
+        house = next(b for b in self.blds if b.get("tag") == "shira")
+        edge = house["poly"].buffer(0.1).exterior
+        low = min(terrain.height_at(self.t["Hc"], *edge.interpolate(d).coords[0]) for d in np.arange(0.0, edge.length, 0.25))
+        self.assertGreater(low, house["pad"] - land.PLINTH["deep"])
+
     def test_the_walls_beside_a_flight_stand_in_the_ground(self):
         for item in edges.plan_stairs_walls(self.t, self.blds):
             if item[0] == "cheek":

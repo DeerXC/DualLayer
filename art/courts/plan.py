@@ -19,7 +19,7 @@ FRAMES = dict(
     masu=dict(front=(-38.823, -13.266), turn=1.71042, w=5.000, d=4.800, foot=6.184, pad=13.800, least=16.000),
     tobi=dict(front=(-20.100, 41.400), turn=1.57080, w=4.800, d=4.600, foot=6.866, pad=13.600, least=18.724),
     hamo=dict(front=(-10.774, 42.203), turn=0.05236, w=6.400, d=4.800, foot=8.221, pad=13.600, least=15.800),
-    shira=dict(front=(15.183, 39.036), turn=-0.17453, w=6.000, d=4.800, foot=7.002, pad=13.200, least=15.400),
+    shira=dict(front=(15.183, 39.036), turn=-0.17453, w=6.000, d=4.800, foot=7.010, pad=13.200, least=15.400),
 )
 
 

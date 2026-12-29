@@ -1003,22 +1003,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The rock beside a way goes back in steps over the head of a walker, and the broken ends of its leaves are smaller (2026-12-29, DESIGN 7.13, `land.ROCKSKIN` higher).
 - The crown of a tree stays off a way and off the wall of its stair, or hangs 2 m over it (2026-12-29, DESIGN 6.13, `island/parts/planting.py`).
 - The shutter, the pencil, both horns, the stair's fall and the boat's crash cut from recordings, and a knock at the doors (2026-12-29, DESIGN 10.8, `tools/sound/recorded.toml`).
-- The key prompt as a paper tag beside its thing, with a line to it (2026-12-29, DESIGN 10.6, `render/PromptTag.h`)
-- The pause and the settings on notebook paper, with the mouse, the full screen and the size of the lines to choose (2026-12-29, DESIGN 4)
-- The portrait larger, with the name on its foot, the key that goes on after each line, and every key of the photos told (2026-12-29, DESIGN 3.11)
-- The notebook on ruled paper with a larger album and one strip of keys; the map cut to the land, with slips of paper for buttons; Japanese lines break before a word; the slip in the corner as large as speech and away under the raised camera, 2026-12-29 (DESIGN 4, 10.4, 3.11; `src/render/NotebookPage.h`, `src/render/MapView.h`, `src/render/Hud.h` WrapText).
-- A game controller: the whole game with it, and the prompts name its buttons while it is the last thing touched, 2026-12-29 (DESIGN 10.6; `src/core/Gamepad.h`, `src/app/TownSessionPad.cpp`).
-- The view turns to Sora as Nagi says whom she keeps away from, and Sora waits for it where she took the photo, 2026-12-29 (DESIGN 3.15).
-- The pages of the notebook put first what is still open, and what is done with goes down, fainter, 2026-12-29 (DESIGN 10.1).
-- The slip of a new clue no longer tells the clue, and the notebook opens at it; another aim has a slip of its own, 2026-12-29 (DESIGN 4).
-- Sora no longer shuts the way out of a photo of the noon, checked from each of the four, 2026-12-29 (DESIGN 3.15).
-- A photo of the evening that has changed is told by its red dot in the album alone, 2026-12-29 (DESIGN 3.13).
-- Clues close after one another have one slip, and the slip of help stays 10 s, 2026-12-29 (DESIGN 4, 10.9).
-- Another aim begins the wait between two slips of the notebook anew, 2026-12-29 (DESIGN 4).
-- The sound of a photo grows louder and clearer with the photo in the viewfinder, 2026-12-29 (DESIGN 3.1).
-- The left button goes on, the right one goes back, wherever the game stands still; the map and the bars follow the hand, 2026-12-29 (DESIGN 4).
-- Another window in front opens the pause, 2026-12-29 (DESIGN 4).
-- The feet stand on the paving of the quay, the mole, the pier and the shed roofs, which lies 1 to 3 cm over the floor of the body (2026-12-30, `quayside.paver`, `Moments::FootFloorAt`).
+- Low walls beside a lane stand only over a drop, two walls of the upper north way end in a corner and in the rock, and a wall holds the foot of Shira's house over the cliff (2026-12-29, DESIGN 7.13, `land.PARAPET`, `land.CUT_WALL` placed).
 
 ## m1-models (done, 2026-11-17)
 
