@@ -124,7 +124,7 @@ def ways():
         W('st_lanes_e', 'stair', 2.0, [(25.5, 34.8), (24.2, 33.0), (16.2, 32.4), (15.5, 29.1)], on('northlow'), on('northup'), 'the steps of the well', landing=(6.05, 7.35)),
         W('st_lanes_w', 'stair', 2.0, [(7.5, 36.2), (7.0, 33.2), (-2.5, 32.4), (-3.5, 30.7)], on('northlow'), on('northup'), 'the steps to the lighthouse', landing=(6.75, 8.05)),
         W('keeperstair', 'stair', 1.8, [(-9.2, 32.5), (-14, 27), (-12.4, 22.6), (-10.9, 20.6)], on('northup'), on('lighthouseroad'), "the keeper's timber stair"),
-        W('cliffpath_n', 'stair', 2.0, [(8.8, 36.6), (10.0, 41.2), (0.4, 43.5), (7.2, 46.9), (7.4, 47.6), (4.2, 49.5)], on('northlow'), 2.0, 'the cliff path to the north landing', landing=(12.0, 17.45)),
+        W('cliffpath_n', 'stair', 2.0, [(8.8, 36.6), (10.0, 41.2), (0.4, 43.5), (8.2, 47.0), (8.2, 49.1), (4.2, 49.5)], on('northlow'), 2.0, 'the cliff path to the north landing', landing=(12.0, 17.45)),
         # --- the church headland
         W('cemetery', 'street', 2.2, [(-33.0, 10.8), (-33.4, 13.2), (-38.0, 14.4), (-47, 13.8), (-56, 11.5), (-57.5, 5.5), (-55, 1.5)], CHURCH_Z, None, 'the cemetery garden path', js=['churchsq_n']),
         W('bellstair', 'stair', spec.BELLSTAIR['w'], [(spec.BELLSTAIR['x'], spec.BELLSTAIR['y0']), (spec.BELLSTAIR['x'], spec.BELLSTAIR['landing'][1] - 0.4)], on('cemetery'), spec.BELLSTAIR['floor'],

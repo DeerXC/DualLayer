@@ -325,7 +325,7 @@ PLANTS = dict(
             ('shrub', -18.4, 29.6, 0.8),      # over the wall under the father's bench
             ('shrub', 40.15, 18.2, 0.75),      # the bank beside the foot of the olive path, past the end of the terrace's wall
             # olives where the banks of the courts (DESIGN 7.2) and the north valley are gentle enough
-            ('olive', -40.7, -0.7, 0.93), ('olive', -42.7, -1.2, 0.87), ('olive', -1.6, 41.7, 0.93), ('olive', -6.3, 40.45, 0.9), ('olive', -2.9, 45.4, 1.0),
+            ('olive', -40.7, -0.7, 0.93), ('olive', -42.7, -1.2, 0.87), ('olive', -1.6, 41.7, 0.93), ('olive', -6.3, 40.45, 0.9), ('olive', -1.8, 46.1, 1.0),
             ('olive', -5.6, 46.9, 1.07), ('olive', 11.7, 46.8, 1.0),
             ('olive', 54.4, 13.6, 1.0)),        # in place of the one taken from `bare`
     # places the groves leave bare, so a view from a way keeps what it shows: (x, y, metres round it)

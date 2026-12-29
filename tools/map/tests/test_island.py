@@ -457,6 +457,27 @@ class IslandTest(unittest.TestCase):
             before = (along > 0.5) & (along < line.length - 0.5) & (mid[:, 2] < pc["top"].max())        # (at its ends the rock closes up to it)
             self.assertGreater(shapely.distance(line, points[before]).min(initial=9.0), 0.3, pc["p"][0])
 
+    def test_no_earth_shows_at_the_tip_of_a_hairpin(self):
+        """Where the two walls inside a hairpin of a stair meet in one post, the treads come up to the walls and the post all round: with flights that climb there, earth stood as a wedge over the treads."""
+        plan = edges.plan_stairs_walls(self.t, self.blds)
+        seen = 0
+        for wid, item in flights.flights_of(self.t, plan).items():
+            w = {**land.STAIR_WALL["all"], **land.STAIR_WALL.get(land.FLIGHTS[wid], {})}
+            if land.FLIGHTS[wid] == "timber":
+                continue
+            treads = flights.laid(plan, item, lambda x, y: terrain.surface(self.t["Hc"], x, y))
+            steps = unary_union([flights.footprint(tr.a0, tr.b0, tr.a1, tr.b1).buffer(0.01) for tr in treads])
+            runs = flights.runs_of(plan, wid)
+            walls = unary_union([LineString(run.c).buffer(w["thick"] / 2, cap_style="flat") for _side, run in runs])
+            for c, *_ in flights.jointed(runs, w)[1]:
+                post = Point(*c).buffer(w["pier"] / 2, cap_style="square")
+                inner = Point(*c).buffer(0.6).intersection(LineString(item[2]).buffer(item[4] / 2))      # on the inside of the turn alone the way comes this near
+                if inner.area < 0.3:
+                    continue
+                seen += 1
+                self.assertLess(inner.difference(unary_union([steps, walls, post])).area, 0.1, (wid, c.round(2)))
+        self.assertGreaterEqual(seen, 2)
+
     def test_sora_walks_on_the_ground(self):
         """The points of data/sora.tsv and the lines between them keep within 1 m of the ground (a step of a stair is no more): she walks along them as they are, so a ground that was changed under
         them left her in the air or in the hill."""
