@@ -171,7 +171,7 @@ def summit():
     a(F('lane washing', 'story', -13.2, 37.35, 'A', 'washing hung in the north court in the cool shade, a basket on the step', prop='washing_line', length=2.6, district=d))
     a(F('lane shrine', 'story', 16.6, 34.6, 'AB', 'a niche with a saint at the south wall of the lower court: a candle (A), a candle newly lit (B)', prop='shrine', face=(0.0, 1.0), district=d))
     a(F('well court', 'story', 8.6, 27.6, 'AB', 'the well court of the upper lane: a well with its bucket (A), dry, its bucket on the ground (B)', prop='well', district=d))
-    a(F('well bench', 'story', 7.2, 27.9, 'AB', 'a bench by the well, the roofs and the sea below', prop='bench', district=d))
+    a(F('well bench', 'story', 6.1, 27.9, 'AB', 'a bench by the well, the roofs and the sea below', prop='bench', district=d))
     a(F('arch washing', 'story', -33.3, -6.9, 'A', 'nets hung to dry at the edge of the court of the mule road, beside the way down from the church', prop='nets_hung', span=1.5, turn=36.9, district=d))
     a(F('keeper bench', 'story', *stair_seat(), 'A', "a bench half way up the keeper's timber stair, where he sat to rest his knees", prop='bench', alone=True, facing=land.STAIR_SEAT['facing'], district=d))
     a(F('keeper bench night', 'story', *spec.NIGHT_BENCH['at'], 'B', 'the same bench, blown down to the upper north lane and still upright', on='way:northup', prop='bench', alone=True,
