@@ -108,6 +108,7 @@ struct Models::FrameConstants
     DirectX::XMFLOAT4 nightBlue;      // rgb: the blue of the night at a luminance of 1 (MakeStyle), w: look_night_blue
     DirectX::XMFLOAT4 contactOthers[kContactOthers]; // the feet of the other people nearest to the eye, as contact; w 0 ends the list
     DirectX::XMFLOAT4 shadowNear; // from the clip place in the wide shadow map to that in the near one: xyz the offset, w the scale (ShadowMath.h ShadowNear)
+    DirectX::XMFLOAT4 lens;       // x: the near plane of the projection (metres)
 };
 
 // KEEP IN SYNC: cbuffer Slim in shaders/models.hlsl. Written for a batch with something before the traveller (DrawTown).

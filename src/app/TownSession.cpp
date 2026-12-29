@@ -35,7 +35,6 @@ constexpr float kDefaultLandDip =
     0.035f;
 constexpr float kDefaultLandDipMax = 0.15f; // UNITS: metres, the deepest dip. TUNE: [camera] land_dip_max
 constexpr float kLandDipReturn = 14.0f; // UNITS: 1 / seconds; the eye comes back up in about 0.2 s
-constexpr float kBoomOut = 6.0f; // UNITS: 1 / seconds: how the camera goes out again once a wall lets it: most of the way in 0.4 s. TUNE: 4 slow .. 10
 constexpr float kPivotRoom = 0.22f; // UNITS: metres round the point the view turns round that no wall may take: just over the ball of the camera
 static_assert(kFarPlane <= town::kViewDistance,
               "scene/TownEffects.h kViewDistance must reach the far plane: the sea is sized by it");
@@ -744,8 +743,9 @@ void TownSession::PlaceEye(const Frame& frame)
         // (docs/DESIGN.md 3.7). Measured along the player's view and not the swung one, so that swinging up never
         // changes the measure that made it swing.
         const Vec3 level{pivot.x, pivot.y + follow::Lift(s, s.distance, follow::RestFovDeg(s)), pivot.z};
-        const float levelClear = town::CameraClearDistance(m_moments, level, follow::Forward(yaw, playerPitch),
-                                                           s.distance, frame.solidState, left);
+        // no nearer than the camera comes: the swing and the lens would go on moving where it does not
+        const float levelClear = std::max(std::min(follow::Boom::kLeast, s.distance),
+                                          town::CameraClearDistance(m_moments, level, follow::Forward(yaw, playerPitch), s.distance, frame.solidState, left));
         m_pull += (follow::Pull(s, levelClear) - m_pull) * (m_viewPut ? 1.0f : 1.0f - std::exp(-s.pullEase * frame.dt)); // put elsewhere: as it is there
         m_fovDeg = follow::FovDeg(s, m_pull);
         // no swing at her eye; on the way there it goes with the camera
@@ -759,7 +759,14 @@ void TownSession::PlaceEye(const Frame& frame)
         const Vec3 direction = follow::Forward(yaw, viewPitch);
         const float clear =
             town::CameraClearDistance(m_moments, centre, direction, s.distance, frame.solidState, left);
-        m_boom = clear < m_boom ? clear : m_boom + (clear - m_boom) * (1.0f - std::exp(-kBoomOut * frame.dt)); // in at once, out softly
+        if (m_boom <= 0.0f || m_viewPut)
+        {
+            m_way.Reset(m_boom);
+        }
+        float ceiling = 0.0f;
+        const bool room = m_moments.FloorAt(pivot.x, pivot.z, pivot.y + follow::Boom::kCeiling, pivot.y, frame.solidState, ceiling);
+        m_boom = m_way.Update(clear, room ? std::min(s.distance, follow::Boom::kRoom) : s.distance, frame.dt);
+        m_cut = follow::Boom::Cut(m_boom, clear);
         m_camera.SetPose(town::Along(centre, direction, -m_boom), yaw, viewPitch);
     }
     else
@@ -790,6 +797,7 @@ void TownSession::PlaceEye(const Frame& frame)
             m_camera.SetPose(view.eye, view.yaw, view.pitch);
         }
     }
+    m_cut = frame.orbit && !m_shot.Active() ? std::max(0.0f, m_cut - m_boom * AtEye()) : 0.0f; // the eye goes forward, the wall stays
     if (m_shot.Active()) // a framed shot (scene/FramedShot.h): the follow pose is kept under it, the view mixed toward it
     {
         m_shot.Update(frame.dt);

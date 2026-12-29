@@ -355,7 +355,7 @@ void Cast::Say(const std::string& name, talk::Face face)
 
 void Cast::ClearView(Models& models, const Vec3& eye, const Vec3& her, bool follows, float dt)
 {
-    constexpr float kEase = 12.0f; // UNITS: 1 / seconds: gone or back in about a quarter of a second. TUNE: 8 .. 20
+    constexpr float kEase = 7.0f; // UNITS: 1 / seconds: gone or back in about a third of a second, on top of the soft edge of SeenShare. TUNE: 5 .. 12
     for (Actor& actor : m_actors)
     {
         for (std::size_t i = 0; i < kWorldSeats; ++i)

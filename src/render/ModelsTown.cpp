@@ -73,6 +73,7 @@ bool Models::UploadTown(BatchMesh& mesh, float cellSize, GpuMesh& target, const 
         cast += cell.indexCount / 3;
     }
     target.casts = std::move(casts);
+    m_slimShares.clear();
     target.slim = FindSlim(mesh);
     // the bytes on the GPU, so that a change of the town or of the vertex is judged by its memory (tools/perf.ps1)
     constexpr double kMegabyte = 1024.0 * 1024.0;
@@ -115,7 +116,21 @@ void Models::PickSlim(const Picture& picture, const std::vector<SlimThing>& slim
     const float feet[3] = {m_contact.x, m_contact.y, m_contact.z};
     for (const SlimThing& thing : slim)
     {
-        if (const float share = thing.hangs ? 0.0f : SlimBefore(thing, eye, feet); share > 0.0f)
+        float share = thing.hangs ? 0.0f : SlimBefore(thing, eye, feet);
+        if (const auto kept = m_slimShares.find(&thing); kept != m_slimShares.end() || share > 0.0f)
+        {
+            constexpr float kEase = 8.0f; // UNITS: 1 / seconds: past a post at a run the place alone changes it in under a tenth of a second. TUNE: 5 .. 12
+            SlimShare& s = kept != m_slimShares.end() ? kept->second : m_slimShares.emplace(&thing, SlimShare{0.0f, m_time}).first->second;
+            s.share += (share - s.share) * (1.0f - std::exp(-kEase * (std::min)((std::max)(m_time - s.at, 0.0f), 0.1f)));
+            s.at = m_time;
+            const bool gone = share <= 0.0f && s.share < 0.02f;
+            share = gone ? 0.0f : s.share;
+            if (gone)
+            {
+                m_slimShares.erase(&thing);
+            }
+        }
+        if (share > 0.0f)
         {
             m_slimNear.push_back({share, &thing});
             if (thing.crown >= 0) // what hangs on it goes with it

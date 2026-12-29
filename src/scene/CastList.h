@@ -427,32 +427,39 @@ inline float CalmOf(const std::string& name)
 
 /// How much of a person who stands at `feet` is drawn while the camera at `eye` follows Nagi, whose head is at `her`: kGhost for one
 /// in the way, whose body the line between the two goes through or who is so near before the camera that a third of the picture is theirs, else 1.
+/// Round the body and before the camera it falls softly, so that whoever she runs past fades and does not blink.
 /// WHY not the camera pulled in as before a wall: it would jump at everybody she walks past.
 inline constexpr float kGhost = 0.2f;
 inline float SeenShare(const Vec3& eye, const Vec3& her, const Vec3& feet)
 {
-    constexpr float kBody = 0.38f;   // UNITS: metres round the middle: shoulders and sleeves
+    constexpr float kBody = 0.38f;   // UNITS: metres round the middle: shoulders and sleeves ...
+    constexpr float kRound = 0.45f;  // ... and as much farther out nothing is left out
     constexpr float kTall = 1.85f;   // UNITS: metres
     constexpr float kBeside = 0.45f; // UNITS: metres: who is this near to her stands with her and hides little
     constexpr float kNear = 1.1f;    // UNITS: metres from the camera. TUNE: 0.8 .. 1.4
+    constexpr float kFrom = 0.8f;    // UNITS: metres before kNear in which it begins
+    constexpr float kSoft = 0.3f;    // UNITS: metres, the other edges
+    const auto rise = [](float from, float over, float v)
+    {
+        const float t = std::clamp((v - from) / over, 0.0f, 1.0f);
+        return t * t * (3.0f - 2.0f * t);
+    };
     const float x = her.x - eye.x;
     const float z = her.z - eye.z;
-    const float length = std::hypot(x, z);
-    const bool ahead = (feet.x - eye.x) * x + (feet.z - eye.z) * z > 0.0f;
-    if (ahead && std::hypot(feet.x - eye.x, feet.z - eye.z) < kNear && std::hypot(feet.x - her.x, feet.z - her.z) > kBeside && eye.y > feet.y && eye.y < feet.y + kTall + 0.3f)
+    const float length = std::max(std::hypot(x, z), 0.001f);
+    const float ahead = ((feet.x - eye.x) * x + (feet.z - eye.z) * z) / length;
+    float close = 0.0f;
+    if (ahead > 0.0f && eye.y > feet.y)
     {
-        return kGhost;
-    }
-    if (length < 0.01f)
-    {
-        return 1.0f;
+        close = (1.0f - rise(kNear, kFrom, std::hypot(feet.x - eye.x, feet.z - eye.z))) * rise(kBeside, kSoft, std::hypot(feet.x - her.x, feet.z - her.z)) *
+                rise(0.0f, kSoft, feet.y + kTall + 2.0f * kSoft - eye.y);
     }
     // the place on the line nearest to the person, seen from above, in metres from the eye
-    const float along = std::clamp(((feet.x - eye.x) * x + (feet.z - eye.z) * z) / length, 0.0f, length);
+    const float along = std::clamp(ahead, 0.0f, length);
     const float across = std::hypot(eye.x + x * along / length - feet.x, eye.z + z * along / length - feet.z);
     const float height = eye.y + (her.y - eye.y) * along / length;
-    const bool between = along < length - kBeside && across < kBody && height > feet.y && height < feet.y + kTall;
-    return between ? kGhost : 1.0f;
+    const float between = height > feet.y && height < feet.y + kTall ? rise(kBeside, kSoft, length - along) * (1.0f - rise(kBody, kRound, across)) : 0.0f;
+    return 1.0f - (1.0f - kGhost) * std::max(close, between);
 }
 
 /// Where a scene stands `seconds` after its start: the move that leads in, of `moveSeconds`, then the loop, of `loopSeconds`.

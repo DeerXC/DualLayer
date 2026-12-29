@@ -150,6 +150,7 @@ $tests = @(
     @{ Name = "menu";      Sources = @("tests\test_menu.cpp", "src\core\Config.cpp");                                        Flags = @("/WX") },
     @{ Name = "shadercache"; Sources = @("tests\test_shadercache.cpp", "src\render\ShaderCache.cpp");                     Flags = @("/WX") },
     @{ Name = "sight";     Sources = @("tests\test_sight.cpp", "src\core\Config.cpp");                                        Flags = @("/WX") },
+    @{ Name = "boom";      Sources = @("tests\test_boom.cpp");                                                               Flags = @("/WX") },
     @{ Name = "viewturn";  Sources = @("tests\test_viewturn.cpp");                                                           Flags = @("/WX") }
     @{ Name = "talkview";  Sources = @("tests\test_talkview.cpp");                                                           Flags = @("/WX") }
     @{ Name = "clockwork"; Sources = @("tests\test_clockwork.cpp");                                                          Flags = @("/WX") }

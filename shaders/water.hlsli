@@ -87,7 +87,7 @@ float4 MarchHit(float3 p, float3 r, int steps, float grow)
         walked += stepLength;
         q += r * stepLength;
         const float4 clip = mul(float4(q, 1.0), viewProjection);
-        if (clip.w <= SSR_NEAR)
+        if (clip.w <= lens.x)
         {
             break; // behind the eye
         }
@@ -463,7 +463,7 @@ float4 WaterPS(VSOut input, float3 l, float3 v, float viewPixel)
     SeaShore shore;
     shore.coast = SeaCoastAt(rest);
     const float behind = SceneDepthAt(pixel);
-    const float through = (behind - SsrLinearDepth(input.position.z)) / max(dot(-v, skyForward.xyz), 0.1); // the metres of water along the view
+    const float through = (behind - SsrLinearDepth(input.position.z, lens.x)) / max(dot(-v, skyForward.xyz), 0.1); // the metres of water along the view
     // the still sea goes by the metres straight down; the surge stands up like a wall, and a level view into it has none of those: the ferry
     // behind it showed through metres of water
     shore.depth = behind >= SSR_FAR * 0.999 ? SEA_NO_BED : through * lerp(v.y, 1.0, saturate(surge));

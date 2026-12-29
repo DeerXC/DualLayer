@@ -32,9 +32,10 @@
 
 // The distance from the eye (metres, along the view) of a depth of the depth buffer (0 at the near plane .. 1 at the far plane): the
 // inverse of the perspective of Projection.h, d = f / (f - n) - f n / ((f - n) z).
-float SsrLinearDepth(float d)
+// `nearest`: the near plane of the picture (frame.hlsli lens), SSR_NEAR unless a wall before the camera is cut away.
+float SsrLinearDepth(float d, float nearest)
 {
-    return SSR_FAR * SSR_NEAR / (SSR_FAR - d * (SSR_FAR - SSR_NEAR));
+    return SSR_FAR * nearest / (SSR_FAR - d * (SSR_FAR - nearest));
 }
 
 // The length of the step `i` (0 ..) of a walk whose steps grow by `grow`, for the tests: the walk itself (water.hlsli MarchHit) carries the length

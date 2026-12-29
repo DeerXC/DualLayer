@@ -21,12 +21,12 @@ constexpr float kMinFovYDegrees = 40.0f;
 constexpr float kMaxFovYDegrees = 100.0f;
 
 /// The projection for a screen of width / height `aspect`, with a vertical field of view of `fovYDegrees` (clamped; a
-/// NaN gets the default).
-inline DirectX::XMMATRIX MakeProjection(float aspect, float fovYDegrees = kDefaultFovYDegrees)
+/// NaN gets the default). `nearest`: the near plane, farther out when the wall before the camera is cut away (scene/Boom.h Cut).
+inline DirectX::XMMATRIX MakeProjection(float aspect, float fovYDegrees = kDefaultFovYDegrees, float nearest = kNearPlane)
 {
     float fov = fovYDegrees == fovYDegrees ? fovYDegrees : kDefaultFovYDegrees; // (a NaN is not equal to itself)
     fov = fov < kMinFovYDegrees ? kMinFovYDegrees : (fov > kMaxFovYDegrees ? kMaxFovYDegrees : fov);
-    return DirectX::XMMatrixPerspectiveFovLH(DirectX::XMConvertToRadians(fov), aspect, kNearPlane, kFarPlane);
+    return DirectX::XMMatrixPerspectiveFovLH(DirectX::XMConvertToRadians(fov), aspect, nearest > kNearPlane ? nearest : kNearPlane, kFarPlane);
 }
 
 } // namespace dl

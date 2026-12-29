@@ -527,7 +527,7 @@ void TownSession::Render(const Frame& frame)
         {
             GpuEvent pass(m_gpu.device->GetAnnotation(), L"Opaque.Models");
             m_gpu.models.Draw(m_gpu.device->GetContext(), view,
-                              MakeProjection(aspect, m_fovDeg),
+                              MakeProjection(aspect, m_fovDeg, m_cut),
                               DirectX::XMFLOAT3(pos.x, pos.y, pos.z));
         }
         {

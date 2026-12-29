@@ -95,7 +95,9 @@ void TestReflect()
     for (const float z : distances)
     {
         const float d = f / (f - n) - f * n / ((f - n) * z);
-        CHECK(std::abs(SsrLinearDepth(d) - z) < z * 1.0e-3f);
+        CHECK(std::abs(SsrLinearDepth(d, n) - z) < z * 1.0e-3f);
+        const float cut = 2.0f; // the near plane before a wall that is cut away
+        CHECK(z < cut || std::abs(SsrLinearDepth(f / (f - cut) - f * cut / ((f - cut) * z), cut) - z) < z * 1.0e-3f);
     }
     // the walk: its first step a hand's breadth, its reach past the far half of the view (where the fog is thick), and
     // no step longer than what SsrThickness takes a thing to be

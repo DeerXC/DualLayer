@@ -51,6 +51,7 @@
 #include "render/PromptTag.h"
 #include "scene/BeatPlaces.h"
 #include "scene/BeatPlay.h"
+#include "scene/Boom.h"
 #include "sound/Sound.h"
 #include "sound/Sources.h"
 #include "scene/Clues.h"
@@ -646,6 +647,8 @@ class TownSession
     float m_bodySeen = 0.0f; ///< 0 .. 1: the share of her that is drawn, as the camera leaves her eye or comes to it
     bool m_shotHides = false; ///< a look from close has taken her out of its view, or the next shot comes from such a one
     float m_boom = 0.0f; ///< UNITS: metres, how far the camera is behind the body now
+    follow::Boom m_way;          ///< and how it changes
+    float m_cut = 0.0f;          ///< UNITS: metres before the camera that are cut away: a wall between it and her
     float m_pull = 0.0f;   ///< 0 .. 1: how far a wall pulls the camera in, eased (scene/FollowCamera.h)
     float m_swing = 0.0f;  ///< UNITS: radians the camera looks further down than the player for the pull
     prompttag::Showing m_tag; ///< the prompt on the screen (render/PromptTag.h)

@@ -829,6 +829,12 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_seaEnergyTarget[2];
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_seaEnergyView[2];
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_slimBuffer;        // models.hlsl cbuffer Slim (b9)
+    struct SlimShare
+    {
+        float share = 0.0f;
+        float at = 0.0f; ///< m_time when it was last moved
+    };
+    std::unordered_map<const SlimThing*, SlimShare> m_slimShares; // how much of each is left out now: it follows SlimBefore in time
     std::vector<std::pair<float, const SlimThing*>> m_slimNear; // the share left out of each and the thing (WriteSlim)
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_seaStepBuffer;     // seaenergy.hlsl cbuffer Step (b0)
     int m_seaEnergyNow = 0;       // which of the two textures holds the energy of this frame

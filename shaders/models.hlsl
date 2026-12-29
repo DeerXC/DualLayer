@@ -96,7 +96,7 @@ Texture2D<float> seaEnergyMap : register(t19);
 // and the end of a halo (atmosphere.hlsli HaloPS).
 float SceneDepthAt(float2 pixel)
 {
-    return SsrLinearDepth(sceneDepth.Load(int3(pixel, 0)));
+    return SsrLinearDepth(sceneDepth.Load(int3(pixel, 0)), lens.x);
 }
 
 // The occlusion map of the hand-made town (one channel used: 1 sees all the sky, 0 none of it), linear, mipmapped.

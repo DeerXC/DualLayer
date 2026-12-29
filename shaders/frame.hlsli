@@ -78,6 +78,7 @@ cbuffer Frame : register(b0)
                             // much of it (the set's look_night_blue, 0 by day)
     float4 contactOthers[CONTACT_OTHERS]; // the feet of the other people nearest to the eye, as `contact`; the first with w 0 ends the list
     float4 shadowNear;      // from the clip place in the wide shadow map to that in the near one: xyz the offset, w the scale
+    float4 lens;            // x: the near plane (metres), farther out while a wall before the camera is cut away (scene/Boom.h Cut)
 };
 
 // Whether the prop state drawn now is the one after the storm: the second colours of the batch and the ground, the torn leaves, the

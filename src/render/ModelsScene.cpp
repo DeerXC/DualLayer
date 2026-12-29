@@ -220,6 +220,9 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     const XMFLOAT3& up = picture.up;
     FrameConstants frame{};
     XMStoreFloat4x4(&frame.viewProjection, picture.view * picture.projection);
+    XMFLOAT4X4 lens{};
+    XMStoreFloat4x4(&lens, picture.projection);
+    frame.lens = XMFLOAT4(-lens._43 / lens._33, 0.0f, 0.0f, 0.0f);
     frame.eye = picture.eye;
     frame.time = m_time;
     XMStoreFloat3(&frame.toLight,

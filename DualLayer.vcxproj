@@ -286,6 +286,7 @@
     <ClInclude Include="src\scene\PlayerStep.h" />
     <ClInclude Include="src\scene\PlayerSteer.h" />
     <ClInclude Include="src\scene\PlayerGround.h" />
+    <ClInclude Include="src\scene\Boom.h" />
     <ClInclude Include="src\scene\FollowCamera.h" />
     <ClInclude Include="src\scene\TownPlayer.h" />
     <ClInclude Include="src\scene\Moments.h" />

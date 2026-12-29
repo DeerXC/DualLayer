@@ -358,11 +358,17 @@ int main()
     // who is drawn in part: one on the line from the camera to her, or in the camera; not one beside it, behind it, or beside her
     const dl::Vec3 eye{0.0f, 2.0f, 0.0f};
     const dl::Vec3 her{0.0f, 1.5f, 3.0f};
-    CHECK(dl::cast::SeenShare(eye, her, {0.2f, 0.0f, 1.5f}) == dl::cast::kGhost && dl::cast::SeenShare(eye, her, {0.0f, 0.5f, 0.1f}) == dl::cast::kGhost);
-    CHECK(dl::cast::SeenShare(eye, her, {0.6f, 0.0f, 1.5f}) == 1.0f && dl::cast::SeenShare(eye, her, {0.0f, 0.5f, -1.0f}) == 1.0f);
+    const auto ghost = [](float share) { return std::fabs(share - dl::cast::kGhost) < 1.0e-4f; };
+    CHECK(ghost(dl::cast::SeenShare(eye, her, {0.2f, 0.0f, 1.5f})) && ghost(dl::cast::SeenShare(eye, her, {0.0f, 0.5f, 0.1f})));
+    // past somebody at a run nothing jumps: 6 cm aside, a frame of a sprint, change the share by little
+    for (float aside = 0.0f; aside < 1.2f; aside += 0.06f)
+    {
+        CHECK(std::fabs(dl::cast::SeenShare(eye, her, {aside, 0.0f, 1.9f}) - dl::cast::SeenShare(eye, her, {aside + 0.06f, 0.0f, 1.9f})) < 0.2f);
+    }
+    CHECK(dl::cast::SeenShare(eye, her, {0.9f, 0.0f, 1.9f}) == 1.0f && dl::cast::SeenShare(eye, her, {0.0f, 0.5f, -1.0f}) == 1.0f);
     CHECK(dl::cast::SeenShare(eye, her, {0.0f, 0.0f, 2.8f}) == 1.0f && dl::cast::SeenShare(eye, her, {0.0f, -4.0f, 1.5f}) == 1.0f); // the last on the floor below
     CHECK(dl::cast::SeenShare(her, her, {0.0f, 0.0f, 3.0f}) == 1.0f);
-    CHECK(dl::cast::SeenShare(eye, her, {0.7f, 0.3f, 0.7f}) == dl::cast::kGhost && dl::cast::SeenShare(eye, her, {1.0f, 0.3f, 1.0f}) == 1.0f); // beside the line, close before the camera
+    CHECK(ghost(dl::cast::SeenShare(eye, her, {0.7f, 0.3f, 0.7f})) && dl::cast::SeenShare(eye, her, {1.5f, 0.3f, 1.5f}) == 1.0f); // beside the line, close before the camera
     // a scene for two: the move once, then the loop round and round
     CHECK(dl::cast::SceneTime(0.0f, 3.6f, 6.0f).in && dl::cast::SceneTime(3.5f, 3.6f, 6.0f).in);
     CHECK(!dl::cast::SceneTime(3.6f, 3.6f, 6.0f).in && dl::cast::SceneTime(3.6f, 3.6f, 6.0f).seconds == 0.0f);
