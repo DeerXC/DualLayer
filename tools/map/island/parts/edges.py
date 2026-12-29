@@ -42,9 +42,10 @@ def cemetery(mesh, H, rng, t):
     with mesh.part('masonry'):
         for (x0, y0, x1, y1) in ((-62, 13, -50, 13), (-62, -1, -50, -1), (-50, -1, -50, 13)):
             n = max(1, int(math.hypot(x1 - x0, y1 - y0) / 1.5))
-            for k in range(n):
-                s = (k + 0.5) / n; x = x0 + (x1 - x0) * s; y = y0 + (y1 - y0) * s
-                if on_land(x, y) and not t['rock'].height(x, y) > T.height_at(H, x, y) + 0.4:        # (none in the rock, which showed as a single block in it)
+            at = [((k + 0.5) / n * (x1 - x0) + x0, (k + 0.5) / n * (y1 - y0) + y0) for k in range(n)]
+            free = [on_land(x, y) and float(t['rock'].height(np.array([x]), np.array([y]))[0]) < T.height_at(H, x, y) + 0.3 for x, y in at]
+            for k, (x, y) in enumerate(at):                                       # none in the rock, and none alone: a single piece looked out of the cliff
+                if free[k] and ((k and free[k - 1]) or (k + 1 < n and free[k + 1])):
                     mesh.box((x, y, T.height_at(H, x, y) + 0.5), (1.55, 0.5, 1.3), math.atan2(y1 - y0, x1 - x0), wall)
     with mesh.part('stone'):
         for k in range(16):
