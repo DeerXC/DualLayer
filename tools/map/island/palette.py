@@ -14,7 +14,7 @@ ALBEDO = {
         chroma=0.050,                      # the most chroma a material keeps (6.2; the roles below have caps of their own)
         chroma_of=dict(trim=0.080,         # roles allowed more: the trim (doors, shutters at the eye), the one contrast of hue on a building (6.12), about a tenth of it;
                        wood=0.065,         # planks, doors and crates: a warm brown in every light (6.2), so that the clear night's blue leaves them brown (6.11)
-                       wood_in=0.095, limewash=0.075,      # indoors, in the shade of the room: the planks and furniture, and the wall, cloth and leather
+                       wood_in=0.088, limewash=0.075,      # indoors, in the shade of the room: the planks and furniture, and the wall, cloth and leather
                        roof=0.100,         # the roofs, dark and saturated (6.2: 0.06 to 0.10)
                        foliage=0.090, flower=0.150)),      # leaves, and petals: the only strong colour of the island (6.2)
     "B": dict(

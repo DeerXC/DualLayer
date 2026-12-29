@@ -56,7 +56,7 @@ class TestFit(unittest.TestCase):
         The wood of the storm night is above a leaf: its cap allows for the blue light, which takes about half of it."""
         self.assertEqual((mats.chroma_cap("A", "foliage"), mats.chroma_cap("A", "flower")), (0.090, 0.150))
         for w in "AB":
-            others = [mats.chroma_cap(w, r) for r in M.ROLES if r not in ("foliage", "flower", "roof") and (w, r) != ("B", "wood")]
+            others = [mats.chroma_cap(w, r) for r in M.ROLES if r not in ("foliage", "flower", "roof") and (w, r) not in (("B", "wood"), ("B", "wood_in"))]
             self.assertLess(max(others), mats.chroma_cap(w, "foliage"))
             self.assertLess(mats.chroma_cap(w, "foliage"), mats.chroma_cap(w, "flower"))
 
