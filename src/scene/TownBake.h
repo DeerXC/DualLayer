@@ -247,7 +247,7 @@ inline scene::Paint TownData::PaintOf(const Material& m)
         return scene::Paint::None;
     }
     using scene::Paint;
-    constexpr std::pair<const char*, Paint> kKinds[] = {{"plaster", Paint::Plaster}, {"limewash", Paint::Stone}, {"stone", Paint::Stone},    {"wood", Paint::Wood},
+    constexpr std::pair<const char*, Paint> kKinds[] = {{"plaster", Paint::Plaster}, {"limewash", Paint::Limewash}, {"stone", Paint::Stone},    {"wood", Paint::Wood},
                                                         {"roof", Paint::Roof},       {"shutter", Paint::Enamel}, {"trim", Paint::Enamel},
                                                         {"iron", Paint::Iron},       {"rock", Paint::Rock},       {"sculpted", Paint::Sculpted}};
     for (const auto& [start, kind] : kKinds)

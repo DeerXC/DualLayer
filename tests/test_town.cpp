@@ -299,7 +299,7 @@ void TestPaint()
         const float code = std::round(v.params[0] * scene::kPaintCodes);
         if (code > 0.0f && v.params[0] < 0.5f)
         {
-            sound = sound && std::abs(v.params[0] * scene::kPaintCodes - code) < 1.0e-4f && code <= 8.0f && v.params[1] * v.params[1] + v.params[2] * v.params[2] <= 1.0001f && v.params[3] == 0.0f;
+            sound = sound && std::abs(v.params[0] * scene::kPaintCodes - code) < 1.0e-4f && code <= 9.0f && v.params[1] * v.params[1] + v.params[2] * v.params[2] <= 1.0001f && v.params[3] == 0.0f;
             ++count[static_cast<std::size_t>(code)];
         }
     }

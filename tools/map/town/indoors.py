@@ -4,10 +4,16 @@ plaster of a house carries runs of rain and bare patches wherever its occlusion 
 import numpy as np
 
 from island import mesh as M, spec
-from island.solids.rooms import entered_rooms
+from island.parts import lighthouse
+from island.solids import hall
+from island.solids.rooms import Room, entered_rooms
 from .materials import hex_colour
 
 ROLE = {M.ROLE_ID["plaster"]: M.ROLE_ID["limewash"], M.ROLE_ID["wood"]: M.ROLE_ID["wood_in"]}
+
+# the rooms with four walls, and the passage under the hall of the market, open at both ends but under a roof
+ROOMS = [*entered_rooms(), Room("market passage", hall.CX - hall.AW / 2, hall.Y0, hall.CX + hall.AW / 2, hall.Y1, hall.Z0)]
+HEIGHTS = np.linspace(0.0, spec.LIGHT["top"], 40)      # over the floor of the lighthouse, whose round wall leans in
 
 SPOTS = np.array([(a, b, 8 - a - b) for a in range(9) for b in range(9 - a)]) / 8.0 * 0.96 + 0.04 / 3.0      # the points of a triangle that are asked, none on its edge
 
@@ -18,7 +24,10 @@ def looks_in(tris, normals):
     out = np.zeros(len(tris), bool)
     for weights in SPOTS:
         x, y, z = (np.einsum("k,nkd->nd", weights, tris) + normals * spec.INDOORS["before"]).T
-        for r in entered_rooms():
+        up = z - spec.LIGHT["floor"]
+        round_wall = np.interp(up, HEIGHTS, [lighthouse.radius(h) - spec.LIGHT["wall"] for h in HEIGHTS])
+        out |= (np.hypot(x - spec.LIGHTHOUSE[0], y - spec.LIGHTHOUSE[1]) < round_wall) & (up > 0.0)
+        for r in ROOMS:
             out |= (x > r.x0) & (x < r.x1) & (y > r.y0) & (y < r.y1) & (z > r.floor) & (z < r.floor + spec.INDOORS["high"])
     return out
 

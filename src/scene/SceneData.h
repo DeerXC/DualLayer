@@ -146,9 +146,10 @@ enum class Paint
     Iron,
     Rock,     ///< the natural rock: drawn by shaders/rockface.hlsli
     Sculpted, ///< rock with maps of its own (town::kRockNormal, kRockPaint): drawn by shaders/rockface.hlsli SculptedPaint
+    Limewash, ///< the plaster of a room: calmer than that of a house, and no weather
 };
 
-/// The material code of a painted surface: a plain one (0) with the number of its kind as a fraction, 1/20 to 8/20, so that every test for
+/// The material code of a painted surface: a plain one (0) with the number of its kind as a fraction, 1/20 to 9/20, so that every test for
 /// another material still passes it by and the vertex needs no field more. KEEP IN SYNC: PAINT_CODES.
 inline constexpr float kPaintCodes = 20.0f;
 constexpr float PaintCode(Paint kind)

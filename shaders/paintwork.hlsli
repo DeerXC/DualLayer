@@ -19,6 +19,8 @@
 #define PAINT_ROOF 4          // the one kind with a pattern of its own (PaintTiles)
 #define PAINT_ROCK 7          // the one kind that rockface.hlsli draws
 #define PAINT_SCULPTED 8      // rock with maps of its own (rockface.hlsli SculptedPaint)
+#define PAINT_LIMEWASH 9      // the walls of the rooms
+#define PAINT_ROOM_LIGHT 0.6f // the part of the shade of a limewashed wall that the light from the other walls takes away
 #define PAINT_FAR 0.13f       // UNITS: metres: a pixel this wide on the surface sees no paint
 #define PAINT_HAND 0.15f      // UNITS: metres: how far above and below a point of plaster the occlusion map is read
 #define PAINT_TILE_WIDE 0.21f // UNITS: metres: a tile of a roof along the eave ...
@@ -39,7 +41,7 @@ struct PaintKind
 };
 
 // By the number of the kind. KEEP IN SYNC: scene/SceneData.h Paint
-static const PaintKind PAINT_KINDS[9] = {
+static const PaintKind PAINT_KINDS[10] = {
     // broad, tone,   fine,   tone,   slim,  soft,   calm, warm,   shine, power
     {1.00f, 0.000f, 1.000f, 0.000f, 1.0f, 0.100f, 0.0f, 0.000f, 0.04f, 8.0f},   // 0 none
     {0.85f, 0.050f, 0.110f, 0.055f, 3.0f, 0.045f, 1.0f, 0.015f, 0.00f, 8.0f},   // 1 plaster: a wash laid on with a wide brush, without a shine
@@ -50,6 +52,7 @@ static const PaintKind PAINT_KINDS[9] = {
     {0.14f, 0.080f, 0.030f, 0.050f, 1.0f, 0.080f, 0.0f, 0.050f, 0.12f, 20.0f},  // 6 iron: a little rust
     {0.80f, 0.000f, 0.070f, 0.000f, 1.0f, 0.050f, 0.0f, 0.000f, 0.02f, 8.0f},   // 7 rock: RockfaceAt alone
     {0.80f, 0.000f, 0.070f, 0.000f, 1.0f, 0.050f, 0.0f, 0.000f, 0.02f, 8.0f},   // 8 sculpted rock: SculptedPaint alone
+    {1.70f, 0.035f, 0.320f, 0.022f, 2.0f, 0.160f, 1.0f, 0.020f, 0.00f, 8.0f},   // 9 limewash of a room: wide and faint, for a wall is what the things of a room stand before
 };
 
 struct Paint

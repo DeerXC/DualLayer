@@ -449,7 +449,9 @@ float4 ScenePS(VSOut input, bool solid)
             surface.power = paint.power;
         }
         surface.glow = input.knobs.w;
-        surface.occlusion = input.uv.x >= 0.0 ? OcclusionSteps(open, styleArt.y, styleArt.z, styleArt.w) : 1.0;
+        // the pale walls of a room throw the light on to each other: the bake, which counts the sky alone, left them as black as a shed
+        const float seen = kind == PAINT_LIMEWASH ? lerp(open, 1.0, PAINT_ROOM_LIGHT) : open;
+        surface.occlusion = input.uv.x >= 0.0 ? OcclusionSteps(seen, styleArt.y, styleArt.z, styleArt.w) : 1.0;
         surface.rim = city ? styleToon.w : 1.0;
         surface.ndlWidth = ndlWidth;
         surface.wet = 1.0;

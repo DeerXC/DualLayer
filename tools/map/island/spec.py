@@ -359,7 +359,7 @@ COTTAGE_PAD = 34.8           # 3 m higher with the summit (DESIGN 7.13): 4 m hid
 # to the sea, and it is off the camera's arm (4 m behind the head, the arm when it was placed; the wheel now takes it to 5 m, not looked at since) there: 2.4 m east of it it filled a quarter of the frame. Its centre, the angle of its
 # length, its length and thickness in plan, its top over the path
 # What looks into a room (town/indoors.py): a point `before` m before a face lies in it, up to `high` m over its floor; its plaster is moved `part` of the way to the pale `wash`
-INDOORS = dict(before=0.05, high=9.0, part=0.3, wash="#F7E6C8")
+INDOORS = dict(before=0.05, high=9.0, part=0.7, wash="#FFE3C6")
 
 # The lamps of the rooms (parts/scenes.py room_lamps): a room that is entered has a lamp hung from its ceiling. `rooms`: a name, the find whose floor
 # it shares, and the lamp's place from that find (east, north); a room with no find names its floor of FLOORS, and the place is the island's. UNITS: metres: it hangs `hang` over the floor on a chain as long as the ceiling asks, never less than `drop` under it nor lower than `clear` (a head passes); a ceiling is looked for
