@@ -21,7 +21,7 @@ from island.parts import flights as flights_
 from island.parts.stonework import footprint
 from island.parts import aerial, banks, beacon, beacon_steps, beds, blocks, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, lintel, looks, planting, quayside, radio_room, scenes, sculpted, sea_watch, seagate, stage, studio, wreck
 
-from . import art, dds, png
+from . import art, dds, indoors, png
 from .tufts import grass_of
 from .materials import Materials, accent, fit, hex_colour
 from .places import places_of, streets_of
@@ -281,10 +281,12 @@ def make_town(record=None):
     cut = low.copy()
     cut[~low] = under[:(~low).sum()]
     drawn = np.concatenate([drawn, fine[~under[(~low).sum():]]])
-    indoors = in_house(blds, gv) & G.drawn_as_rock(kinds, gv)       # the hill inside a house of the art is not drawn, or it stands in the room
+    hidden = in_house(blds, gv) & G.drawn_as_rock(kinds, gv)       # the hill inside a house of the art is not drawn, or it stands in the room
     laid_stone = mats.many([M.ROLE_ID["masonry"]], [blocks.tone(M.P["stone"], L.TERRACE_WALL["tone"]["face"])])[0]
+    bare_rock = mats.many([M.ROLE_ID["rock"]], [hex_colour(L.SCULPTED["colour"])])[0]
     wall = banks.bank_faces(gv, t)                                           # the ground that stands beside a way as a wall (parts/banks.py)
-    soup.add(gv, np.where(wall, laid_stone, ground), np.where(cut | indoors, dlt.COLLIDER, np.where(wall, dlt.SOLID, dlt.TERRAIN)))
+    held = banks.held(gv, wall, t, blds)                                     # and of it what is laid stone; the rest is bare rock
+    soup.add(gv, np.select([held, wall], [laid_stone, bare_rock], ground), np.where(cut | hidden, dlt.COLLIDER, np.where(wall, dlt.SOLID, dlt.TERRAIN)))
     faces = np.asarray(t["cliffs"]["tris"], np.float64)                # the faces of the cliffs are drawn as the ground is, smooth, by the map of the kinds
     faces = faces[~in_house(blds, faces)]                     # (their colliders are world.objects')
     soup.add(faces, ground, dlt.TERRAIN)
@@ -299,7 +301,7 @@ def make_town(record=None):
     if record is not None:
         record.update(moved.take(t, blds, sh, objects, gv))
     ov, oc, _oe, _ok, _os, orole, osolid = objects
-    soup.add(ov, mats.many(orole, oc), np.select([osolid == M.COLLIDER, osolid == 1], [dlt.COLLIDER, dlt.SOLID], dlt.OVERLAY))
+    soup.add(ov, mats.many(*indoors.of_triangles(ov, orole, oc)), np.select([osolid == M.COLLIDER, osolid == 1], [dlt.COLLIDER, dlt.SOLID], dlt.OVERLAY))
     soup.add(rock_v, mats.many([M.ROLE_ID["rock"]], [M.P["rock"]])[0], dlt.COLLIDER)     # the rocks: they stop the body and the camera
     soup.add(np.concatenate([footings(t, sh.plan), beacon.stair_feet()]), ground, dlt.FOOTING)
     # the stones and planks that lie 1 to 2 cm over the floor the body walks: its feet sank into them. The material's name tells them from treads.
@@ -307,9 +309,9 @@ def make_town(record=None):
     sea(mats, soup)
     drawn = np.concatenate([drawn, walls])
     face = banks.bank_faces(drawn, t)
-    soup.add(drawn, np.where(face, laid_stone, ground), np.where(face, dlt.OVERLAY, dlt.TERRAIN))
+    soup.add(drawn, np.select([banks.held(drawn, face, t, blds), face], [laid_stone, bare_rock], ground), np.where(face, dlt.OVERLAY, dlt.TERRAIN))
     caps = M.Mesh()
-    banks.lay_coping(caps, gv, wall, t)
+    banks.lay_coping(caps, gv, held, t)
     cv, cc, _e, _k, _s, crole, _solid = caps.arrays()
     soup.add(cv, mats.many(crole, cc), dlt.OVERLAY)
     art_ground(soup, ground, flights)                                  # the ground that is art, through the shader of the terrain (DESIGN 7.13)
@@ -483,7 +485,7 @@ def stone_art(name, tris, normals, sky, family, tones):
 def art_of(out, mats, made):
     """The art meshes of every area of spec.ART (docs/ARCHITECTURE.md, Hand-made art): drawn over what they replace, in the game's axes, and the town's one occlusion map, the
     maps of all their pieces packed together (town/art.py atlas), written to build/art/town_ao.dds for `dlt.write` to put beside the town file."""
-    pieces = [(name, [w for m in meshes for w in art.window_meshes(m, spec.WINDOWS["join"])], ao) for name, meshes, ao in art_pieces()] + made     # one mesh a window; `made`: the rocks, the stairs and the quay (rock_art, stone_art)
+    pieces = [(name, indoors.of_meshes([w for m in meshes for w in art.window_meshes(m, spec.WINDOWS["join"])]), ao) for name, meshes, ao in art_pieces()] + made     # one mesh a window; `made`: the rocks, the stairs and the quay (rock_art, stone_art)
     night = [lit for name, meshes, _ao in pieces for lit in art.night_glass(name, meshes)]      # in the order of atlas's meshes
     rows, meshes = art.atlas(pieces)
     kept = [m.role != M.ROLE_ID["grass"] for m in meshes]                    # the art's ground is terrain (art_ground)

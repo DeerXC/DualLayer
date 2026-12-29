@@ -1,0 +1,62 @@
+"""What a room is made of (docs/DESIGN.md 6.12): plaster and wood that look into a room take the roles of indoors, limewash and wood_in, whoever built them. WHY by the place: the
+plaster of a house carries runs of rain and bare patches wherever its occlusion map is dark, which outdoors is under a ledge and in a room is every wall: smoke on all of them.
+"""
+import numpy as np
+
+from island import mesh as M, spec
+from island.solids.rooms import entered_rooms
+from .materials import hex_colour
+
+ROLE = {M.ROLE_ID["plaster"]: M.ROLE_ID["limewash"], M.ROLE_ID["wood"]: M.ROLE_ID["wood_in"]}
+
+SPOTS = np.array([(a, b, 8 - a - b) for a in range(9) for b in range(9 - a)]) / 8.0 * 0.96 + 0.04 / 3.0      # the points of a triangle that are asked, none on its edge
+
+
+def inside(tris, normals):
+    """Which triangles (n, 3, 3) look into a room: some point just before them lies within its walls and over its floor. WHY not their middle: a wall goes on under the floor and
+    over the ceiling, and of its two triangles one stayed as it was."""
+    out = np.zeros(len(tris), bool)
+    for weights in SPOTS:
+        x, y, z = (np.einsum("k,nkd->nd", weights, tris) + normals * spec.INDOORS["before"]).T
+        for r in entered_rooms():
+            out |= (x > r.x0) & (x < r.x1) & (y > r.y0) & (y < r.y1) & (z > r.floor) & (z < r.floor + spec.INDOORS["high"])
+    return out
+
+
+def washed(colour):
+    """The colour of a wall under the pale wash of the rooms: its own, moved a part of the way to the wash."""
+    part = spec.INDOORS["part"]
+    return (1.0 - part) * np.asarray(colour, float) + part * np.asarray(hex_colour(spec.INDOORS["wash"]))
+
+
+def of_meshes(meshes):
+    """Meshes of art (art.ArtMesh) with what looks into a room as meshes of their own."""
+    out = []
+    for m in meshes:
+        role = ROLE.get(m.role)
+        if role is None:
+            out.append(m)
+            continue
+        tris = m.positions[m.indices]
+        within = inside(tris, m.normals[m.indices].mean(axis=1))
+        if not within.any():
+            out.append(m)
+            continue
+        if not within.all():
+            out.append(m._replace(indices=m.indices[~within]))
+        out.append(m._replace(indices=m.indices[within], role=role, albedo=tuple(washed(m.albedo)) if role == M.ROLE_ID["limewash"] else m.albedo))
+    return out
+
+
+def of_triangles(tris, roles, colours):
+    """(roles, colours) of the triangles drawn by the generators, those in a room with the roles of indoors."""
+    n = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+    roles, colours = np.array(roles), np.array(colours, float)
+    within = inside(tris, n)
+    for was, role in ROLE.items():
+        on = within & (roles == was)
+        if role == M.ROLE_ID["limewash"]:
+            colours[on] = washed(colours[on])
+        roles[on] = role
+    return roles, colours

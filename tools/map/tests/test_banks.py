@@ -9,6 +9,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from island import land as L, mesh as M, terrain as T  # noqa: E402
+from shapely.geometry import box  # noqa: E402
 from island.parts import banks  # noqa: E402
 
 
@@ -44,6 +45,14 @@ class Banks(unittest.TestCase):
         t, tris = world(3.0)
         tris[..., 0] = np.where((tris[..., 2] > 1.0) & (tris[..., 0] < 2.0), 2.8, tris[..., 0])      # 59 degrees
         self.assertFalse(banks.bank_faces(tris, t).any())
+
+    def test_a_face_with_nothing_built_near_is_bare_rock(self):
+        t, tris = world(3.0)
+        t['cut_walls'] = []
+        face = banks.bank_faces(tris, t)
+        for off, wanted in ((0.5 * L.BANKS['held'], True), (3.0 * L.BANKS['held'], False)):
+            house = dict(poly=box(1.0 + off, -3.0, 6.0 + off, 3.0))
+            np.testing.assert_array_equal(banks.held(tris, face, t, [house]), face & wanted)
 
     def test_the_harbour_is_left(self):
         t, tris = world(3.0)

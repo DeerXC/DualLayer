@@ -2,7 +2,8 @@
 (rockskin.py) has room before it, the ground is a wall: its face is laid stone and its brim carries a coping.
 
     bank_faces  which triangles of the ground are such a face
-    lay_coping  the slabs along the brims of those faces
+    held        which of them are walls: the others, with no house and no wall near, are bare rock
+    lay_coping  the slabs along the brims of the walls
 
 WHY the face and not the map of the kinds: that map is laid on the ground from above, so a sheer face lies in one line of it, and one texel of grass or earth was
 drawn down the whole height as a stripe. The shape, the ways and the collider stay as they are. The numbers are land.BANKS.
@@ -68,6 +69,23 @@ def large(tris, face, steep, c):
     out = np.zeros(len(tris), bool)
     good = (area >= c['area']) & (top - low >= c['high']) & (sheer >= c['sheer']) & (bend <= c['bend'])
     out[k[f[good[piece]]]] = True
+    return out
+
+
+def held(tris, face, t, blds):
+    """Which triangles of the faces are laid stone: those of a piece that comes within `held` m of a house or of a wall of a cut. WHY: a wall in a slope with nothing to hold and
+    nothing to join read as a mistake; the same face as bare rock belongs to the hill."""
+    k = np.flatnonzero(face)
+    out = np.zeros(len(tris), bool)
+    if not len(k):
+        return out
+    _, corner = np.unique(np.round(tris[k].reshape(-1, 3), 3), axis=0, return_inverse=True)
+    corner = corner.reshape(-1, 3)
+    graph = coo_matrix((np.ones(3 * len(k)), (np.repeat(np.arange(len(k)), 3), len(k) + corner.ravel())), shape=(len(k) + corner.max() + 1,) * 2)
+    piece = connected_components(graph, directed=False)[1][:len(k)]
+    built = shapely.union_all([b['poly'] for b in blds] + [LineString(np.array(w['p'])[:, :2]) for w in t['cut_walls']])
+    near = shapely.distance(shapely.points(tris[k].mean(axis=1)[:, :2]), built) < L.BANKS['held']
+    out[k] = np.bincount(piece, near)[piece] > 0
     return out
 
 
