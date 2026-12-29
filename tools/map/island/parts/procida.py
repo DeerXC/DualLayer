@@ -274,13 +274,15 @@ def lane_arch(mesh, a):
     def at(u, v, z):
         return np.array([*(o + t * u + n * v), z])
 
-    with mesh.part('plaster'):
-        if a['kind'] == 'wall':
-            fl, fr, br, bl = a['plan']
-            for (p, q, want, c) in ((fl, fr, -n3, tone(col, G['lane_arch']['shade'])), (bl, br, n3, col)):
-                out_quad(mesh, (*p, a['zbot']), (*q, a['zbot']), (*q, top), (*p, top), c, want)
+    if a['kind'] == 'wall':                                                                  # of laid stone: in a pale plaster of its own it stood between two houses as a strip of light
+        fl, fr, br, bl = a['plan']
+        with mesh.part('masonry'):
+            for (p, q, want, c) in ((fl, fr, -n3, G['lane_arch']['shade']), (bl, br, n3, 0.9)):
+                out_quad(mesh, (*p, a['zbot']), (*q, a['zbot']), (*q, top), (*p, top), tone(P['stone'], c), want)
+        with mesh.part('plaster'):
             out_quad(mesh, (*fl, top), (*fr, top), (*br, top), (*bl, top), tone(P['flat'], 1.05), up, k=0.9)
-            return
+        return
+    with mesh.part('plaster'):
         spring, r = a['spring'], a['r']
         pts = arc(0.0, spring, r, 14)
         for v, want in ((0.0, -n3), (depth, n3)):                                           # the two faces: the wall over the curve and beside it, into the houses

@@ -206,15 +206,7 @@ def plinth(mesh, H, b, zbot, door=None, level=False, stone_face=True, ways=None)
     stone = spec.PLAIN['base']['colour']
     ledge = tone(stone, p['ledge'])
     segs = plinth_line(H, b, zbot, door, level) if stone_face else ()
-    with mesh.part('masonry', False):
-        for k, (w0, f0, w1, f1, g0, g1, t0, t1, _d) in enumerate(segs):
-            mesh.quad((*f0, zbot), (*f1, zbot), (*f1, t1), (*f0, t0), stone, 0, 0.7)
-            mesh.quad((*f0, t0), (*f1, t1), (*w1, t1), (*w0, t0), ledge, 0, 0.7)
-            nxt = segs[(k + 1) % len(segs)]
-            if np.allclose(nxt[0], w1) and abs(nxt[6] - t1) > 1e-3:              # the top steps here (the door): a cheek closes it
-                lo, hi = min(t1, nxt[6]), max(t1, nxt[6])
-                mesh.quad((*w1, lo), (*f1, lo), (*f1, hi), (*w1, hi), stone, 0, 0.7)
-                mesh.quad((*f1, lo), (*w1, lo), (*w1, hi), (*f1, hi), stone, 0, 0.7)
+    plinth_courses(mesh, segs, zbot)
     tops, faces = foot(H, b, zbot)
     r = land.RUBBLE
 
@@ -236,6 +228,67 @@ def plinth(mesh, H, b, zbot, door=None, level=False, stone_face=True, ways=None)
         for quads, colour in rubble(H, b):
             for q in quads if clear(quads[0]) else ():
                 mesh.quad(*q, colour, 0, 0.9)
+
+
+def plinth_courses(mesh, segs, zbot, kept=None, stone=spec.PLAIN['base']['colour']):
+    """The stones of the segments of plinth_line in dry stone, from `zbot` up: a face, the ledge from its top back to the wall, and a cheek where the top steps or, with
+    `kept` (a truth value a segment), beside one that is left out."""
+    ledge = tone(stone, land.PLINTH['ledge'])
+    tops = [seg[6:8] if kept is None or kept[k] else (zbot, zbot) for k, seg in enumerate(segs)]
+    with mesh.part('masonry', False):
+        for k, (w0, f0, w1, f1, *_rest) in enumerate(segs):
+            t0, t1 = tops[k]
+            if max(t0, t1) > zbot:
+                mesh.quad((*f0, zbot), (*f1, zbot), (*f1, t1), (*f0, t0), stone, 0, 0.7)
+                mesh.quad((*f0, t0), (*f1, t1), (*w1, t1), (*w0, t0), ledge, 0, 0.7)
+            nxt = (k + 1) % len(segs)
+            if np.allclose(segs[nxt][0], w1) and abs(tops[nxt][0] - t1) > 1e-3:
+                lo, hi = sorted((t1, tops[nxt][0]))
+                mesh.quad((*w1, lo), (*f1, lo), (*f1, hi), (*w1, hi), stone, 0, 0.7)
+                mesh.quad((*f1, lo), (*w1, lo), (*w1, hi), (*f1, hi), stone, 0, 0.7)
+
+
+def hill_feet(mesh, t, blds, faces):
+    """The stone at the foot of the houses that were cut into the hill (world.on_plinth says which are not), where the ground beside a wall lies over the floor
+    inside: the plaster met the lane in a ruled line there. Up to the floor such a house has the base course of its art. A segment stands only before a
+    wall that is drawn (`faces`, drawn.Faces): not over a door, an arch, a window, or where another house stands. The top of a run is one straight line that goes with
+    the ground, as the wall beside a stair does; rejected: the level courses of plinth_line, which beside a flight stood as a row of loose slabs. Returns how many stand."""
+    p, H, n = land.PLINTH, t['Hc'], 0
+    solid = [b['poly'] for b in blds]
+    backs = [dict(t=tuple(a['t']), c=tuple(a['o'] + a['n'] * a['depth'] / 2 + a['t'] * (a['sides'][1] - a['sides'][0]) / 2), front=tuple(-a['n']), w=a['gap'] + sum(a['sides']), d=a['depth'],
+                  pad=blds[0]['pad']) for a in t['arches'] if a['kind'] != 'wall']                        # the houses over the lanes stand on the quay as their neighbours do
+    for b in [b for b in blds if not b.get('plinth')] + backs:
+        segs = [list(seg) for seg in plinth_line(H, b, None)]
+        kept = []
+        for (w0, f0, w1, f1, g0, g1, *_rest) in segs:
+            mid, out = (f0 + f1) / 2, (f0 - w0) + (f1 - w1)
+            out = out / max(np.linalg.norm(out), 1e-9)
+            meets = max(g0, g1) > b['pad'] + p['slack'] and not any(q.contains(Point(mid + out * 0.05)) for q in solid)
+            for z in np.linspace(min(g0, g1) + 0.1, max(g0, g1) + p['over'], 4) if meets else ():
+                met = faces.first((*(mid + out * p['before']), z), (*-out, 0.0), p['before'] + p['out'] + p['flat'])
+                meets = meets and met is not None and met > p['before']
+            kept.append(meets)
+        k = 0
+        while k < len(segs):                                                      # the runs, each along one wall
+            e = k
+            along = segs[k][3] - segs[k][1]
+            while e < len(segs) and kept[e] and np.linalg.norm(segs[e][3] - segs[e][1] - along) < 1e-6:
+                e += 1
+            if 0 < e - k < p['run'] or e > k and max(max(seg[4:6]) for seg in segs[k:e]) < b['pad'] + p['least']:      # no stub of a few stones, nor a second foot before that of the art
+                kept[k:e] = [False] * (e - k)
+            elif e > k:
+                ground = np.array([segs[k][4]] + [seg[5] for seg in segs[k:e]])
+                at = np.arange(len(ground))
+                line = np.polyval(np.polyfit(at, ground, 1), at)
+                line += (ground - line).max() + p['over']
+                for q, seg in enumerate(segs[k:e]):
+                    seg[6:8] = line[q], line[q + 1]
+            k = max(e, k + 1)
+        if any(kept):
+            n += sum(kept)
+            low = min(min(seg[4], seg[5]) for seg, k in zip(segs, kept) if k)
+            plinth_courses(mesh, segs, low - p['sunk'], kept, tone(P['stone'], 0.95))      # the stone of the walls of the lanes beside it
+    return n
 
 
 def foot(H, b, zbot):

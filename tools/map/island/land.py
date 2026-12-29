@@ -384,6 +384,7 @@ FLOWERS = dict(
     # by hand, on bare walls: (kind, x, y, z of the foot, the way the wall faces in degrees from x, size, the colour of the flowers)
     placed=(('ivy', 1.42, -3.9, 10.2, -4.9, 0.8, 0),        # the gable at the west end of the market square, over the steps
             ('ivy', 18.02, -19.0, 2.0, 178.3, 0.75, 0),       # the wall beside the quay's stair
+            ('ivy', 12.27, -12.6, 6.0, 0.0, 1.0, 0),          # the bare end over the sea stair
             ('ivy', -40.9, 9.08, 24.3, 90.0, 1.0, 0)),       # the foot of the church's north wall
     # borders of low plants along the foot of a rock or a wall: `line` where it runs, `kinds` drawn from in turn with their colour of flowers; one plant in
     # each `every` m, moved up to `wander` m, one in `gap` left out, so the row is no hedge. None stands in a way (its stem `way` m from the edge), within `find` m of a find, in a
@@ -527,8 +528,11 @@ UNDER_HOUSE = dict(front=1.2, rim=0.75, sill=0.6, hump=0.3)
 # step of `door` m to each side of the door's middle. Where the ground lies more than `deep` m under the floor the house stands over a drop, on a foot of the same stone
 # up to `deep` m under the floor, `rock_out` m out at its top and leaning out `rock_batter` m for a metre down, at most `rock_max` m out (under 1.2 m, the reach of houses.wall_foot, so its foot is
 # under the ground) (houses.plinth). Its colour is the base course's (spec.PLAIN base), its ledge `ledge` times as bright, its foot `foot` times; no foot within `way` m of the edge of a way, where its wall stands.
+# A house that was cut into the hill has a foot of stone where the ground beside a wall lies over its floor (houses.hill_feet): asked of the drawn wall by a ray from `before` m off the stone,
+# the wall not deeper than `flat` m behind the stone's back; `run` segments together or none, and none where the ground stays under `least` m over the floor; its top at least `over` m over the ground, its foot `sunk` m under the ground.
 PLINTH = dict(height=0.6, rise=0.6, slack=0.15, out=0.12, step=0.5, door=0.7, deep=2.5, rock_out=0.35, rock_batter=0.08, rock_max=1.0,
-              ledge=1.12, foot=0.92, way=0.32)
+              ledge=1.12, foot=0.92, way=0.32,
+              before=0.05, flat=0.07, sunk=0.3, run=5, over=0.5, least=1.5)
 # where a lane crosses a flight that climbs on through it: beside the flight the lane falls to the treads over `ease` m (carve.ease_crossings)
 CROSSING = [dict(flight='seastair', lane='lowlane', ease=1.5)]
 # where a way passes a house closer than that margin, the cut dug a slot between the way's edge and the wall, metres under the way; ground within `way` m of the edge
