@@ -916,6 +916,29 @@ void TestCollider()
             CHECK(Near(at, over < 0.12f ? 0.0f : over, 1e-5f));
         }
     }
+    // a stone laid 1.4 cm over the level floor carries the foot and is no tread; one 8 cm over it is none of its floor
+    {
+        town::TownData paved = t;
+        paved.polygons[0].states = dl::scene::kAllStates;
+        paved.polygons[0].kind = town::Kind::Footing;
+        paved.materials[paved.polygons[0].material].name = "paving trodden";
+        CHECK(paved.BuildFooting().TriangleCount() == 0);
+        const town::TriMesh laid = paved.BuildFooting(true);
+        CHECK(laid.TriangleCount() == 2);
+        for (const float under : {0.014f, 0.08f})
+        {
+            town::TriMesh ground;
+            ground.Add({-1.0f, -under, -1.0f}, {-1.0f, -under, 1.0f}, {1.0f, -under, 1.0f});
+            ground.Add({-1.0f, -under, -1.0f}, {1.0f, -under, 1.0f}, {1.0f, -under, -1.0f});
+            ground.Build();
+            town::Moments moments(&ground);
+            moments.SetFooting(nullptr, &laid);
+            float at = -1.0f;
+            CHECK(!moments.TreadAt(0.0f, 0.0f, 1.0f, -1.0f, at));
+            CHECK(moments.FootFloorAt(0.0f, 0.0f, 1.0f, -1.0f, dl::scene::kStateEvening, at));
+            CHECK(Near(at, under < 0.05f ? 0.0f : -under, 1e-5f));
+        }
+    }
     t.polygons[0].states = dl::scene::kIntact;
     {
         const std::array<town::TriMesh, dl::scene::kStateCount> props = t.BuildProps();

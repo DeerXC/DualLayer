@@ -7,6 +7,7 @@
 material	stone	stone	
 material	masonry	stone	the top of a wall
 material	paving	stone	
+material	paving trodden	-	the floor for the feet over stones and planks: the drawn ones under it are heard
 material	block	stone	the lintel's block
 material	rock	stone	
 material	plaster	stone	a floor of mortar, a flat roof

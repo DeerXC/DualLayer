@@ -60,13 +60,13 @@ TownSession::TownSession(Window& window, Gpu& gpu, Config& config, Camera& camer
                          const town::TownData& town)
     : m_window(window), m_gpu(gpu), m_config(config), m_camera(camera), m_adapter(adapter), m_town(town),
       m_island(town.BuildMesh(town::TownData::kBase)),
-      m_props(town.BuildProps()), m_footing(town.BuildFooting()), m_moments(&m_island, m_props),
+      m_props(town.BuildProps()), m_footing(town.BuildFooting()), m_laid(town.BuildFooting(true)), m_moments(&m_island, m_props),
       m_hud(std::make_unique<OverlayBatch>())
 {
     DL_LOG_INFO("Main", "town solid: %d triangles; props %d in the evening, %d after the storm, %d at noon, %d in the festival night",
                 m_island.TriangleCount(), m_props[scene::kStateEvening].TriangleCount(), m_props[scene::kStateStorm].TriangleCount(),
                 m_props[scene::kStateNoon].TriangleCount(), m_props[scene::kStateFestival].TriangleCount());
-    m_moments.SetFooting(&m_footing);
+    m_moments.SetFooting(&m_footing, &m_laid);
     m_sail = m_gpu.models.Sail(); // of a shot that asks for one (main.cpp --shots)
     ApplyPlayerConfig(m_config, m_player);
     m_viewDistance = FollowSettingsFrom(m_config).distance; // the wheel's distance starts at [camera] view_distance

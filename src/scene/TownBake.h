@@ -56,12 +56,13 @@ inline TriMesh TownData::BuildMesh(int state) const
     return mesh;
 }
 
-inline TriMesh TownData::BuildFooting() const
+inline TriMesh TownData::BuildFooting(bool laid) const
 {
     TriMesh mesh;
     for (const Polygon& p : polygons)
     {
-        for (int k = 1; p.kind == Kind::Footing && k + 1 < p.count; ++k)
+        const bool asked = p.kind == Kind::Footing && (materials[p.material].name.rfind("paving", 0) == 0) == laid;
+        for (int k = 1; asked && k + 1 < p.count; ++k)
         {
             mesh.Add(vertices[p.first], vertices[p.first + static_cast<std::uint32_t>(k)],
                      vertices[p.first + static_cast<std::uint32_t>(k + 1)]);

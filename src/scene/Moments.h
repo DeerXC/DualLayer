@@ -238,10 +238,11 @@ class Moments
         return found;
     }
 
-    /// The treads of the stairs (TownData::BuildFooting; null: none). They must outlive this.
-    void SetFooting(const TriMesh* treads)
+    /// The treads of the stairs, and the stones laid on a level floor (TownData::BuildFooting; null: none). They must outlive this.
+    void SetFooting(const TriMesh* treads, const TriMesh* laid = nullptr)
     {
         m_footing = treads;
+        m_laid = laid;
     }
     /// The tread at (x, z) between y1 and y0; false where there is no stair.
     bool TreadAt(float x, float z, float y1, float y0, float& y) const
@@ -250,12 +251,22 @@ class Moments
     }
     /// The floor for a foot: the tread where there is one, else FloorAt. The ramp that the body walks comes up through
     /// the back of each tread by less than kOverTread and is not stood on; what lies higher (a stone on the stair) is.
+    /// On the level a laid stone up to kLaidOver above the floor carries the foot. It is no tread: she walks it as the flat.
     bool FootFloorAt(float x, float z, float y1, float y0, int state, float& y) const
     {
         float tread = 0.0f;
         if (!TreadAt(x, z, y1, y0, tread))
         {
-            return FloorAt(x, z, y1, y0, state, y);
+            if (!FloorAt(x, z, y1, y0, state, y))
+            {
+                return false;
+            }
+            float stone = 0.0f;
+            if (m_laid != nullptr && m_laid->HighestBelow(x, z, y + kLaidOver, y, stone))
+            {
+                y = stone;
+            }
+            return true;
         }
         if (!FloorAt(x, z, y1, y0, state, y) || y < tread + kOverTread)
         {
@@ -266,6 +277,7 @@ class Moments
 
   private:
     static constexpr float kOverTread = 0.12f; ///< UNITS: metres: more than half a riser
+    static constexpr float kLaidOver = 0.05f;  ///< UNITS: metres: the highest paving over its floor, and room
     static bool IsState(int state)
     {
         return state >= 0 && state < scene::kStateCount;
@@ -273,6 +285,7 @@ class Moments
 
     const TriMesh* m_island = nullptr;
     const TriMesh* m_footing = nullptr;
+    const TriMesh* m_laid = nullptr;
     std::array<const TriMesh*, scene::kStateCount> m_props{};            ///< [state]: its solid props
     std::array<std::vector<const TriMesh*>, scene::kStateCount> m_extra; ///< [state]: the solids of the things, and the props
 };

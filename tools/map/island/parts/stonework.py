@@ -10,9 +10,11 @@ from ..shade import at_corners
 
 
 class Heap:
-    """Triangles with a normal at each corner, a family (land.STONES) and a tone each; `dim`: what a corner's shade is multiplied by, for an edge too fine for the rays."""
+    """Triangles with a normal at each corner, a family (land.STONES) and a tone each; `dim`: what a corner's shade is multiplied by, for an edge too fine for the rays.
+    `trod`: the tops that a foot stands on, as triangles that close the joints (the town file's laid footings)."""
 
     def __init__(self):
+        self.trod = []
         self.tris, self.normals, self.dims, self.family, self.tone = [], [], [], [], []
 
     def add(self, tris, normals, family, tone, dims=None):

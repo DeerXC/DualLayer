@@ -91,6 +91,9 @@ def paver(heap, shape, c, plane, q, family, tone, rng):
     tilt = rng.uniform(-q['uneven'], q['uneven'], 2)
     top = lambda p: g0 + (gx + tilt[0]) * (p[:, 0] - c[0]) + (gy + tilt[1]) * (p[:, 1] - c[1]) + q['over']
     n = unit((-gx - tilt[0], -gy - tilt[1], 1.0))
+    for p in shapely.get_parts(shapely.constrained_delaunay_triangles(shape.buffer(q['joint'] / 2, join_style='mitre'))):      # a sole bridges a joint
+        p = np.asarray(p.exterior.coords)[:3]
+        heap.trod.append(np.c_[p, top(p)])
     inner = shape.simplify(0.01).buffer(-q['worn'], join_style='mitre')
     if inner.geom_type != 'Polygon' or inner.is_empty or len(inner.exterior.coords) != len(pts) + 1:
         inner = Polygon(c + (pts - c) * 0.95)
@@ -459,6 +462,8 @@ def timber_pier(heap, q, rng):
     for a, b in ((g0 - 0.6, x0 - 1.24), (x0 + 1.24, g1 + 0.6)):                              # and up to the paving beside them
         heap.box(((*on_face((a + b) / 2, -0.12), spec.QUAY_Z - 0.03), np.eye(3)), (b - a, 0.5, 0.07), 'quay', q['bed'])
     y, far = y0, y0 - spec.PIER_LEN - 0.2
+    west, east, z = x0 - 1.2, x0 + 1.2, spec.QUAY_Z + 0.012                                      # the planks as one floor for the feet: the middle of their tops
+    heap.trod += [np.array([(west, y, z), (east, y, z), (east, far, z)]), np.array([(west, y, z), (east, far, z), (west, far, z)])]
     while y - k['plank'][0] > far:
         deep = min(rng.uniform(*k['plank']), y - far)
         left, right = (1.2 + rng.uniform(*k['ends']) for _ in range(2))
@@ -562,7 +567,7 @@ def crane(heap, q, rng):
 
 
 def quayside_of(t, blds, taken):
-    """The quay's edge and floor as stones: (triangles, normals, shades of the corners, family of each, tone of each), as flights.stairs_of; `taken`: what stands on the quay (Polygons)."""
+    """The quay's edge and floor as stones: (triangles, normals, shades of the corners, family of each, tone of each), as flights.stairs_of, and the tops that a foot stands on; `taken`: what stands on the quay (Polygons)."""
     q = spec.QUAYSIDE
     heap, rng = Heap(), seeded('the edge of the quay')
     relief = Relief(t, (min(q['x'][0], spec.MOLE[0][0]) - 3.0, min(y for _x, y in spec.MOLE) - 3.0, max(x for x, _y in spec.MOLE) + 3.0, T.quay_face(11.0) + q['inland'] + 0.5), L.STONE_SHADE['cell'])
@@ -588,4 +593,4 @@ def quayside_of(t, blds, taken):
     shed_roofs(heap, blds, [s for s, high in taken if abs(high - spec.SHEDROOF_Z) < 0.5 and s.area < 6.0], q, rng)
     roof_stair_sides(heap, t, q)
     tris, normals, dims, family, tone = heap.arrays()
-    return tris, normals, corner_shade(relief, tris, normals, dims), family, tone
+    return tris, normals, corner_shade(relief, tris, normals, dims), family, tone, np.array(heap.trod)

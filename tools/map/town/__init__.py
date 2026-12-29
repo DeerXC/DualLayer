@@ -302,6 +302,8 @@ def make_town(record=None):
     soup.add(ov, mats.many(orole, oc), np.select([osolid == M.COLLIDER, osolid == 1], [dlt.COLLIDER, dlt.SOLID], dlt.OVERLAY))
     soup.add(rock_v, mats.many([M.ROLE_ID["rock"]], [M.P["rock"]])[0], dlt.COLLIDER)     # the rocks: they stop the body and the camera
     soup.add(np.concatenate([footings(t, sh.plan), beacon.stair_feet()]), ground, dlt.FOOTING)
+    # the stones and planks that lie 1 to 2 cm over the floor the body walks: its feet sank into them. The material's name tells them from treads.
+    soup.add(quay[5], mats.plain('paving trodden', hex_colour(P.GROUND['quay'])), dlt.FOOTING)
     sea(mats, soup)
     drawn = np.concatenate([drawn, walls])
     face = banks.bank_faces(drawn, t)
@@ -346,7 +348,7 @@ def make_town(record=None):
     out.yaw, out.pitch = first_frame()
     out.plan = plan_of(t, V, kinds, is_rock)
     out.rules = rules.cooked()                                         # the rules of the day (docs/DESIGN.md 3.14), read by src/scene/Ledger.h
-    art_of(out, mats, [rock_art(rock, skin, t["Hc"]), stone_art('island stairs', *stairs), stone_art('island quay', *quay), stone_art('lighthouse stair', *light), stone_art('sea gate', *sea_gate), *ferry_art()])
+    art_of(out, mats, [rock_art(rock, skin, t["Hc"]), stone_art('island stairs', *stairs), stone_art('island quay', *quay[:5]), stone_art('lighthouse stair', *light), stone_art('sea gate', *sea_gate), *ferry_art()])
     of_the_night(out, mats, t, sh.by_moment)
     ferries(out, mats)                                                 # after the plan: the map on paper is the island's, without a ship
     plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()) + planting.borders(t, blds) + planting.falls(t) + planting.ledges(t))

@@ -466,6 +466,7 @@ class TownSession
     town::TriMesh m_island;  ///< the solid of the town, the same in all prop states (their base)
     std::array<town::TriMesh, scene::kStateCount> m_props; ///< [state]: its solid props (docs/DESIGN.md 12.1)
     town::TriMesh m_footing; ///< the treads of the stairs, for the feet of the figure alone (Moments::FootFloorAt)
+    town::TriMesh m_laid;    ///< the paving over the level floors, likewise
     town::Moments m_moments; ///< the four states: the island and the props, with the things as they are now
     Player m_player;
     town::Things m_things;   ///< the things that change: opened before the storm, as the storm night shows them after it (scene/Things.h)
