@@ -396,6 +396,7 @@ float4 ScenePS(VSOut input, bool solid)
         surface.position = input.worldPosition;
         surface.normal = n;
         surface.relief = float3(0.0, 0.0, 0.0);
+        surface.room = 0.0;
         // the style: the stone painted by hand and damp near the water (the city only: what keeps its own colour is left as it is)
         surface.own = OwnColour(input.tone.rgb);
         surface.albedo = city ? CityAlbedo(input.tone.rgb, input.worldPosition, n, style) : input.tone.rgb;
@@ -450,6 +451,7 @@ float4 ScenePS(VSOut input, bool solid)
         }
         surface.glow = input.knobs.w;
         // the pale walls of a room throw the light on to each other: the bake, which counts the sky alone, left them as black as a shed
+        surface.room = kind == PAINT_LIMEWASH ? PAINT_ROOM_HUE : 0.0;
         const float seen = kind == PAINT_LIMEWASH ? lerp(open, 1.0, PAINT_ROOM_LIGHT) : open;
         surface.occlusion = input.uv.x >= 0.0 ? OcclusionSteps(seen, styleArt.y, styleArt.z, styleArt.w) : 1.0;
         surface.rim = city ? styleToon.w : 1.0;

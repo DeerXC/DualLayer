@@ -21,6 +21,7 @@
 #define PAINT_SCULPTED 8      // rock with maps of its own (rockface.hlsli SculptedPaint)
 #define PAINT_LIMEWASH 9      // the walls of the rooms
 #define PAINT_ROOM_LIGHT 0.6f // the part of the shade of a limewashed wall that the light from the other walls takes away
+#define PAINT_ROOM_HUE 0.75f  // ... and the part of the sky's hue (surface.hlsli RoomLight)
 #define PAINT_FAR 0.13f       // UNITS: metres: a pixel this wide on the surface sees no paint
 #define PAINT_HAND 0.15f      // UNITS: metres: how far above and below a point of plaster the occlusion map is read
 #define PAINT_TILE_WIDE 0.21f // UNITS: metres: a tile of a roof along the eave ...

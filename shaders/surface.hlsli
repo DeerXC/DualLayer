@@ -8,6 +8,8 @@
 #ifndef DL_SURFACE_HLSLI
 #define DL_SURFACE_HLSLI
 
+#define ROOM_HUE float3(1.08, 1.0, 0.87) // TUNE: the hue of the light that the pale walls of a room hand on
+
 struct Surface
 {
     float3 position;
@@ -26,6 +28,7 @@ struct Surface
     float joint;     // the share of it in a joint of a paving, where more of the rain stands (ground.hlsli GroundAlbedo)
     bool glass;      // a window's pane, which mirrors the sky where it is not lit
     float band;      // 0 .. 1: on a pane, the slanted shine (GlassBand)
+    float room;      // how far the sky's light has lost its hue between the walls of a room (RoomLight), 0 outdoors
 };
 
 // The stone of the city: blocks of about 0.7 m that are a little uneven, with moss on what looks up, then painted by hand and damp near the water.
@@ -80,6 +83,7 @@ Surface GroundSurface(float3 p, float3 n, float3 albedo, float ndlWidth, bool ci
     s.position = p;
     s.normal = n;
     s.relief = float3(0.0, 0.0, 0.0);
+    s.room = 0.0;
     s.albedo = albedo;
     s.own = OwnColour(albedo);
     if (city)
@@ -177,6 +181,14 @@ float3 FilmShade(Surface s, float3 v, float3 shaded, float film, float left)
     return lerp(shaded * (1.0 - RAIN_FILM_DARK * film), sky, mirror) + FilmLamps(s.position, s.normal, v) * (mirror * s.occlusion);
 }
 
+// The light of the sky on the wall of a room. It comes in at a few windows and goes from wall to wall, so every wall gets the light of all of them, in the hue of the pale wash:
+// with the sky's own hue on each side, one wall of an evening's room was pink and the next violet.
+float3 RoomLight(float3 skyLight, float room)
+{
+    const float3 luma = float3(0.2126, 0.7152, 0.0722);
+    return lerp(skyLight, dot(skyLight, luma) / dot(ROOM_HUE, luma) * ROOM_HUE, room);
+}
+
 // The light the surface sends to the eye, before the air (ThroughAir). `sun`: what the shadow, the clouds and the contact shadow leave of the sun there. The debug
 // views of gradeParams.z leave a light out (1 the shadow, 2 the lamps) or keep only the lamps (4).
 float3 SurfaceShade(Surface s, out float sun)
@@ -194,6 +206,7 @@ float3 SurfaceShade(Surface s, out float sun)
     const float3 above = lerp(skyUp, skyFlat.rgb, saturate((n.y - 0.9) * 10.0) * (1.0 - own));
     float3 skyLight = lerp(skyDown, above, n.y * 0.5 + 0.5) * ambient * s.occlusion;
     skyLight = SkySide(skyLight, n, l, fogColor, skyZenith.rgb, lampLight.w);
+    skyLight = RoomLight(skyLight, s.room);
     const float diffuse = saturate(dot(n, l));
     // wet stone in the rain of the storm night (6.11): darker, with a sheen, and it reflects the sky; not where the thing glows (styleMore.z is 0 in the dry sets of light)
     const float wetness = RainWetness(n.y, styleMore.z) * s.open * (1.0 - saturate(s.glow));
