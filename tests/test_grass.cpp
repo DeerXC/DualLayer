@@ -158,14 +158,11 @@ void TestTown()
     std::string error;
     CHECK(town.Load("data/town.dlt", error));
     CHECK(town.grass.tufts.size() > 4000 && town.grass.tufts.size() < 20000); // the budget of DESIGN 6.13
-    std::size_t wild = 0;
     for (const dl::GrassTuft& t : town.grass.tufts)
     {
         const float n = std::sqrt(static_cast<float>(t.normal[0] * t.normal[0] + t.normal[1] * t.normal[1] + t.normal[2] * t.normal[2])) / 127.0f;
         CHECK(std::fabs(n - 1.0f) < 0.02f && t.normal[1] > 0 && t.foot[1] > 1.0f && t.radius > 0);
-        wild += (t.seed & dl::kGrassWild) != 0;
     }
-    CHECK(wild > 40 && wild < 400);
     for (const dl::BatchCell& cell : dl::GrassCells(town.grass))
     {
         CHECK(cell.hi[0] - cell.lo[0] < 12.0f && cell.hi[2] - cell.lo[2] < 12.0f); // the squares of 8 m and what leans out of them

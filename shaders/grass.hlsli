@@ -11,10 +11,8 @@
 #ifndef DL_GRASS_HLSLI
 #define DL_GRASS_HLSLI
 
-#define GRASS_EARS 0x1000000u // KEEP IN SYNC: render/Grass.h kGrassEars, kGrassBed, kGrassWild, kGrassRadius
+#define GRASS_EARS 0x1000000u // KEEP IN SYNC: render/Grass.h kGrassEars, kGrassBed, kGrassRadius
 #define GRASS_BED 0x2000000u
-#define GRASS_WILD 0x4000000u
-#define GRASS_GROWN 1.7       // on a bed the grass is this much higher after the storm (StormLook)
 #define GRASS_OVER 0.18       // UNITS: metres: a blade may stand this far out on earth or sand, so the line of the edge is broken
 #define GRASS_SUNLIT 3.0      // the lift of a tip is for light up to this many times the colour (the full sun): under a lamp or in the sheen of the rain it would be white
 #define GRASS_RADIUS 0.25
@@ -60,21 +58,13 @@ float4 GrassDraw(uint key)
     return float4(v & 0xffffu) / 65535.0;
 }
 
-// How high the blade at `root` stands (metres), 0 where none does. `out01`: how far out of the middle of its tuft, `draw` a number of its own, `moment` the prop state.
-float GrassHeight(VSGrassIn input, bool ear, float out01, float draw, float3 root, float metres, uint moment)
+// How high the blade at `root` stands (metres), 0 where none does. `out01`: how far out of the middle of its tuft, `draw` a number of its own.
+float GrassHeight(VSGrassIn input, bool ear, float out01, float draw, float3 root, float metres)
 {
     float height = input.foot.w * (ear ? 1.55 + 0.4 * draw : lerp(1.1, 0.72, out01) * (0.8 + 0.4 * draw)) * GrassAlive(input.shape.w, metres, gradeMoment.w);
     if ((input.seed & GRASS_BED) == 0u)
     {
         height *= GroundGrass(root) > -GRASS_OVER ? 1.0 : 0.0;
-    }
-    else if (moment == 1)
-    {
-        height *= (input.seed & GRASS_WILD) != 0u ? 1.0 : GRASS_GROWN;
-    }
-    else if ((input.seed & GRASS_WILD) != 0u)
-    {
-        height = 0.0;
     }
     return height;
 }
@@ -128,7 +118,7 @@ VSGrassOut VSGrass(VSGrassIn input, uint id : SV_VertexID)
     const float3 root = input.foot.xyz + float3(spread.x, -dot(spread, ground.xz) / max(ground.y, 0.3), spread.y);
     const float metres = distance(eye, root);
     const uint moment = StormLook() ? 1 : 0;
-    const float height = GrassHeight(input, ear, out01, b.x, root, metres, moment);
+    const float height = GrassHeight(input, ear, out01, b.x, root, metres);
 
     const float clump = 6.2831853 * input.shape.x;
     const float2 clumpWay = float2(cos(clump), sin(clump));

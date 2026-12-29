@@ -31,14 +31,13 @@ struct GrassTuft
     std::uint8_t lean = 0;      ///< how far, 255 for a radian
     std::uint8_t radius = 0;    ///< how far its roots stand from the foot, 255 for kGrassRadius
     std::uint8_t order = 0;     ///< 255 for 1: far off only the tufts of a small order are drawn
-    std::uint32_t seed = 0;     ///< bits 0 .. 23 the turns of its blades; kGrassEars, kGrassBed, kGrassWild
+    std::uint32_t seed = 0;     ///< bits 0 .. 23 the turns of its blades; kGrassEars, kGrassBed
 };
 static_assert(sizeof(GrassTuft) == 28, "the input layout of the grass (render/ModelsShaders.cpp) and the town file assume 28 bytes a tuft");
 
 constexpr float kGrassRadius = 0.25f;           ///< UNITS: metres
 constexpr std::uint32_t kGrassEars = 1u << 24;  ///< the tuft has ears of seed over its blades
 constexpr std::uint32_t kGrassBed = 1u << 25;   ///< it stands on the top of a thing: the map of the kinds of ground is not asked there
-constexpr std::uint32_t kGrassWild = 1u << 26;  ///< it stands after the storm only
 
 /// The grass of a town: the tufts square by square, and how many each square has.
 struct GrassField
@@ -94,7 +93,7 @@ inline std::vector<BatchCell> GrassCells(const GrassField& field)
         for (std::uint32_t i = first; i < first + count; ++i)
         {
             const GrassTuft& t = field.tufts[i];
-            const float reach = 2.0f * ((t.seed & kGrassBed) != 0 ? 1.7f : 1.0f) * t.height + kGrassRadius; // (an ear stands up to twice as high as the blades, GRASS_GROWN)
+            const float reach = 2.0f * t.height + kGrassRadius; // (an ear stands up to twice as high as the blades, GRASS_GROWN)
             for (int a = 0; a < 3; ++a)
             {
                 cell.lo[a] = i == first ? t.foot[a] - reach : std::min(cell.lo[a], t.foot[a] - reach);

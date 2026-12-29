@@ -40,9 +40,8 @@ class GrassTest(unittest.TestCase):
 
     @classmethod
     def grown(cls, t, doors=()):
-        """The tufts of the ground (those of the square's joints stand apart: `wild`)."""
-        g = grass.tufts(t, cls.blds, cls.heights(t["Hc"]), cls.things, doors)
-        return grass.Tufts(*(a[~g.wild] for a in g))
+        """The tufts of the ground `t`."""
+        return grass.tufts(t, cls.blds, cls.heights(t["Hc"]), cls.things, doors)
 
     def test_the_same_island_gives_the_same_grass(self):
         again = self.grown(self.t)

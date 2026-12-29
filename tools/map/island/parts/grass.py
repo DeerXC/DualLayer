@@ -35,7 +35,6 @@ class Tufts(NamedTuple):
     tone: np.ndarray        # -1 .. 1: how light its clump is
     ears: np.ndarray        # True: a tuft with ears of seed over its blades
     bed: np.ndarray         # True: on the top of a thing (a terrace of the orchard), where the map of the kinds does not say grass
-    wild: np.ndarray        # True: in B only, when no one keeps the place
     seed: np.ndarray        # a whole number for the turns of its blades
     square: np.ndarray      # (n, 2): the square it is drawn with (iy, ix)
 
@@ -200,13 +199,13 @@ def tufts(t, blds, floor, things, doors=()):
     reach, least = g['alone']
     p = p[cKDTree(np.c_[x[p], y[p]]).query_ball_point(np.c_[x[p], y[p]], reach, return_length=True) > least]     # (each counts itself)
     grown = Tufts(np.stack([x, y, z - g['sink']], axis=1)[p], normal[p], np.clip(height, *h['limits'])[p], radius[p], np.arctan2(dy, dx)[p], np.hypot(dx, dy)[p], order[p],
-                  tone[p], ears[p], on_bed[p], np.zeros(len(p), bool), (r[p, 3] * (1 << 24)).astype(np.uint32), cells[p])
-    every = Tufts(*(np.concatenate(both) for both in zip(grown, joints(things), rim_of(t, blds, things, list(doors) + list(g['doors'])))))
+                  tone[p], ears[p], on_bed[p], (r[p, 3] * (1 << 24)).astype(np.uint32), cells[p])
+    every = Tufts(*(np.concatenate(both) for both in zip(grown, rim_of(t, blds, things, list(doors) + list(g['doors'])))))
     return Tufts(*(a[np.lexsort((every.order, every.square[:, 1], every.square[:, 0]))] for a in every))
 
 
-def on_paving(p, z, rng, things, g, wild):
-    """Tufts by hand on level paving at the places `p` (n, 2), clear of what is drawn on it: `g` their radius and heights (land.GRASS joints, rim_of)."""
+def on_paving(p, z, rng, things, g):
+    """Tufts by hand on level paving at the places `p` (n, 2), clear of what is drawn on it: `g` their radius and heights (land.GRASS rim_of)."""
     tri = np.asarray(things, float)
     lo, hi = p.min(axis=0) - 1.0, p.max(axis=0) + 1.0
     low = tri[(tri[..., 2].max(axis=1) > z + 0.08) & (tri[..., 2].min(axis=1) < z + 1.0)][..., :2]
@@ -216,7 +215,7 @@ def on_paving(p, z, rng, things, g, wild):
     n = len(p)
     size = L.GRASS['square']
     return Tufts(np.c_[p, np.full(n, z + g.get('up', 0.0))], np.tile((0.0, 0.0, 1.0), (n, 1)), rng.uniform(*g['height'], n), np.full(n, g['radius']), rng.uniform(0, 2 * math.pi, n),
-                 rng.uniform(0.0, 0.3, n), rng.random(n), rng.uniform(-1, 1, n), np.zeros(n, bool), np.ones(n, bool), np.full(n, wild), rng.integers(1 << 24, size=n).astype(np.uint32),
+                 rng.uniform(0.0, 0.3, n), rng.random(n), rng.uniform(-1, 1, n), np.zeros(n, bool), np.ones(n, bool), rng.integers(1 << 24, size=n).astype(np.uint32),
                  np.stack([(p[:, 1] - T.Y0) // size, (p[:, 0] - T.X0) // size], axis=1).astype(int))
 
 
@@ -236,7 +235,7 @@ def rim_of(t, blds, things, doors):
     p = np.array(places)
     level = np.abs(T.surface(t['Hc'], p[:, 0], p[:, 1]) - spec.CHURCH_Z) < g['level']
     p = p[level & ~shapely.contains_xy(kept_clear(t, blds, doors), p[:, 0], p[:, 1])]
-    return on_paving(p, spec.CHURCH_Z, rng, things, g, False)
+    return on_paving(p, spec.CHURCH_Z, rng, things, g)
 
 
 def on_floor(floor, x, y, z):
@@ -262,19 +261,3 @@ def near_grass(things, inside):
     texel = L.GROUND['texel']
     iy, ix = np.clip(((mid[:, 1] - T.Y0) / texel).astype(int), 0, inside.shape[0] - 1), np.clip(((mid[:, 0] - T.X0) / texel).astype(int), 0, inside.shape[1] - 1)
     return tri[inside[iy, ix] > -reach]
-
-
-def joints(things):
-    """The tufts of the market square that stand in B only (land.GRASS joints): on the joints between its slabs, clear of what is drawn on it."""
-    g, rng = L.GRASS['joints'], seeded(L.GRASS['seed'], 'joints')
-    x0, y0, x1, y1 = L.PAVED['square']
-    z = spec.SQUARE_Z
-    places = []
-    for _ in range(g['patches']):
-        px, py = rng.uniform(x0 + g['inset'], x1 - g['inset']), rng.uniform(y0 + g['inset'], y1 - g['inset'])
-        for _ in range(int(rng.integers(*g['tufts']))):
-            row = round((py + rng.normal(0.0, g['spread'][1]) - y0) / g['course'])
-            places.append((px + rng.normal(0.0, g['spread'][0]), y0 + row * g['course']))
-    p = np.array(places)
-    ok = (p > (x0 + g['radius'], y0 + g['radius'])).all(axis=1) & (p < (x1 - g['radius'], y1 - g['radius'])).all(axis=1) & (np.abs(p[:, 0] - spec.HALL['c'][0]) > g['axis'])
-    return on_paving(p[ok], z, rng, things, g, True)

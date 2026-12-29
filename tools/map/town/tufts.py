@@ -19,6 +19,6 @@ def grass_of(tufts):
     rows["normal"], rows["tone"] = np.rint(127 * tufts.normal[:, [0, 2, 1]]), np.rint(127 * tufts.tone)
     rows["facing"] = np.rint(tufts.facing / (2 * math.pi) * 256).astype(int) % 256
     rows["lean"], rows["radius"], rows["order"] = (np.rint(255 * np.clip(v, 0.0, 1.0)) for v in (tufts.lean, tufts.radius / RADIUS, tufts.order))
-    rows["seed"] = tufts.seed | np.where(tufts.ears, dlt.GRASS_EARS, 0) | np.where(tufts.bed, dlt.GRASS_BED, 0) | np.where(tufts.wild, dlt.GRASS_WILD, 0)
+    rows["seed"] = tufts.seed | np.where(tufts.ears, dlt.GRASS_EARS, 0) | np.where(tufts.bed, dlt.GRASS_BED, 0)
     starts = np.flatnonzero(np.r_[True, (np.diff(tufts.square, axis=0) != 0).any(axis=1)])
     return np.diff(np.r_[starts, n]).astype(np.uint32), rows
