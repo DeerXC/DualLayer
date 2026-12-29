@@ -311,6 +311,7 @@ class TownSession
     int ShownPhoto() const; ///< the number of the photo in the viewfinder, -1 for none
     float m_wholeFor = 0.0f; ///< UNITS: seconds the line of the talk has been there to its end
     std::string m_lineLogged; ///< the last line written to the log, for the times of a played run
+    float m_untold = 0.0f;    ///< UNITS: seconds a scene has waited for a key that is not on the screen
     /// The line said now, as a film's subtitle.
     void DrawTalk(const Frame& frame);
     void LearnClues(float dt); ///< from what she has read, entered and looked at from near

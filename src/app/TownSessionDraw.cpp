@@ -338,6 +338,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
 prompt::Shown TownSession::KeyPrompt(const Frame& frame, bool lineShown) const
 {
     const bool free = frame.walking && !m_wayBack.Sinking() && !m_book.IsOpen() && !m_beat.Locked() && !m_passage.Busy();
+    const bool asks = frame.walking && !m_wayBack.Sinking() && !m_book.IsOpen(); // WHY without Locked: a scene that has stopped her waits for its key all the same
     const bool active = free && m_scene.Camera().Reach() <= 0.0f; // the camera in her hands: E does nothing
     const bool offerMap = !m_opening && !m_beat.Playing() && m_ending.empty() && !m_mapOpened && m_walkSeconds >= kMapOfferSeconds &&
                           m_walkSeconds < kMapOfferSeconds + kMapOfferStays;
@@ -351,7 +352,7 @@ prompt::Shown TownSession::KeyPrompt(const Frame& frame, bool lineShown) const
     now.beatKey = m_beat.Prompt() == "aim"       ? prompt::Kind::Raise
                   : m_beat.Prompt() == "shutter" ? prompt::Kind::Shutter
                   : m_beat.Prompt() == "wound"   ? prompt::Kind::Wind
-                  : m_beat.Prompt() == "use" && free ? prompt::KindOf(m_beat.PromptVerb(), prompt::Kind::Open)
+                  : m_beat.Prompt() == "use" && asks ? prompt::KindOf(m_beat.PromptVerb(), prompt::Kind::Open)
                                                      : prompt::Kind::Count;
     now.studio = active && AtStudio();
     now.person = PersonInReach(free) != nullptr || FestivalPersonInReach(free) != nullptr;
@@ -481,6 +482,14 @@ void TownSession::DrawPrompt(const Frame& frame, bool lineShown)
                       : now == Kind::Return  ? frame.returnHeld
                                              : prompt::TextOf(now).key[0] == 'E' && frame.useHeld;
     m_tag.Update(frame.dt, want, point ? &at : nullptr, down);
+    // a scene that waits for a key and does not say which looks as if the game hangs; an error here fails the played run
+    constexpr float kUntold = 3.0f; // UNITS: seconds
+    const float before = m_untold;
+    m_untold = m_beat.Prompt().empty() || m_tag.Alpha() > 0.0f || m_book.IsOpen() ? 0.0f : m_untold + frame.dt;
+    if (before < kUntold && m_untold >= kUntold)
+    {
+        DL_LOG_ERROR("Stage", "a scene waits for \"%s\" and shows no key", m_beat.Prompt().c_str());
+    }
     float x = 0.0f;
     float y = 0.0f;
     const bool seen = m_tag.HasPoint() && m_picture.Project(m_tag.At(), x, y) && x > 0.0f && x < 1.0f;
