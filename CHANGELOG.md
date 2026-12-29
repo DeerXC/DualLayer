@@ -1005,6 +1005,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The shutter, the pencil, both horns, the stair's fall and the boat's crash cut from recordings, and a knock at the doors (2026-12-29, DESIGN 10.8, `tools/sound/recorded.toml`).
 - Low walls beside a lane stand only over a drop, two walls of the upper north way end in a corner and in the rock, and a wall holds the foot of Shira's house over the cliff (2026-12-29, DESIGN 7.13, `land.PARAPET`, `land.CUT_WALL` placed).
 - The steps of a stair lie square to their flight and its landings take the turns: the cliff stair, the cliff path, the west steps (2026-12-29, DESIGN 7.10, `island/parts/blocks.py` flight_treads).
+- The free ends of the walls beside the ways go round a corner into the bank, and the market square has a wall over the warehouse lane (2026-12-30, DESIGN 7.13, `island/parts/cutwalls.py` winged).
 - One wall holds the flight to the lighthouse over the lower north lane, from its foot to the wall of the court, and one the upper lane over the steps of the well, both in the place of a bare bank (2026-12-30, `land.CUT_WALL` placed).
 - One set of materials for all rooms: pale washed walls without outdoor weather, warm wood (2026-12-30, DESIGN 6.12, `town/indoors.py`).
 - Steep ground beside a way with nothing built near is bare rock, no wall (2026-12-30, DESIGN 7.13, `parts/banks.py`).

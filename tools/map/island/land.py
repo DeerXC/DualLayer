@@ -472,7 +472,10 @@ TERRACE_WALL = dict(front=0.3, back=0.3, batter=0.1, foot=0.3, shade=0.3, cap=0.
 # every `every` m, in pieces of at least `length`: where the ground rises `rise` m or more within `reach` m, and at most `most` m high; behind it a ledge `ledge` m deep; `house`, `flight`, `plant`: metres kept
 # off each, `ground`: off a house, whose floor is laid on the ground round it, the ground keeps its height; `placed`: the walls the rule does not find, from a over the corners `by` to b with the bank on the left, the ground level `front` m
 # before them, `low` and `top` one height, that at each end or that at each corner, `house` where the ground behind it goes on to a house (under 0: and under its floor), `ledge` where there is no room for the common one, `alone` where it is the wall of a flight too, which gets none of its own before it, `flush` where its cap is level with the way it holds, whose edge it is; `batter`: less than a terrace's, for its face is higher and its foot must stay off the way
+# a free end, with no other wall and no side of a flight within `near` m, goes round a corner into the bank (cutwalls.winged) where the bank past it lies more than `turn_high` m under its top: in
+# steps of `turn_step` m, `turn` m at most, `turn_off` m off the houses, the ways and the other walls
 CUT_WALL = dict(off=0.75, sag=1.5, round=0.8, simplify=0.3, every=1.6, length=2.2, rise=1.2, reach=1.6, most=4.2, ledge=1.0, house=0.3, ground=1.3, flight=0.45, plant=1.8, batter=0.06,
+                turn=2.4, turn_step=0.4, turn_off=0.45, turn_high=0.4, near=0.5,
                 placed=(dict(a=(29.0, -12.45), b=(33.8, -12.45), low=5.1, top=7.1, front=1.3),        # the lane over the roofs of the sheds, left of the little stair
                         dict(a=(-3.42, -6.15), b=(-2.0, -4.9), low=(8.6, 9.6), top=11.6, front=1.2),          # the court over the west steps
                         dict(a=(-2.0, -4.95), b=(-1.96, -3.25), low=(9.6, 10.9), top=(11.6, 11.95), front=0.3, ledge=0.3),      # the hall lane, up to its own wall: a gutter is left before the house across the market path
@@ -485,7 +488,7 @@ CUT_WALL = dict(off=0.75, sag=1.5, round=0.8, simplify=0.3, every=1.6, length=2.
                         dict(a=(-7.95, -10.4), b=(-7.6, -12.9), low=(6.7, 5.4), top=(7.25, 7.35), front=0.6, flush=True),      # the lane beside the last treads of the passage, right and left
                         dict(a=(-11.15, -12.3), b=(-11.2, -10.35), low=(5.8, 6.6), top=7.03, front=0.6, flush=True),
                         dict(a=(19.0, 33.94), b=(13.0, 33.56), low=13.2, top=17.5, front=0.3),        # the flight over the path to the north landing
-                        dict(a=(6.05, 34.45), by=((6.05, 34.95), (4.9, 34.95), (0.0, 34.95)), b=(-4.95, 34.9), low=(13.9, 13.2, 13.2, 13.4, 13.6), top=(14.9, 14.3, 15.9, 17.6, 17.8), front=0.5, ledge=0.6),      # the flight to the lighthouse over the lower north lane, its top rising with the flight
+                        dict(a=(6.05, 34.45), by=((6.05, 34.95), (4.9, 34.95), (0.0, 34.95)), b=(-4.95, 34.9), low=(13.9, 13.2, 13.2, 13.4, 13.6), top=(15.8, 15.8, 16.3, 17.6, 17.8), front=0.5, ledge=0.6),      # the flight to the lighthouse over the lower north lane, its top rising with the flight
                         dict(a=(20.4, 30.95), by=((17.15, 30.95),), b=(17.15, 30.15), low=(16.5, 18.6, 19.3), top=19.95, front=0.3, flush=True),      # the upper north lane over the steps of the well, round to their head
                         dict(a=(-30.7, -4.05), b=(-25.4, -0.65), low=(15.7, 18.3), top=24.6, front=0.6),     # the church square over the mule road
                         dict(a=(-4.3, 2.2), b=(0.8, 2.6), low=13.2, top=17.2, front=1.2),        # the lane over the court of the west steps
@@ -495,6 +498,7 @@ CUT_WALL = dict(off=0.75, sag=1.5, round=0.8, simplify=0.3, every=1.6, length=2.
                         dict(a=(8.45, 33.1), b=(8.45, 31.6), low=14.6, top=(16.8, 17.8), front=0.4),
                         dict(a=(-13.79, 29.61), by=((-12.95, 30.55), (-13.15, 30.82)), b=(-16.3, 31.0), low=(23.2, 22.2, 20.4, 20.2), top=(24.0, 23.7, 23.65, 23.0), front=0.6, ledge=1.2),      # the upper north way under the look-out: the wall behind the drying racks, round its corner and up beside the keeper's stair to the shelf of the bench
                         dict(a=(-2.7, 27.5), by=((-2.98, 27.5),), b=(-4.3, 26.2), low=20.2, top=24.4, front=0.3),      # the west end of the wall on the same way, on into the rock
+                        dict(a=(17.35, -9.25), by=((26.6, -9.25), (26.6, -9.95), (28.6, -9.95)), b=(28.6, -9.2), low=(7.2, 7.08, 7.08, 7.1, 7.1), top=8.2, front=0.4, ledge=0.3, flush=True),      # the market square over the warehouse lane, round the foot of the stair of the stalls
                         dict(a=(19.24, 40.76), by=((19.89, 44.4), (12.6, 45.69)), b=(11.8, 41.16), low=(11.1, 6.6, 7.0, 11.2), top=11.7, front=0.6, ledge=1.8, house=-1.0)))      # under shira, whose sea side stood 4.6 m over the slope: a shelf that takes 3 m of it
 # where the ground itself is the face of a bank beside a way (parts/banks.py): steeper than `steep` degrees, within `reach` m of the way in plan and `up` m in height, the ground rising less
 # than `most` m within `window` m, in pieces of `area` m2 and `high` m or more,

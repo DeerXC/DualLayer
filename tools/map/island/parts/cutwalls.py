@@ -2,13 +2,15 @@
 is that of the terraces (terraces.terrace_walls): a few straight faces that lean back a little, under a pale cap. Over it the hill goes on behind a narrow ledge.
 
     hold    the pieces of wall, found on the ground beside the ways, and the ground made to fit them: level with the way before a wall, level with its top behind it
+    winged  the same pieces as they are built: a free end goes round a corner and into the bank
 
 The line of a wall is a line of equal distance from the ways, drawn straight within `simplify` m: a line that followed the ground cell by cell bent the face like a curtain. The numbers are land.CUT_WALL.
 """
 import numpy as np
 import shapely
 from scipy.ndimage import binary_closing, distance_transform_edt, gaussian_filter, gaussian_filter1d
-from shapely.geometry import LineString
+from shapely.geometry import LineString, Point
+from shapely.ops import unary_union
 from skimage.measure import find_contours
 
 from .. import land as L, terrain as T
@@ -82,4 +84,41 @@ def hold(t):
         inside = (s > 1e-6) & (s < ls.length - 1e-6) & ~t['kept'][win] & (houses[win] > pc['off_house'])
         H[win] = np.where(inside & left & (d <= pc['ledge']), np.interp(s, along, pc['top']), H[win])
         H[win] = np.where(inside & ~left & (d <= pc['front']), np.minimum(H[win], np.interp(s, along, pc['low'])), H[win])
+    return out
+
+
+def winged(t, blds, beside):
+    """The pieces of t['cut_walls'] as they are built. A free end (no other wall, no side of a flight in `beside` within `near` m of it) goes round a corner and on into the bank, step by step
+    until the ground or the rock before it stands as high as its top, `turn` m at most and off the houses and the ways: cut off square it showed its thickness and the bank behind it."""
+    c = L.CUT_WALL
+    lines = [LineString(pc['p']) for pc in t['cut_walls']]
+    flights = unary_union(beside)
+    off = unary_union([b['poly'] for b in blds] + [LineString(w['p']).buffer(w['w'] / 2) for w in t['ways']])
+    lies = lambda q: max(float(T.surface(t['Hc'], *q)), float(t['rock'].height(q[None, 0], q[None, 1])[0]))
+    out = []
+    for k, pc in enumerate(t['cut_walls']):
+        p, low, top = pc['p'], pc['low'], pc['top']
+        others = unary_union([line for j, line in enumerate(lines) if j != k])
+        for first in (True, False):
+            e, inner = (0, 1) if first else (-1, -2)
+            end = Point(p[e])
+            if min(end.distance(others), end.distance(flights)) < c['near']:
+                continue
+            away = (p[e] - p[inner]) / np.hypot(*(p[e] - p[inner]))              # past the end, and to the left of the line: into the bank
+            into = np.array([away[1], -away[0]]) if first else np.array([-away[1], away[0]])
+            more, feet = [], []
+            for go in np.arange(c['turn_step'], c['turn'] + 1e-6, c['turn_step']):
+                q = p[e] + into * go
+                if Point(q).distance(off) < c['turn_off'] or Point(q).distance(others) < c['turn_off']:
+                    break
+                ground = lies(q + away * c['turn_step'])
+                more.append(q)
+                feet.append(min(ground, top[e]))
+                if ground >= top[e]:
+                    break
+            if len(more) and top[e] - lies(p[e] + away * c['turn_step'] + into * c['turn_step']) > c['turn_high']:
+                more, feet = np.array(more), np.array(feet)
+                more, feet, tops = (more[::-1], feet[::-1], np.full(len(feet), top[e])) if first else (more, feet, np.full(len(feet), top[e]))
+                p, low, top = (np.concatenate([a, b] if first else [b, a]) for a, b in ((more, p), (feet, low), (tops, top)))
+        out.append(dict(pc, p=p, low=low, top=top))
     return out

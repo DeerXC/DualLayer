@@ -3,14 +3,14 @@ import math
 from dataclasses import dataclass
 
 import numpy as np
-from shapely.geometry import Point, Polygon
+from shapely.geometry import LineString, Point, Polygon
 from shapely.geometry import box as sbox
 from shapely import contains_xy
 from shapely.ops import unary_union
 
 from .geo import place, seeded
 from . import drawn, finds, form, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import aerial, beacon, boulders, chalk, church, clearance, cliffs, cutwalls, edges, fair, favours, fish_shop, floors, harbour, headland, home, houses, landmarks, lighthouse, lintel, planting, procida, sculpted, roofs, scenes, sea_watch, seagate, setback, terraces, tubs
+from .parts import aerial, beacon, boulders, chalk, church, cliffs, cutwalls, edges, fair, favours, fish_shop, flights, floors, harbour, headland, home, houses, landmarks, lighthouse, lintel, planting, procida, rockskin, sculpted, roofs, scenes, sea_watch, seagate, setback, terraces, tubs
 from .solids import beacon as solid_beacon
 from .solids.rooms import entered_rooms
 
@@ -290,7 +290,8 @@ def objects(t, blds, sh, art=None):
     edges.emit_stairs_walls(m, sh.plan, H)
     edges.aprons(m, t, blds)
     terraces.terrace_walls(m, t['terrace_walls'], L.TERRACE_WALL['batter'])
-    terraces.terrace_walls(m, t['cut_walls'], L.CUT_WALL['batter'])
+    sides = [LineString(run.c) for way in flights.flights_of(t, sh.plan) for _side, run in flights.runs_of(sh.plan, way)]
+    terraces.terrace_walls(m, cutwalls.winged(t, blds, sides), L.CUT_WALL['batter'])
     cliffs.rock_faces(m, t['cliffs'])                                          # colliders: the town draws them as the ground, the rocks set into them are parts/beds.py's
     edges.emit(m, t, art=art_replaces('pieces'))
     edges.benches(m, t)
