@@ -70,7 +70,8 @@ def build_world():
     t['rock'] = sculpted.in_place(rockskin.rock_of(t, room), t['Hc'])                                       # the rock over the steep ground, clear of the finds (DESIGN 7.13)
     t['boulders'] = boulders.places(t, ground.kinds(t), room.everywhere())          # stones fallen at the foot of the rock (DESIGN 7.13), none in what the lighthouse takes
     t['boulders'] = [b for b in t['boulders'] if beacon.taken().distance(Point(b[:2])) > b[3]]
-    t['scree'] = [b for b in boulders.scree(t, ground.kinds(t)) if beacon.taken().distance(Point(b[:2])) > b[3]]
+    t['boulders'] = sculpted.stones_beside(t['boulders'], t['rock'])
+    t['scree'] = [b for b in sculpted.stones_beside(boulders.scree(t, ground.kinds(t)), t['rock']) if beacon.taken().distance(Point(b[:2])) > b[3]]
     t['plants'] = planting.grow(t, blds)                                      # what grows in the room that is left (DESIGN 6.13)
     return t, blds
 

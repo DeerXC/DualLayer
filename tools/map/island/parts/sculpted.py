@@ -49,6 +49,18 @@ def tops(tris, at, shape, cell):
     return out
 
 
+def stands_on(rock):
+    """The cells of the skin's lattice (rock.at, rock.top) that a sculpted piece stands on, as a set of (i, j)."""
+    mid = rock.tris[rock.sculpted].mean(axis=1)[:, :2]
+    return {tuple(c) for c in np.rint((mid - np.array(rock.at)) / L.ROCKSKIN['cell']).astype(int).tolist()}
+
+
+def stones_beside(stones, rock):
+    """The stones (x, y first) that no sculpted piece stands on: a round one that looked out of its face read as an eye."""
+    under = stands_on(rock)
+    return [s for s in stones if tuple(np.rint((np.array(s[:2]) - np.array(rock.at)) / L.ROCKSKIN['cell']).astype(int).tolist()) not in under]
+
+
 def in_place(rock, H):
     """The Rock with the pieces in the place of the blocks on the same ground. Its `sculpted` marks their triangles, which come last."""
     cell = L.ROCKSKIN['cell']

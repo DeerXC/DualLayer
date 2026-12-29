@@ -12,7 +12,7 @@ from shapely.ops import unary_union
 
 from .. import ground as G, land as L, sight, spec, terrain as T
 from ..geo import length_along, seeded
-from . import beacon, houses as houses_, terraces, tubs
+from . import beacon, houses as houses_, sculpted, terraces, tubs
 
 
 class Plant(NamedTuple):
@@ -252,7 +252,7 @@ def ledges(t):
     n = int(round(f['cell'] / cell))
     ground = T.surface(t['Hc'], *np.meshgrid(rock.at[0] + cell * np.arange(rock.top.shape[0]), rock.at[1] + cell * np.arange(rock.top.shape[1]), indexing='ij'))
     level = np.maximum(rock.top, ground)
-    shaped = {tuple(c) for c in np.rint((rock.tris[rock.sculpted].mean(axis=1)[:, :2] - np.array(rock.at)) / cell).astype(int).tolist()}   # the face of a sculpted piece leans out under its ledge: what hangs there stood off it like a cloth
+    shaped = sculpted.stands_on(rock)   # the face of a sculpted piece leans out under its ledge: what hangs there stood off it like a cloth
     for i in range(1, rock.top.shape[0] // n - 1):
         for j in range(1, rock.top.shape[1] // n - 1):
             own = rock.top[i * n:(i + 1) * n, j * n:(j + 1) * n]

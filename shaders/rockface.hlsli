@@ -142,7 +142,7 @@ Paint RockfaceAt(float x, float y, float z, float ny, float gx, float gz, float 
 // The sculpted rock (art/rock/stair.py): what the brush did lies in a map, `tone` 0 .. 1 with the rock's own colour at a half. The map holds no light: a worn
 // edge is paler and warmer stone, a hollow darker and cooler, in every hour alike. `facing`: as in RockShade.
 #define SCULPTED_WARM 0.22f      // how much warmer the palest edge is than the deepest hollow
-#define SCULPTED_BACK_WARM 0.14f // and how much warmer that side: the light comes off the pale stone across the cut
+#define SCULPTED_BACK_WARM 0.24f // and how much warmer that side: the light comes off the pale stone across the cut
 #define SCULPTED_SHADE 1.35f     // how much lighter the side away from the sun or the moon is: the light thrown back by the pale stone across
 Paint SculptedPaint(float tone, float facing)
 {

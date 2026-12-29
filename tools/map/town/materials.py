@@ -57,7 +57,7 @@ def fit(colour, moment, own=False, role=None):
     p = P.ALBEDO[moment]
     L, C, h = to_lch(colour)
     if not own:
-        L *= p.get("lightness", 1.0)
+        L *= p.get("lightness", 1.0) * p.get("wet_of", {}).get(role, 1.0)
     C = min(C, chroma_cap(moment, role))
     h += p.get("turn_of", {}).get(role, 0.0)
     return from_lab(L, C * math.cos(math.radians(h)), C * math.sin(math.radians(h)))
