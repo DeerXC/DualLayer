@@ -69,7 +69,7 @@ def quay_things(mesh):
                 mesh.box((x, y, QUAY_Z + 0.5 * high), (long, deep, high), turn, P['wood'])
     c = spec.QUAY_COILS
     for x in c['xs']:
-        goods.coil(goods.At(mesh, (x + c['aside'][0], yf(x) + 0.7 + c['aside'][1], QUAY_Z)), c['r'], c['turns'], c['thick'])
+        goods.coil(goods.At(mesh, (x + c['aside'][0], yf(x) + 0.7 + c['aside'][1], QUAY_Z)), c['r'], c['turns'], c['thick'], flat=True)
 
 
 def roof_stair_body(mesh):

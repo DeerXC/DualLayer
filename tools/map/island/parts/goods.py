@@ -252,11 +252,11 @@ def barrel(at):
         at.lathe('iron', 0.0, 0.0, ((0.338 - 0.083 * abs(h), h), (0.338 - 0.083 * abs(h + 0.05), h + 0.05)), P['dark'], n=18)
 
 
-def coil(at, r, turns, thick, col=ROPE):
-    """A rope laid in rings, each a little inside the one under it."""
+def coil(at, r, turns, thick, col=ROPE, flat=False):
+    """A rope laid in rings, each a little inside the one under it; `flat`: each inside the last on the ground, round enough to be seen from above."""
     for t in range(turns):
-        q = r - 0.35 * thick * t
-        ring = [(q * math.cos(a), q * math.sin(a), thick * (1.0 + 1.7 * t)) for a in np.linspace(0.3 * t, 0.3 * t + 2 * math.pi, 13)]
+        q, up = (r - 2.05 * thick * t, 0.0) if flat else (r - 0.35 * thick * t, 1.7 * t)
+        ring = [(q * math.cos(a), q * math.sin(a), thick * (1.0 + up)) for a in np.linspace(0.3 * t, 0.3 * t + 2 * math.pi, 25 if flat else 13)]
         at.line('cloth', ring, thick, tone(col, (1.0, 0.88)[t % 2]))
 
 

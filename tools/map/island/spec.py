@@ -408,10 +408,10 @@ CHURCH_CANDLES = dict(rows=((-52.35, 4.15, 1.06), (-52.2, 4.4, 1.06), (-52.2, 5.
 SHELTER = dict(crate=(-39.95, 8.02), roll=(-40.72, 8.16), pew=(-43.1, 5.6))
 # what stands before the houses of the quay row (parts/harbour.py quay_things): (kind, the house, the middle along its front from the front's middle, metres out of the front, how long). The art draws the
 # benches (art/harbour/look.py quay_props), the generator the rest and what stops a body: `bench` and `crates` how deep and how high; a heap of `net` (half as long, half as wide, high) is walked over
-QUAY_THINGS = (('bench', 'quay_west', 1.17, 0.35, 1.1), ('crates', 'quay_store', -1.63, 0.55, 1.3), ('net', 'quay_store', 1.75, 0.8, 0.7),
+QUAY_THINGS = (('bench', 'quay_west', 1.17, 0.35, 1.1), ('net', 'quay_store', 1.75, 0.8, 0.7),
                ('bench', 'quay_pier', 1.72, 0.35, 1.05), ('crates', 'quay_east', 2.92, 0.55, 1.3), ('net', 'quay_east', 0.9, 1.1, 0.7))
 QUAY_BODY = dict(bench=(0.5, 0.96), crates=(0.5, 0.96), net=(0.45, 0.29))   # UNITS: metres
-QUAY_COILS = dict(xs=(-20.0, 6.0, 38.5), aside=(0.75, 0.35), r=0.36, turns=3, thick=0.028)   # a coil of rope beside the bollards at these x
+QUAY_COILS = dict(xs=(-20.0, 6.0, 38.5), aside=(0.75, 0.35), r=0.36, turns=5, thick=0.028)   # a coil of rope beside the bollards at these x, its rings side by side on the stone
 STEP, BLOCK = 0.45, 1.0      # UNITS: metres: a body walks up STEP (src/scene/Player.h stepHeight); goods and furniture that are drawn no higher than that stop it with a body BLOCK high (blocks.stop)
 BENCH = dict(body=(1.8, 0.5, 0.96), back=(0.7, 1.1, 1.5, 1.9), aside=(0.0, -0.6, 0.6, -1.2, 1.2, -1.8, 1.8), level=0.15, near=0.6)   # UNITS: metres: an overlook's bench: what of it stops a body (long, deep, high), the places tried behind its point and to a side, the most the ground under its legs and seat differs, and how near the overlook's height it lies
 # the father's bench in the storm night (finds.py `keeper bench night`): blown down to the upper north lane, still upright, at the lane's upper edge and turned a little across it, its seat
