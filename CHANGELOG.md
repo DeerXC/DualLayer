@@ -1063,6 +1063,13 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Walls hold the banks beside the first steps of the cliff path, at the head of the keeper's path and between two houses of the quay (2026-12-30, `land.CUT_WALL` placed).
 - The rails of the keeper's timber stair go down to its foot (2026-12-30, `flights.foot_post`).
 - The apron behind the houses beside the mule road is of the stone of the walls and covers its seam (2026-12-30, DESIGN 7.13, `edges.aprons`).
+- The walls of the lighthouse steps, the cellar and the outside stair of the hall are of the stone of the walls beside them (2026-12-30, DESIGN 7.13).
+- The step before the door of a plain house goes down into the ground (2026-12-30, `art/houses`).
+- The quay has fewer things, in groups, each kind made once; its lamps stand by the water, off the sea stair (2026-12-30, DESIGN 6.5, `spec.QUAY_THINGS`, `QUAY_LAMPS`).
+- Signs over the cafe, the boat store and a shed show their trade (2026-12-30, `art/harbour/kit.py` SIGNS).
+- The two boats of the stage stand out from the mole: a cream and a green strake over red and ivory (2026-12-30, `spec.STAGE`, `STAGE_STORM`).
+- Stones, crosses and flowers beside the cemetery path (2026-12-30, `spec.GRAVES`).
+- The shoulder of rock under the court of the lighthouse leans out from lower down, no flat slab over the road (2026-12-30, `spec.BEACON` rock).
 
 ## m1-models (done, 2026-11-17)
 
