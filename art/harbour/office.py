@@ -47,6 +47,7 @@ PANEL = 0.86                                                      # UNITS: metre
 PAPER = (0.98, 0.92, 0.72)
 CHART = (0.95, 0.86, 0.62)                                        # the chart of the harbour on the north wall: its paper (the land) and its sea
 CHART_SEA = (0.50, 0.68, 0.68)
+OLD_CHART = (0.76, 0.60, 0.38)                                    # a rolled chart that has been in the light for years
 LEDGERS = ((0.54, 0.22, 0.14), (0.20, 0.36, 0.36), (0.66, 0.46, 0.20))
 BELT = ((0.78, 0.24, 0.18), (0.92, 0.90, 0.84))
 LIT = (0.98, 0.80, 0.50)
@@ -58,7 +59,7 @@ YELLOW = (0.86, 0.66, 0.22)                                       # an oilskin
 FLAGS = ((0.74, 0.25, 0.20), (0.90, 0.87, 0.78), (0.20, 0.34, 0.54), YELLOW)       # the signals
 NAVY = (0.16, 0.27, 0.46)        # the field of the shield and of the board over the door: a step the mint wall does not have
 BRASS = (0.72, 0.56, 0.24)
-RADIO, RADIO_PANEL = (0.24, 0.46, 0.44), (0.80, 0.76, 0.60)                # the radio's enamel, and its panel a step lighter
+RADIO, RADIO_PANEL = (0.82, 0.72, 0.52), (0.36, 0.25, 0.18)                # the radio's enamel, cream: in the teal of the door behind it the two were one shape; its panel dark, for the dial that is lit
 
 
 def frames():
@@ -452,7 +453,7 @@ def rooms(b, Mm, xm):
     b.tube(Mm["iron"], (lu, lv, z1 + 0.3), (lu, lv, z1 + 0.36), 0.04, n=28, r2=0.015)
 
     for a, c, zz0, zz1 in ((ud[0] - 0.14, ud[0], sill, sill + O["upper_h"] + 0.14), (ud[1], ud[1] + 0.14, sill, sill + O["upper_h"] + 0.14), (ud[0], ud[1], sill + O["upper_h"], sill + O["upper_h"] + 0.14)):
-        b.box(wood, a, c, f0, f0 + 0.07, zz0, zz1)                                # the casing of the door: with none its leaf ran into the radio of the same paint
+        b.box(wood, a, c, f0, f0 + 0.07, zz0, zz1)                                # the casing of the door: with none its leaf ran into what stands before it
     # the press (the plan's) on the north wall, rolled charts on top
     p0, p1, q0, q1, z0, z1 = blk["press"]
     at, size = of("press")
@@ -464,9 +465,14 @@ def rooms(b, Mm, xm):
     # the rolled charts beside the press, standing in open shelves of five boards: one board half empty
     at, (wide, deep, high) = of("charts")
     for k, (w, clear) in enumerate(F.shelf(at, wide, deep, high, 5, OAK)):
-        for j in range((9, 6, 9, 4, 7)[k]):
-            u, r = 0.13 + 0.17 * j - wide / 2, 0.062
-            at.bar("cloth", (u, 0.01 * (j % 3) - deep / 2 - 0.02, w + r), (u, deep / 2 - 0.03, w + r), r, (PAPER, CHART)[j % 2], n=14)
+        u, end = 0.10 - wide / 2, wide * (0.42, 0.12, 0.44, -0.10, 0.30)[k]
+        if k == 1:                                                                     # one pushed in along the board, across the way of the others
+            at.bar("trim", (0.22 * wide, -0.05, w + 0.05), (0.22 * wide + 0.46, 0.02, w + 0.05), 0.05, CHART, n=14)
+        while u < end:                                                                 # as they were put back: thick and thin, some pulled out, some leaning, gaps between
+            r, lean = rng.uniform(0.034, 0.072), rng.uniform(-0.027, 0.027)         # (less than half the gap between two)
+            out = -deep / 2 + rng.choice((-0.10, -0.03, 0.02, 0.10))
+            at.bar("trim", (u + r, out, w + r), (u + r + lean, deep / 2 - 0.03, w + r), r, (PAPER, CHART, OLD_CHART)[int(rng.integers(3))], n=14)
+            u += 2 * r + (0.055 if rng.random() < 0.7 else 0.16)
 
     # the chest of chart drawers (the plan's) on the east wall: a top, six wide drawers with brass pulls; on it a globe and ledgers; over it a chart
     d0, d1, w0, w1, z0, z1 = blk["drawers"]
