@@ -34,6 +34,7 @@ LANTERNS = ((0.95, 0.89, 0.74), (0.80, 0.24, 0.20), (0.92, 0.70, 0.24), (0.22, 0
 FLAGS = spec.HALL_UPPER["bunting"]["colours"]                               # the bunting: red, ochre, blue (the fair's, the one place they are bright)
 LEDGERS = ((0.54, 0.22, 0.16), (0.24, 0.36, 0.44), (0.66, 0.48, 0.22))  # the spines of the ledgers
 WALNUT, RAW = F.Wood(CUPBOARD, (0.56, 0.42, 0.28)), F.Wood((0.54, 0.43, 0.31), PLANK)      # the committee's cupboards; tables and benches of raw boards
+SLATE = (0.15, 0.25, 0.30)         # the board of the stalls in the passage
 LAMP_PAPER = (1.0, 0.82, 0.48)     # a lantern's paper with the light in it (island/parts/goods.py)
 LIT_WEST = -2.0                    # the fair's lanterns west of this u burn: a warm end of the hall round the committee's supper, the rest still to be lit
 
@@ -137,6 +138,32 @@ def arcade(b, Mm, h, rng):
             b.box(Mm["tone"], min(edge, edge - s * reach), max(edge, edge - s * reach), -0.012, 0.0, z, z + 0.44)
             z += 0.5
             k += 1
+
+
+def stall_board(b, h):
+    """The board of the stalls on the wall across from the clerk's counter: a slate in a frame of wood, a peg for each stall of the fair, the numbers of those that are let hung on
+    them, three pegs still bare. The one thing on that wall (DESIGN 9, The rooms). Returns the materials to draw smooth."""
+    pen = furnish.Pen(b, "hall", (0.0, 0.0, 0.0))
+    at = pen.sub(h.aw / 2, 0.5 * (h.d - HS.PASSAGE_END) + 0.2, h.sq + 1.85, -math.pi / 2)
+    wide, high, frame = 2.3, 1.15, 0.09
+    at.box("wood", -wide / 2, wide / 2, -0.03, 0.0, -high / 2, high / 2, SLATE)
+    for u0, u1, w0, w1 in ((-1, 1, 1, 1), (-1, 1, -1, -1), (-1, -1, -1, 1), (1, 1, -1, 1)):
+        a, c = sorted((u0 * wide / 2, u1 * wide / 2)), sorted((w0 * high / 2, w1 * high / 2))
+        at.box("wood", a[0] - frame / 2, a[1] + frame / 2, -0.06, 0.0, c[0] - frame / 2, c[1] + frame / 2, CUPBOARD)
+    at.box("wood", -wide / 2 - 0.08, wide / 2 + 0.08, -0.11, 0.0, -high / 2 - 0.09, -high / 2 - 0.045, CUPBOARD)      # the ledge under it, the chalk and the cloth on it
+    at.bar("trim", (0.62, -0.075, -high / 2 - 0.033), (0.72, -0.07, -high / 2 - 0.033), 0.010, PAPER, n=8)
+    at.box("cloth", 0.80, 0.98, -0.10, -0.02, -high / 2 - 0.045, -high / 2 - 0.015, FLAGS[0])
+    for k in range(18):
+        row, col = divmod(k, 6)
+        u, w = -0.90 + 0.36 * col, 0.36 - 0.35 * row
+        at.bar("trim", (u, -0.03, w), (u, -0.07, w + 0.01), 0.010, F.BRASS, n=8)
+        if k in (8, 13, 17):
+            continue
+        colour = (PAPER, FLAGS[k % 3])[k % 4 == 1]
+        at.box("trim", u - 0.085, u + 0.085, -0.05, -0.035, w - 0.21, w - 0.02, colour)
+        at.box("trim", u - 0.05, u + 0.05, -0.053, -0.05, w - 0.14, w - 0.115, SLATE)                                  # the stroke of its number, too small to read
+        at.box("trim", u - 0.05, u + (0.05, 0.02, 0.035)[k % 3], -0.053, -0.05, w - 0.18, w - 0.16, SLATE)
+    return furnish.round_names(pen)
 
 
 def loggia(b, Mm, h):
@@ -405,4 +432,4 @@ def build():
     fair_store(b, Mm, h, (bl.x0 - cx, bl.x1 - cx, bl.y0 - y0, bl.y1 - y0, bl.z1 - h.floor))
     roof(b, Mm, h)
     stair(b, Mm, h)
-    b.objects("hall_A", smooth=smooth)
+    b.objects("hall_A", smooth=(*smooth, *stall_board(b, h)))

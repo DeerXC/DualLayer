@@ -410,6 +410,8 @@ def swag(b, Mm, a, c, sag, rng, n=16):
     room = along.cross(up)
     if room.dot(Vector((CX, CY, a.z)) - a) < 0:                                # out of the wall, into the nave
         room = -room
+    for end in (a, c):                                                         # the nail it hangs on
+        b.tube(Mm["lead"], end - room * 0.08, end + room * 0.03, 0.014, n=8)
     count = int((c - a).length / 0.022)
     for k in range(count):
         p, turn = on((k + 0.5) / count), rng.uniform(-0.6, math.pi + 0.6)      # round the cord, from up over the room to down; none grows into the wall

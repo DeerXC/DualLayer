@@ -360,6 +360,8 @@ def rooms(b, Mm, xm):
     fu, fv, fz = s1 - 0.15, (t0 + t1) / 2 + 0.1, PAD + 2.75                     # at the back of the stove, toward the east wall
     b.tube(iron, (fu, fv, z1), (fu, fv, fz + 0.07), 0.07, n=16)
     b.tube(iron, (fu - 0.07, fv, fz), (e1, fv, fz), 0.07, n=16)
+    b.tube(iron, (fu, fv, z1), (fu, fv, z1 + 0.04), 0.095, n=16)                 # a collar on the plate, a plate on the wall that it goes through
+    b.tube(iron, (e1 - 0.03, fv, fz), (e1, fv, fz), 0.14, n=20)
     F.kettle(at.sub(-0.16, -0.08, high, 2.6), ACCENT)
     shelf_of_ledgers("shelf", 5, 1)
     # the long table: the flags of the harbour's signals, folded, and one that is being mended, over its edge
@@ -485,12 +487,12 @@ def rooms(b, Mm, xm):
             b.box(Mm["brass"], d0 - 0.03, d0 - 0.015, w, w + 0.1, zz + 0.06, zz + 0.08)
     gw = w0 + 0.45
     b.tube(wood, ((d0 + d1) / 2, gw, z1), ((d0 + d1) / 2, gw, z1 + 0.12), 0.14, n=8, r2=0.04)
-    b.sphere(Mm["globe"], ((d0 + d1) / 2, gw, z1 + 0.36), 0.25, subdiv=2)
-    b.tube(Mm["brass"], ((d0 + d1) / 2, gw, z1 + 0.1), ((d0 + d1) / 2, gw, z1 + 0.64), 0.012, n=4)
+    b.sphere(Mm["globe"], ((d0 + d1) / 2, gw, z1 + 0.31), 0.19, subdiv=2)
+    b.tube(Mm["brass"], ((d0 + d1) / 2, gw, z1 + 0.1), ((d0 + d1) / 2, gw, z1 + 0.53), 0.012, n=4)
     for k in range(4):
         b.box(Mm["spines"][k % 3], d0 + 0.12 + 0.02 * (k % 2), d1 - 0.1, w1 - 0.75, w1 - 0.35, z1 + 0.07 * k, z1 + 0.07 * (k + 1))
     ev = sorted(u_ + d / 2 for (u_, z_, h_) in side_windows("east") if z_ > sill)    # the chart hangs on the pier between two of the east windows
-    k0, k1, cz0, cz1 = ev[1] + 0.62, ev[2] - 0.62, sill + 1.3, sill + 2.9
+    k0, k1, cz0, cz1 = ev[1] + 0.76, ev[2] - 0.76, sill + 1.3, sill + 2.9
     face = e1 - 0.015                                                             # (of the lining)
     b.box(dark, face - 0.012, face, k0 - 0.06, k1 + 0.06, cz0 - 0.06, cz1 + 0.06)
     b.box(Mm["chart"], face - 0.018, face - 0.012, k0, k1, cz0, cz1)

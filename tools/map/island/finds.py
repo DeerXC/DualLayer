@@ -159,7 +159,8 @@ def summit():
     d = 'summit'
     lx, ly = lighthouse.keeper_things([])[1]
     lxx, lyy = spec.LIGHTHOUSE
-    a(F('oilskins', 'story', -2.34, 16.87, 'AB', "the keeper's oilskins on pegs by the door: yellow and wet (A), stiff and white with salt (B)", prop='oilskins', ang=math.radians(-30.0), district=d))
+    hang = lighthouse.radius(1.72) - spec.LIGHT['wall']                                          # the wall's inner side where the pegs are
+    a(F('oilskins', 'story', lxx + 0.5 * hang, lyy + math.sin(math.radians(60.0)) * hang, 'AB', "the keeper's oilskins on pegs by the door: yellow and wet (A), stiff and white with salt (B)", prop='oilskins', ang=math.radians(-30.0), bend=hang, district=d))
     a(F('oil barrels', 'story', -5.75, 15.60, 'AB', 'barrels of lamp oil by the wall of the ground room (A: full; B: empty, the staves silvered)', prop='barrels', district=d))
     a(F('keeper work', 'story', -5.82, 11.68, 'A', "the keeper's bench: a hand lamp taken apart to be cleaned, his stool pushed back", prop='lamp_bench', ang=math.radians(142.0), district=d))
     vx, vy = spec.KEEPER['view']

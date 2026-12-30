@@ -180,8 +180,9 @@ def roof(b, Mm):
 def flue(b, Mm):
     """The stove's iron pipe up through the north slope, with a cap."""
     u0, u1, v0, v1, h = H["stove"]
-    px, py = HS.x((u0 + u1) / 2), HS.y((v0 + v1) / 2)
+    px, py = HS.x((u0 + u1) / 2), HS.y(v1 - 0.10)                 # at the back of the plate, clear of its two rings
     iron = Mm["iron_grey"]
+    b.tube(iron, (px, py, FLOOR + h), (px, py, FLOOR + h + 0.04), 0.095, n=16)
     b.tube(iron, (px, py, FLOOR + h), (px, py, EAVE + H["rise"] + 0.3), 0.07, n=10)
     b.tube(iron, (px, py, EAVE + H["rise"] + 0.3), (px, py, EAVE + H["rise"] + 0.42), 0.16, n=10, r2=0.02)
 
