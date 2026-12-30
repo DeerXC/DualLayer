@@ -51,7 +51,8 @@ STAIR_KIND = dict(
     garden=dict(long=(0.5, 1.0), nose=(0.01, 0.09), round=0.04, rough=0.022, cell=0.14, uneven=0.012, worn=0.02, chipped=0.25, new=0.0, joint=0.02, chamfer=0.03, tread='rough', edge='rough', riser='rough', dirt=0.9, weeds=0.8,
                 spread=(0.2, 0.05, 0.35)),
     beacon=dict(tread='quay', edge='quay', riser='quay', worn=0.022, flag=(0.5, 0.75)),        # round the lighthouse, in the warm stone of its parapet
-    timber=dict(tones=(0.86, 0.95, 1.0, 1.08), spread=(0.0, 0.0, 0.0), reach=0.0, rail_from=2))        # (`rail_from`: the tread, from the foot, beside which its rails begin)
+    timber=dict(tones=(0.86, 0.95, 1.0, 1.08), spread=(0.0, 0.0, 0.0), reach=0.0, rail_from=2),
+    seastair=dict(tread='quay', edge='quay', riser='quay', riser_tone=1.0, tones=(1.02, 1.08, 1.12, 1.16)))       # over its kind: the pale stone of the quay, one bright way up from it        # (`rail_from`: the tread, from the foot, beside which its rails begin)
 # UNITS: metres: the walls beside a kind of stair: `thick` as the solid (edges.plan_stairs_walls), courses, which go with the coping, no stone at an open end thinner than `sliver`, the blocks' length, joint, the tone and the shade of the `mortar` in it, chamfer and how far they stand out, the share of `stone_b`; the coping: its slabs' length,
 # thickness, how far it stands out (`lip`) and lies over the wall's top (`seat`); the post at each end, `over` the wall's top, with `tufts` of grass at its foot, and `base`: how much wider, from and to, the stone at the foot of a post in the steps is, and how far it stands over the highest of them;
 # two walls of a side whose ends are nearer than `corner` meet in one post, and a wall shorter than `stub` beside another is that post (flights.jointed); a post stands too where a wall comes to a stretch no steeper than `level` and at least `landing` m long (flights.at_landings)
@@ -60,7 +61,8 @@ STAIR_WALL = dict(
              cap=0.10, cap_long=(0.75, 1.15), cap_stone='cap', cap_tone=1.0, lip=0.05, seat=-0.01, corner=0.6, stub=0.7, landing=2.0, level=0.12, pier=0.44, pier_course=0.3, pier_cap=0.09, pier_over=0.24, base=(0.08, 0.2, 0.05)),
     beacon=dict(thick=0.23, lip=0.06, cap=0.13, seat=0.0, cap_long=(0.7, 1.0), cap_stone='quay', cap_tone=1.06),
     rock=dict(course=(0.18, 0.34), long=(0.3, 0.9), joint=0.012, chamfer=0.012, relief=(0.005, 0.012), rough=0.004, stone='rough', stone_b='rough_b', cap=0.13, cap_long=(0.4, 0.8), cap_stone='rough', cap_tone=1.08, lip=0.03),
-    garden=dict(course=(0.16, 0.3), long=(0.3, 0.7), joint=0.012, chamfer=0.012, relief=(0.005, 0.012), rough=0.004, stone='rough', stone_b='rough_b', cap=0.12, cap_long=(0.4, 0.8), cap_stone='rough', cap_tone=1.08, lip=0.03))
+    garden=dict(course=(0.16, 0.3), long=(0.3, 0.7), joint=0.012, chamfer=0.012, relief=(0.005, 0.012), rough=0.004, stone='rough', stone_b='rough_b', cap=0.12, cap_long=(0.4, 0.8), cap_stone='rough', cap_tone=1.08, lip=0.03),
+    seastair=dict(tones=(0.60, 0.66, 0.70, 0.75)))           # over its kind: the walls in a darker stone, so that the sunlit treads stand out between them from the pier
 # UNITS: metres: where the drawn ground lies lower beside a wall near a corner (flights.bank_low): how far from the face, how far from the corner that is whole, where it ends, the longest edge of a triangle there
 BANK_STRIP = dict(wide=0.5, full=1.6, long=3.2, cell=0.2)
 # the shade of the corners of these stones (parts/stonework.py seen): rays over a relief of `cell` m, the metres out along each, what is lost by a ray that goes down, how much all of it counts

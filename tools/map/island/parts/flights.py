@@ -129,7 +129,7 @@ def laid(plan, item, ground):
     walls begin, go on round the posts of the walls, each wider than the one over it (STAIR_KIND `spread`): cut off at the stair's width they lay on the lane as a loose pile."""
     _kind, wid, p, z, width, clip, houses = item
     treads = [Tread(*q) for q in flight_treads(p, z, width, ground, clip)]
-    k = {**L.STAIR_KIND['all'], **L.STAIR_KIND[L.FLIGHTS[wid]]}
+    k = {**L.STAIR_KIND['all'], **L.STAIR_KIND[L.FLIGHTS[wid]], **L.STAIR_KIND.get(wid, {})}
     runs = runs_of(plan, wid)
     lines = [LineString(run.c) for _side, run in runs]
     treads = to_the_walls(treads, runs, houses, k['reach'], k['winder']) if k['reach'] else treads
@@ -548,7 +548,7 @@ def bank_low(plan, item, treads, ground):
     wid = item[1]
     if L.FLIGHTS[wid] == 'timber':
         return None
-    w, b = {**L.STAIR_WALL['all'], **L.STAIR_WALL.get(L.FLIGHTS[wid], {})}, L.BANK_STRIP
+    w, b = {**L.STAIR_WALL['all'], **L.STAIR_WALL.get(L.FLIGHTS[wid], {}), **L.STAIR_WALL.get(wid, {})}, L.BANK_STRIP
     legs = [(LineString(run.c), end) for _side, run, joined in jointed(runs_of(plan, wid), w)[0] for end in (0, 1) if joined[end]]
     if not legs:
         return None
@@ -795,7 +795,7 @@ def apron(heap, t, tr, k, rng):
 def head_of(item, treads, ground):
     """The row of slabs at the head of a flight as a tread, level with the way it reaches: the last riser is a half one, since the treads lie level with the ramp at their middles. Where the ground
     behind it is higher the row is too, up to a whole riser: it lay in a pit."""
-    k, z, tr = {**L.STAIR_KIND['all'], **L.STAIR_KIND[L.FLIGHTS[item[1]]]}, item[3], treads[-1]
+    k, z, tr = {**L.STAIR_KIND['all'], **L.STAIR_KIND[L.FLIGHTS[item[1]]], **L.STAIR_KIND.get(item[1], {})}, item[3], treads[-1]
     a, b = tr.a1, tr.b1
     z = float(max(z[0], z[-1]))
     behind = np.mean([ground(*(a + (b - a) * f + tr.up * k['border'])) for f in (0.2, 0.5, 0.8)])
@@ -824,8 +824,8 @@ def stairs_of(t, blds, plan):
     dressed = [pc for pc in cutwalls.winged(t, blds, [LineString(run.c) for way in flights_of(t, plan) for _side, run in runs_of(plan, way)]) if pc.get('dressed')]
     for wid, item in flights_of(t, plan).items():
         _kind, _wid, p, z, width, _clip, _houses = item
-        k = {**L.STAIR_KIND['all'], **L.STAIR_KIND[L.FLIGHTS[wid]]}
-        w = {**L.STAIR_WALL['all'], **L.STAIR_WALL.get(L.FLIGHTS[wid], {})}
+        k = {**L.STAIR_KIND['all'], **L.STAIR_KIND[L.FLIGHTS[wid]], **L.STAIR_KIND.get(wid, {})}
+        w = {**L.STAIR_WALL['all'], **L.STAIR_WALL.get(L.FLIGHTS[wid], {}), **L.STAIR_WALL.get(wid, {})}
         treads = laid(plan, item, ground)
         rng = seeded('stones of a stair', wid)
         runs = runs_of(plan, wid)

@@ -195,7 +195,7 @@ SLIP_CRATES = dict(x=44.0, off=1.6, size=(1.2, 1.2), high=1.2, turn=0.3)   # A: 
 # reaches `over` them, the number of its `stripes`, how far it sags, the scallops at its end; `tray` the share of the counter's depth that the leaning trays take, `lean` their slope
 FAIR_STALL = dict(wide=2.2, stock=(1.46, 0.0, 0.6, 0.95, 0.4), lip=0.07, cloth=0.2, front=(-0.78, 2.84), back=(0.62, 3.05), post=0.038, over=0.1, stripes=11, sag=0.07, scallop=0.22, tray=0.46, lean=0.3)
 QUAY_COUNTER, SQUARE_COUNTER = (1.0, 1.0), (1.2, 1.1)               # the counters' depth and height, on the quay and on the market square
-SQUARE_STALLS = ((5.5, -5.0, 'bread', 'gold', 1), (19.1, -8.2, 'greens', 'green', -1), (19.1, -5.0, 'cloth', 'blue', -1), (22.5, -5.0, 'fruit', 'red', 1))   # the market's: the middle (x, y), the
+SQUARE_STALLS = ((6.5, -5.0, 'bread', 'gold', -1), (19.1, -8.2, 'greens', 'green', -1), (19.1, -5.0, 'cloth', 'blue', -1), (22.5, -5.0, 'fruit', 'red', 1))   # the market's: the middle (x, y), the
 # goods, the awning's colour, the end its stock stands at; none on the hall's axis (x 11.5 to 18.5) nor by the foot of the stall stair (x 27)
 # what stands on the bare walls of the lanes (parts/streetside.py): (kind, x, y, z, the way the wall looks in degrees from x by the eye, more). z: the sill of a window, the floor of a door, the foot of a
 # lantern's bracket. `colour`: an index of PLAIN trims, the trim of the house; `shut`: the leaves are closed (a room that is entered has no window there); `flowers`: an index of goods.BLOOMS; `framed`: the doorway has its own frame and step.
@@ -647,12 +647,14 @@ MOLE_TOP = 1.6                     # its walk: low, so that the open sea is seen
 MOLE_FOOT = -1.3                   # its foot in the water
 # --- the fair's lines (parts/fair.py hung, DESIGN 7.10): each (end, end, sag); an end is where the line should end: it becomes a hook on the wall drawn within
 # FAIR `reach` m past it along the line (the ray starts `back` m before it), else a fair pole from the floor `pole` (least, most) m under it. Over the church square
-# three lines; across the sea stair two and across the west passage one, from house to house; over the market square four from the hooks in the hall's front
-# down to poles along the square's south edge, none before the head of the sea stair (until 2026-12-14 one line of 23 m from nothing to nothing).
+# two lines; across the west passage one, from house to house; none across the sea stair, which is the goal seen from the pier; none over the market square, which has the shades (SHADES).
 CHURCH_BUNTING_Z = 30.8
 FAIR_LINES = (((-40, 8.5, CHURCH_BUNTING_Z + 1.0), (-27, 0, CHURCH_BUNTING_Z), 0.8), ((-40, 0.5, CHURCH_BUNTING_Z + 0.5), (-27, 0, CHURCH_BUNTING_Z), 0.7),
-              ((12.4, -19.3, 6.6), (17.6, -19.3, 6.5), 0.5), ((-15.4, -16, 12.5), (-11.0, -16, 12.5), 0.5)) + tuple(
-                  ((13.8 + 0.6 * k, -3.3, 12.6), (5.0 + 5.0 * k, -9.0, 12.2), 0.7) for k in (0, 1, 3, 4))
+              ((-15.4, -16, 12.5), (-11.0, -16, 12.5), 0.5))
+# the shades of the fair (parts/fair.py shade_cloth): sheets of canvas over the way into the market square, for the fair's day, from hooks in the wall of the hall to hooks in the wall of the
+# warehouse opposite: (x, x, y, z) of the north edge and of the south one, how much the middle hangs through, the colours of its widths by turns. They are the dark upper frame and the shade in front, with a strip of sun
+# between the two; none hangs east of the warehouse, where nothing but poles before the sea could hold it, so that the sea and the house at the square's end stay free
+SHADES = (((8.3, 9.9, -3.3, 14.0), (6.9, 9.0, -10.6, 10.6), 0.35, (0.70, 0.30, 0.22), (0.92, 0.82, 0.64)), ((11.0, 13.4, -3.3, 14.2), (9.9, 12.0, -10.6, 10.6), 0.35, (0.92, 0.82, 0.64), (0.24, 0.46, 0.56)))
 # `bulb`: the quay's small lights, one every `step` m from x[0] to x[1], `off` m behind the quay's face and `z` high (waving by `wave`), each on an arm `arm` m
 # long from the facade drawn within `reach` m behind it; the wire runs between two that are no more than `span` m apart
 FAIR = dict(back=0.6, reach=3.0, pole=(2.5, 7.5), wood=(0.52, 0.45, 0.38), bulb=dict(x=(-19.0, 42.0), step=3.1, off=6.0, z=5.2, wave=0.25, arm=0.25, reach=1.5, span=6.5))

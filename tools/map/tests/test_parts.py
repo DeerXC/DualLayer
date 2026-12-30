@@ -380,7 +380,9 @@ class NightBenchTest(unittest.TestCase):
             others = [g.xy for g in self.finds.values() if g.alone and g.moments == moment and g is not f]
             bench = np.hypot(*(at - f.xy).transpose(2, 0, 1)).max(axis=1) < 1.0
             rest = np.array([np.hypot(*(at - xy).transpose(2, 0, 1)).max(axis=1) < 5.0 for xy in others]).any(axis=0) if others else np.zeros(len(at), bool)
-            self.assertTrue((bench | rest).all())                                                # the mesh of the moment holds it, and what else the table gives to that moment alone
+            shade = np.array([((at[:, :, 0] > min(north[0], south[0]) - 0.5) & (at[:, :, 0] < max(north[1], south[1]) + 0.5) & (at[:, :, 1] > south[2] - 0.5) &
+                               (at[:, :, 1] < north[2] + 0.5)).all(axis=1) for north, south, *_ in spec.SHADES]).any(axis=0) & (moment == "A")
+            self.assertTrue((bench | rest | shade).all())                                                # the mesh of the moment holds it, what else the table gives to that moment alone, and by day the canvas of the fair
             self.assertTrue((solid[bench] == COLLIDER).any())
 
     def test_the_stair_opens_to_it_at_noon(self):
