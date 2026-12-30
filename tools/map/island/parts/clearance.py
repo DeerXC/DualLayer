@@ -61,7 +61,9 @@ class Clearance:
             before = beyond_its_ends(line, c['past']).buffer(-pc['front'], single_sided=True)       # (nor before the plane of its face past its ends: a block there hid the corner of the wall)
             body = line.buffer(c['wall'], cap_style='flat')    # (not past its ends: there the rock closes up to the wall, or a hollow stood open between the two)
             keep(float(np.min(pc['low'])), np.minimum(shapely.distance(body, points), shapely.distance(before, points)) - np.where(contains_xy(before, T.GX, T.GY), 0.2, 0.0))
-        kept = [(f.xy, c['find']) for f in t['finds']] + [(o['xy'], c['seat']) for o in t['overlooks'].values()] + [(at, c['seat']) for at in L.LOOKOUT['at'].values()]
+        for f in t['finds']:                                   # (by the height of what holds it: the ground right under a room may be the foot of a cliff)
+            keep(max(ground(*f.xy), f.z) - c['root'], np.hypot(T.GX - f.xy[0], T.GY - f.xy[1]) - c['find'])
+        kept = [(o['xy'], c['seat']) for o in t['overlooks'].values()] + [(at, c['seat']) for at in L.LOOKOUT['at'].values()]
         kept += [((x, y), c['plant']) for _kind, x, y, _size in L.PLANTS['placed']]
         for (x, y, *_z), r in kept:
             keep(ground(x, y) - c['root'], np.hypot(T.GX - x, T.GY - y) - r)
