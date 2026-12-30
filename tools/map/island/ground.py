@@ -125,8 +125,8 @@ def kinds(t):
     if 'cliffs' in t:                                # the faces of the cliffs are drawn by this map (town): rock all over, whatever lies at their top
         cells = np.pad(t['cliffs']['cells'], ((0, 1), (0, 1)))
         k[cells[np.clip(((YF - T.Y0) / T.RES).astype(int), 0, cells.shape[0] - 1), np.clip(((XF - T.X0) / T.RES).astype(int), 0, cells.shape[1] - 1)]] = KIND['rock']
-    for bank in g['banks']:
-        held = contains_xy(box(*bank), XF, YF) & (k == KIND['rock'])
+    for bank in [box(*bank) for bank in g['banks']] + [Polygon(filled) for filled in L.HOLLOWS['of']]:
+        held = contains_xy(bank, XF, YF) & (k == KIND['rock'])
         k[held] = KIND['grass']
     if 'rock' in t:
         grass_at_foot(t, k, XF, YF)

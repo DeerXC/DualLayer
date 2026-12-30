@@ -326,7 +326,7 @@ PLANTS = dict(
     placed=(('pine', 48.0, -30.0, 1.05), ('pine', 55.0, -20.0, 1.0),       # one to each side of the slipway's crane as the quay sees it
             ('pine', 16.6, 17.2, 0.95),
             # low shrubs on the narrow verges of the keeper's path
-            ('shrub', 4.1, 16.7, 0.65), ('shrub', 4.5, 19.0, 0.6), ('shrub', 13.9, 15.8, 0.65),
+            ('shrub', 4.1, 16.7, 0.65), ('shrub', 13.9, 15.8, 0.65),
             ('shrub', 41.2, 9.1, 0.7), ('shrub', 43.0, 10.6, 0.8),      # the slope beside the top of the olive path, where `bare` keeps the trees off
             ('shrub', -18.4, 29.6, 0.8),      # over the wall under the father's bench
             ('shrub', 40.15, 18.2, 0.75),      # the bank beside the foot of the olive path, past the end of the terrace's wall
@@ -335,10 +335,10 @@ PLANTS = dict(
             ('olive', -5.6, 46.9, 1.07), ('olive', 11.7, 46.8, 1.0),
             ('olive', 54.4, 13.6, 1.0)),        # in place of the one taken from `bare`
     # low green that fills a bed between two walls (CUT_WALL `placed`) or a filled bank (HOLLOWS), by hand, for it stands nearer to walls and to its like than the rule lets any other: (kind, x, y, size)
-    beds=(('shrub', -14.6, 30.5, 0.75), ('shrub', -15.4, 30.55, 0.9), ('shrub', -16.3, 30.55, 0.8), ('shrub', -17.15, 30.75, 0.95), ('shrub', -18.1, 31.05, 0.85),
-          ('shrub', -18.95, 31.3, 0.9), ('shrub', -19.75, 31.6, 0.7),
-          ('shrub', 3.35, -2.95, 0.8), ('shrub', 4.2, -2.85, 0.95), ('shrub', 5.1, -2.75, 0.85), ('shrub', 6.0, -2.65, 0.95), ('shrub', 6.85, -2.55, 0.85),
-          ('shrub', 2.0, 19.9, 1.1), ('shrub', 3.3, 19.6, 1.3), ('shrub', 4.4, 19.0, 1.2), ('shrub', 1.6, 20.9, 1.0), ('shrub', 3.6, 20.6, 0.9)),      # under the father's bench; the hill at the west end of the market square; the filled hollow (HOLLOWS)
+    beds=(('shrub', -14.3, 30.35, 0.85), ('shrub', -15.5, 30.6, 1.25), ('shrub', -16.75, 30.85, 0.85), ('shrub', -18.3, 31.33, 0.85), ('shrub', -19.35, 31.42, 1.0),      # under the father's bench
+          ('shrub', 3.4, -2.82, 0.9), ('shrub', 4.5, -2.42, 1.15), ('shrub', 5.65, -2.4, 1.35), ('shrub', 6.7, -2.42, 1.05),      # the hill at the west end of the market square
+          ('shrub', 5.4, -1.15, 0.8), ('shrub', 6.65, -1.1, 0.95),      # and over it
+          ('shrub', 1.7, 20.9, 1.0), ('shrub', 2.1, 19.95, 1.1), ('shrub', 3.7, 20.7, 1.35), ('shrub', 5.0, 20.5, 0.9)),      # the filled hollow
     # places the groves leave bare, so a view from a way keeps what it shows: (x, y, metres round it)
     bare=((39.4, 8.6, 2.8),        # the house of the upper lane seen from the top of the olive path
           (42.3, 16.0, 1.2),       # a block of rock beside the olive path, which a trunk would grow through
@@ -518,8 +518,8 @@ CUT_WALL = dict(off=0.75, sag=1.5, round=0.8, simplify=0.3, every=1.6, length=2.
                         dict(a=(8.15, 16.1), b=(8.1, 17.25), low=(38.0, 38.5), top=39.0, front=0.2, ledge=0.5, flush=True),      # the court of the lighthouse over the last steps of the keeper's path, on from the pier of their wall
                         dict(a=(-24.4, -20.7), b=(-22.2, -20.7), low=1.0, top=3.4, front=0.6, ledge=0.8, house=-1.0),      # the garden between two houses of the quay, which came down to the paving as a ramp of grass
                         dict(a=(19.24, 40.76), by=((19.89, 44.4), (12.6, 45.69)), b=(11.8, 41.16), low=(11.1, 6.6, 7.0, 11.2), top=11.7, front=0.6, ledge=1.8, house=-1.0),      # under shira, whose sea side stood 4.6 m over the slope: a shelf that takes 3 m of it
-                        dict(a=(2.75, -4.35), by=((3.6, -3.55),), b=(7.75, -3.1), low=(8.9, 8.4, 8.3), top=(9.7, 9.5, 9.5), front=0.5, ledge=1.1, bare=True),      # the hill at the west end of the market square in two steps, a bed between them: the lower wall
-                        dict(a=(2.6, -2.75), by=((3.7, -2.35),), b=(7.75, -1.95), low=(10.6, 9.5, 9.5), top=(11.6, 11.5, 11.3), front=0.8, ledge=1.0, bare=True)))      # and the upper one
+                        dict(a=(2.75, -4.35), by=((3.6, -3.3),), b=(7.75, -2.95), low=(8.9, 8.4, 8.3), top=(9.7, 9.5, 9.5), front=0.5, ledge=1.1, bare=True),      # the hill at the west end of the market square in two steps, a bed between them: the lower wall
+                        dict(a=(2.6, -2.35), by=((3.7, -1.95),), b=(7.75, -1.55), low=(10.6, 9.5, 9.5), top=(11.6, 11.5, 11.3), front=0.8, ledge=1.0, bare=True)))      # and the upper one
 # where the ground itself is the face of a bank beside a way (parts/banks.py): steeper than `steep` degrees, within `reach` m of the way in plan and `up` m in height, the ground rising less
 # than `most` m within `window` m, in pieces of `area` m2 and `high` m or more,
 # the share `sheer` of them steeper than `upright` degrees, bent no more than `bend` (0 a plane, 1 a ring). One within `held` m of a house or a wall of a cut is laid stone, another bare rock. The coping of a laid one, on a brim that falls less than `fall` m to a metre, `clear` m off a way that is not `high` m under it: slabs `thick` m, `over` m over the brim, `proud` m before it and `deep` m behind, on brims of `length` m or more, straight within `simplify` m
@@ -638,7 +638,7 @@ GROUND = dict(
     sand_under=0.9,        # metres of height: sand and tide rock under it
     # banks (x0, y0, x1, y1) that stay earth and grass where a cell is steeper than a cliff's edge: beside the stall stair single steep cells were drawn as beds of rock
     # over a dark slope, plates with spikes between the stair and the wall of the mule road
-    banks=((28.8, -9.6, 33.4, -3.6), (26.2, -5.4, 27.2, -2.9), (-16.6, 27.6, -10.0, 32.0)),      # (the last: the brim of the look-out over the keeper's stair)
+    banks=((28.8, -9.6, 33.4, -3.6), (26.2, -5.4, 27.2, -2.9), (-16.6, 27.6, -10.0, 32.0)),      # (the last: the brim of the look-out over the keeper's stair); a filled hollow (HOLLOWS) is one too
     # and where the paving of a way wider than its steps lay bare beside them, in points: grey sand like the quay's stone; grass stood there as two green wedges (the foot of the little stair to the shed roofs)
     beside_steps=((33.2, -15.45, 34.45, -13.8), (36.45, -15.45, 38.4, -13.8)),
     before_doors=(((44.3, -24.8), (44.1, -23.0), (49.6, -24.3), (49.2, -26.0)),),      # paving before a house where the paving of the quay ends short of its door: grass came up to the sill of the east store

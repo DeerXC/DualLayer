@@ -47,6 +47,8 @@ def hold(t):
         keep = np.minimum(keep, np.hypot(T.GX - x, T.GY - y) - c['plant'])
     for x0, y0, x1, y1 in L.OPEN_SLOTS:
         keep = np.where((T.GX > x0) & (T.GX < x1) & (T.GY > y0) & (T.GY < y1), 0.0, keep)
+    for filled in L.HOLLOWS['of']:                                              # the bank of a filled hollow rises from its road and needs no wall
+        keep = np.where(shapely.contains_xy(shapely.Polygon(filled), T.GX, T.GY), 0.0, keep)
     around = distance_transform_edt(~(t['lane'] | t['quay'])) * T.RES
     out = []
     for p in ways_edges(level):
