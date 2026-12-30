@@ -419,7 +419,7 @@ BENCH = dict(body=(1.8, 0.5, 0.96), back=(0.7, 1.1, 1.5, 1.9), aside=(0.0, -0.6,
 NIGHT_BENCH = dict(at=(-18.23, 33.33), facing=2.48, stand=1.0, free=1.2)   # UNITS: metres
 # the graves of the cemetery on the grass beside the cemetery path, seen by who walks it either way: (x, y, the turn in degrees, a round-headed stone `o` or a cross `x`, `+`: flowers
 # before it); how wide, thick and high a stone is and how deep its foot stands in the ground
-GRAVES = dict(size=(0.6, 0.16, 0.95, 0.25), at=((-45.2, 16.7, 176.0, 'o'), (-43.9, 16.9, 183.0, 'x+'), (-42.6, 17.1, 178.0, 'o'), (-43.3, 18.3, 180.0, 'o'), (-36.6, 17.0, 185.0, 'o+'), (-35.3, 17.3, 177.0, 'x')))      # UNITS: metres
+GRAVES = dict(size=(0.6, 0.16, 0.95, 0.25), at=((-44.2, 16.5, 176.0, 'o'), (-43.2, 16.6, 183.0, 'x+'), (-42.3, 16.9, 178.0, 'o+'), (-42.4, 18.0, 180.0, 'x')))      # UNITS: metres
 GRAVE_WALL = dict(c=(-54.16, 10.26), ang=0.67, size=(1.8, 0.5), top=1.6)
 BELLSTAIR = dict(x=-40.0, y0=14.8, y1=17.4, w=1.8, floor=22.9, landing=(17.4, 18.1), door=1.6, room=(-41.6, -38.4, 18.6, 22.2), crates=(21.3, 22.2), roof=25.0, wall=0.5)
 
