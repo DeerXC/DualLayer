@@ -713,6 +713,7 @@ void TownSession::PutBody(const ScenePlay::Place& at)
     m_wayBack.Begin(at.feet);
     m_landDip = 0.0f;
     m_boom = 0.0f; // the camera moves out behind her again from her eye
+    m_over = 0.0f;
     m_finderWarm = 0.0f;
     m_pull = 0.0f;
     m_swing = 0.0f;

@@ -5,7 +5,8 @@
 // Cut:    what lies between the camera and the inner face of that wall is cut away by the near plane of the projection (Cut), as the open
 //         side of a doll's house is. So the camera may be behind a wall for a moment, too, and need not jump before it.
 // Outside: nothing is kept behind a wall, because the hollow inside of the hill lies there: the camera comes in as near as the free way, faster, and
-//         the view swings up to find room (scene/TownPlayer.h RiseFor).
+//         the view swings up to find room (scene/TownPlayer.h RiseFor). Where she stands with her back to a wall there is none, however far it swings:
+//         the eye then goes up the face of the wall (Over), on a circle about her head, and she stays whole in the lower half of the picture.
 // Moves:  a spring without overshoot (critically damped): its speed never jumps, in or out. It goes out only when the way has been free for
 //         kWait, or a row of doors and pillars would pump it.
 // Rooms:  under a low ceiling it stays at kRoom at most, so that there is less to pull in when she turns.
@@ -29,6 +30,9 @@ class Boom
     static constexpr float kOut = 0.35f;    ///< and on the way out. TUNE: 0.25 .. 0.6
     static constexpr float kWait = 0.2f;    ///< how long the way has to be free. TUNE: 0.1 .. 0.5
     static constexpr float kFace = 0.31f;   ///< from the end of the free way to the face of the wall: the ball of the camera and one step (scene/TownPlayer.h)
+    static constexpr float kFromHead = 1.2f;   ///< outside the eye keeps this far from her head, over it if not behind it, as kLeast in a room. TUNE: 0.9 .. 1.3
+    static constexpr float kInPicture = 0.50f; ///< UNITS: radians: her head is no further than this under the middle of the picture; half the lens is 0.6 there
+    static constexpr float kRises = 6.0f;      ///< UNITS: metres a second: what the eye rises or sinks at most. TUNE: 3 .. 8
     static constexpr float kBody = 0.30f;   ///< round her axis: what is never cut
 
     /// Put somewhere else: at `length`, at rest.
@@ -54,6 +58,18 @@ class Boom
         m_speed = (m_speed - rate * push) * fade;
         m_length = std::max(0.0f, to + (off + push) * fade);
         return m_length;
+    }
+
+    /// How far over the end of the way the eye goes, for a way of `length` behind her head and a view `down` radians under the level: to kFromHead
+    /// from her head, and no higher than where she is still in the picture. 0 for a way that is long enough.
+    static float Over(float length, float down)
+    {
+        const float back = length * std::cos(down);
+        const float over = length * std::sin(down); // the view that looks down has the eye over her already
+        const float circle = std::sqrt(std::max(0.0f, kFromHead * kFromHead - back * back));
+        const float lowest = down + kInPicture; // the steepest line to her head that the picture holds
+        const float seen = lowest < 1.55f ? back * std::tan(lowest) : circle;
+        return std::max(0.0f, std::min(circle, seen) - over);
     }
 
     float Length() const

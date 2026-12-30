@@ -69,6 +69,19 @@ int main()
     CHECK(Boom::Cut(2.0f, 2.0f) == 0.0f && Boom::Cut(1.2f, 3.0f) == 0.0f);
     CHECK(std::fabs(Boom::Cut(3.0f, 1.0f) - (2.0f - Boom::kFace)) < 1.0e-4f);
     CHECK(std::fabs(Boom::Cut(1.2f, -1.0f) - (1.2f - Boom::kBody)) < 1.0e-4f && Boom::Cut(0.2f, 0.0f) == 0.0f);
+    // her back to a wall outside: from any short way the eye is kFromHead from her head once the view has swung down, and her head stays in the picture
+    for (int k = 0; k <= 30; ++k)
+    {
+        const float length = 0.05f * static_cast<float>(k);
+        for (const float down : {0.1f, 0.5f, 0.9f, 1.1f})
+        {
+            const float back = length * std::cos(down);
+            const float high = length * std::sin(down) + Boom::Over(length, down);
+            CHECK(length < Boom::kFromHead || Boom::Over(length, down) < 1.0e-3f);
+            CHECK(length < 0.05f || std::atan2(high, back) <= down + Boom::kInPicture + 1.0e-3f);
+            CHECK(down < 1.1f || std::hypot(back, high) >= Boom::kFromHead - 1.0e-3f);
+        }
+    }
     // the same at 30 frames a second as at 120
     Boom slow;
     Boom fast;

@@ -189,7 +189,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
         const Vec3 eye = m_camera.Position();
         const Vec3 head = m_player.Eye();
         const float shot = std::sqrt((eye.x - head.x) * (eye.x - head.x) + (eye.y - head.y) * (eye.y - head.y) + (eye.z - head.z) * (eye.z - head.z));
-        const float away = m_shot.Weight() > 0.5f || m_shot.Coming() ? shot : m_boom * (1.0f - AtEye());
+        const float away = m_shot.Weight() > 0.5f || m_shot.Coming() ? shot : m_away * (1.0f - AtEye());
         m_shotHides = m_shot.HidesHer(feet) || (m_shotHides && m_shot.Coming());
         const bool follows = AtEye() <= 0.0f && !m_shot.Active();
         const bool tooNear = away < (follows ? kInHead : m_bodySeen > 0.0f || m_shot.KeepsHer() ? kNearest : kBackFrom);

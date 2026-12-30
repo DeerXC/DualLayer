@@ -417,6 +417,7 @@ void TownSession::UpdateCamera(const Frame& frame)
         if (frame.thirdPerson)
         {
             m_boom = 0.0f;
+            m_over = 0.0f;
         }
         else
         {
@@ -672,6 +673,7 @@ void TownSession::ReturnFromFall(const Frame& frame)
         m_player.Respawn();
         m_landDip = 0.0f;
         m_boom = 0.0f;
+        m_over = 0.0f;
         m_eyeFollow.Reset(m_player.Eye().y);
         m_groundFollow.Reset(m_player.Eye().x, m_player.Eye().z);
         m_gaitSpeed = 0.0f;
@@ -775,7 +777,18 @@ void TownSession::PlaceEye(const Frame& frame)
         }
         m_boom = m_way.Update(clear, room ? std::min(s.distance, follow::Boom::kRoom) : s.distance, room, frame.dt);
         m_cut = follow::Boom::Cut(m_boom, clear);
-        m_camera.SetPose(town::Along(centre, direction, -m_boom), yaw, viewPitch);
+        Vec3 at = town::Along(centre, direction, -m_boom);
+        float over = room ? 0.0f : follow::Boom::Over(m_boom, -viewPitch);
+        if (over > 0.0f)
+        {
+            over = town::CameraClearDistance(m_moments, at, {0.0f, -1.0f, 0.0f}, over, frame.solidState, left); // up to the eaves
+        }
+        over = clear >= follow::Boom::kFromHead ? std::min(over, m_over) : over; // coming out from her eye it is short for a moment, with no wall there
+        const float rises = follow::Boom::kRises * frame.dt;
+        m_over = m_viewPut ? over : m_over + std::clamp(over - m_over, -rises, rises);
+        at.y += m_over;
+        m_away = std::sqrt((at.x - pivot.x) * (at.x - pivot.x) + (at.y - pivot.y) * (at.y - pivot.y) + (at.z - pivot.z) * (at.z - pivot.z));
+        m_camera.SetPose(at, yaw, viewPitch);
     }
     else
     {
