@@ -11,8 +11,10 @@ from shapely.geometry import LineString, Point, Polygon
 
 from .. import land as L, spec, terrain as T
 from ..geo import seeded
+from . import cutwalls
 from .blocks import flight_treads
 from .stonework import Heap, Relief, along_row, corner_shade, footprint
+from .terraces import miter_offsets
 
 
 def lerp(a, b, f):
@@ -819,6 +821,7 @@ def stairs_of(t, blds, plan):
     H = t['Hc']
     ground = lambda x, y: T.surface(H, x, y)
     parts = []
+    dressed = [pc for pc in cutwalls.winged(t, blds, [LineString(run.c) for way in flights_of(t, plan) for _side, run in runs_of(plan, way)]) if pc.get('dressed')]
     for wid, item in flights_of(t, plan).items():
         _kind, _wid, p, z, width, _clip, _houses = item
         k = {**L.STAIR_KIND['all'], **L.STAIR_KIND[L.FLIGHTS[wid]]}
@@ -891,6 +894,14 @@ def stairs_of(t, blds, plan):
                     if steps.distance(Point(*q)) > 0.08:
                         weed(heap, (*q, float(ground(*q)) - 0.01), rng.uniform(0.16, 0.36), rng, unit(q - c), 0.02)
             stair_wall(heap, run, relief, w, rng, bare)
+        for pc in dressed:                                                             # a wall of a cut that meets the walls of the stair, in their stone
+            if pc['dressed'] == wid:
+                c = L.TERRACE_WALL
+                run = Run.along_line(pc['p'], miter_offsets(pc['p']), pc['top'])
+                run.low = float(pc['low'].min()) - c['foot']
+                w_ = {**w, 'thick': c['front'] + c['back']}
+                coping(heap, run, w_, rng)
+                stair_wall(heap, run, relief, w_, rng, [0])
         tris, normals, dims, family, tone = heap.arrays()
         parts.append((tris, normals, corner_shade(relief, tris, normals, dims), family, tone))
         print('stair %s (%s): %d treads, %d triangles' % (wid, L.FLIGHTS[wid], len(treads), len(tris)))

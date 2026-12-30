@@ -293,7 +293,10 @@ def objects(t, blds, sh, art=None):
     edges.aprons(m, t, blds)
     terraces.terrace_walls(m, t['terrace_walls'], L.TERRACE_WALL['batter'])
     sides = [LineString(run.c) for way in flights.flights_of(t, sh.plan) for _side, run in flights.runs_of(sh.plan, way)]
-    terraces.terrace_walls(m, cutwalls.winged(t, blds, sides), L.CUT_WALL['batter'])
+    built = cutwalls.winged(t, blds, sides)
+    terraces.terrace_walls(m, [pc for pc in built if not pc.get('dressed')], L.CUT_WALL['batter'])
+    with m.collider():
+        terraces.terrace_walls(m, [pc for pc in built if pc.get('dressed')], 0.0)       # drawn with the stones of its flight (flights.stairs_of)
     cliffs.rock_faces(m, t['cliffs'])                                          # colliders: the town draws them as the ground, the rocks set into them are parts/beds.py's
     edges.emit(m, t, art=art_replaces('pieces'))
     edges.benches(m, t)
