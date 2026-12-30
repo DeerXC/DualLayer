@@ -51,7 +51,7 @@ STAIR_KIND = dict(
     garden=dict(long=(0.5, 1.0), nose=(0.01, 0.09), round=0.04, rough=0.022, cell=0.14, uneven=0.012, worn=0.02, chipped=0.25, new=0.0, joint=0.02, chamfer=0.03, tread='rough', edge='rough', riser='rough', dirt=0.9, weeds=0.8,
                 spread=(0.2, 0.05, 0.35)),
     beacon=dict(tread='quay', edge='quay', riser='quay', worn=0.022, flag=(0.5, 0.75)),        # round the lighthouse, in the warm stone of its parapet
-    timber=dict(tones=(0.86, 0.95, 1.0, 1.08), spread=(0.0, 0.0, 0.0), reach=0.0))
+    timber=dict(tones=(0.86, 0.95, 1.0, 1.08), spread=(0.0, 0.0, 0.0), reach=0.0, rail_from=2))        # (`rail_from`: the tread, from the foot, beside which its rails begin)
 # UNITS: metres: the walls beside a kind of stair: `thick` as the solid (edges.plan_stairs_walls), courses, which go with the coping, no stone at an open end thinner than `sliver`, the blocks' length, joint, the tone and the shade of the `mortar` in it, chamfer and how far they stand out, the share of `stone_b`; the coping: its slabs' length,
 # thickness, how far it stands out (`lip`) and lies over the wall's top (`seat`); the post at each end, `over` the wall's top, with `tufts` of grass at its foot, and `base`: how much wider, from and to, the stone at the foot of a post in the steps is, and how far it stands over the highest of them;
 # two walls of a side whose ends are nearer than `corner` meet in one post, and a wall shorter than `stub` beside another is that post (flights.jointed); a post stands too where a wall comes to a stretch no steeper than `level` and at least `landing` m long (flights.at_landings)

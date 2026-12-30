@@ -1061,6 +1061,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Stone of one kind is one grey on the whole island (2026-12-30, DESIGN 7.13, `shaders/lighting.hlsli` PAINT_HUE).
 - A run with a hidden window (a shot, a measure, a played run) plays no sound from its first moment on (2026-12-30, `TownSession::SetSoundVolumes`).
 - Walls hold the banks beside the first steps of the cliff path, at the head of the keeper's path and between two houses of the quay (2026-12-30, `land.CUT_WALL` placed).
+- The rails of the keeper's timber stair go down to its foot (2026-12-30, `flights.foot_post`).
 
 ## m1-models (done, 2026-11-17)
 

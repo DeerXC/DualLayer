@@ -60,6 +60,17 @@ class StairWallTest(unittest.TestCase):
         walls, posts = flights.at_landings([(1, short, (False, True))], w)
         self.assertEqual((len(walls), len(posts)), (1, 0))
 
+    def test_the_rail_of_a_timber_stair_goes_on_to_its_foot(self):
+        """The walls of a flight begin past the way at its foot; the rail that stands for one goes on down beside the steps, as high over them, and no wall further up gets a second foot."""
+        treads = [flights.Tread((0.0, 0.3 * i), (1.8, 0.3 * i), (0.0, 0.3 * i + 0.3), (1.8, 0.3 * i + 0.3), 0.17 * i, 0.17 * i - 0.17) for i in range(30)]
+        side = lambda x, i: flights.Run.along_line([(x, 0.3 * i + 0.15), (x, 9.0)], [(1.0, 0.0)] * 2, [0.17 * i + 0.9, 6.0])
+        for x in (-0.1, 1.9):
+            at, top = flights.foot_post(side(x, 8), treads, 2)
+            np.testing.assert_allclose(at, (x, 0.75), atol=1e-9)
+            self.assertAlmostEqual(top - treads[2].top, 0.9)
+            self.assertIsNone(flights.foot_post(side(x, 25), treads, 2))
+            self.assertIsNone(flights.foot_post(side(x, 1), treads, 2))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -710,6 +710,17 @@ def pier(heap, c, along, low, top, w, rng, cap=True, base=None, edge=0.02):
         heap.face([a, b, tip], unit((a + b) / 2 - tip + (0, 0, 0.2)), w['cap_stone'], tone)
 
 
+def foot_post(run, treads, start):
+    """Where the rail over the wall `run` goes on down to, as (point, height): beside the tread `start` of the flight. The walls of a flight begin where the way at its foot is passed, and a rail
+    that did so too ended in the air half a storey up. None for a wall that does not begin a side."""
+    f = int(np.linalg.norm(treads[start].at(1.0, 0.0) - run.c[0]) < np.linalg.norm(treads[start].at(0.0, 0.0) - run.c[0]))
+    edge = lambda tr: np.asarray(tr.at(f, tr.deep / 2))
+    beside = min(range(len(treads)), key=lambda i: np.linalg.norm(edge(treads[i]) - run.c[0]))
+    if beside <= start or LineString([edge(tr) for tr in treads[start:beside + 1]]).length > 4.0:
+        return None
+    return run.c[0] + edge(treads[start]) - edge(treads[beside]), run.top[0] + treads[start].top - treads[beside].top
+
+
 def timber_flight(heap, t, treads, runs, k, rng):
     """A stair of planks on two beams, a rail on posts at each side where a wall would be."""
     H = t['Hc']
@@ -743,6 +754,9 @@ def timber_flight(heap, t, treads, runs, k, rng):
         n = max(1, int(round(run.s[-1] / 1.5)))
         posts = [run.at(s) for s in np.linspace(0.0, run.s[-1], n + 1)]
         tops = [run.height(s) + 0.06 for s in np.linspace(0.0, run.s[-1], n + 1)]
+        foot = foot_post(run, treads, k['rail_from'])
+        if foot is not None:
+            posts, tops = [foot[0], *posts], [foot[1] + 0.06, *tops]
         for q, h in zip(posts, tops):
             low = min(float(T.height_at(H, *q)), h - 0.95) - 0.3
             heap.beam((*q, low), (*q, h + 0.10), (0.10, 0.10), 'timber', float(tones(rng, k)), 0.008)
