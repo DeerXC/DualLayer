@@ -5,6 +5,7 @@ takes a Builder, the house's materials M and its own numbers; what varies from h
 its look when another changes. Relief of 8 cm or more is geometry; painted things are thin plates in a flat colour, to be baked into the house's texture.
 """
 import math
+from contextlib import contextmanager
 
 import bmesh
 import bpy
@@ -65,20 +66,35 @@ class Builder:
         self.rims = rims or {}
         self.meshes = {}
         self.plants = []
+        self.wall = None
 
     def bm(self, mat):
         if mat not in self.meshes:
             self.meshes[mat] = bmesh.new()
         return self.meshes[mat]
 
+    @contextmanager
+    def hung(self, *wall):
+        """The boxes made inside the block hang on a wall that lies toward `wall` (u, v, z) and have no face on that side: the follow camera cuts a wall away and looks into the room from
+        behind it, where the back of a chart 2.5 m wide was a black screen before the player."""
+        self.wall = Vector(wall)
+        try:
+            yield
+        finally:
+            self.wall = None
+
     def cube(self, mat, matrix, size):
         """A box of `size` (u, v, z) whose middle and turn are `matrix`."""
         bm = self.bm(mat)
+        before = set(bm.faces) if self.wall else ()
         made = bmesh.ops.create_cube(bm, size=1.0, matrix=matrix @ Matrix.Diagonal((*size, 1.0)))["verts"]
         worn = min(self.soft, 0.2 * min(abs(s) for s in size))
         if worn > 0.003:                                                       # (thinner than that it is finer than a pixel)
             bmesh.ops.bevel(bm, geom=list({e for v in made for e in v.link_edges}), offset=worn, segments=1, affect="EDGES", profile=0.5, clamp_overlap=True,
                             material=1 if mat in self.rims else -1)
+        if self.wall:
+            bm.normal_update()
+            bmesh.ops.delete(bm, geom=[f for f in bm.faces if f not in before and f.normal.dot(self.wall) > 0.9], context="FACES_ONLY")
 
     def box(self, mat, u0, u1, v0, v1, z0, z1):
         self.cube(mat, Matrix.Translation(((u0 + u1) / 2, (v0 + v1) / 2, (z0 + z1) / 2)), (u1 - u0, v1 - v0, z1 - z0))

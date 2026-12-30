@@ -208,11 +208,12 @@ def room(b, Mm):
     at, size = of(bed, -math.pi / 2)                               # the bed along the west wall, its head to the north, the tide table over it
     F.iron_bed(at, *size, F.IRON, BLANKET, STRIPE)
     wx, cy = HS.x(-e), (bed.y0 + bed.y1) / 2
-    b.box(Mm["board"], wx, wx + 0.012, cy - 0.46, cy + 0.46, FLOOR + 1.26, FLOOR + 2.06)
-    b.box(Mm["chart"], wx + 0.012, wx + 0.02, cy - 0.41, cy + 0.41, FLOOR + 1.31, FLOOR + 2.01)
-    for k in range(6):                                             # its lines, a column for each half of the month
-        for v0 in (cy - 0.35, cy + 0.04):
-            b.box(Mm["ink"], wx + 0.02, wx + 0.022, v0, v0 + 0.31, FLOOR + 1.40 + 0.085 * k, FLOOR + 1.425 + 0.085 * k)
+    with b.hung(-1.0, 0.0, 0.0):
+        b.box(Mm["board"], wx, wx + 0.012, cy - 0.46, cy + 0.46, FLOOR + 1.26, FLOOR + 2.06)
+        b.box(Mm["chart"], wx + 0.012, wx + 0.02, cy - 0.41, cy + 0.41, FLOOR + 1.31, FLOOR + 2.01)
+        for k in range(6):                                             # its lines, a column for each half of the month
+            for v0 in (cy - 0.35, cy + 0.04):
+                b.box(Mm["ink"], wx + 0.02, wx + 0.022, v0, v0 + 0.31, FLOOR + 1.40 + 0.085 * k, FLOOR + 1.425 + 0.085 * k)
     at, size = of(cup, math.pi / 2)
     F.cupboard(at, *size, WOOD, PAINT)
     # his sea chest under the window: the box, a lid with iron bands

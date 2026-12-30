@@ -146,23 +146,24 @@ def stall_board(b, h):
     pen = furnish.Pen(b, "hall", (0.0, 0.0, 0.0))
     at = pen.sub(h.aw / 2, 0.5 * (h.d - HS.PASSAGE_END) + 0.2, h.sq + 1.85, -math.pi / 2)
     wide, high, frame = 2.3, 1.15, 0.09
-    at.box("wood", -wide / 2, wide / 2, -0.03, 0.0, -high / 2, high / 2, SLATE)
-    for u0, u1, w0, w1 in ((-1, 1, 1, 1), (-1, 1, -1, -1), (-1, -1, -1, 1), (1, 1, -1, 1)):
-        a, c = sorted((u0 * wide / 2, u1 * wide / 2)), sorted((w0 * high / 2, w1 * high / 2))
-        at.box("wood", a[0] - frame / 2, a[1] + frame / 2, -0.06, 0.0, c[0] - frame / 2, c[1] + frame / 2, CUPBOARD)
-    at.box("wood", -wide / 2 - 0.08, wide / 2 + 0.08, -0.11, 0.0, -high / 2 - 0.09, -high / 2 - 0.045, CUPBOARD)      # the ledge under it, the chalk and the cloth on it
-    at.bar("trim", (0.62, -0.075, -high / 2 - 0.033), (0.72, -0.07, -high / 2 - 0.033), 0.010, PAPER, n=8)
-    at.box("cloth", 0.80, 0.98, -0.10, -0.02, -high / 2 - 0.045, -high / 2 - 0.015, FLAGS[0])
-    for k in range(18):
-        row, col = divmod(k, 6)
-        u, w = -0.90 + 0.36 * col, 0.36 - 0.35 * row
-        at.bar("trim", (u, -0.03, w), (u, -0.07, w + 0.01), 0.010, F.BRASS, n=8)
-        if k in (8, 13, 17):
-            continue
-        colour = (PAPER, FLAGS[k % 3])[k % 4 == 1]
-        at.box("trim", u - 0.085, u + 0.085, -0.05, -0.035, w - 0.21, w - 0.02, colour)
-        at.box("trim", u - 0.05, u + 0.05, -0.053, -0.05, w - 0.14, w - 0.115, SLATE)                                  # the stroke of its number, too small to read
-        at.box("trim", u - 0.05, u + (0.05, 0.02, 0.035)[k % 3], -0.053, -0.05, w - 0.18, w - 0.16, SLATE)
+    with b.hung(1.0, 0.0, 0.0):
+        at.box("wood", -wide / 2, wide / 2, -0.03, 0.0, -high / 2, high / 2, SLATE)
+        for u0, u1, w0, w1 in ((-1, 1, 1, 1), (-1, 1, -1, -1), (-1, -1, -1, 1), (1, 1, -1, 1)):
+            a, c = sorted((u0 * wide / 2, u1 * wide / 2)), sorted((w0 * high / 2, w1 * high / 2))
+            at.box("wood", a[0] - frame / 2, a[1] + frame / 2, -0.06, 0.0, c[0] - frame / 2, c[1] + frame / 2, CUPBOARD)
+        at.box("wood", -wide / 2 - 0.08, wide / 2 + 0.08, -0.11, 0.0, -high / 2 - 0.09, -high / 2 - 0.045, CUPBOARD)      # the ledge under it, the chalk and the cloth on it
+        at.bar("trim", (0.62, -0.075, -high / 2 - 0.033), (0.72, -0.07, -high / 2 - 0.033), 0.010, PAPER, n=8)
+        at.box("cloth", 0.80, 0.98, -0.10, -0.02, -high / 2 - 0.045, -high / 2 - 0.015, FLAGS[0])
+        for k in range(18):
+            row, col = divmod(k, 6)
+            u, w = -0.90 + 0.36 * col, 0.36 - 0.35 * row
+            at.bar("trim", (u, -0.03, w), (u, -0.07, w + 0.01), 0.010, F.BRASS, n=8)
+            if k in (8, 13, 17):
+                continue
+            colour = (PAPER, FLAGS[k % 3])[k % 4 == 1]
+            at.box("trim", u - 0.085, u + 0.085, -0.05, -0.035, w - 0.21, w - 0.02, colour)
+            at.box("trim", u - 0.05, u + 0.05, -0.053, -0.05, w - 0.14, w - 0.115, SLATE)                                  # the stroke of its number, too small to read
+            at.box("trim", u - 0.05, u + (0.05, 0.02, 0.035)[k % 3], -0.053, -0.05, w - 0.18, w - 0.16, SLATE)
     return furnish.round_names(pen)
 
 
@@ -355,15 +356,16 @@ def room(b, Mm, h):
     F.plank_seat(at, *size, RAW)
     k, wall = blocks["bench"], h.d - 0.4
     u0, u1 = k.x0 - cx + 0.2, k.x1 - cx - 0.2
-    b.box(Mm["plank"], u0 - 0.06, u1 + 0.06, wall - 0.05, wall, f + 1.14, f + 2.16)
-    b.box(Mm["wood"], u0, u1, wall - 0.06, wall - 0.05, f + 1.2, f + 2.1)
-    for j in range(3):
-        a = u0 + 0.12 + 0.5 * j
-        b.box(Mm["paper"], a, a + 0.38, wall - 0.075, wall - 0.06, f + 1.36, f + 1.98)
-        b.box(Mm["flag%d" % j], a + 0.04, a + 0.34, wall - 0.079, wall - 0.075, f + 1.68, f + 1.94)      # a bill of the fair: its picture, a lantern in it, and the lines under it
-        b.tube(Mm["paper0"], (a + 0.19, wall - 0.079, f + 1.81), (a + 0.19, wall - 0.083, f + 1.81), 0.075, n=18)
-        for q in range(4):
-            b.box(Mm["wood"], a + 0.05, a + (0.33, 0.30, 0.33, 0.22)[q], wall - 0.079, wall - 0.075, f + 1.60 - 0.055 * q, f + 1.615 - 0.055 * q)
+    with b.hung(0.0, 1.0, 0.0):
+        b.box(Mm["plank"], u0 - 0.06, u1 + 0.06, wall - 0.05, wall, f + 1.14, f + 2.16)
+        b.box(Mm["wood"], u0, u1, wall - 0.06, wall - 0.05, f + 1.2, f + 2.1)
+        for j in range(3):
+            a = u0 + 0.12 + 0.5 * j
+            b.box(Mm["paper"], a, a + 0.38, wall - 0.075, wall - 0.06, f + 1.36, f + 1.98)
+            b.box(Mm["flag%d" % j], a + 0.04, a + 0.34, wall - 0.079, wall - 0.075, f + 1.68, f + 1.94)      # a bill of the fair: its picture, a lantern in it, and the lines under it
+            b.tube(Mm["paper0"], (a + 0.19, wall - 0.079, f + 1.81), (a + 0.19, wall - 0.083, f + 1.81), 0.075, n=18)
+            for q in range(4):
+                b.box(Mm["wood"], a + 0.05, a + (0.33, 0.30, 0.33, 0.22)[q], wall - 0.079, wall - 0.075, f + 1.60 - 0.055 * q, f + 1.615 - 0.055 * q)
     for name in ("form1", "form2"):                                                    # the forms in rows before the committee's table
         at, size = of(name, math.pi / 2)
         F.plank_seat(at, *size, RAW)

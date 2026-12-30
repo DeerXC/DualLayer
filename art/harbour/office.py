@@ -377,13 +377,14 @@ def rooms(b, Mm, xm):
     # the chart of the harbour on the north wall, behind the desk and its lamp as the door is entered; the lifebelt on the east wall
     c0, c1, cz0, cz1 = cu - 1.2, cu + 1.2, PAD + 1.15, PAD + 2.75
     # the sea of the chart, the island's coast and the mole on it, the soundings
-    b.box(Mm["door"], c0 - 0.05, c1 + 0.05, back - 0.008, back, cz0 - 0.05, cz1 + 0.05)
-    b.box(Mm["chart"], c0, c1, back - 0.012, back - 0.008, cz0, cz1)
-    b.box(Mm["chart_sea"], c0 + 0.08, c1 - 0.08, back - 0.016, back - 0.012, cz0 + 0.08, cz1 - 0.08)
-    for (a, c, z0, z1) in ((c0 + 0.08, c0 + 1.05, cz1 - 0.65, cz1 - 0.08), (c0 + 1.05, c0 + 1.58, cz1 - 0.43, cz1 - 0.08), (c0 + 0.75, c0 + 0.87, cz0 + 0.65, cz1 - 0.65)):
-        b.box(Mm["chart"], a, c, back - 0.02, back - 0.016, z0, z1)
-    for k in range(5):
-        b.box(Mm["door"], c0 + 1.35 + 0.135 * k, c0 + 1.41 + 0.135 * k, back - 0.02, back - 0.016, cz0 + 0.36 + 0.1 * (k % 3), cz0 + 0.42 + 0.1 * (k % 3))
+    with b.hung(0.0, 1.0, 0.0):
+        b.box(Mm["door"], c0 - 0.05, c1 + 0.05, back - 0.008, back, cz0 - 0.05, cz1 + 0.05)
+        b.box(Mm["chart"], c0, c1, back - 0.012, back - 0.008, cz0, cz1)
+        b.box(Mm["chart_sea"], c0 + 0.08, c1 - 0.08, back - 0.016, back - 0.012, cz0 + 0.08, cz1 - 0.08)
+        for (a, c, z0, z1) in ((c0 + 0.08, c0 + 1.05, cz1 - 0.65, cz1 - 0.08), (c0 + 1.05, c0 + 1.58, cz1 - 0.43, cz1 - 0.08), (c0 + 0.75, c0 + 0.87, cz0 + 0.65, cz1 - 0.65)):
+            b.box(Mm["chart"], a, c, back - 0.02, back - 0.016, z0, z1)
+        for k in range(5):
+            b.box(Mm["door"], c0 + 1.35 + 0.135 * k, c0 + 1.41 + 0.135 * k, back - 0.02, back - 0.016, cz0 + 0.36 + 0.1 * (k % 3), cz0 + 0.42 + 0.1 * (k % 3))
     bv, bz, br = 3.05, PAD + 1.75, 0.3
     for k in range(8):
         a0, a1 = 2 * math.pi * k / 8, 2 * math.pi * (k + 1) / 8
@@ -395,9 +396,10 @@ def rooms(b, Mm, xm):
     F.plank_seat(at, *size, OAK)
     ev = sorted(u_ + d / 2 for (u_, z_, h_) in side_windows("east") if z_ < sill)
     n0, n1, nz = ev[1] + 0.72, ev[2] - 0.72, PAD + 1.25
-    b.box(Mm["door"], e1 - 0.02, e1, n0, n1, nz, nz + 1.0)
-    for (a, c, z_a, z_c) in ((0.06, 0.4, 0.5, 0.92), (0.46, 0.72, 0.42, 0.9), (0.78, 1.08, 0.55, 0.94), (0.1, 0.5, 0.08, 0.4), (0.6, 1.0, 0.1, 0.34)):
-        b.box(Mm["paper"], e1 - 0.026, e1 - 0.02, n0 + a * (n1 - n0) / 1.16, n0 + c * (n1 - n0) / 1.16, nz + z_a, nz + z_c)
+    with b.hung(1.0, 0.0, 0.0):
+        b.box(Mm["door"], e1 - 0.02, e1, n0, n1, nz, nz + 1.0)
+        for (a, c, z_a, z_c) in ((0.06, 0.4, 0.5, 0.92), (0.46, 0.72, 0.42, 0.9), (0.78, 1.08, 0.55, 0.94), (0.1, 0.5, 0.08, 0.4), (0.6, 1.0, 0.1, 0.34)):
+            b.box(Mm["paper"], e1 - 0.026, e1 - 0.02, n0 + a * (n1 - n0) / 1.16, n0 + c * (n1 - n0) / 1.16, nz + z_a, nz + z_c)
     at, size = of("cupboard")
     F.cupboard(at, *size, OAK)
     # two oilskins on pegs by the door
@@ -494,9 +496,10 @@ def rooms(b, Mm, xm):
     ev = sorted(u_ + d / 2 for (u_, z_, h_) in side_windows("east") if z_ > sill)    # the chart hangs on the pier between two of the east windows
     k0, k1, cz0, cz1 = ev[1] + 0.76, ev[2] - 0.76, sill + 1.3, sill + 2.9
     face = e1 - 0.015                                                             # (of the lining)
-    b.box(dark, face - 0.012, face, k0 - 0.06, k1 + 0.06, cz0 - 0.06, cz1 + 0.06)
-    b.box(Mm["chart"], face - 0.018, face - 0.012, k0, k1, cz0, cz1)
-    b.box(Mm["chart_sea"], face - 0.024, face - 0.018, k0 + 0.1, k1 - 0.45, cz0 + 0.12, cz1 - 0.6)
+    with b.hung(1.0, 0.0, 0.0):
+        b.box(dark, face - 0.012, face, k0 - 0.06, k1 + 0.06, cz0 - 0.06, cz1 + 0.06)
+        b.box(Mm["chart"], face - 0.018, face - 0.012, k0, k1, cz0, cz1)
+        b.box(Mm["chart_sea"], face - 0.024, face - 0.018, k0 + 0.1, k1 - 0.45, cz0 + 0.12, cz1 - 0.6)
 
     # the chests of records (the plan's) on the west wall, two side by side with their iron bands; ledgers left on one, a third chest before them
     h0, h1, g0, g1, z0, z1 = blk["chests"]
