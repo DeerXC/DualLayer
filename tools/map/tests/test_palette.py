@@ -2,7 +2,7 @@
 python -m unittest discover -s tools/map/tests
 
 The town file the game loads (data/town.dlt, python tools/dlmap.py build) holds the palette: a material keeps its own hue within the chroma of its moment, what
-shines is the one warm accent.
+shines is the one warm accent, but for the red signal of the closed harbour.
 """
 import os
 import sys
@@ -112,8 +112,19 @@ class TestTownFile(unittest.TestCase):
         self.assertGreater(len(chroma), 1)
         self.assertGreater(max(chroma), mats.chroma_cap("A", "foliage"))
 
+    def test_the_signal_is_red(self):
+        """The one light that is no lantern says a word of its own (7.13), so its hue stands well apart from the accent of what shines."""
+        lit = [both["B"] for name, both in self.materials() if name.startswith("lit signal")]
+        self.assertEqual(len(lit), 2)
+        for c, shines in lit:
+            self.assertTrue(shines)
+            self.assertLess(hue_gap(mats.to_lch(c)[2], 29.0), 8.0, c)               # the red of the screen
+            self.assertGreater(hue_gap(mats.to_lch(c)[2], mats.to_lch(mats.accent("B"))[2]), 30.0, c)
+
     def test_one_warm_accent(self):
         for name, both in self.materials():
+            if name.startswith("lit signal"):
+                continue
             for w, (c, shines) in both.items():
                 if shines:
                     self.assertLess(hue_gap(mats.to_lch(c)[2], mats.to_lch(mats.accent(w))[2]), 24.0 if name.startswith("lit sail") else 12.0, (name, w, c))   # a pale glass is clipped into the screen's colours; the cloth of the sail reddens where less light comes through

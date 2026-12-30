@@ -246,6 +246,16 @@ def of_the_night(out, mats, t, by_moment):
         out.add_triangles(V, np.full(len(V), dlt.STORM, np.uint8), np.full(len(V), dlt.OVERLAY, np.uint8), np.full(len(V), flame, np.uint16))
 
 
+    red = spec.GATE_WORK["signal"]
+    for colours, lit, states in ((red["red"], True, dlt.NIGHT_MENDED), (red["dark"], False, dlt.INTACT | dlt.NIGHT_BROKEN)):      # three red lights: the harbour is closed. A red of its own: in the warm accent they were three more lanterns
+        for lens, colour in enumerate(colours):
+            m = M.Mesh()
+            seagate.signal_glass(m, lens)
+            V = to_game(m.arrays()[0])
+            glass = out.add_material("lit signal %d" % lens, colour, colour, True, True) if lit else mats.plain("signal %d" % lens, colour)      # KEEP IN SYNC: IsSignalLight in src/scene/TownBake.h
+            out.add_triangles(V, np.full(len(V), states, np.uint8), np.full(len(V), dlt.OVERLAY, np.uint8), np.full(len(V), glass, np.uint16))
+
+
 def footings(t, plan):
     """The treads of every flight as triangles, for the feet of the figures alone (src/scene/Town.h BuildFooting): the body walks the ramp under them, and a foot set on
     that ramp hung over the front of a tread and sank into its back by up to half a riser. A flight drawn by art has its treads at the same places (art/harbour/look.py)."""

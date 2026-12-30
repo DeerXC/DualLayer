@@ -778,12 +778,14 @@ GATE_RAISED = dict(noon=5.6, evening=3.5, festival=3.5, broken=3.5, mended=0.0)
 # so the leaf can rise past it between the girders; the wheel of the `weight` is smaller, so the weight falls less and stops over the mole. `frames`: the x of the legs that carry the axle.
 # The `winch` on the landward side of the quay's pier, the x of its `line`,
 # the teeth of its two `gears`, the radius of the axle's drum over its own (`drums`) and the angle of its crank while the leaf is down (`rest`). The `light` on each cap, from the pier's middle (x, away from the opening). The `girder`: how high at its ends and in the
-# middle, the planks of its `walk`. The `wing`: the stones between this pier and the quay (x0, x1, y0, y1) and the lines of its rail.
+# middle, the planks of its `walk`. The `signal`: a post on the quay's pier (`at`, as the light's), three lamps one over the other from `low` over the cap, `step` apart, over the wheels, so no side of the harbour has
+# them hidden; `red`: the glass lit, `dark`: unlit, each at its rims and in the band of the lens (`core`, a part of its height), so a lamp is no flat block of one red. The `wing`: the stones between this pier and the quay (x0, x1, y0, y1) and the lines of its rail.
 GATE_WORK = dict(stone=dict(foot=1.55, foot_out=0.10, course=(0.36, 0.48), string=5.55, string_t=0.2, quoin=(0.62, 0.40), proud=0.035, long=(0.5, 0.85), relief=(0.008, 0.028), other=0.22,
                             wet=(-0.3, 0.35), damp=((0.3, 1.2, 2.6, 5.5), (0.80, 0.86, 1.0, 1.05))),
-                 staff=dict(y=0.95, z=(-0.3, 3.2)), leaf=dict(planks=dict(t=0.15, high=0.36), beams=(0.42, 1.42, 2.62), beam=0.2, posts=(0.25, 0.5, 0.75), held=2.35, seal=0.07, tide=(0.75, 0.10)), chain=dict(pitch=0.15, wide=0.042, r=0.016),
+                 staff=dict(y=0.95, z=(-0.3, 3.2)), leaf=dict(planks=dict(t=0.15, high=0.36), beams=(0.42, 1.42, 2.62), beam=0.2, posts=(0.25, 0.5, 0.75), held=2.35, seal=0.07, tide=(0.75, 0.03)), chain=dict(pitch=0.15, wide=0.042, r=0.016),
                  wheel=dict(z=8.95, lift=dict(x=0.33, r=0.85), weight=0.55), frames=(0.60, 1.10), guide_top=7.95, weight_rail=(1.62, 6.95), rungs=dict(x=-0.72, z=2.3), winch=dict(x=0.72, out=0.34, z=1.95, line=0.85, gears=(30, 9), drums=1.08, rest=0.73),
                  light=dict(post=0.75, glass=0.3, at=(-0.95, 0.95)),
+                 signal=dict(at=(0.05, 1.0), low=2.75, step=0.72, r=0.19, glass=0.36, core=0.36, red=((0.62, 0.05, 0.04), (0.98, 0.24, 0.15)), dark=((0.30, 0.09, 0.08), (0.38, 0.11, 0.10))),
                  girder=dict(x=0.80, panels=7, end=0.42, mid=0.86, walk=0.62),
                  wing=dict(rail=0.95, floor=((-25.78, -23.95, -31.2, -28.3), (-28.25, -25.78, -29.38, -28.3)), lines=(((-23.98, -31.1), (-23.98, -28.35)), ((-23.98, -28.35), (-28.2, -28.35)))),
                  shade=dict(cell=0.07, lattices=4, rays=40, steps=(0.0, 0.08, 0.18, 0.32, 0.5, 0.75, 1.1, 1.6), off=0.13, down=0.35, strength=0.85))

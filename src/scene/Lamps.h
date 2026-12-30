@@ -137,13 +137,17 @@ inline void TimeWindow(BatchVertex& v, const PointLight* lamp)
     v.params[1] = church ? 0.0f : v.params[1];
 }
 
-/// The glass of a lamp becomes scene::kMatLamp with the moment of its lamp, dark in the storm when the lamp is; that of the stage brings its own (scene/TownBake.h LookOf).
+/// The glass of a lamp becomes scene::kMatLamp with the moment of its lamp, dark in the storm when the lamp is; that of the stage and that of the harbour's signal bring their own (scene/TownBake.h LookOf).
 inline void TimeLampGlass(BatchVertex& v, const PointLight* lamp)
 {
     v.params[0] = scene::kMatLamp;
     if (v.params[2] == kSailMoment)
     {
         v.colorB[3] = 0.0f;
+        return;
+    }
+    if (v.params[2] == kNeverOut)
+    {
         return;
     }
     // a lantern of the public's boats is the island's, though the nearest lamp is the one behind the sail

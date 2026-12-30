@@ -31,7 +31,7 @@ STONES = dict(slab=('stone', (0.70, 0.67, 0.61)), slab_b=('stone', (0.62, 0.61, 
               rough=('stone', (0.80, 0.71, 0.57)), rough_b=('stone', (0.74, 0.65, 0.51)), plank=('wood', (0.58, 0.47, 0.36)), timber=('wood', (0.44, 0.34, 0.26)),
               quay=('stone', (0.80, 0.73, 0.60)), quay_b=('stone', (0.72, 0.66, 0.56)), quay_edge=('stone', (0.74, 0.68, 0.58)), deck=('wood', (0.56, 0.44, 0.33)), rope=('wood', (0.66, 0.56, 0.40)), quay_face=('stone', (0.70, 0.63, 0.53)), quay_face_b=('stone', (0.62, 0.55, 0.48)),
               quay_wet=('stone', (0.36, 0.38, 0.29)), seaweed=('foliage', (0.24, 0.33, 0.16)), iron=('iron', (0.20, 0.20, 0.21)), rust=('stone', (0.55, 0.38, 0.27)), tar=('wood', (0.25, 0.20, 0.17)),
-              rubber=('iron', (0.14, 0.14, 0.15)), baulk=('wood', (0.62, 0.49, 0.37)), baulk_wet=('wood', (0.33, 0.33, 0.25)), enamel=('trim', (0.90, 0.87, 0.80)), painted=('iron', (0.33, 0.46, 0.43)))
+              rubber=('iron', (0.14, 0.14, 0.15)), baulk=('wood', (0.96, 0.84, 0.62)), baulk_wet=('wood', (0.62, 0.57, 0.42)), enamel=('trim', (0.90, 0.87, 0.80)), painted=('iron', (0.33, 0.46, 0.43)))
 # UNITS: metres: the open side of a step that stands `least` or more over the ground, as laid stones (parts/flights.py laid_up): `course` high, split in two where longer than `long` or by the chance `split`, none
 # thinner than `sliver`. Bare, these sides stood beside the coursed walls as a row of blank boards
 STEP_SIDE = dict(least=0.42, course=0.24, long=0.75, split=0.4, sliver=0.1, joint=0.014, relief=(0.010, 0.026), chamfer=0.016, rough=0.006, tones=(0.82, 0.9, 0.96, 1.02))

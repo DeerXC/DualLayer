@@ -59,6 +59,15 @@ class SeaGateTest(unittest.TestCase):
                 self.assertGreater(b.z0, spec.MOLE_TOP + 0.1)
                 self.assertGreaterEqual(b.z0, W["weight_rail"][0] - 0.05)
 
+    def test_the_signal_stands_clear_of_the_wheels(self):
+        """Its three lamps hang one over the other, all of them over the rim of the largest wheel, so the harbour sees them from every side."""
+        spots = seagate.signal_spots()
+        self.assertEqual(len(spots), 3)
+        self.assertGreater(spots[0][2], W["wheel"]["z"] + W["wheel"]["lift"]["r"])
+        for a, b in zip(spots, spots[1:]):
+            self.assertTrue(np.allclose(a[:2], b[:2]))
+            self.assertGreater(b[2] - a[2], W["signal"]["glass"] + 0.25)
+
     def test_each_chain_falls_from_the_rim_of_its_wheel(self):
         down = gate.leaf(0.0)
         for (y, inn), b in zip(seagate.ends(), gate.weights(0.0)):

@@ -227,6 +227,12 @@ inline bool IsSailLight(const Material& m)
     return m.name.rfind("lit sail", 0) == 0;
 }
 
+/// The signal of the closed harbour: oil lamps of their own, which no lamp of the street takes along when it goes out. KEEP IN SYNC: of_the_night in tools/map/town/__init__.py.
+inline bool IsSignalLight(const Material& m)
+{
+    return m.name.rfind("lit signal", 0) == 0;
+}
+
 inline bool TownData::IsMasonry(const Material& m)
 {
     return m.name.rfind("masonry", 0) == 0;
@@ -248,6 +254,10 @@ inline BatchVertex TownData::LookOf(const Material& m, bool painted, const float
     if (IsSailLight(m))
     {
         v.params[2] = kSailMoment;
+    }
+    if (IsSignalLight(m))
+    {
+        v.params[2] = kNeverOut;
     }
     v.colorB[3] = m.shinesB ? 0.9f : 0.0f;
     return v;

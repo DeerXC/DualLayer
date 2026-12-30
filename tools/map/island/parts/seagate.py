@@ -171,8 +171,9 @@ def draw_leaf(heap, raised):
     mid, long, t = (y0 + y1) / 2, y1 - y0, k['planks']['t'] / 2
     n = round((z1 - z0 - k['seal']) / k['planks']['high'])
     lines = np.linspace(z0 + k['seal'], z1 - 0.05, n + 1)
-    for low, high in zip(lines, lines[1:]):
-        heap.box((from_axis(0, mid, (low + high) / 2), AXES), (2 * t, long - 0.2, high - low - 0.012), 'baulk', float(rng.choice((0.94, 1.0, 1.05))), 0.018)
+    tones = (0.95, 0.75, 1.0, 0.85, 0.7, 0.95, 0.8)                                 # far apart: boards of one pale tone read as lit panes at night
+    for i, (low, high) in enumerate(zip(lines, lines[1:])):
+        heap.box((from_axis(0, mid, (low + high) / 2), AXES), (2 * t, long - 0.2, high - low - 0.012), 'baulk', tones[i % len(tones)], 0.018)
     heap.box((from_axis(0, mid, (z0 + z1) / 2), AXES), (2 * t - 0.05, long - 0.2, z1 - z0 - 0.1), 'baulk', 0.6)         # what is seen through the joints
     heap.box((from_axis(0, mid, z0 + 0.5 * k['seal']), AXES), (0.24, long - 0.06, k['seal'] + 0.03), 'rubber', 1.0, 0.02)
     tide, stray = k['tide']
@@ -338,6 +339,39 @@ def light_glass(mesh):
             mesh.cyl((x, y), 0.14, 0.14, z + k['post'] + 0.05, z + k['post'] + 0.05 + k['glass'], (1.0, 0.8, 0.45), n=10, e=1.0)
 
 
+def signal_spots():
+    """The foot of the glass of each lamp of the harbour's signal, the lowest first."""
+    k, (y, inn) = W['signal'], ends()[1]
+    x, off = k['at']
+    return [from_axis(x, y - inn * off, G['pier']['top'] + G['cap']['t'] + k['low'] + i * k['step']) for i in range(3)]
+
+
+def signal_mast(heap):
+    """The iron of the harbour's signal on the quay's pier: a post with two stays and, one over the other, three lamps under their hoods (their glass is signal_glass's)."""
+    k, spots = W['signal'], signal_spots()
+    foot = np.array([*spots[0][:2], G['pier']['top'] + G['cap']['t']])
+    back = foot - EAST * (k['r'] + 0.07)                                             # the post stands behind the lamps, so their glass is whole from the harbour
+    head = spots[-1][2] + k['glass'] + 0.2
+    heap.box((back + UP * 0.03, AXES), (0.34, 0.34, 0.06), 'iron', 1.1, 0.012)
+    bar(heap, back, np.array([*back[:2], head]), 0.045, 'iron', 1.1, 8)
+    for s in (-1, 1):
+        bar(heap, back + UP * 0.05 + NORTH * s * 0.32, back + UP * 1.3, 0.02, 'iron', 1.05, 6)
+    for p in spots:
+        lathe(heap, p - UP * 0.05, UP, [(0.0, 0.0), (k['r'] + 0.03, 0.0), (k['r'] + 0.03, 0.05), (0.0, 0.05)], 'iron', 1.1, 12)
+        lathe(heap, p + UP * k['glass'], UP, [(0.0, 0.0), (k['r'] + 0.07, 0.0), (k['r'] + 0.07, 0.03), (0.07, 0.15), (0.0, 0.17)], 'iron', 1.1, 12)
+        for h in (-0.03, k['glass'] + 0.03):
+            bar(heap, p + UP * h, np.array([*back[:2], p[2] + h]), 0.022, 'iron', 1.0, 6)
+
+
+def signal_glass(mesh, lens):
+    """The glass of the three lamps: the bright band of the `lens`, or the rims over and under it, a little narrower. Its colour and whether it shines are the material's (town/__init__.py of_the_night)."""
+    k = W['signal']
+    a, b, r = k['glass'] * (1 - k['core']) / 2, k['glass'] * (1 + k['core']) / 2, k['r']
+    for x, y, z in signal_spots():
+        for low, high, r0, r1 in ([(a, b, r, r)] if lens else [(0.0, a, 0.82 * r, r), (b, k['glass'], r, 0.82 * r)]):
+            mesh.cyl((x, y), r0, r1, z + low, z + high, k['red'][lens], n=12)
+
+
 # ---------------------------------------------------------------------------------------------------- the painted iron on the caps
 def legs(heap, y, inn):
     """The iron legs that carry the axle on a pier's cap: two frames between the wheels, their foot plates bolted to the stone."""
@@ -434,6 +468,7 @@ def seagate_of():
         weight_rails(heap, weight)
     for p in light_spots():
         harbour_light(heap, p)
+    signal_mast(heap)
     bow_girders(heap)
     y, inn = ends()[1]
     staff(heap, y, inn)

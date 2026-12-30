@@ -954,7 +954,7 @@ void TestLightsGoOut()
     // out, the others all do; nothing that shines is left without a moment
     dl::BatchMesh mesh = t.Bake(tn::TownData::kBase);
     tn::TimeLights(mesh, lamps);
-    int glass = 0, church = 0, windows = 0, wrong = 0;
+    int glass = 0, church = 0, windows = 0, signal = 0, wrong = 0;
     for (const dl::BatchVertex& v : mesh.vertices)
     {
         const bool never = v.params[2] == dl::kNeverOut;
@@ -962,7 +962,9 @@ void TestLightsGoOut()
         {
             ++glass;
             wrong += v.colorB[3] > 0.0f && !never ? 1 : 0;
-            wrong += never && !(v.position[0] < -34.0f || InDarkroom(v.position)) ? 1 : 0; // the church and the red lamp: no lantern of the office keeps its light
+            const bool ofSignal = v.position[0] < -26.0f && v.position[0] > -28.0f && v.position[1] > 10.0f && v.position[2] < -28.0f; // red over the sea gate (DESIGN 7.13)
+            signal += ofSignal && never && v.colorB[3] > 0.0f && v.colorB[0] > 10.0f * v.colorB[1] ? 1 : 0;
+            wrong += never && !(v.position[0] < -34.0f || InDarkroom(v.position) || ofSignal) ? 1 : 0; // the church and the red lamp: no lantern of the office keeps its light
         }
         else if (dl::scene::IsGlassCode(v.params[0]))
         {
@@ -977,6 +979,7 @@ void TestLightsGoOut()
         }
     }
     std::printf("  lights out: %d vertices of the glass of lamps, %d of windows, %d of them stay\n", glass, windows, church);
+    CHECK(signal > 0);
     CHECK(wrong == 0 && glass > 100 && church > 100 && windows > 4 * church);
 }
 
