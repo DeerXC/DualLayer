@@ -71,7 +71,7 @@ def hold(t):
         p = shapely.get_coordinates(LineString(corners).segmentize(c['every']))
         go, at = (np.concatenate([[0.0], np.cumsum(np.hypot(*np.diff(q, axis=0).T))]) for q in (p, corners))
         low, top = (np.interp(go, at if np.size(w[k]) == len(at) else (0.0, at[-1]), np.broadcast_to(w[k], max(np.size(w[k]), 2))) for k in ('low', 'top'))
-        out.append(dict(p=p, low=low, top=top, front=w['front'], ledge=w.get('ledge', c['ledge']), off_house=w.get('house', c['house']), alone=w.get('alone', False), flush=w.get('flush', False)))
+        out.append(dict(p=p, low=low, top=top, front=w['front'], ledge=w.get('ledge', c['ledge']), off_house=w.get('house', c['house']), alone=w.get('alone', False), flush=w.get('flush', False), onto=w.get('onto')))
     houses = distance_transform_edt(~t['footprint']) * T.RES
     for pc in out:
         ls = LineString(pc['p'])
@@ -98,6 +98,8 @@ def winged(t, blds, beside):
     out = []
     for k, pc in enumerate(t['cut_walls']):
         p, low, top = pc['p'], pc['low'], pc['top']
+        if pc.get('onto'):
+            p, low, top = np.vstack([p, pc['onto']]), np.append(low, low[-1]), np.append(top, top[-1])
         others = unary_union([line for j, line in enumerate(lines) if j != k])
         for first in (True, False):
             e, inner = (0, 1) if first else (-1, -2)
