@@ -1062,6 +1062,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - A run with a hidden window (a shot, a measure, a played run) plays no sound from its first moment on (2026-12-30, `TownSession::SetSoundVolumes`).
 - Walls hold the banks beside the first steps of the cliff path, at the head of the keeper's path and between two houses of the quay (2026-12-30, `land.CUT_WALL` placed).
 - The rails of the keeper's timber stair go down to its foot (2026-12-30, `flights.foot_post`).
+- The apron behind the houses beside the mule road is of the stone of the walls and covers its seam (2026-12-30, DESIGN 7.13, `edges.aprons`).
 
 ## m1-models (done, 2026-11-17)
 

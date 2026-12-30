@@ -299,10 +299,11 @@ def mitred(p, row):
 
 def aprons(mesh, t, blds):
     """The stone aprons along the back walls of the buildings of land.BEHIND, over the seam of the filled ground (carve.fill_behind) with the wall: a strip that starts
-    inside the wall, its top following the highest ground under it, its outer edge going down into the ground. Only where the ground was filled. Solid."""
+    inside the wall, its top following the highest ground under it, its outer edge going down into the ground. Only where the ground was filled. Solid, of the
+    stone of the lanes' walls: in the bank's own brown it lay beside the mule road as a row of slabs of earth."""
     B = land.BEHIND
     H = t['Hc']
-    stone = tuple(np.array(P['rock']) * 1.12)                    # the bank's own rock: a paler stone read as a loose ribbon at its foot
+    stone = tone(P['stone'], 0.95)
     for b in blds:
         if b.get('tag', b['kind']) not in B['of']:
             continue
@@ -312,11 +313,12 @@ def aprons(mesh, t, blds):
         s = np.linspace(-b['w'] / 2, b['w'] / 2, n + 1)
         cells = [T.cell(*(wall + u * x + out * T.RES / 2)) for x in s]
         filled = [bool(t['filled'][j:j + 2, i:i + 2].any()) for j, i in cells]           # any corner of the cell
-        top = [max(float(T.surface(H, *(wall + u * x + out * v))) for v in (0.5 * B['wide'], B['wide'])) + B['lip'] for x in s]
+        half = b['w'] / n / 2
+        top = [max(float(T.surface(H, *(wall + u * y + out * v))) for v in (0.5 * B['wide'], B['wide']) for y in (x - half, x, x + half)) + B['lip'] for x in s]
 
         def at(k, v, z):
             return (*(wall + u * s[k] + out * v), z)
-        with mesh.part('stone', True):
+        with mesh.part('masonry', True):
             for k in range(n):
                 if not (filled[k] and filled[k + 1]):
                     continue
