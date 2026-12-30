@@ -624,6 +624,7 @@ GROUND = dict(
     pave_wider=0.15,       # metres: paving and the stone of a stair reach this far past the edge of their way
     stair_ends=0.6,        # metres: ... and the stone of a stair ends this far before the ends of its way
     earth_narrower=0.2,    # metres: an earth path is this much narrower than its way on each side
+    before_doors=(((44.3, -24.8), (44.1, -23.0), (49.6, -24.3), (49.2, -26.0)),),      # paving before a house where the paving of the quay ends short of its door: grass came up to the sill of the east store
     # the ways outside the town, of earth (the olive path, the mule, church and lighthouse roads, the paths to the cliffs, the upper north way and the ways at the graves); the `lanes` that run through the courts are of grey sand like
     # them, every other way is paved
     earth=('olive', 'muleroad', 'churchroad', 'lighthouseroad', 'cliffpath_n', 'keeperpath', 'm_ruin', 'northup', 'cemetery', 'upperarch_s', 'upperarch_n'),

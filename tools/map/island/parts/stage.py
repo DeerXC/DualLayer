@@ -574,7 +574,7 @@ def washed_crates(m):
         t = math.radians(turn)
         place = lambda u, v, x=x, y=y, t=t: (x + u * math.cos(t) - v * math.sin(t), y + u * math.sin(t) + v * math.cos(t))
         foot = quay_top(x, y)
-        fair_crate(m, (place, t, foot), size, kind, tone(PLANK, 0.8), None, (True,) * 4, True, rng)
+        fair_crate(m, (place, t, foot), size, kind, tone(PLANK, 0.8), (True,) * 4, True, rng)
         with m.collider():
             m.box((x, y, foot + 0.5 * size[2]), size, t, PLANK)
 

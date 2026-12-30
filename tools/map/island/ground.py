@@ -109,6 +109,8 @@ def kinds(t):
                 paint(box(*bank).intersection(stair.buffer(w['w'] / 2 + g['pave_wider'])).difference(stair.buffer(w['w'] / 2 - g['bank_under'])), 'grass')
     for at in g['beside_steps']:
         paint(box(*at), 'lane')
+    for at in g['before_doors']:
+        paint(Polygon(at), 'paving')
     for c in L.COURTS.values():                 # beaten sand between the flags, up to the treads: the stone round the head of a stair lay in a court as a pale blotch
         paint(Polygon(c['at']), 'lane')
     if 'floors' in t:                                # the lighthouse's court: sand under and close round its flags alone, the ground past them stays the road's and the grass'

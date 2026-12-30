@@ -184,9 +184,9 @@ LOFT_HOIST = dict(u=1.25, out=1.25, over=0.45, mast=1.5)            # the beam o
 TIDE_LINE = dict(line=3.9, foot=0.45, marks=((-2.5, -1.35, 1.0), (1.35, 2.5, 4.0)))
 CRATES = [dict(u0=-2.5, u1=-1.3, v0=-5.6, v1=-4.2, top=2.1), dict(u0=-1.3, u1=0.0, v0=-5.6, v1=-4.2, top=1.55),
           dict(u0=-2.3, u1=-1.1, v0=-4.2, v1=-3.2, top=1.55)]           # in the frame of the third shed: the fair's crates by the crane that landed them, clear of the stall and of the sheds' doors (looked at, not climbed)
-CRATE_STACK = dict(size=(0.8, 0.9, 0.55), slats=3, gap=0.06, board=0.022, batten=0.075, apart=0.035, turn=1.6, lid=5, kinds=(0.4, 0.35, 0.25), woods=(0.45, 0.40, 0.15), fruit=0.34, cloth=(0.7, 0.45))   # how a block of the fair's crates is drawn (fair.crate_stack):
+CRATE_STACK = dict(size=(0.8, 0.9, 0.55), slats=3, gap=0.06, board=0.022, batten=0.075, apart=0.035, turn=1.6, lid=5, kinds=(0.4, 0.35, 0.25), woods=(0.45, 0.40, 0.15), cloth=(0.7, 0.45))   # how a block of the fair's crates is drawn (fair.crate_stack):
 # a crate at most about this long, deep and high (the block is cut into whole ones); the boards on a side, the gap between them and their thickness; the width of its `batten`s, the most a crate stands in from its place
-# in the block and is turned in it (degrees); the parts of the kinds (slats, planks in a frame, a low fish crate); the boards of a lid; the parts of the two woods and of the faded blue; the part of the crates that hold fruit, seen between the boards; the cloth thrown over an edge (wide, hanging)
+# in the block and is turned in it (degrees); the parts of the kinds (slats, planks in a frame, a low fish crate); the boards of a lid; the parts of the two woods and of the faded blue; the cloth thrown over an edge (wide, hanging)
 ROOF_CRATE = dict(at=(38.6, -16.4), size=(0.9, 0.9), high=0.66, turn=0.3)                 # one crate left on the shed roofs (one layer of CRATE_STACK)
 SLIP_CRATES = [dict(x=40.5, off=1.2, size=(1.2, 1.2), high=1.2, turn=0.3), dict(x=44.0, off=1.6, size=(1.2, 1.2), high=1.2, turn=0.3)]   # A: two blocks of them by the slipway, `off` from the face of the quay
 # the stalls of the fair (parts/stalls.py, DESIGN 6.5), from the middle of the counter: `wide`; `stock` the low box of goods at its end (its middle along and across, its size, its height: under a
