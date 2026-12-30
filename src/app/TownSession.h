@@ -81,6 +81,7 @@
 #include "scene/Things.h"
 #include "scene/Town.h"
 #include "scene/TriMesh.h"
+#include "scene/Wind.h"
 #include "scene/Walk.h"
 #include "scene/Aims.h"
 #include "scene/MapNames.h"
@@ -288,6 +289,8 @@ class TownSession
     /// She cannot walk now, and the picture is the scene's: a key or the mouse does not end it.
     bool SceneHoldsView() const { return m_beat.Locked() || m_passage.Climbs() || m_things.Closing(); }
     bool AtWork() const { return m_knotWork.Busy() || m_lanternWork.Busy(); }
+    /// The wind over the island now, for what is posed on the processor: of the set of light that is coming, so during a ripple a cloth has one pose for both moments.
+    wind::Air AirNow() const;
     /// The lines as they hang at noon and in the evening, the
     /// line in her hands from `hand`; nullptr: every line where it is tied (a photo). The new count of `table`.
     int AddLines(scene::SceneObject* table, int count, const Vec3* hand) const;

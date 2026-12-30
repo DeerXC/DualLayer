@@ -25,7 +25,6 @@ inline constexpr int kPuffs = 12;
 inline constexpr float kLife = 11.0f;    ///< UNITS: seconds: from the chimney until it is gone. TUNE: 8 .. 14
 inline constexpr float kRises = 3.4f;    ///< UNITS: metres: in its life
 inline constexpr float kDrifts = 3.0f;   ///< UNITS: metres: with the wind, in its life
-inline constexpr float kHeading = 0.6f;  ///< UNITS: radians: where the wind goes, 0 along +z, as washing::kHeading
 inline constexpr float kLargest = 1.05f; ///< UNITS: metres across
 // The steam of a pot is seen from near: a few thin wisps, each on its own. As puffs it was foam.
 inline constexpr int kWisps = 6;
@@ -41,7 +40,7 @@ struct Chimney
 
 struct Puff
 {
-    Vec3 from{};        ///< from the top of the chimney
+    Vec3 from{};        ///< from the top of the chimney, the wind along +z: the figure is turned to where it blows (app/SmokeFigures.cpp)
     float wide = 0.0f;  ///< UNITS: metres across; 0: it is not there
     float tall = 0.0f;  ///< UNITS: metres high
     float turn = 0.0f;  ///< UNITS: radians
@@ -94,7 +93,7 @@ inline Puff PuffAt(float t, int i)
     Puff puff;
     const float away = kDrifts * std::pow(age, 1.6f); // the fire lifts it first, then the wind has it
     const float aside = 0.35f * age * std::sin(5.0f * age + 1.3f * draw);
-    puff.from = {away * std::sin(kHeading) + aside * std::cos(kHeading), kRises * (1.0f + 0.1f * draw) * std::pow(age, 0.8f), away * std::cos(kHeading) - aside * std::sin(kHeading)};
+    puff.from = {aside, kRises * (1.0f + 0.1f * draw) * std::pow(age, 0.8f), away};
     const float grown = 0.36f + 0.64f * std::sqrt(age);
     const float gone = age < 0.5f ? 1.0f : 1.0f - (age - 0.5f) / 0.5f;
     puff.wide = kLargest * grown * std::sqrt(gone) * std::fmin(1.0f, age / 0.04f) * (1.0f + 0.25f * draw);
@@ -116,7 +115,7 @@ inline Puff WispAt(float t, int i)
     const float round = 2.4f * static_cast<float>(i) + std::floor(lives); // UNITS: radians: where in the pot it leaves
     const float there = std::sqrt(std::sin(3.14159265f * age));
     const float sways = 0.03f * age * std::sin(6.0f * age + round);
-    wisp.from = {0.10f * std::sin(round) + 0.10f * age * age * std::sin(kHeading) + sways, 0.04f + 0.34f * age, 0.10f * std::cos(round) + 0.10f * age * age * std::cos(kHeading)};
+    wisp.from = {0.10f * std::sin(round) + sways, 0.04f + 0.34f * age, 0.10f * std::cos(round) + 0.10f * age * age};
     wisp.wide = 0.050f * there * (1.0f - 0.5f * age);
     wisp.tall = 0.20f * there;
     wisp.turn = round + age;

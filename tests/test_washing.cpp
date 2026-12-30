@@ -32,14 +32,22 @@ void TestTable()
 
 void TestMotion()
 {
-    for (const float wind : {0.42f, 0.55f, 1.0f})
+    Line line;
+    line.from = {0.0f, 5.0f, 0.0f};
+    line.to = {6.0f, 5.0f, -2.0f};
+    for (const float strength : {0.22f, 0.35f, 1.0f})
     {
-        std::array<float, kStrips> before = Hanging(0.0f, 1.0f, 0.3f, wind);
+        const auto at = [&](float t)
+        {
+            const wind::Air air{strength, 1.9f, t};
+            return Hanging(air, 1.0f, line.Yaw(), BlowsAt(air, line, 1.0f));
+        };
+        std::array<float, kStrips> before = at(0.0f);
         float fastest = 0.0f;
         float most = 0.0f;
         for (float t = 1.0f / 60.0f; t < 120.0f; t += 1.0f / 60.0f)
         {
-            const std::array<float, kStrips> now = Hanging(t, 1.0f, 0.3f, wind);
+            const std::array<float, kStrips> now = at(t);
             float sum = 0.0f;
             for (std::size_t k = 0; k < now.size(); ++k)
             {
@@ -84,7 +92,7 @@ void TestShipped()
             const std::vector<Affine> rest = SkinMatrices(model, std::vector<Affine>(model.joints.size()));
             CHECK(std::fabs(rest[3].m[3][1]) < 1e-5f);
             // the ends of the line stay in the wall while its middle gives
-            const std::vector<Affine> blown = MatricesOf(model, line, i, 4.0f, 1.0f);
+            const std::vector<Affine> blown = MatricesOf(model, line, i, wind::Air{1.0f, 1.9f, 4.0f});
             CHECK(blown[kWall].m[3][2] == 0.0f && std::fabs(blown[kWall + 1].m[3][2]) > 0.01f && std::fabs(blown[0].m[3][2]) <= std::fabs(blown[kWall + 1].m[3][2]));
             // over the heads: the floor under the cloth, and the hem
             static const town::TriMesh island = Town().BuildMesh(town::TownData::kBase);

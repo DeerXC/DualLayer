@@ -12,10 +12,12 @@
 #include "render/Culling.h"
 #include "render/Plants.h"
 #include "scene/Town.h"
+#include "scene/Wind.h"
 
 #include <cmath>
 #include <cstdio>
 #include <string>
+#include <utility>
 #include <vector>
 
 // the wind of the shader, as C++ (the order matters: see tests/hlsl_shim.h)
@@ -130,9 +132,9 @@ void TestWind()
     CHECK(stretched == 0);
     CHECK(lean < 1.0e-4f);             // it leans down the wind, never against it
     CHECK(most > 2.0f && most < 2.6f); // the top of a tall cypress in the storm
-    CHECK(jump < 0.06f);
-    // only the storm presses a crown and bends it the more: at the strengths of noon, the evening and the clear night nothing of it is there
-    for (const float calm : {0.12f, 0.22f, 0.35f})
+    CHECK(jump < 0.08f);               // a gust comes at once, a whip would be faster
+    // only the storm presses a crown and bends it the more: at noon, in the evening and in the clear night nothing of it is there
+    for (const float calm : {0.12f * WIND_CREST, 0.36f * WIND_CREST, 0.35f * WIND_CREST}) // the tops of their gusts
     {
         const float3 corner(1.2f, 5.0f, 0.4f);
         CHECK(WindStorm(calm) == 0.0f && length(WindPress(corner, heading, calm) - corner) == 0.0f);
@@ -146,6 +148,33 @@ void TestWind()
     // no wind: nothing moves; far off no leaf trembles
     CHECK(length(Blown(float3(1.0f, 5.0f, 0.0f), 3.0f, 4.0f, 7.0f, heading, 0.0f, up) - float3(1.0f, 5.0f, 0.0f)) < 1.0e-5f);
     CHECK(WindFlutter(float3(1.0f, 3.0f, 0.0f), 1.0f, 2.0f, 0.0f, WIND_FAR) == 0.0f);
+    // the copy of the field in C++ (src/scene/Wind.h) is the same one
+    for (int i = 0; i < 4000; ++i)
+    {
+        const float k = static_cast<float>(i);
+        const float x = 61.0f * std::sin(1.7f * k);
+        const float z = 58.0f * std::cos(2.3f * k);
+        const float strength = std::fmod(0.137f * k, 1.0f);
+        CHECK(std::fabs(WindAt(x, z, 0.9f * k, 0.001f * k, strength) - dl::wind::Air{strength, 0.001f * k, 0.9f * k}.At(x, z)) < 1.0e-4f);
+    }
+    // in a light wind there are lulls and gusts, each for a good part of the time; the storm has no lull
+    for (const auto& [strength, low, top] : {std::array{0.35f, 0.25f, 1.35f}, std::array{1.0f, 0.75f, 1.0f}})
+    {
+        int lull = 0;
+        int gust = 0;
+        float sum = 0.0f;
+        for (int i = 0; i < 6000; ++i)
+        {
+            const float wind = WindAt(20.0f, 5.0f, 0.1f * static_cast<float>(i), heading, strength) / strength;
+            CHECK(wind > low - 1.0e-3f && wind < top + 1.0e-3f);
+            sum += wind;
+            lull += wind < low + 0.2f * (top - low) ? 1 : 0;
+            gust += wind > top - 0.2f * (top - low) ? 1 : 0;
+        }
+        std::printf("  a wind of %.2f: %.0f %% of the time a lull, %.0f %% a gust, the mean %.2f of it\n", static_cast<double>(strength), lull / 60.0, gust / 60.0, static_cast<double>(sum) / 6000.0);
+        CHECK(lull > 1200 && gust > 600);
+        CHECK(sum > 0.65f * 6000.0f); // the strength of the set is near what blows
+    }
     // a gust reaches a plant 14 m down the wind later, by the way over its speed
     for (int i = 0; i < 50; ++i)
     {

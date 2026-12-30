@@ -99,7 +99,7 @@ void TestBunting()
     static SceneObject out[128] = {};
     const Vec3 from{-1.0f, 4.0f, 2.0f};
     const Vec3 to{5.0f, 2.0f, -3.0f};
-    const int n = tn::AddBunting(from, to, dl::scene::kNoon, 0.7f, out, 0, 128);
+    const int n = tn::AddBunting(from, to, dl::scene::kNoon, {0.35f, 1.9f, 0.7f}, out, 0, 128);
     CHECK(n > 10);
     float lowest = 1e9f;
     Vec3 end = from;
@@ -120,14 +120,14 @@ void TestBunting()
     CHECK(Same(end, to) && flags > 9);
     static SceneObject longer[128] = {};
     const Vec3 on{to.x + 0.1f * (to.x - from.x), to.y + 0.1f * (to.y - from.y), to.z + 0.1f * (to.z - from.z)};
-    CHECK(tn::AddBunting(from, on, dl::scene::kNoon, 0.7f, longer, 0, 128) > n);
+    CHECK(tn::AddBunting(from, on, dl::scene::kNoon, {0.35f, 1.9f, 0.7f}, longer, 0, 128) > n);
     for (int k = 0; k < 2 * flags - 2; ++k) // carried on, the flags stay where they are on the line, each in its colour
     {
         CHECK(longer[k].colorSrgb[0] == out[k].colorSrgb[0] && std::fabs(longer[k].position[0] - out[k].position[0]) < 0.05f);
     }
     CHECK(lowest < 2.6f && lowest > 1.8f); // it hangs
-    CHECK(tn::AddBunting(from, to, dl::scene::kNoon, 0.0f, out, 0, 7) == 6); // no room: whole pairs only
-    CHECK(tn::AddBunting(from, from, dl::scene::kNoon, 0.0f, out, 0, 128) == 1 && std::isfinite(out[0].yaw + out[0].tilt));
+    CHECK(tn::AddBunting(from, to, dl::scene::kNoon, {0.35f, 1.9f, 0.0f}, out, 0, 7) == 6); // no room: whole pairs only
+    CHECK(tn::AddBunting(from, from, dl::scene::kNoon, {0.35f, 1.9f, 0.0f}, out, 0, 128) == 1 && std::isfinite(out[0].yaw + out[0].tilt));
 }
 
 /// Let go of: straight down and along the ground without a gap, no flag in the ground, none across the foot of the wall.

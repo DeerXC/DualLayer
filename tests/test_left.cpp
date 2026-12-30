@@ -37,29 +37,29 @@ void TestTurns()
     l.pitch = 0.5f;
     const float top[3] = {0, 1, 0};
     float p[3];
-    TransformPoint(MatricesOf(l, 0.0f, 0.0f)[0], top, p);
+    TransformPoint(MatricesOf(l, wind::Air{})[0], top, p);
     CHECK(p[2] > 0.4f && std::fabs(p[0]) < 1e-5f);
     l.pitch = 0.0f;
     l.roll = 0.5f;
-    TransformPoint(MatricesOf(l, 0.0f, 0.0f)[0], top, p);
+    TransformPoint(MatricesOf(l, wind::Air{})[0], top, p);
     CHECK(p[0] < -0.4f && std::fabs(p[2]) < 1e-5f);
     l.yaw = 3.14159265f / 2.0f;
-    TransformPoint(MatricesOf(l, 0.0f, 0.0f)[0], top, p);
+    TransformPoint(MatricesOf(l, wind::Air{})[0], top, p);
     CHECK(p[2] > 0.4f && std::fabs(p[0]) < 1e-4f);
     // a vane never turns back
     l.spins = true;
     for (float t = 0.0f; t < 20.0f; t += 0.1f)
     {
-        CHECK(Rocked(l, t + 0.1f, 0.5f).z > Rocked(l, t, 0.5f).z);
+        CHECK(Rocked(l, {0.5f, 1.0f, t + 0.1f}).z > Rocked(l, {0.5f, 1.0f, t}).z);
     }
     l.spins = false;
     // the wind moves what is light alone, and never throws it over
-    CHECK(Rocked(l, 5.0f, 1.0f).x == 0.0f);
+    CHECK(Rocked(l, {1.0f, 1.0f, 5.0f}).x == 0.0f);
     l.light = true;
     float most = 0.0f;
     for (float t = 0.0f; t < 60.0f; t += 0.05f)
     {
-        most = std::max({most, std::fabs(Rocked(l, t, 1.0f).x), std::fabs(Rocked(l, t, 1.0f).z)});
+        most = std::max({most, std::fabs(Rocked(l, {1.0f, 1.0f, t}).x), std::fabs(Rocked(l, {1.0f, 1.0f, t}).z)});
     }
     CHECK(most > 0.03f && most < 0.25f);
 }

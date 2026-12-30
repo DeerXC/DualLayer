@@ -332,6 +332,7 @@
     <ClInclude Include="src\scene\Ties.h" />
     <ClInclude Include="src\scene\Animals.h" />
     <ClInclude Include="src\scene\Washing.h" />
+    <ClInclude Include="src\scene\Wind.h" />
     <ClInclude Include="src\scene\LeftThings.h" />
     <ClInclude Include="src\scene\Shades.h" />
     <ClInclude Include="src\scene\Smoke.h" />

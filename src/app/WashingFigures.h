@@ -17,8 +17,8 @@ class WashingFigures
 public:
     /// Reads the lines and makes a figure of each cloth. A fault is logged; the lines are then empty.
     void Init(Models& models);
-    /// Moves the wind on by `dt` and poses the cloths of the moments in `states` (scene::StateBit) that are near enough to `eye` to be seen moving.
-    void Place(Models& models, float dt, const Vec3& eye, unsigned states);
+    /// Poses in the wind `air` the cloths of the moments in `states` (scene::StateBit) that are near enough to `eye` to be seen moving.
+    void Place(Models& models, const wind::Air& air, const Vec3& eye, unsigned states);
 
 private:
     struct Figure
@@ -30,7 +30,6 @@ private:
     };
     std::vector<washing::Line> m_lines;
     std::vector<Figure> m_figures;
-    float m_seconds = 0.0f;
 };
 
 } // namespace dl

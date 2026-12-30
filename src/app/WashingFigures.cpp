@@ -50,26 +50,23 @@ void WashingFigures::Init(Models& models)
     }
 }
 
-void WashingFigures::Place(Models& models, float dt, const Vec3& eye, unsigned states)
+void WashingFigures::Place(Models& models, const wind::Air& air, const Vec3& eye, unsigned states)
 {
-    m_seconds += dt;
     for (const Figure& f : m_figures)
     {
         const washing::Line& line = m_lines[f.line];
         const Vec3 feet = washing::FeetOf(line, f.cloth);
         const bool seen = std::hypot(feet.x - eye.x, feet.y - eye.y, feet.z - eye.z) < kSeen;
         unsigned mine = 0;
-        float wind = 0.0f;
         for (const day::Moment moment : {day::Moment::Night, day::Moment::Noon, day::Moment::Evening})
         {
             const unsigned bit = 1u << scene::SceneryOf(moment).state;
             if (seen && line.moments[static_cast<std::size_t>(moment)] && (bit & states) != 0)
             {
                 mine |= bit;
-                wind = washing::WindOf(moment); // during a ripple the cloth has one pose for both moments
             }
         }
-        models.SetSkinnedPose(f.index, {feet.x, feet.y, feet.z}, line.Yaw(), mine, mine != 0 ? washing::MatricesOf(f.model, line, f.cloth, m_seconds, wind) : std::vector<Affine>{});
+        models.SetSkinnedPose(f.index, {feet.x, feet.y, feet.z}, line.Yaw(), mine, mine != 0 ? washing::MatricesOf(f.model, line, f.cloth, air) : std::vector<Affine>{});
     }
 }
 

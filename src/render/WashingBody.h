@@ -326,19 +326,20 @@ inline bool MakeCloth(const Line& line, std::size_t i, SkinModel& out)
 }
 
 /// The matrices of cloth `i` of `line` at the second `t`.
-inline std::vector<Affine> MatricesOf(const SkinModel& model, const Line& line, std::size_t i, float t, float wind)
+inline std::vector<Affine> MatricesOf(const SkinModel& model, const Line& line, std::size_t i, const wind::Air& air)
 {
     constexpr float kX[3] = {1, 0, 0};
     std::vector<Affine> turns(model.joints.size());
-    const float gives = Gives(t, line.Yaw(), wind);
+    const float gives = Gives(air, line.Yaw(), BlowsAt(air, line, 0.5f * line.Long()));
     turns[0].m[3][2] = gives * GivesAt(line.ShareOf(i));
     turns[kWall + 1].m[3][2] = gives;
     constexpr float kZ[3] = {0, 0, 1};
     for (int column = 0; column < kColumns; ++column)
     {
         const float along = line.ShareOf(i) * line.Long() + ColumnAt(column);
-        const std::array<float, kStrips> hangs = Hanging(t, along, line.Yaw(), wind);
-        const Affine drag = RotationAxis(kZ, Drags(t, along, line.Yaw(), wind));
+        const float blows = BlowsAt(air, line, along);
+        const std::array<float, kStrips> hangs = Hanging(air, along, line.Yaw(), blows);
+        const Affine drag = RotationAxis(kZ, Drags(air, along, line.Yaw(), blows));
         for (int k = 0; k < kStrips; ++k)
         {
             turns[static_cast<std::size_t>(1 + column * kStrips + k)] = Compose(RotationAxis(kX, hangs[static_cast<std::size_t>(k)]), drag);

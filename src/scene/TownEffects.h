@@ -12,6 +12,7 @@
 
 #include "scene/Camera.h" // Vec3
 #include "scene/SceneData.h"
+#include "scene/Wind.h"
 
 #include <algorithm>
 #include <cmath>
@@ -265,11 +266,11 @@ inline int AddFallen(const Vec3& from, const std::vector<Vec3>& way, unsigned st
     return count;
 }
 
-/// A line of bunting from `from` to `to`: a rope that sags, with a flag every kFlagGap metres that turns a little in the wind at
-/// `seconds`; drawn in the prop states `states`. Built every frame from its two ends, as `to` can be in her hand. The flags keep
+/// A line of bunting from `from` to `to`: a rope that sags, with a flag every kFlagGap metres that turns in the gusts of `air`;
+/// drawn in the prop states `states`. Built every frame from its two ends, as `to` can be in her hand. The flags keep
 /// their places from `from` on, so none changes its colour as the line grows; the last kFlagBare metres are cord alone, to tie with.
 /// `flags`: false: the bare rope. Returns the new count.
-inline int AddBunting(const Vec3& from, const Vec3& to, unsigned states, float seconds, scene::SceneObject* out, int count, int capacity,
+inline int AddBunting(const Vec3& from, const Vec3& to, unsigned states, const wind::Air& air, scene::SceneObject* out, int count, int capacity,
                       bool flags = true)
 {
     constexpr float kSag = 0.07f;     // the dip in the middle, a part of the length
@@ -302,7 +303,7 @@ inline int AddBunting(const Vec3& from, const Vec3& to, unsigned states, float s
         flag.scale[1] = 0.26f * whole;
         flag.scale[2] = 0.22f * whole;
         flag.tilt = 0.0f;
-        flag.yaw += 0.35f * std::sin(2.6f * seconds + 1.7f * static_cast<float>(k));
+        flag.yaw += (0.08f + 0.9f * air.At(a.x, a.z)) * std::sin(2.6f * air.seconds + 1.7f * static_cast<float>(k));
         std::copy(std::begin(kFlagColours[k % 3]), std::end(kFlagColours[k % 3]), flag.colorSrgb);
         out[count++] = flag;
     }

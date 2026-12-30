@@ -45,12 +45,12 @@ inline bool MakeBodies(const std::string& table, std::vector<Body>& out, std::st
 }
 
 /// The matrix of a thing: leaned first, then turned, as its row says; the wind on top.
-inline std::vector<Affine> MatricesOf(const Left& l, float t, float wind)
+inline std::vector<Affine> MatricesOf(const Left& l, const wind::Air& air)
 {
     constexpr float kX[3] = {1, 0, 0};
     constexpr float kY[3] = {0, 1, 0};
     constexpr float kZ[3] = {0, 0, 1};
-    const Vec3 rocked = Rocked(l, t, wind);
+    const Vec3 rocked = Rocked(l, air);
     return {Compose(Compose(RotationAxis(kY, rocked.y), Compose(RotationAxis(kZ, l.roll + rocked.z), RotationAxis(kX, l.pitch + rocked.x))), RotationAxis(kY, l.yaw))};
 }
 

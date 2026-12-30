@@ -242,10 +242,11 @@ void TownSession::BuildDrawTable(const Frame& frame)
     m_costs.Begin(CostMeter::kPeople);
     m_gpu.cast.Place(m_gpu.models, people, herEyes, seenAt, m_gpu.models.Switching() ? ~0u : 1u << m_gpu.models.Target().state, frame.dt);
     m_gpu.animals.Place(m_gpu.models, frame.still ? 0.0f : frame.dt, feet, seenAt, shown);
-    m_gpu.left.Place(m_gpu.models, frame.still ? 0.0f : frame.dt, seenAt, shown);
+    const wind::Air air = AirNow();
+    m_gpu.left.Place(m_gpu.models, air, seenAt, shown);
     m_gpu.shades.Place(m_gpu.models, frame.still ? 0.0f : frame.dt, seenAt, m_homes, m_scene.Moment(), m_scene.Progress());
-    m_gpu.smoke.Place(m_gpu.models, frame.still ? 0.0f : frame.dt, shown);
-    m_gpu.washing.Place(m_gpu.models, frame.still ? 0.0f : frame.dt, seenAt, shown);
+    m_gpu.smoke.Place(m_gpu.models, frame.still ? 0.0f : frame.dt, air.heading, shown);
+    m_gpu.washing.Place(m_gpu.models, air, seenAt, shown);
     SoakFigures(feet, frame.still ? 0.0f : frame.dt);
     m_handsSeen = m_handsSeen && m_shot.Active();
     m_gpu.cast.ClearView(m_gpu.models, m_camera.Position(), m_look.Looks() ? m_look.At() : herEyes,

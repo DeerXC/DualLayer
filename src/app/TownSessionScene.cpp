@@ -605,6 +605,12 @@ Vec3 TownSession::LineHand(const Vec3& feet, float dt)
     return between(between(left, right, m_lineRight), m_knotWork.Knot(), m_lineAtPost);
 }
 
+wind::Air TownSession::AirNow() const
+{
+    const LightingSet& set = m_gpu.models.LightingOf(m_gpu.models.Target());
+    return {set.windStrength, set.wind * 3.14159265f / 180.0f, m_gpu.models.Time()};
+}
+
 int TownSession::AddLines(scene::SceneObject* table, int count, const Vec3* hand) const
 {
     const tie::Ties& ties = m_scene.Ties();
@@ -632,7 +638,7 @@ int TownSession::AddLines(scene::SceneObject* table, int count, const Vec3* hand
                 const tie::Place& place = line.Tied(m_scene.Progress(), moment);
                 const Vec3 to = held ? *hand : ties.KnotIn(place, m_scene.Progress(), moment);
                 const unsigned states = 1u << scene::SceneryOf(moment).state;
-                count = town::AddBunting(line.end, to, states, m_gpu.models.Time(), table, count, kDrawCapacity, line.Saves() == nullptr);
+                count = town::AddBunting(line.end, to, states, AirNow(), table, count, kDrawCapacity, line.Saves() == nullptr);
                 // the turns come and go with her hand as it goes round the post
                 const bool here = moment == m_scene.Moment();
                 if (!held)

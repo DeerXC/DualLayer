@@ -17,7 +17,7 @@ public:
     /// Reads the chimneys and makes a figure of each. A fault is logged; there is then no smoke.
     void Init(Models& models);
     /// Moves the wind on by `dt` and poses the smoke of the moments in `states` (scene::StateBit).
-    void Place(Models& models, float dt, unsigned states);
+    void Place(Models& models, float dt, float heading, unsigned states);
 
 private:
     std::vector<smoke::Chimney> m_chimneys;

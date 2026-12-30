@@ -36,7 +36,7 @@ void SmokeFigures::Init(Models& models)
     }
 }
 
-void SmokeFigures::Place(Models& models, float dt, unsigned states)
+void SmokeFigures::Place(Models& models, float dt, float heading, unsigned states)
 {
     m_seconds += dt;
     for (std::size_t i = 0; i < m_figures.size(); ++i)
@@ -50,7 +50,7 @@ void SmokeFigures::Place(Models& models, float dt, unsigned states)
         if (m_figures[i] >= 0)
         {
             // 3 s apart, so two chimneys never puff together
-            models.SetSkinnedPose(m_figures[i], {c.at.x, c.at.y, c.at.z}, 0.0f, mine, mine != 0 ? smoke::MatricesOf(m_seconds + 3.0f * static_cast<float>(i), c.size, c.steam) : std::vector<Affine>{});
+            models.SetSkinnedPose(m_figures[i], {c.at.x, c.at.y, c.at.z}, heading, mine, mine != 0 ? smoke::MatricesOf(m_seconds + 3.0f * static_cast<float>(i), c.size, c.steam) : std::vector<Affine>{});
         }
     }
 }

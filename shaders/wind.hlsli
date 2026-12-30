@@ -1,6 +1,10 @@
 // wind.hlsli - the wind in the plants (docs/DESIGN.md 6.13): where a corner of a plant is at a moment. A pure function of the place and the time: nothing is kept from
 //              frame to frame, so the picture and the shadow map agree, a lost device changes nothing and the tests run it (tests/test_plants.cpp).
-// Gusts:       a field of noise carried down the wind over the island (WindAt): two plants in one line of the wind take the same gust one after the other.
+// Gusts:       a field of noise carried down the wind over the island (WindGust): two plants in one line of the wind take the same gust one after the other. A gust comes at
+//              once and dies away slowly, so where the wind comes from is seen in the order things rise. Between the gusts a light wind sleeps and a storm does not (WindLull).
+//              Rejected: gusts a quarter deep in every wind; the grass of the noon trembled about one lean, and no gust was seen to pass.
+// One wind:    everything that moves in the open asks this field: the cloth of the town (hanging.hlsli) here, the washing in C++ (src/scene/Wind.h, the same numbers).
+// Corners:     the noise takes its corners from whole numbers (WindCorner), so the processor and the GPU have the same gust; the sine of Hash21 differs between them.
 // Trunk:       the plant bends as an arc of one curvature from its foot (WindArc): the way along the trunk keeps its length and the foot does not move. Rejected: a
 //              shift that grows with the height, which stretches a tall plant.
 // Storm:       over a fresh wind (WindStorm) a gust does more than bend: the lean grows by WIND_STORM_LEAN and the crown is pressed to its lee side (WindPress), the
@@ -8,14 +12,18 @@
 //              after the storm stands straight.
 // Crown:       its masses swing by a few centimetres, each part a little after its neighbour (WindSwing).
 // Leaves:      the corners of a card tremble along the normal of the crown (WindFlutter), less with the distance: a tremble under a pixel is only noise.
-// Needs:       lighting.hlsli first (CloudNoise). No register, no buffer. KEEP IN SYNC: the limits of src/render/Plants.h (kWind...).
+// Needs:       nothing. No register, no buffer. KEEP IN SYNC: the limits of src/render/Plants.h (kWind...) and the field of src/scene/Wind.h (tests/test_plants.cpp holds them together).
 #ifndef DL_WIND_HLSLI
 #define DL_WIND_HLSLI
 
 #define WIND_GUST_LONG 16.0f  // UNITS: metres: a gust along the wind ...
 #define WIND_GUST_WIDE 26.0f  // ... and across it
 #define WIND_GUST_SPEED 7.0f  // UNITS: metres a second: how fast the gusts pass
-#define WIND_LULL 0.75f       // the part of the wind that blows between the gusts
+#define WIND_LULL 0.75f       // the part of the storm that blows between its gusts ...
+#define WIND_LULL_LIGHT 0.25f // ... and of a wind up to WIND_LIGHT
+#define WIND_LIGHT 0.45f
+#define WIND_CREST 1.35f     // the top of a gust of a wind up to WIND_LIGHT, in parts of the strength, so the mean stays near it; the storm's is 1
+#define WIND_FRONT 0.70f      // a gust rises in this part of the time it takes to die away
 #define WIND_LEAN 0.30f       // UNITS: radians: the most the top of a plant turns over in a wind of 1; it goes with the square of the wind, as the push of the air does
 #define WIND_STORM_LEAN 0.26f // UNITS: radians: this much more at the top of a gust of the storm
 #define WIND_STORM_FROM 0.50f // the wind the storm begins at; it is whole at 1
@@ -27,13 +35,48 @@
 #define WIND_NEAR 12.0f       // UNITS: metres from the eye: the tremble is whole ...
 #define WIND_FAR 30.0f        // ... and gone
 
-// The wind at the place (x, z) at the time t: WIND_LULL * strength to strength. `heading`: the bearing it runs toward (radians from north, +z, toward east, +x).
-float WindAt(float x, float z, float t, float heading, float strength)
+// The number of a corner of the noise, 0 .. 1 (a mix of the bits of its two whole numbers).
+float WindCorner(float x, float z)
+{
+    uint h = (uint)(int)x * 0x9E3779B1u + (uint)(int)z * 0x85EBCA77u;
+    h = (h ^ (h >> 15u)) * 0x2C1B3C6Du;
+    h = (h ^ (h >> 12u)) * 0x297A2D39u;
+    return (float)((h ^ (h >> 15u)) & 0xFFFFu) / 65535.0f;
+}
+
+// The gust at the place (x, z) at the time t, 0 a lull .. 1 its top. `heading`: the bearing it runs toward (radians from north, +z, toward east, +x).
+float WindGust(float x, float z, float t, float heading)
 {
     const float along = x * sin(heading) + z * cos(heading);
     const float across = x * cos(heading) - z * sin(heading);
-    const float gust = CloudNoise((along - WIND_GUST_SPEED * t) / WIND_GUST_LONG, across / WIND_GUST_WIDE);
-    return strength * lerp(WIND_LULL, 1.0f, smoothstep(0.25f, 0.75f, gust));
+    // the front is bowed: a straight one crosses a slope as a bar
+    const float a = (along - WIND_GUST_SPEED * t) / WIND_GUST_LONG + 0.22f * sin(0.19f * across);
+    const float b = across / WIND_GUST_WIDE;
+    const float ia = floor(a);
+    const float ib = floor(b);
+    const float side = smoothstep(0.0f, 1.0f, b - ib);
+    const float behind = lerp(WindCorner(ia, ib), WindCorner(ia, ib + 1.0f), side);           // what comes next to this place ...
+    const float ahead = lerp(WindCorner(ia + 1.0f, ib), WindCorner(ia + 1.0f, ib + 1.0f), side); // ... and what has just passed it
+    const float gust = lerp(behind, ahead, smoothstep(behind > ahead ? 1.0f - WIND_FRONT : 0.0f, 1.0f, a - ia));
+    return smoothstep(0.35f, 0.75f, gust);
+}
+
+// The part of a wind of the given strength that blows between its gusts.
+float WindLull(float strength)
+{
+    return lerp(WIND_LULL_LIGHT, WIND_LULL, smoothstep(WIND_LIGHT, 1.0f, strength));
+}
+
+// ... and on the top of a gust.
+float WindCrest(float strength)
+{
+    return lerp(WIND_CREST, 1.0f, smoothstep(WIND_LIGHT, 1.0f, strength));
+}
+
+// The wind at the place (x, z) at the time t: WindLull to WindCrest times the strength.
+float WindAt(float x, float z, float t, float heading, float strength)
+{
+    return strength * lerp(WindLull(strength), WindCrest(strength), WindGust(x, z, t, heading));
 }
 
 // A number of its own for the plant at (x, z), in radians: neighbours do not swing together.
