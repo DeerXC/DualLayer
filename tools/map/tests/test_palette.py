@@ -8,6 +8,7 @@ import os
 import sys
 import unittest
 
+import numpy as np
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.path.insert(0, ROOT)
@@ -72,6 +73,14 @@ class TestFit(unittest.TestCase):
             self.assertGreater(saturation(plank, "wood"), 0.63, plank)
         for stone in ("stone", "rock", "quay", "pave"):
             self.assertLess(saturation(M.P[stone], "stone"), 0.60, stone)
+
+    def test_tones_of_one_stone_have_one_hue(self):
+        """Rounded to a material, the stone of the walls keeps its hue in every tone a slab can have."""
+        table = mats.Materials(dlt.TownFile())
+        tones = [tuple(np.array(M.P["stone"]) * k) for k in np.linspace(0.5, 1.1, 40)]
+        table.many([M.ROLE_ID["stone"]] * len(tones), tones)
+        hues = [mats.to_lch(tuple(np.array(key[2:5]) * mats.PART))[2] for key in table.made]
+        self.assertLess(max(hue_gap(a, b) for a in hues for b in hues), 1.0)
 
     def test_hue_kept(self):
         for c in [(0.93, 0.79, 0.54), (0.70, 0.25, 0.18), (0.30, 0.48, 0.30), (0.14, 0.12, 0.11)]:     # a wash, a red over the cap, a sage, a warm near black

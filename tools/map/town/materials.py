@@ -78,6 +78,9 @@ def accent(moment):
     return hex_colour(P.ACCENT[moment])
 
 
+PART = 0.02                     # a channel as a part of the brightest is rounded to this (Materials.many)
+
+
 class Materials:
     """The materials of the file: a role and a colour of A make one (the colour is rounded, so that the cells of the ground and the plasters of the houses are a few hundred)."""
 
@@ -87,8 +90,11 @@ class Materials:
         self.made = {}              # (role, the colour in steps, the step): the index of the material, one for every mesh that has that colour
 
     def many(self, roles, cols, step=M.COLOUR_STEP):
-        """The material index for each (role, colour) row, made as needed."""
-        key = np.concatenate([np.asarray(roles, np.int64)[:, None], np.rint(np.asarray(cols, float) / step).astype(np.int64)], axis=1)
+        """The material index for each (role, colour) row, made as needed. The brightest channel is rounded to `step` and the other two as parts of it, to `PART`: rounded each by itself, two
+        tones of one stone came out in two hues, a pink slab beside a yellow one."""
+        cols = np.clip(np.asarray(cols, float).reshape(-1, 3), 0.0, 1.0)
+        light = np.maximum(cols.max(axis=1, keepdims=True), 1e-6)
+        key = np.concatenate([np.asarray(roles, np.int64)[:, None], np.rint(light / step).astype(np.int64), np.rint(cols / light / PART).astype(np.int64)], axis=1)
         uniq, inv = np.unique(key, axis=0, return_inverse=True)
         made = []
         for row in uniq:
@@ -98,7 +104,7 @@ class Materials:
                 continue
             role = M.ROLES[row[0]]
             n = self.count[role] = self.count.get(role, 0) + 1
-            a = tuple(float(c) for c in np.clip(row[1:] * step, 0, 1))
+            a = tuple(float(c) for c in np.clip(row[1] * step * row[2:] * PART, 0, 1))
             lit = role == "lit"
             made.append(self.out.add_material("%s %d" % (role, n), *self.pair(a, None, lit, role)))
             self.made[known] = made[-1]
