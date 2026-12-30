@@ -1056,7 +1056,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The garlands on the walls of the church are leaves and flowers on a cord (2026-12-30, `art/church/nave.py` swag).
 - No green in the crates of the fair or at the sill of the east store (2026-12-30, `parts/fair.py`, `land.GROUND` before_doors).
 - The courses of all walls beside a stair go with the slope, their joints thin and pale, a post where a wall comes to a landing (2026-12-30, DESIGN 7.13, `flights.stair_wall`, `at_landings`).
-- One post at the head of the steps to the lighthouse, and the wall of the lane goes on to it (2026-12-30, `land.STAIR_WALL` stub, `land.CUT_WALL` onto).
+- The wall of the lane goes on to the pier at the head of the steps to the lighthouse, before which it broke off (2026-12-30, `land.CUT_WALL` onto).
 - The market hall has a floor of flags and a counter of boards with its ledgers (2026-12-30, DESIGN 7.13, `floors.hall_flags`, `scenes.ledger_desk`).
 - Stone of one kind is one grey on the whole island (2026-12-30, DESIGN 7.13, `shaders/lighting.hlsli` PAINT_HUE).
 
