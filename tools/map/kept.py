@@ -25,7 +25,7 @@ TOWN_SOURCE = os.path.join(REPO, "data", "town.source")     # the hash of the pl
 # Neither file is in git: the town is built from the plan (it is to the plan what an exe is to the source). A fresh clone runs
 # `python tools/dlmap.py build` once (tools/check.ps1 does it when the town is missing or older than the plan).
 TOWN_DIRS = ("", "island", os.path.join("island", "parts"), os.path.join("island", "solids"), "town")      # the folders of the tool whose files decide what the town is
-NOT_THE_TOWN = ("lint.py", "checks.py", "sense.py", "area.py", "moved.py", "kept.py")   # files of the tool that do not change what the town is (the preview folder is not hashed at all)
+NOT_THE_TOWN = ("lint.py", "checks.py", "sense.py", "borne.py", "area.py", "moved.py", "kept.py")   # files of the tool that do not change what the town is (the preview folder is not hashed at all)
 
 
 def source_hash():

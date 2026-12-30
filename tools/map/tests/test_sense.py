@@ -9,7 +9,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import dlt  # noqa: E402
-from island import sense, spec, terrain as T  # noqa: E402
+from island import borne, sense, spec, terrain as T  # noqa: E402
 from island.solids.rooms import Room  # noqa: E402
 
 LOW = -100.0      # UNITS: metres: the ground of these tests, far under every piece
@@ -28,6 +28,51 @@ def town(drawn, colliders=(), storm=()):
     soup = [(states, kind, 0, tri[:, [0, 2, 1]].astype(np.float32)) for states, kind, boxes in (
         (dlt.ALL_STATES, sense.SOLID, drawn), (dlt.ALL_STATES, sense.COLLIDER, colliders), (dlt.STORM, sense.SOLID, storm)) for b in boxes for tri in b]
     return dict(materials=['stone'], soup=soup, art_meshes=[], box_list=[], plants=[])
+
+
+class Borne(unittest.TestCase):
+    """The rule `borne` (island/borne.py): a cliff 5 m high whose edge runs along y = 0, the high ground north of it."""
+
+    def places(self, *drawn):
+        z = spec.WATER_Z + 5.0
+        self.H = np.where(T.GY >= 0.0, z + 5.0, z)
+        return borne.unborne(sense.Town(town([box(x, y, z + up, sx, sy, sz) for x, y, up, sx, sy, sz in drawn]), spec.WATER_Z, self.H, dlt.EVENING), self.H, spec.WATER_Z)
+
+    def test_a_house_half_over_a_cliff_is_found(self):
+        self.assertEqual(self.places((0.0, 0.5, 5.0, 4.0, 4.0, 3.0)), [])                      # all of it on the high ground
+        (area, reach, _x, y, low, over, _roles), = self.places((0.0, -2.0, 5.0, 4.0, 4.0, 3.0))      # half of it over the edge: it touches the ground, so `stands` passes it
+        self.assertGreater(area, 4.0)
+        self.assertGreater(reach, 1.4)
+        self.assertLess(y, 0.0)
+        self.assertAlmostEqual(low, self.H.max(), places=3)
+        self.assertAlmostEqual(over, 5.0, places=1)
+
+    def test_a_pier_at_each_corner_carries_it(self):
+        house = (0.0, -2.0, 5.0, 4.0, 4.0, 3.0)
+        piers = [(x, -2.0, 0.0, 0.6, 0.6, 5.0) for x in (0.0, 3.4)]
+        self.assertEqual(self.places(house, *piers), [])
+        self.assertEqual(len(self.places(house, piers[0])), 1)                                 # one pier leaves the other corner in the air
+
+    def test_a_pier_back_to_the_cliff_in_steps_carries_it(self):
+        house = (0.0, -2.0, 5.0, 4.0, 4.0, 3.0)
+        steps = [(x, -2.0 + 0.4 * k, 4.5 - 0.5 * k, 0.6, 3.0 - 0.4 * k, 0.5) for x in (0.0, 3.4) for k in range(5)]
+        self.assertEqual(self.places(house, *steps), [])
+        self.assertGreater(len(self.places(house, *steps[:1], *steps[5:6])), 0)                # one step alone is a flat underside again
+
+    def test_a_cellar_behind_does_not_carry_a_flat_front(self):
+        self.assertEqual(len(self.places((0.0, -2.0, 5.0, 4.0, 4.0, 3.0), (0.0, 0.2, 0.0, 4.0, 1.8, 5.0))), 1)
+
+    def test_the_drawn_ground_counts_and_not_the_map_of_heights(self):
+        z = spec.WATER_Z + 5.0
+        H = np.full(T.GX.shape, z + 5.0)                                                       # the map says high ground everywhere ...
+        soup = town([box(0.0, -2.0, z + 4.0, 4.0, 4.0, 3.0)])
+        low, high = (np.array([[(-9, a, h), (9, a, h), (9, b, h)], [(-9, a, h), (9, b, h), (-9, b, h)]], float) for a, b, h in ((-9, 0, z), (0, 9, z + 4.0)))
+        soup['soup'] += [(dlt.ALL_STATES, sense.TERRAIN, 0, tri[:, [0, 2, 1]].astype(np.float32)) for tri in (*low, *high)]      # ... and the drawn one falls away south of y = 0
+        self.assertEqual(len(borne.unborne(sense.Town(soup, spec.WATER_Z, H, dlt.EVENING), H, spec.WATER_Z)), 1)
+
+    def test_a_ledge_may_reach_out(self):
+        self.assertEqual(self.places((0.0, -1.0, 5.0, 4.0, 4.0, 0.2)), [])                     # a slab of 0.2 m, 1 m over the edge
+        self.assertEqual(len(self.places((0.0, -2.0, 5.0, 4.0, 5.0, 0.2))), 1)                 # and 2 m
 
 
 class Stands(unittest.TestCase):

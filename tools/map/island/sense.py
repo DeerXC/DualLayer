@@ -1,10 +1,11 @@
 """The audit of sense: what in the built town could not exist or be used (docs/DESIGN.md 7.10).
 
 It reads the town file as the game draws it in each moment that is played (the generator's polygons and the art's meshes of that moment's prop state,
-tools/map/dlt.py) with the plan of the island, and holds every drawn piece to five rules:
+tools/map/dlt.py) with the plan of the island, and holds every drawn piece to six rules:
     stands   what is drawn is carried, through what it touches, down to the ground or the water. A collider is never drawn, so it carries nothing: a hook on a
              wall that only the collider has hangs in the air for the eye. Two pieces that hold only each other are both in the air (a rule that asks each
              piece for one neighbour lets a line and its flags pass together). And a loose thing of wood, cloth or leaves does not stand on the roof of a house, but on one the plan names as a floor (a terrace, a walked roof).
+    borne    what is heavy does not reach out over nothing: its underside lies on something, spans between two feet, or ends close to one (island/borne.py).
     seen     a loose thing does not lie wholly inside the wall of a house.
     hangs    a line (a rope, a wire, a row of flags) is held at both ends, and clears the heads on a way under it.
     steps    the risers of a flight are equal and its goings within what a foot takes; on a curve its treads meet edge to edge and keep a foot's hold at
@@ -22,7 +23,7 @@ from scipy.spatial import cKDTree
 from shapely.geometry import Point, Polygon
 from shapely import contains_xy
 
-from . import terrain as T
+from . import borne, terrain as T
 from .checks import MOMENTS
 from .geo import frame
 from .solids.rooms import entered_rooms
@@ -46,7 +47,7 @@ RULES = dict(
     even=0.01,                   # risers and goings of one flight differ by no more than this
 )
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER, FOOTING, SHELL, ART = 0, 1, 2, 3, 4, 5, 6, 7      # the kinds of the town file's polygons, and the art's meshes
-GATE = ('air', 'roof', 'wall', 'line', 'steps', 'floor')                                               # the kinds of finding that fail the check (the others are open work: build/art/refit)
+GATE = ('air', 'borne', 'roof', 'wall', 'line', 'steps', 'floor')                                               # the kinds of finding that fail the check (the others are open work: build/art/refit)
 
 
 def town_triangles(town, state):
@@ -225,6 +226,8 @@ class Town:
         self.touch = touching(self.pts, self.pt_piece, names, rules, known['pairs'])
         self.first = np.searchsorted(self.pt_piece, np.arange(self.n + 1))
         self.low = np.full(self.n, np.inf); np.minimum.at(self.low, self.pt_piece, self.pts[:, 2])
+        land = self.tri[(self.kind == TERRAIN) & (self.tri[:, :, 2].max(1) > T.SEA_FLOOR + 0.1)]      # the bed of the sea is one plane under the whole island
+        self.terrain = samples(land, np.zeros(len(land), int), rules['sample'])[0] if len(land) else np.zeros((0, 3))      # points of the ground as it is drawn
         self.wet = self.low < sea + 0.05                                 # in the water: a boat, a pile
         x, y = self.pts[:, 0], self.pts[:, 1]
         on = np.zeros(len(self.pts), bool)
@@ -456,10 +459,10 @@ def named(x, y, finds, reach=3.0):
 
 
 def findings(town, t, blds, plan, sea):
-    """The findings of the five rules, as lines of text, and their number by kind (GATE). The rules `stands`, `seen` and `hangs` are
+    """The findings of the six rules, as lines of text, and their number by kind (GATE). The rules `stands`, `borne`, `seen` and `hangs` are
     asked of each moment that is played on its own (checks.MOMENTS): a prop of one moment does not carry a prop of another. A finding of several
     moments is told once, with the moments it is found in."""
-    out, count = [], dict(air=0, roof=0, wall=0, line=0, steps=0, floor=0, view=0)
+    out, count = [], dict(air=0, borne=0, roof=0, wall=0, line=0, steps=0, floor=0, view=0)
     found = {}                                                             # (kind, line) -> the moments it is found in
     known = dict(points={}, pairs={})                                      # what the moments have in common is sampled and measured once
     for moment, state in MOMENTS:
@@ -470,6 +473,9 @@ def findings(town, t, blds, plan, sea):
             g = float(T.height_at(t['Hc'], x, y)) if T.X0 < x < T.X1 and T.Y0 < y < T.Y1 else float('nan')
             found.setdefault(('air', '    %7.1f %7.1f %6.1f  %4.1f m over the ground, %4.1f m across, %4d triangles of %s  (%s)' % (
                 x, y, z, z - g, size, tris, '+'.join(roles), named(x, y, t['finds']))), []).append(moment)
+        for area, reach, x, y, z, over, roles in borne.unborne(tw, t['Hc'], sea):
+            found.setdefault(('borne', '    %7.1f %7.1f %6.1f  %4.1f m2 reach out %.1f m, %4.1f m over the ground, of %s  (%s)' % (
+                x, y, z, area, reach, over, '+'.join(roles), named(x, y, t['finds']))), []).append(moment)
         for house, x, y, z, size, roles, tris in sorted(on_a_roof(tw, blds, {b.get('tag') for b in blds if b.get('walk') or b['kind'] == 'shed'})):
             found.setdefault(('roof', '    %7.1f %7.1f %6.1f  on %s, %4.1f m across, %4d triangles of %s  (%s)' % (
                 x, y, z, house, size, tris, '+'.join(roles), named(x, y, t['finds']))), []).append(moment)
@@ -485,7 +491,7 @@ def findings(town, t, blds, plan, sea):
             found.setdefault(('view', '    %7.1f %7.1f %6.1f  %4.2f m over a way, %4.1f m across, of %s  (%s)' % (x, y, z, high, size, '+'.join(roles), named(x, y, t['finds']))), []).append(moment)
         for name, share, high in over_a_floor(tw.tri, tw.role, entered_rooms()):
             found.setdefault(('floor', '    %-13s %3d%% of its floor, up to %.2f m over it' % (name, round(100 * share), high)), []).append(moment)
-    for kind, title in (('air', 'stands: %d groups of pieces in the air'), ('roof', 'stands: %d loose things on a roof'),
+    for kind, title in (('air', 'stands: %d groups of pieces in the air'), ('borne', 'borne: %d places where something heavy reaches out over nothing'), ('roof', 'stands: %d loose things on a roof'),
                         ('wall', 'seen: %d loose things inside a wall'),
                         ('line', 'hangs: %d lines with a free end or under a head'),
                         ('view', 'view: %d things hang over a way under the eye that follows a body'),
