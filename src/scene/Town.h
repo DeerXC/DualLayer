@@ -121,7 +121,8 @@ class TownData
     template <class Reader>
     static bool ReadParts(Reader& r, std::vector<ThingPart>& parts);
 
-    /// The art meshes (version 13): every one with a mask of prop states of 1 .. 15, known flags, a material that exists, 3 to 2^20 vertices
+    /// The art meshes (version 13): every one with a mask of a polygon (scene::IsPolygonMask; version 37, before it 1 .. 15), which for a window
+    /// is one of whole states, since a window's number is counted in the base batch; known flags, a material that exists, 3 to 2^20 vertices
     /// that are numbers and lie in the occlusion map, and whole triangles whose indices are under its vertex count.
     template <class Reader>
     bool ParseArt(Reader& r);

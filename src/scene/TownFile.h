@@ -354,10 +354,9 @@ bool TownData::ParseArt(R& r)
     {
         ArtMesh m;
         std::uint32_t nv = 0;
-        ok = r.U8(m.states) && r.U8(m.flags) && r.U16(m.material) && r.U32(nv) && m.states >= 1 &&
-             m.states <= scene::kAllStates &&
-             (m.flags & ~(ArtMesh::kBothSides | ArtMesh::kMapped)) == 0 && m.material < materials.size() && nv >= 3 &&
-             nv <= kMaxVertices && r.Left() >= static_cast<std::size_t>(nv) * 32u;
+        ok = r.U8(m.states) && r.U8(m.flags) && r.U16(m.material) && r.U32(nv) && scene::IsPolygonMask(m.states) &&
+             (m.flags & ~(ArtMesh::kBothSides | ArtMesh::kMapped)) == 0 && m.material < materials.size() &&
+             !(scene::IsSwitched(m.states) && IsGlass(materials[m.material])) && nv >= 3 && nv <= kMaxVertices && r.Left() >= static_cast<std::size_t>(nv) * 32u;
         m.vertices.resize(ok ? nv : 0u);
         for (ArtVertex& v : m.vertices)
         {

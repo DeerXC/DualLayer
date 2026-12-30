@@ -1010,6 +1010,17 @@ void TestNights()
         CHECK((t.BuildMesh(state).TriangleCount() > 0) == scene::IsIntact(state));
     }
     CHECK(t.BuildMesh(scene::kNightMended).TriangleCount() == 2 && t.BuildMesh(scene::kNightBroken).TriangleCount() == 2);
+    // version 37: an art mesh of one night lies in the part of its mask, behind the polygons of it, and in no batch of a state
+    town::ArtMesh leaf;
+    leaf.states = static_cast<std::uint8_t>(mended);
+    leaf.vertices.assign(3, town::ArtVertex{{0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 0.0f}});
+    leaf.vertices[1].position.y = leaf.vertices[2].position.x = 1.0f;
+    leaf.indices = {0, 1, 2};
+    t.art.push_back(leaf);
+    leaf.states = static_cast<std::uint8_t>(broken);
+    t.art.push_back(leaf);
+    const dl::BatchMesh both = t.Bake(town::TownData::kBase);
+    CHECK(both.parts.size() == 3 && both.indices.size() == base.indices.size() + 6 && t.Bake(scene::kStateStorm).indices.empty());
 }
 
 /// True when the front of every triangle of the baked mesh faces the way of its normals: (b - a) x (c - a) along them (the clockwise front of

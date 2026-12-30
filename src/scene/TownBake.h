@@ -131,7 +131,12 @@ inline BatchMesh TownData::Bake(int state) const
 {
     BatchMesh mesh;
     std::vector<const Polygon*> own;
-    std::map<std::uint8_t, std::vector<const Polygon*>> switched; // [mask]: what the night decides on, a part each
+    struct Switched
+    {
+        std::vector<const Polygon*> polygons;
+        std::vector<const ArtMesh*> meshes;
+    };
+    std::map<std::uint8_t, Switched> switched; // [mask]: what the night decides on, a part each
     for (const Polygon& p : polygons)
     {
         if (p.kind == Kind::Water || p.kind == Kind::Collider || p.kind == Kind::Footing)
@@ -140,7 +145,7 @@ inline BatchMesh TownData::Bake(int state) const
         }
         if (scene::IsSwitched(p.states))
         {
-            switched[p.states].push_back(&p);
+            switched[p.states].polygons.push_back(&p);
         }
         else if (InState(state, p.states))
         {
@@ -152,7 +157,11 @@ inline BatchMesh TownData::Bake(int state) const
     for (const ArtMesh& m : art)
     {
         const bool glass = IsGlass(materials[m.material]);
-        if (InState(state, m.states))
+        if (scene::IsSwitched(m.states))
+        {
+            switched[m.states].meshes.push_back(&m);
+        }
+        else if (InState(state, m.states))
         {
             AddArt(mesh, m, window);
         }
@@ -163,7 +172,11 @@ inline BatchMesh TownData::Bake(int state) const
         if (state == kBase) // once, in the batch that every picture draws
         {
             mesh.parts.push_back({static_cast<std::uint32_t>(mesh.indices.size()), states});
-            AddPolygons(mesh, list);
+            AddPolygons(mesh, list.polygons);
+            for (const ArtMesh* m : list.meshes)
+            {
+                AddArt(mesh, *m, 0); // no glass among them (TownFile.h ParseArt)
+            }
         }
     }
     return mesh;

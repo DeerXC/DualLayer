@@ -21,7 +21,7 @@ inline constexpr int kFirstPiece = 3;
 /// the table of what is drawn one by one (app/TownSession.h kDrawCapacity) before the figure is put in it
 inline constexpr float kLookDistance = 30.0f;
 /// UNITS: metres of a box's largest half extent up to which kLookDistance holds; a bigger box keeps its look farther, in
-/// proportion (LookDistance): the bars of a portcullis 5 m high are seen across the harbour, and its box there is a wall
+/// proportion (LookDistance): a gate of bars is seen through from far off, and its box there is a wall
 inline constexpr float kLookSpan = 0.5f;
 
 /// UNITS: metres. How far from the camera box `b` is drawn as its look: kLookDistance, farther for a box bigger than kLookSpan.

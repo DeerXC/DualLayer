@@ -1,4 +1,4 @@
-"""dlt.py - the file of the town that the game loads (data/town.dlt, version 36): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
+"""dlt.py - the file of the town that the game loads (data/town.dlt, version 37): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
 
 The format is the one of `src/scene/Town.h`. This module has no other dependency than NumPy, so the map tool can write a town for the game (`dlmap build`, `dlmap play`) without
 the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
@@ -8,7 +8,8 @@ after the end), and `tests/test_town.cpp` reads the real file the same way.
 The town holds one island in four prop states (docs/DESIGN.md 12.1): a mask of four bits, EVENING 1, STORM 2, NOON 4, FESTIVAL 8 (src/scene/SceneData.h). The map
 tool writes ALL_STATES in every polygon, street, lamp, and art mesh but the ferry's polygons (NOON or FESTIVAL) and those of the two nights; a box of a thing keeps its own, a box of A in INTACT (noon, evening, festival), of B in
 STORM. Version 31: a polygon that depends on whether the aerial was mended has NIGHT_MENDED 16 or NIGHT_BROKEN 32 in the place of STORM: it is in the storm
-state of that night only (the boats of the harbour, the wreck: town/__init__.py of_the_night). Two bits over these say how the sail of the festival's stage stands for a polygon that depends on it (SAIL_HALF ..). Only polygons have these four bits.
+state of that night only (the boats of the harbour, the wreck: town/__init__.py of_the_night). Two bits over these say how the sail of the festival's stage stands for a polygon that depends on it (SAIL_HALF ..). Polygons have these four bits, and since version 37 the art meshes
+but the windows (the leaf of the sea gate).
 
 Little-endian, every number a float32 unless said otherwise:
 
@@ -66,7 +67,7 @@ import numpy as np
 from island.parts import pieces
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 36
+VERSION = 37
 MAX_PARTS = 32                   # the parts of the look of one box (src/scene/Town.h ThingPart)
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER, FOOTING, SHELL = 0, 1, 2, 3, 4, 5, 6      # COLLIDER (version 12): the solid of a piece that a hand-made mesh draws
 EVENING, STORM, NOON, FESTIVAL = 1, 2, 4, 8      # the prop states, bits of a mask (src/scene/SceneData.h)
@@ -412,7 +413,7 @@ def read(path_or_bytes, geometry=False):
     art_triangles = 0
     for _ in range(n_art):
         states, flags, mat, nv = r.unpack("<BBHI")
-        if not 1 <= states <= ALL_STATES or flags & ~(ART_BOTH | ART_MAPPED) or mat >= len(materials) or not 3 <= nv <= MAX_ART_VERTICES:
+        if states not in POLYGON_MASKS or flags & ~(ART_BOTH | ART_MAPPED) or mat >= len(materials) or states > ALL_STATES and materials[mat].startswith('glass') or not 3 <= nv <= MAX_ART_VERTICES:
             raise DltError("an art mesh that the game refuses (states %d, flags %d, material %d, %d vertices)" % (states, flags, mat, nv))
         vert = r.floats(8 * nv).reshape(nv, 8)
         ni = r.unpack("<I")[0]
