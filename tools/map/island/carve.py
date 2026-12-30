@@ -1,6 +1,6 @@
 """Cutting the ways into the ground: each way gets a profile (its ends pinned, its grade held) and the ground round it follows."""
 import numpy as np
-from scipy.ndimage import distance_transform_edt, gaussian_filter1d
+from scipy.ndimage import distance_transform_edt, gaussian_filter, gaussian_filter1d
 from scipy.spatial import cKDTree
 import shapely
 from shapely import contains_xy
@@ -326,6 +326,17 @@ def fill_beside(t, blds):
         shallow = zc - sub[strip] <= L.BESIDE['deep']
         sub[strip] = np.where(shallow, np.maximum(sub[strip], zc), sub[strip])
         H[win] = sub
+
+
+def fill_hollows(t):
+    """Fill the hollows of land.HOLLOWS up to a slope that rises from the road beside them: the ground is only raised, never cut, and no way is touched."""
+    c, H = L.HOLLOWS, t['Hc']
+    level = t['lane'] & ~t['stairm']
+    away, near = distance_transform_edt(~level, return_indices=True)
+    slope = gaussian_filter(H[tuple(near)] - c['under'] + c['rise'] * away * T.RES, c['blur'] / T.RES)
+    for outline in c['of']:
+        inside = contains_xy(Polygon(outline), T.GX, T.GY) & ~t['lane'] & ~t['footprint'] & t['land']
+        H[:] = np.where(inside, np.maximum(H, slope), H)
 
 
 def fill_behind(t, blds):
