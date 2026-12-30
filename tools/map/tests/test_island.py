@@ -520,7 +520,7 @@ class IslandTest(unittest.TestCase):
         """The barrels and the table of the ground room stand inside its round wall, every corner of them."""
         mesh = Mesh()
         for f in self.t["finds"]:
-            if f.id in ("oil barrels", "keeper supper"):
+            if f.id in ("oil barrels", "keeper work"):
                 getattr(scenes, f.prop)(mesh, *f.xy, f.z, np.random.default_rng(1), **f.args)
         corners = np.asarray(mesh.arrays()[0]).reshape(-1, 3)
         inner = (lighthouse.radius(1.0) - spec.LIGHT["wall"]) * math.cos(math.pi / lighthouse.N)     # to the middle of a side, where the wall is nearest; they are under 1 m high

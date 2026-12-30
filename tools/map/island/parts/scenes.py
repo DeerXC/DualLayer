@@ -430,12 +430,45 @@ def beehives(mesh, x, y, z, rng, **_):
             mesh.cyl((x - 0.8 + 0.8 * k, y), 0.3, 0.12, z + 0.45, z + 0.95, (0.84, 0.7, 0.36), n=8, capcol=(0.8, 0.66, 0.34))
 
 
-def oilskins(mesh, x, y, z, rng, **_):
-    """The keeper's oilskins on pegs by the door of the lighthouse, yellow and wet."""
-    for k in range(3):
-        px = x + 0.45 * k
-        box(mesh, 'iron', px, y, z + 1.7, 0.05, 0.1, 0.05, P['dark'], solid=False)
-        box(mesh, 'cloth', px, y - 0.05, z + 0.7, 0.34, 0.12, 1.0, (0.86, 0.7, 0.22), solid=False)
+def oilskins(mesh, x, y, z, rng, ang=0.0, **_):
+    """The keeper's oilskins on their pegs in the ground room of the lighthouse, `ang` the way along the wall: two of four hang there, yellow and wet, his boots under them."""
+    at = G.At(mesh, (x, y, z), ang)
+    us = (-0.50, -0.02, 0.26, 0.50)
+    furniture.pegs(at.sub(0.0, 0.0, 1.72), [(u, 0.0) for u in us])
+    for u, col in ((us[0], (0.68, 0.50, 0.10)), (us[1], (0.62, 0.45, 0.10))):
+        furniture.coat(at.sub(u, -0.075, 1.72), 1.02, 0.52, col, 'trim')
+    furniture.boots(at.sub(us[3] - 0.10, -0.20, 0.0), (0.20, 0.23, 0.25), 1.1)
+
+
+def lamp_bench(mesh, x, y, z, rng, ang=0.0, **_):
+    """The keeper's work bench, its back to `ang` + 90 degrees: a hand lamp taken apart to be cleaned, the lantern he works by, folded rags; the cans of oil stand under it, his stool is pushed back."""
+    at = G.At(mesh, (x, y, z), ang)
+    with mesh.part('wood'), mesh.collider():
+        mesh.box((x, y, z + 0.43), (1.7, 0.62, 0.86), ang, P['wood'])
+    brass, top = furniture.BRASS, 0.86
+    furniture.table(at, 1.7, 0.62, top)
+    furniture.stool(at.sub(0.42, -0.72, 0.0))
+    body = at.sub(-0.12, -0.06, top)                                                     # the lamp: its bowl, the burner, and the glass laid beside it on a rag
+    body.lathe('trim', 0.0, 0.0, ((0.075, 0.0), (0.08, 0.012), (0.03, 0.03), (0.026, 0.07), (0.085, 0.11), (0.09, 0.15), (0.05, 0.185), (0.034, 0.19), (0.034, 0.215), (0.0, 0.215)), brass, n=20)
+    at.box('cloth', 0.10, 0.52, -0.20, 0.10, top, top + 0.008, (0.66, 0.62, 0.52))
+    at.bar('trim', (0.18, -0.05, top + 0.045), (0.42, -0.05, top + 0.045), 0.036, (0.74, 0.80, 0.78), n=14, r1=0.026)
+    at.lathe('trim', 0.44, 0.03, ((0.034, top + 0.008), (0.040, top + 0.03), (0.022, top + 0.045), (0.0, top + 0.045)), brass, n=14)
+    G.cloth_pile(at.sub(0.70, 0.12, top, 0.15), 0.24, 0.18, ((0.62, 0.30, 0.24), (0.70, 0.66, 0.56), (0.36, 0.46, 0.52)))
+    lan = at.sub(-0.62, 0.05, top)                                                       # the storm lantern that burns
+    lan.lathe('iron', 0.0, 0.0, ((0.075, 0.0), (0.08, 0.05), (0.05, 0.065), (0.05, 0.075), (0.0, 0.075)), furniture.IRON, n=16)
+    lan.lathe('lit', 0.0, 0.0, ((0.045, 0.075), (0.062, 0.12), (0.055, 0.17), (0.036, 0.20)), WARM, n=16)
+    lan.lathe('iron', 0.0, 0.0, ((0.05, 0.20), (0.058, 0.21), (0.03, 0.245), (0.0, 0.25)), furniture.IRON, n=16)
+    lan.line('iron', [(0.075 * math.cos(t), 0.0, 0.10 + 0.21 * math.sin(t)) for t in (math.pi * k / 10 for k in range(11))], 0.005, furniture.IRON)
+    at.box('wood', -0.52, 0.52, 0.14, 0.40, 1.42, 1.45, furniture.OAK.board)                # over it a board with the spare glasses
+    for u in (-0.36, 0.36):
+        at.box('wood', u - 0.018, u + 0.018, 0.18, 0.40, 1.28, 1.42, furniture.OAK.frame)
+    for u, r in ((-0.34, 0.075), (-0.12, 0.06), (0.06, 0.06)):
+        at.lathe('trim', u, 0.27, ((0.55 * r, 1.45), (r, 1.45 + r), (0.95 * r, 1.45 + 1.5 * r), (0.45 * r, 1.45 + 3.0 * r), (0.45 * r, 1.45 + 4.2 * r), (0.0, 1.45 + 4.0 * r)), (0.70, 0.78, 0.76), n=16)
+    G.cloth_pile(at.sub(0.33, 0.27, 1.45), 0.22, 0.17, ((0.70, 0.66, 0.56), (0.62, 0.30, 0.24)))
+    for u, r, high, col in ((-0.52, 0.12, 0.34, brass), (-0.24, 0.105, 0.28, (0.24, 0.36, 0.38)), (0.02, 0.105, 0.28, (0.24, 0.36, 0.38))):      # the cans
+        can = at.sub(u, 0.06, 0.0)
+        can.lathe('trim', 0.0, 0.0, ((r, 0.0), (r, high), (0.35 * r, high + 0.07), (0.30 * r, high + 0.10), (0.0, high + 0.10)), col, n=18)
+        can.bar('trim', (0.5 * r, -0.03, high + 0.02), (1.15 * r, -0.09, high + 0.13), 0.012, col, n=6, r1=0.007)
 
 
 def pews(mesh, x, y, z, rng, **_):
@@ -487,13 +520,13 @@ def candles(mesh, x, y, z, rng, facing=(0.0, -1.0), pier=False, **_):
         at.line('iron', [(u, v, high - 0.01), (u + 0.004, v, high + 0.018)], 0.003, P['dark'], n=4)
 
 
-BUILDERS = {k: v for k, v in dict(well=well, beehives=beehives, oilskins=oilskins, pews=pews, altar=altar, tally=tally, candles=candles, table_supper=table_supper, planters=planters,
+BUILDERS = {k: v for k, v in dict(well=well, beehives=beehives, oilskins=oilskins, lamp_bench=lamp_bench, pews=pews, altar=altar, tally=tally, candles=candles, table_supper=table_supper, planters=planters,
                                   paper_lanterns=paper_lanterns, mole_lamp=mole_lamp, lamp_stand=lamp_stand, stall=stall, stall_wreck=stall_wreck, barrel_down=barrel_down, barrels=barrels,
                                   rings=rings, rope_coil=rope_coil, cradle=cradle, cat_saucer=cat_saucer, bench=bench, garland_bench=garland_bench, pew_garlands=pew_garlands, trough=trough, net_mender=net_mender, stone_pile=stone_pile, crates=crates,
                                   shrine=shrine, ledger_desk=ledger_desk, sign=sign, ladders_baskets=ladders_baskets).items()}
 
 # the scenes that carry a light: prop -> (height, range, intensity)
-LIT = dict(candles=(1.1, 5.0, 5.0), table_supper=(1.75, 10.0, 4.9), shrine=(1.3, 5.0, 6.0), mole_lamp=(2.9, 12.0, 14.0))
+LIT = dict(candles=(1.1, 5.0, 5.0), table_supper=(1.75, 10.0, 4.9), lamp_bench=(1.75, 10.0, 4.9), shrine=(1.3, 5.0, 6.0), mole_lamp=(2.9, 12.0, 14.0))
 
 
 # How a prop is held (the cure for things that float: where a prop is, is decided by what holds it, not by a number):

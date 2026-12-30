@@ -159,9 +159,9 @@ def summit():
     d = 'summit'
     lx, ly = lighthouse.keeper_things([])[1]
     lxx, lyy = spec.LIGHTHOUSE
-    a(F('oilskins', 'story', -4.57, 17.25, 'AB', "the keeper's oilskins on pegs by the door: yellow and wet (A), stiff and white with salt (B)", prop='oilskins', district=d))
-    a(F('oil barrels', 'story', -5.66, 11.76, 'AB', 'barrels of lamp oil by the wall of the ground room (A: full; B: empty, the staves silvered)', prop='barrels', district=d))
-    a(F('keeper supper', 'story', -3.6, 11.27, 'A', "the keeper's supper, left on the table: he went out in a hurry", prop='table_supper', plates=1, district=d))
+    a(F('oilskins', 'story', -2.34, 16.87, 'AB', "the keeper's oilskins on pegs by the door: yellow and wet (A), stiff and white with salt (B)", prop='oilskins', ang=math.radians(-30.0), district=d))
+    a(F('oil barrels', 'story', -5.75, 15.60, 'AB', 'barrels of lamp oil by the wall of the ground room (A: full; B: empty, the staves silvered)', prop='barrels', district=d))
+    a(F('keeper work', 'story', -5.82, 11.68, 'A', "the keeper's bench: a hand lamp taken apart to be cleaned, his stool pushed back", prop='lamp_bench', ang=math.radians(142.0), district=d))
     vx, vy = spec.KEEPER['view']
     a(F('keeper window', 'view', lxx + vx, lyy + vy, 'AB', "the south window of the keeper's room: the harbour far below", on='keeper_room', district=d))
     a(F('keeper log', 'clue', lx, ly, 'B', "Teru's log, the last line: he went down to look for Sora (8.11)", 'Q4', on='lamp_room', district=d))

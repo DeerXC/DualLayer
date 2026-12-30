@@ -12,9 +12,12 @@ import math
 import random
 
 import bmesh
+import numpy as np
 from mathutils import Matrix
 
+import furnish
 import kit
+from island import furniture as FN
 from island import spec
 from island.parts import lighthouse as LH
 
@@ -41,7 +44,9 @@ FLAG = ((0.56, 0.54, 0.50), (0.50, 0.48, 0.45))
 ROPE = kit.ROPE
 # the pawl of the crank's ratchet wheel (data/clockwork.tsv): the wheel's x, its pin on the housing and its tip in the teeth (north, over the floor); metres from the axis
 PAWL = dict(x=-0.92, foot=(0.36, 0.96), tip=(0.295, 1.085))
-LINEN, BLANKET = (0.88, 0.84, 0.75), (0.30, 0.42, 0.52)
+BLANKET, BAND = (0.30, 0.42, 0.52), (0.72, 0.20, 0.18)
+DADO, RAIL, DADO_HIGH = (0.50, 0.57, 0.58), (0.68, 0.72, 0.70), 0.82      # the painted foot of the walls (UNITS: metres high) and its rail
+RUG, RUG_EDGE = (0.62, 0.27, 0.20), (0.76, 0.60, 0.40)
 
 
 def materials():
@@ -60,7 +65,7 @@ def materials():
         oak=kit.flat("boards_lighthouse_A", OAK),
         plank=kit.flat("boards_lighthouse_plank", tuple(0.92 * c for c in OAK)),
         oak_dark=kit.flat("boards_lighthouse_dark_A", tuple(0.8 * c for c in OAK)),
-        linen=kit.flat("cloth_lighthouse_linen", LINEN),
+        dado=kit.flat("trim_lighthouse_dado", DADO), rail=kit.flat("trim_lighthouse_rail", RAIL),
         stripe=kit.flat("paint_lighthouse_stripe", (0.82, 0.34, 0.24)),
         blanket=kit.flat("cloth_lighthouse_blanket", BLANKET),
         enamel=kit.flat("paint_lighthouse_enamel", (0.92, 0.91, 0.86)),
@@ -196,11 +201,12 @@ def shell(b, Mm):
 
 
 def door_leaf(b, Mm):
-    """The door's leaf of planks, open into the room, square to the wall."""
+    """The door's leaf of planks, folded back against the wall north of it: square to the wall it stood before the eye in half the room."""
     a1 = side_angle(1)
     ri = LH.radius(0.0) - L["wall"]
-    hx, hy, _ = polar(ri, a1, F)
-    b.cube(Mm["door"], Matrix.Translation((hx - 0.6, hy - 0.05, F + 1.15)), (1.2, 0.06, 2.3))
+    turn = math.asin(0.6 / ri)                                                    # half the angle that the leaf spans on the round wall: it stands off its chord, since the wall leans in over it
+    mx, my, _ = polar(ri * math.cos(turn) - 0.28, a1 + turn, F)
+    b.cube(Mm["door"], Matrix.Translation((mx, my, F + 1.15)) @ Matrix.Rotation(a1 + turn + 0.5 * math.pi, 4, "Z"), (1.2, 0.05, 2.3))
 
 
 def floor(b, Mm):
@@ -271,11 +277,12 @@ def ground_room(b, Mm):
     beams(b, Mm, z, r, (-1.2, 1.2))
     up = K["up"]
     ladder(b, Mm, up, 0.0, z, z)
+    dado(b, Mm, 0.0, door=0)
     trap(b, Mm, up["x"] + 0.10, up["x"] + 0.90, up["y"] - 0.40, up["y"] + 0.40, z, -1)
 
 
-def keeper_room(b, Mm):
-    """The keeper's room: five large things (the bed, the table, the windows, the casing of the weight, the ladder), and on them a logbook, two cups and a child's drawing."""
+def keeper_room(b, Mm, pen):
+    """The keeper's room: five large things (the bed, the table, the windows, the casing of the weight, the ladder), and on them a logbook, two cups and a child's drawing. The wall behind the trap stays bare."""
     boards(b, Mm, LOW, LH.radius(LOW) - L["wall"] + 0.05)
     r = LH.radius(HIGH) - L["wall"] + 0.05
     boards(b, Mm, HIGH, r, (LH.hatch(),), up=False)
@@ -284,8 +291,9 @@ def keeper_room(b, Mm):
     hole_rail(b, Mm, K["trap"], K["trap"][1], LOW)
     ladder(b, Mm, K["ladder"], LOW, L["top"], L["top"] + K["ladder"]["over"])
     casing(b, Mm)
-    bed(b, Mm)
-    table(b, Mm)
+    dado(b, Mm, LOW)
+    furnished(pen)
+    table_things(b, Mm)
     drawing(b, Mm)
 
 
@@ -301,30 +309,38 @@ def casing(b, Mm):
             b.cube(Mm["iron"], t @ Matrix.Translation((s + 0.002, 0.0, z)), (0.012, 2 * s + 0.016, 0.05))
 
 
-def bed(b, Mm):
-    """The bed under the north wall, its head to the west: a frame, the mattress, a blanket with the sheet turned down over it, a pillow."""
+def furnished(pen):
+    """The furniture of the keeper's room (island/furniture.py): the bed under the north wall, its head to the west, the table by the west window with the chair he got up from, a rug, a few books."""
     x0, x1, y0, y1, high = K["bed"]
-    for x, top in ((x0, high + 0.42), (x1 - 0.05, high + 0.12)):
-        at_axis(b, Mm["oak_dark"], x, x + 0.05, y0, y1, LOW + 0.10, LOW + top)
-        for y in (y0, y1 - 0.06):
-            at_axis(b, Mm["oak_dark"], x, x + 0.06, y, y + 0.06, LOW, LOW + top + 0.05)
-    at_axis(b, Mm["oak"], x0 + 0.05, x1 - 0.05, y0 + 0.01, y1 - 0.01, LOW + 0.20, LOW + 0.34)
-    at_axis(b, Mm["linen"], x0 + 0.05, x1 - 0.05, y0 + 0.03, y1 - 0.03, LOW + 0.34, LOW + high)
-    at_axis(b, Mm["blanket"], x0 + 0.62, x1 - 0.045, y0 + 0.005, y1 - 0.02, LOW + 0.26, LOW + high + 0.025)
-    at_axis(b, Mm["linen"], x0 + 0.50, x0 + 0.68, y0 + 0.003, y1 - 0.018, LOW + 0.30, LOW + high + 0.032)
-    pillow = Matrix.Translation((CX + x0 + 0.27, CY + 0.5 * (y0 + y1), F + LOW + high + 0.05)) @ Matrix.Rotation(-0.12, 4, "Y")
-    b.cube(Mm["linen"], pillow, (0.34, 0.54, 0.11))
+    FN.iron_bed(pen.sub(CX + 0.5 * (x0 + x1), CY + 0.5 * (y0 + y1), F + LOW), x1 - x0, y1 - y0, high, FN.IRON, BLANKET, BAND)
+    book = pen.sub(CX + 0.42, CY + 0.5 * (y0 + y1) - 0.12, F + LOW + high + 0.012, 0.35)         # the book he fell asleep over, face down on the blanket
+    for s in (-1, 1):
+        book.sub(0.068 * s, 0.0, 0.012, tilt=0.0).box("cloth", -0.066, 0.066, -0.10, 0.10, 0.0, 0.016, BAND)
+    x0, x1, y0, y1, high = K["table"]
+    y = 0.5 * (y0 + y1)
+    FN.table(pen.sub(CX + 0.5 * (x0 + x1), CY + y, F + LOW, 0.5 * math.pi), y1 - y0, x1 - x0, high)
+    FN.rug(pen.sub(CX - 1.12, CY + y, F + LOW + 0.004, 0.5 * math.pi), 1.5, 1.05, RUG, RUG_EDGE)
+    FN.chair(pen.sub(CX - 1.06, CY + y - 0.12, F + LOW + 0.012, -0.5 * math.pi - 0.45))
+    a = math.radians(124.0)                                                      # the board of books by the head of the bed
+    r = LH.radius(LOW + 1.3) - L["wall"] - 0.13
+    board = pen.sub(CX + r * math.cos(a), CY + r * math.sin(a), F + LOW + 1.28, a - 0.5 * math.pi)
+    board.box("wood", -0.36, 0.36, -0.11, 0.11, -0.03, 0.0, FN.OAK.board)
+    for u in (-0.26, 0.26):
+        board.box("wood", u - 0.015, u + 0.015, -0.07, 0.11, -0.14, -0.03, FN.OAK.frame)
+    FN.books(board.sub(0.0, -0.08, 0.0), -0.33, 0.12, 0.28, np.random.default_rng(8), 0.17)
 
 
-def table(b, Mm):
-    """The table by the west window: the logbook open on it, two cups, the smaller one Sora's."""
+def dado(b, Mm, z, door=None):
+    """The foot of a round room's wall painted as high as a table, with a rail over it, open on the side `door`."""
+    lathe(b.bm(Mm["dado"]), [(LH.radius(h) - L["wall"] - 0.012, F + h) for h in (z, z + DADO_HIGH)], False, lambda i, _k: i == door)
+    r = LH.radius(z + DADO_HIGH) - L["wall"]
+    ring_band(b, Mm["rail"], r - 0.032, r + 0.02, F + z + DADO_HIGH, F + z + DADO_HIGH + 0.045, gap=door, inner=True)
+
+
+def table_things(b, Mm):
+    """On the table by the west window: the logbook open, two cups, the smaller one Sora's."""
     x0, x1, y0, y1, high = K["table"]
     top = LOW + high
-    at_axis(b, Mm["oak"], x0, x1, y0, y1, top - 0.04, top)
-    at_axis(b, Mm["oak_dark"], x0 + 0.05, x1 - 0.05, y0 + 0.05, y1 - 0.05, top - 0.13, top - 0.04)
-    for x in (x0 + 0.03, x1 - 0.09):
-        for y in (y0 + 0.03, y1 - 0.09):
-            at_axis(b, Mm["oak_dark"], x, x + 0.06, y, y + 0.06, LOW, top - 0.04)
     book = Matrix.Translation((CX + x1 - 0.22, CY + y0 + 0.34, F + top)) @ Matrix.Rotation(0.18, 4, "Z")
     b.cube(Mm["door"], book @ Matrix.Translation((0.0, 0.0, 0.006)), (0.30, 0.46, 0.012))
     for v in (-1, 1):
@@ -469,7 +485,7 @@ def gallery_flags(b, Mm, r_in, gr):
                 bm.faces.new([bm.verts.new(v) for v in (p, low[0], low[1], q)])
 
 
-def lamp_room(b, Mm):
+def lamp_room(b, Mm, pen):
     """The floor of boards with the hatch, the flags of the gallery, the sill of the lantern, the great lens and the keeper's things."""
     r_in = LH.radius(TOP - F) - L["wall"]
     s = G["hole"]
@@ -492,9 +508,7 @@ def lamp_room(b, Mm):
     b.cube(Mm["oak"], t @ Matrix.Translation((0, 0, 1.02)) @ Matrix.Rotation(-0.35, 4, "Y"), (0.36, 0.44, 0.04))
     b.cube(Mm["paper"], t @ Matrix.Translation((0.01, 0, 1.07)) @ Matrix.Rotation(-0.35, 4, "Y"), (0.24, 0.32, 0.05))
     sx, sy, _ = polar(1.25, a - 0.1, TOP)                                     # (the way to the west door stays free)
-    b.box(Mm["oak"], sx - 0.18, sx + 0.18, sy - 0.18, sy + 0.18, TOP + 0.42, TOP + 0.46)
-    for du, dv in ((-0.15, -0.15), (0.12, -0.15), (-0.15, 0.12), (0.12, 0.12)):
-        b.box(Mm["oak"], sx + du, sx + du + 0.03, sy + dv, sy + dv + 0.03, TOP, TOP + 0.42)
+    FN.stool(pen.sub(sx, sy, TOP))
     ox, oy, _ = polar(2.0, a + 0.24, TOP)
     b.tube(Mm["brass"], (ox, oy, TOP), (ox, oy, TOP + 0.3), 0.11, n=8, r2=0.07)
     b.tube(Mm["brass"], (ox, oy, TOP + 0.3), (ox + 0.12, oy, TOP + 0.4), 0.015, n=4)
@@ -508,10 +522,11 @@ def build():
     door_leaf(b, Mm)
     floor(b, Mm)
     ground_room(b, Mm)
-    keeper_room(b, Mm)
-    lamp_room(b, Mm)
+    pen = furnish.Pen(b, "lighthouse", (0.0, 0.0, 0.0))
+    keeper_room(b, Mm, pen)
+    lamp_room(b, Mm, pen)
     # the turned surfaces: weld so they shade round
     for mat in ("joint", "wash"):
         bm = b.bm(Mm[mat])
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
-    b.objects("lighthouse_A", smooth=tuple(Mm[m].name for m in ("shell", "wash", "lens", "joint", "bare", "stain")))
+    b.objects("lighthouse_A", smooth=tuple(Mm[m].name for m in ("shell", "wash", "lens", "joint", "bare", "stain")) + furnish.round_names(pen))

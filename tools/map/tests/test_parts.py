@@ -1190,8 +1190,8 @@ class RoomTest(unittest.TestCase):
         sh = world.shared(t, blds)
         world.objects(t, blds, sh)
         at = {key: place for kind, key, *place in sh.marks if kind == "prop"}
-        found = {f.id: world.in_a_room(blds, at[f.id][0], at[f.id][1], at[f.id][2] + scenes.LIT[f.prop][0]) for f in t["finds"] if f.prop in ("shrine", "table_supper") and f.id in at}
-        self.assertEqual(found, {"hut supper": True, "hall table": True, "keeper supper": True, "cottage table": True, "corner supper": False,
+        found = {f.id: world.in_a_room(blds, at[f.id][0], at[f.id][1], at[f.id][2] + scenes.LIT[f.prop][0]) for f in t["finds"] if f.prop in ("shrine", "table_supper", "lamp_bench") and f.id in at}
+        self.assertEqual(found, {"hut supper": True, "hall table": True, "keeper work": True, "cottage table": True, "corner supper": False,
                                  "hall shrine": False, "niche": False, "mule shrine": False, "lane shrine": False})
 
 
