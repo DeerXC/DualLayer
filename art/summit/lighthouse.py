@@ -40,6 +40,7 @@ OAK = (0.52, 0.39, 0.27)          # under the roof
 IRON = (0.13, 0.15, 0.16)         # painted iron
 BRASS = (0.78, 0.60, 0.30)
 LENS = (0.80, 0.92, 0.90)
+PRISM = ((0.40, 0.72, 0.74), (0.60, 0.84, 0.82))                # the prisms over the lens: glass in the light, two tones, ring by ring
 FLAG = ((0.56, 0.54, 0.50), (0.50, 0.48, 0.45))
 ROPE = kit.ROPE
 # the pawl of the crank's ratchet wheel (data/clockwork.tsv): the wheel's x, its pin on the housing and its tip in the teeth (north, over the floor); metres from the axis
@@ -72,7 +73,7 @@ def materials():
         sun=kit.flat("paint_lighthouse_sun", (0.93, 0.70, 0.28)),
         iron=kit.flat("iron_lighthouse_A", IRON),
         brass=kit.flat("iron_lighthouse_brass_A", BRASS),
-        lens=kit.flat("glass_lighthouse_lens", LENS, both=True),
+        lens=kit.flat("glass_lighthouse_lens", LENS, both=True), prism0=kit.flat("trim_lighthouse_prism0", PRISM[0]), prism1=kit.flat("trim_lighthouse_prism1", PRISM[1]),
         door=kit.flat("door_lighthouse", kit.DOOR),
         casing=kit.flat("paint_lighthouse_casing", kit.PAINT),
         paper=kit.flat("paint_lighthouse_paper", (0.86, 0.82, 0.70)),
@@ -436,9 +437,22 @@ def great_lamp(b, Mm):
         wide = lens * (1.0 - 0.22 * m * m)
         b.tube(Mm["lens"], (CX, CY, h0 + 0.012), (CX, CY, h1 - 0.012), wide, n=16)
         b.tube(Mm["brass"], (CX, CY, h1 - 0.012), (CX, CY, h1 + 0.012), wide + 0.02, n=16)
-    turned(b, Mm["brass"], z(head + 0.012), z(head + 0.05), 0.30, n=16)
-    turned(b, Mm["brass"], z(head + 0.05), z(2.41), 0.09, n=12)                  # the pipe of the lamp's smoke, to the vent of the dome
-
+    wide, slim, tall = G["crown"]                                                # the crown of prisms: rings of glass that lean in as a beehive, brass between them and up its sides
+    n, low = 6, head + 0.05
+    turned(b, Mm["brass"], z(head + 0.012), z(low), wide + 0.03, n=24)
+    at = lambda t: (wide + (slim - wide) * t * t, low + (tall - low) * t)
+    for k in range(n):
+        (r0, h0), (r1, h1) = at(k / n), at((k + 1) / n)
+        b.tube(Mm["prism%d" % (k % 2)], (CX, CY, z(h0)), (CX, CY, z(h1 - 0.02)), r0 - 0.01, n=24, r2=r1 + 0.01)
+        turned(b, Mm["brass"], z(h1 - 0.02), z(h1 + 0.012), r1 + 0.03, n=24)
+    for k in range(8):
+        a = math.radians(22.5 + 45 * k)
+        for q in range(n):
+            (r0, h0), (r1, h1) = at(q / n), at((q + 1) / n)
+            b.tube(Mm["brass"], polar(r0 + 0.012, a, z(h0)), polar(r1 + 0.012, a, z(h1)), 0.016, n=6)
+    pipe = spec.LANTERN["inner"][1] + spec.LANTERN["inner"][2]
+    turned(b, Mm["brass"], z(tall), z(tall + 0.10), 0.17, n=16)
+    turned(b, Mm["brass"], z(tall + 0.10), z(pipe), 0.07, n=12)                  # the pipe of the lamp's smoke, up to the vent of the dome
 
 def clockwork(b, Mm):
     """What holds the parts that move (data/clockwork.tsv): the housing of the clockwork on its foot, the plate on it where the winder's left hand lies, the axle of the crank in its bearing

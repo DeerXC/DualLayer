@@ -248,20 +248,14 @@ def lamp_room(mesh):
     gr = L['gallery_r']
     with mesh.part('stone'), mesh.collider():
         ring(mesh, x, y, r_in - 0.02, gr, top - 0.4, top, tone(STONE, 0.9), tone(STONE, 1.0))        # the head of the wall and the gallery: one ring slab from the floor of the lamp room out to the rail
-    with mesh.part('iron'), mesh.collider():                                                                 # the rail of the gallery: a thin wall 1.0 m high to the body, bars to the eye
+    with mesh.part('iron'), mesh.collider():                                                                 # the rail of the gallery: a thin wall 1.0 m high to the body
         mesh.cyl((x, y), gr - 0.05, gr - 0.05, top, top + 1.0, P['dark'], n=24, k=0.4, cap=False)
-    with mesh.part('iron', False):                                                                           # its posts, drawn
-        for k in range(48):
-            a = 2 * math.pi * k / 48
-            wide = 0.08 if k % 4 == 0 else 0.03
-            mesh.box((x + (gr - 0.1) * math.cos(a), y + (gr - 0.1) * math.sin(a), top + 0.5), (wide, wide, 1.0), a, P['dark'])
-        for z in (0.12, 1.0):
-            mesh.cyl((x, y), gr - 0.05, gr - 0.05, top + z - 0.04, top + z, P['dark'], n=48, k=0.4, cap=False)
-            mesh.cyl((x, y), gr - 0.05, gr - 0.13, top + z, top + z, P['dark'], n=48, k=0.4, cap=False)
+    beacon.gallery_rail(mesh)
     beacon.lantern_house(mesh)
     G = spec.LAMP                                                                                            # the great lamp: a lens on an open stand, dark: the finale lights it. A body meets it as one drum
     with mesh.part('iron'), mesh.collider():
         mesh.cyl((x, y), G['r'], G['r'], top, top + G['lens'][2], P['dark'], n=14)
+        mesh.cyl((x, y), G['crown'][0], G['crown'][1], top + G['lens'][2], top + G['crown'][2], P['dark'], n=14)       # over her head: the camera alone meets it
         x0, _x1, y0, y1, _foot, _head = G['case']
         upright(mesh, x0, -G['r'] + 0.05, y0, y1, top, top + G['hold'][1] + 0.05, P['dark'])                     # the housing of the clockwork and its axle (the crank itself turns: data/clockwork.tsv)
         hole_rail(mesh, hatch(), hatch()[0], top)                                                                 # open at the ladder

@@ -18,6 +18,11 @@ ROCK = tuple(int(L.ROCK['crag'][i:i + 2], 16) / 255.0 for i in (1, 3, 5))      #
 BASE = tone(P['stone'], L.TERRACE_WALL['tone']['face'])                        # the laid stone under it, as every wall that holds a bank
 COPPER = (0.46, 0.68, 0.60)
 TEAL = (0.24, 0.50, 0.50)     # the painted doors
+FRAME = (0.13, 0.27, 0.28)    # the frame of the lantern: the teal of the doors, dark, one family with its copper
+VAULT = (0.88, 0.84, 0.74)    # the lining of its roof
+RIB = (0.50, 0.62, 0.58)      # the ribs under the lining, near its tone: dark, they were a tangle behind the posts
+RAIL = (0.90, 0.87, 0.80)
+BRASS = (0.78, 0.60, 0.30)
 X, Y = spec.LIGHTHOUSE
 B, SEAM = spec.BEACON, 0.03   # SEAM: metres that a trim stands out of the face behind it
 
@@ -235,47 +240,82 @@ def gallery_ring(mesh):
             swept(mesh, bar_section(bed, r, spring, head), b - w, b + w, PALE, ends=True)
             swept(mesh, lambda d: ((bed + 0.12, foot), (0.5 * (bed + r), foot + 0.14), (r, foot + 0.40), (r, spring), (bed, spring), (bed, foot)), b - w, b + w, tone(PALE, 0.95))
         lip = R['lip']
-        swept(mesh, lambda d: ((3.80, head), (3.80, head + 0.14), (lip, head + 0.27), (lip, top - 0.02), (3.4, top - 0.02), (3.4, head)), 0.0, 360.0, PALE, ends=False)
+        swept(mesh, lambda d: ((r + 0.05, head), (r + 0.07, head + 0.12), (r + 0.17, head + 0.17), (lip, head + 0.31), (lip, top - 0.02), (3.4, top - 0.02), (3.4, head)), 0.0, 360.0, PALE, ends=False)
+
+
+def revolved(mesh, profile, col, inward=False):
+    """A surface of revolution on the tower's axis from the foot of `profile` ((radius, height), ..) to its head, its faces out or `inward`."""
+    turn = S.cuts(0.0, 360.0)
+    for (r0, z0), (r1, z1) in zip(profile, profile[1:]):
+        for a, b in zip(turn, turn[1:]):
+            q = [S.tower_at(r0, a, z0), S.tower_at(r0, b, z0), S.tower_at(r1, b, z1), S.tower_at(r1, a, z1)]
+            mesh.quad(*(q[::-1] if inward else q), col, 0, 0.6)
+
+
+def vault(foot, low, rise, eye, n=24):
+    """The profile of a dome: a quarter of an ellipse from the radius `foot` at the height `low` up to the radius `eye`. WHY so many
+    rings: the sun falls in hard steps on flat faces, and on nine the edge of a step ran up and down the dome in blocks."""
+    last = math.acos(eye / foot)
+    return [(foot * math.cos(last * k / n), low + rise * math.sin(last * k / n)) for k in range(n + 1)]
 
 
 def lantern_house(mesh):
-    """The lantern: a low iron parapet and glass over it on one circle, a door on the east and one on the west, bars, a copper roof hollow at the eaves with a vent, a ball and a vane."""
+    """The lantern: a parapet, eight posts with one ring across them, a frieze, and a ribbed dome of copper over a ribbed vault, with its vent, a ball and a
+    lightning rod. A door stands open on the east and on the west. The clear panes are drawn
+    by the game (src/scene/Lamps.h AddPanes): the glass of the town is dark and whole, and here the lens and the sky are seen through it."""
     L, top = spec.LANTERN, spec.LIGHT_TOP
-    r, head = L['r'], top + L['head']
-    x, y = spec.LIGHTHOUSE
-    doors = (0, 17, 8, 9)                                                         # of its 18 sides, two to a door: 0.8 m wide
-    q = lambda k, z, rad=r: S.tower_at(rad, 20.0 * k, z)
-    for k in range(18):
-        low = top + (L['door'] if k in doors else 0.0)
-        with mesh.part('glass'), mesh.collider():                                    # a pane stops the body and is not drawn: the town's glass is dark, and here the sky is seen through it
-            mesh.quad(q(k, low), q(k + 1, low), q(k + 1, head), q(k, head), P['glass'], 0, 0.2, 0.3)
-        with mesh.part('iron', False):
-            if k not in doors:
-                sill = top + L['sill']
-                mesh.quad(q(k, top), q(k + 1, top), q(k + 1, sill), q(k, sill), PALE, 0, 0.6)
-                mesh.quad(q(k + 1, top), q(k, top), q(k, sill), q(k + 1, sill), PALE, 0, 0.6)
-            for z in (L['sill'], L['door'], 0.5 * (L['door'] + L['head'])):
-                if k not in doors or z > L['sill']:
-                    mesh.tube(q(k, top + z), q(k + 1, top + z), 0.03, 0.03, P['dark'], n=4, cap=False)
-            if k not in (0, 9):                                                    # no bar in the middle of a door
-                mesh.tube(q(k, top), q(k, head), 0.045, 0.045, P['dark'], n=4, cap=False)
-            else:
-                mesh.tube(q(k, top + L['door']), q(k, head), 0.045, 0.045, P['dark'], n=4, cap=False)
-    eave = L['eave']
-    rings = [(r + 0.06, head), (r + 0.36, head + 0.30), (r + 0.36, head + 0.40)] + [(eave * a, head + 0.42 + eave * b) for a, b in L['dome']]
-    neck, tip = rings[-1]
-    rings += [(neck, tip + 0.42), (neck + 0.17, tip + 0.50), (0.10, tip + 0.86)]
-    with mesh.part('roof'):
-        mesh.cyl((x, y), r + 0.06, r + 0.06, head - 0.02, head, PALE, n=36, k=0.6)       # the ceiling
-        for (r0, z0), (r1, z1) in zip(rings, rings[1:]):
-            mesh.cyl((x, y), r0, r1, z0, z1, COPPER, n=36, k=0.6, cap=False)
+    r, posts, (deep, wide) = L['r'], L['posts'], L['post']
+    up = lambda profile: [(q, top + z) for q, z in profile]
+    around = lambda section, a=0.0, b=360.0: swept(mesh, bar_section(*section[:2], top + section[2], top + section[3]), a, b, section[4], ends=b - a < 360.0)
+    with mesh.part('glass'), mesh.collider():                                                  # the panes stop the body: 18 sides, open under the heads of the doors
+        for k in range(18):
+            low, head = top + (L['door'] if k in (0, 17, 8, 9) else 0.0), top + L['inner'][1]
+            mesh.quad(*(S.tower_at(r, 20.0 * q, z) for q, z in ((k, low), (k + 1, low), (k + 1, head), (k, head))), P['glass'], 0, 0.2, 0.3)
+    half = len(posts) // 2
+    with mesh.part('stone', False):
+        for a, b in ((posts[0], posts[half - 1]), (posts[half], posts[-1])):
+            around((r - 0.11, r + 0.01, 0.0, L['sill'] - 0.10, PALE), a, b)
+            around((r - 0.15, r + 0.07, L['sill'] - 0.10, L['sill'], tone(PALE, 1.06)), a, b)
     with mesh.part('iron', False):
-        for z, half in ((tip + 0.94, 0.15), (tip + 1.10, 0.10)):
-            mesh.box((x, y, z), (half, half, 0.16), 0.6, (0.78, 0.60, 0.30))
-        mesh.tube((x, y, tip + 0.86), (x, y, tip + 2.75), 0.022, 0.022, P['dark'], n=5)
-        a = math.radians(28.0)                                                    # the vane, along the west wind
-        mesh.box((x, y, tip + 1.74), (1.35, 0.03, 0.05), a, P['dark'])
-        mesh.box((x - 0.55 * math.cos(a), y - 0.55 * math.sin(a), tip + 1.74), (0.34, 0.02, 0.30), a, P['dark'])
+        for k, a in enumerate(posts):
+            foot = 0.0 if k % half in (0, half - 1) else L['sill']                             # the four beside a door stand on the floor
+            mesh.box(S.tower_at(r - 0.02, a, top + 0.5 * (foot + L['head'])), (deep, wide, L['head'] - foot), math.radians(a), FRAME)
+        around((r - 0.08, r + 0.04, L['door'], L['door'] + 0.10, FRAME))
+        f0, f1, fz = L['frieze']
+        around((f0, f1, L['head'], fz, FRAME))
+    (er, ez), (dr, dz, rise), eye = L['eave'], L['dome'], L['eye']
+    skin, under = up(vault(dr, dz, rise, eye)), up(vault(*L['inner'], eye))
+    crown, (vr, vz) = skin[-1][1], L['vent']
+    with mesh.part('roof'):
+        revolved(mesh, up([(f1, fz - 0.02), (f1 + 0.10, fz + 0.03), (er - 0.05, ez - 0.02), (er, ez), (er, ez + 0.10), (dr + 0.03, dz)]) + skin, COPPER)
+        revolved(mesh, [(vr, crown - 0.05), (vr, crown + vz), (vr + 0.17, crown + vz + 0.02), (vr + 0.17, crown + vz + 0.08), (0.24, crown + vz + 0.26), (0.10, crown + vz + 0.36)], COPPER)
+        revolved(mesh, under, VAULT, inward=True)
+    with mesh.part('roof', False):
+        for a in posts:                                                                        # a rib on each post, over the copper and under the vault
+            for line, out, thick, col in ((skin, 0.01, 0.045, tone(COPPER, 0.86)), (under, -0.02, 0.04, RIB)):
+                mesh.line([S.tower_at(q + out, a, z) for q, z in line], thick, col, n=6)
+        for k in range(12):                                                                    # the slots of the vent
+            mesh.box(S.tower_at(vr, 30.0 * k, crown + 0.5 * vz), (0.02, 0.07, 0.6 * vz), math.radians(30.0 * k), tone(COPPER, 0.45))
+    with mesh.part('iron', False):
+        revolved(mesh, [(eye - 0.10, under[-1][1] - 0.06), (eye + 0.04, under[-1][1] - 0.10), (eye + 0.06, under[-1][1] + 0.02)], BRASS)
+        ball = crown + vz + 0.62
+        revolved(mesh, [(0.32 * math.cos(t), ball + 0.32 * math.sin(t)) for t in (math.pi * (k / 8 - 0.5) for k in range(9))], BRASS)
+        mesh.tube(S.tower_at(0.0, 0.0, ball), S.tower_at(0.0, 0.0, ball + 1.95), 0.05, 0.015, FRAME, n=6)
+
+
+def gallery_rail(mesh):
+    """The rail of the gallery as it is seen (what stops the body is a whole ring, parts/lighthouse.py): slender posts with a ball, a hand rail and two thin bars, pale, so that it stays behind the lantern and the sea is seen through it."""
+    R, top, r = spec.LANTERN['rail'], spec.LIGHT_TOP, spec.LIGHT['gallery_r'] - 0.09
+    with mesh.part('iron', False):
+        for k in range(R['n']):
+            a = R['first'] + 360.0 * k / R['n']
+            mesh.tube(S.tower_at(r, a, top), S.tower_at(r, a, top + 0.05), 0.07, 0.05, RAIL, n=8)
+            mesh.tube(S.tower_at(r, a, top), S.tower_at(r, a, top + R['high']), 0.030, 0.024, RAIL, n=8, cap=False)
+            for d0, d1, q0, q1 in ((-0.05, 0.0, 0.026, 0.05), (0.0, 0.05, 0.05, 0.012)):
+                mesh.tube(S.tower_at(r, a, top + R['high'] + 0.075 + d0), S.tower_at(r, a, top + R['high'] + 0.075 + d1), q0, q1, RAIL, n=8)
+        turn = S.cuts(0.0, 360.0)
+        for z, thick in (*((z, 0.016) for z in R['bars']), (R['high'], 0.040)):
+            mesh.line([S.tower_at(r, d, top + z) for d in turn], thick, RAIL, n=8)
 
 
 def outside(mesh):

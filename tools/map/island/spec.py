@@ -314,8 +314,9 @@ KEEPER = dict(ladder=dict(x=0.40, y=-1.45, stile=0.21, thick=0.04, rung=0.24, ov
 # a turn of `arm` round it, the handle `handle` long; `case`: the housing of the clockwork that bears the axle (x0, x1, y0, y1, foot, head), lower than the crank, which is looked at over it;
 # `hold`: the iron plate on the housing where her left hand lies: north of the axle, over the floor. `weight`: its upper end, where the rope is tied, when it is wound up, how far it goes down from there, its
 # radius and height. `drum`: the rope hangs from its side to the weight on the axis, so its axle lies `y` = `r` north of that (`r` to the middle of the rope), at
-# `high`, along the axle of the crank; `half` its length.
-LAMP = dict(r=0.50, high=1.20, hole=0.16, lens=(0.42, 1.24, 2.26), crank=dict(at=(-1.18, 0.20, 1.12), arm=0.16, handle=0.12), hold=(0.27, 1.18),
+# `high`, along the axle of the crank; `half` its length. `crown`: the prisms over the lens (their radius at the foot and at the head, the height of the head), which throw down and out what light goes up; never lit of their own: the
+# parapet hides the lens from the town, and they are what is seen of the great lamp from there.
+LAMP = dict(r=0.50, high=1.20, hole=0.16, lens=(0.42, 1.24, 2.26), crown=(0.44, 0.24, 3.62), crank=dict(at=(-1.18, 0.20, 1.12), arm=0.16, handle=0.12), hold=(0.27, 1.18),
             case=(-1.12, -0.72, 0.00, 0.50, 0.50, 0.92),
             weight=dict(top=0.90, travel=0.85, r=0.11, high=0.42), drum=dict(y=0.074, high=1.04, r=0.074, half=0.075))
 # the biscuit tin of the photos on the gallery (parts/lighthouse.py; docs/DESIGN.md 5.1, beat 8), under the eave against the parapet of the lamp room: `at` = (metres from the tower's
@@ -362,11 +363,16 @@ BEACON = dict(court=((318.0, 6.2), (340.0, 6.2), (344.0, 5.0), (373.5, 5.0), (37
               bare=((308.0, 14.0, 1.3, 5), (62.0, 12.0, 4.8, 5), (290.0, 13.0, 8.2, 6), (190.0, 13.0, 9.4, 5), (118.0, 14.0, 5.6, 6), (232.0, 11.0, 13.6, 4), (20.0, 12.0, 13.4, 4)),
               rubble=((203.0, 5.30, 0.62), (207.5, 5.62, 0.36), (219.0, 5.25, 0.50), (233.0, 5.60, 0.44), (236.5, 5.20, 0.70), (249.0, 5.55, 0.52), (263.5, 5.35, 0.66), (267.5, 5.70, 0.38), (280.0, 5.40, 0.48),
                       (294.5, 5.65, 0.60), (299.0, 5.95, 0.40), (311.0, 5.75, 0.55)))
-# the lantern over the lamp room: the glass on its place (radius), the low iron parapet, the head of its two doors, the ceiling; the copper roof as (share of its foot's radius `eave`, share of
-# it over its foot); the ring of small arches that bears the gallery: how many, the radius of its face, half an opening, heights over the lamp room's floor (the corbels' foot, the spring, the top)
-LANTERN = dict(r=2.35, sill=0.8, door=2.4, head=5.05, eave=2.59,
-               dome=((1.0, 0.0), (0.94, 0.05), (0.88, 0.14), (0.83, 0.27), (0.775, 0.42), (0.695, 0.57), (0.59, 0.70), (0.465, 0.81), (0.345, 0.89), (0.25, 0.97), (0.19, 1.06)),
-               ring=dict(n=24, r=3.66, half=0.35, foot=-1.80, spring=-1.27, top=-0.54, lip=3.93))
+# the lantern over the lamp room. UNITS: metres from the axis and over the floor of the lamp room; degrees round the axis. `r`: the circle of the panes, `sill` the head of the parapet,
+# `door` the heads of its two doors and the one ring across the posts, `head` the foot of the frieze; `posts`: their azimuths (a door between the first and the last, one in the middle; none stands on the way of a look from the north or the south through the lens), `post`
+# how deep and how wide; `frieze`: its inner and outer radius and its head; `eave`: the rim of the roof (radius, foot); `dome`: the foot of the copper (radius, height) and its rise, `inner` the same
+# of the vault under it, `eye` the radius where both end; `vent`: the drum on it (radius, height)
+LANTERN = dict(r=2.35, sill=0.82, door=2.4, head=4.10, posts=(20.0, 66.0, 114.0, 160.0, 200.0, 246.0, 294.0, 340.0), post=(0.16, 0.14),
+               frieze=(2.26, 2.42, 4.52), eave=(2.64, 4.64), dome=(2.50, 4.84, 2.95), inner=(2.26, 4.52, 2.55), eye=0.42, vent=(0.42, 0.50),
+               # the ring of arches that bears the gallery: how many (one over each window of the keeper's room), the radius of its face, half an opening, the corbels' foot, the spring, the top; the lip of the gallery
+               ring=dict(n=18, r=3.66, half=0.44, foot=-1.98, spring=-1.34, top=-0.56, lip=3.93),
+               # the rail of the gallery: the azimuth of its first post, how many, the heights of its thin bars and of its hand rail
+               rail=dict(first=10.0, n=18, bars=(0.34, 0.67), high=1.0))
 
 # --- the keeper's cottage (the child's room) and the bell stair with the cellar under it (8.11)
 COTTAGE_PAD = 34.8           # 3 m higher with the summit (DESIGN 7.13): 4 m hid the lighthouse from the hall lane

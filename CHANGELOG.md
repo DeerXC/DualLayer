@@ -1091,6 +1091,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The church square: a taller pine at its mouth, no pennants and no pole before the sea (2026-12-30, DESIGN 7.10).
 - The keeper's stair in bleached timber, the light way up from the bench on the upper north lane (2026-12-30, DESIGN 7.10, `land.STAIR_KIND`).
 - Three red lamps on a post over the sea gate say from afar that the harbour is closed, in the night of a mended aerial alone; the planks of the leaf lighter than the piers (2026-12-30, DESIGN 7.13, `parts/seagate.py` signal_mast).
+- The head of the lighthouse drawn again: a frame of eight posts with clear panes, a ribbed dome, a crown of prisms on the lens, a pale rail that steps back (2026-12-30, DESIGN 7.13, `beacon.lantern_house`, `town::AddPanes`).
 
 ## m1-models (done, 2026-11-17)
 
