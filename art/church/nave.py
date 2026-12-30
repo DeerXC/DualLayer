@@ -14,7 +14,7 @@ The fair's evening: green garlands with flowers swag between the windows and ove
 import math
 import random
 
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 import kit
 from island import spec
@@ -67,7 +67,7 @@ def materials():
                 lead=kit.flat("iron_church_lead", LEAD), blind=kit.flat("stone_church_blind_A",
                         tuple(0.74 * c for c in LIME)), niche=kit.flat("paint_church_niche", NICHE),
                 star=kit.flat("paint_church_star", STAR),
-                garland=kit.flat("leaf_church_garland", GARLAND), bloom=[kit.flat("geranium_church_%d" % k, c) for k, c in enumerate(BLOOM)])
+                garland=kit.flat("leaf_church_garland", GARLAND), leaf=[kit.flat("leaf_church_garland_%d" % k, kit.lighter(GARLAND, f), both=True) for k, f in enumerate((0.04, 0.16))], bloom=[kit.flat("geranium_church_%d" % k, c) for k, c in enumerate(BLOOM)])
 
 
 def side_windows():
@@ -387,17 +387,32 @@ def star(b, mat, x, y, z, size, turn):
         bm.faces.new([mid, p, q])
 
 
-def swag(b, Mm, a, c, sag, rng, n=8):
-    """A garland hung from a to c, sagging `sag` in the middle: a green rope of leaves with flowers along it."""
-    pts = []
-    for k in range(n + 1):
-        f = k / n
-        pts.append(tuple(a[i] + f * (c[i] - a[i]) for i in range(3)))
-        pts[-1] = (pts[-1][0], pts[-1][1], pts[-1][2] - sag * 4 * f * (1 - f))
-    for p, q in zip(pts, pts[1:]):
-        b.tube(Mm["garland"], p, q, 0.07, n=5)
-    for p in pts[1:-1]:
-        b.sphere(Mm["bloom"][rng.randrange(3)], (p[0], p[1], p[2] - 0.04), 0.06)
+def swag(b, Mm, a, c, sag, rng, n=16):
+    """A garland hung from a to c, sagging `sag` in the middle: a cord, sprigs of leaves close along it that hang and point every way, and flowers among them. A round green
+    rope read as a pipe."""
+    a, c = Vector(a), Vector(c)
+
+    def on(f):
+        return a.lerp(c, f) - Vector((0.0, 0.0, sag * 4 * f * (1 - f)))
+    for k in range(n):
+        b.tube(Mm["garland"], on(k / n), on((k + 1) / n), 0.018, n=4)
+    along, up = (c - a).normalized(), Vector((0.0, 0.0, 1.0))
+    room = along.cross(up)
+    if room.dot(Vector((CX, CY, a.z)) - a) < 0:                                # out of the wall, into the nave
+        room = -room
+    count = int((c - a).length / 0.022)
+    for k in range(count):
+        p, turn = on((k + 0.5) / count), rng.uniform(-0.6, math.pi + 0.6)      # round the cord, from up over the room to down; none grows into the wall
+        out = (up * math.cos(turn) + room * max(0.12, math.sin(turn)) + along * rng.uniform(-0.9, 0.9)).normalized()
+        side = out.cross(room if abs(out.dot(room)) < 0.8 else up).normalized()
+        long, wide = rng.uniform(0.08, 0.13), rng.uniform(0.020, 0.030)
+        b.quad(Mm["leaf"][k % 2], [p, p + out * 0.45 * long + side * wide, p + out * long, p + out * 0.45 * long - side * wide])
+    for k in range(1, n, 2):
+        p = on(k / n) + room * 0.06 + up * rng.uniform(-0.05, 0.03)
+        colour = Mm["bloom"][rng.randrange(3)]
+        for q in range(5):                                                     # a flower of five petals, its middle the origin of them
+            t = 2 * math.pi * q / 5
+            b.sphere(colour, p + (along * math.cos(t) + up * math.sin(t)) * 0.032, 0.024)
 
 
 def porch_arch(b, Mm, f, u0, u1, thick):
