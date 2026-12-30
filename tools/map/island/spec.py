@@ -751,13 +751,11 @@ PIER_LEN = 12.5                                         # the pier is 12.5 m: it
 HUT = dict(c=(SEA_GATE_X, -23.0), w=5.0, d=4.4, floor=1.6, wall=0.4, wall_h=3.0, plinth=0.5, step=dict(out=0.9, rise=0.3, pad=0.1, ramp=0.5),
            door=(1.6, 2.8), door_h=2.2, lamp=(2.2, 0.6, 2.3), rise=2.2, ridge=0.3, eave=0.4,
            windows=dict(south=((-1.2, 0.8), (1.0, 0.8)), east=((0.9, 0.6),)), sill=1.0, win_top=2.1,
-           bed=(-2.1, -1.3, 0.4, 2.3, 0.5), stove=(1.5, 2.1, 3.4, 4.0, 0.8),
-           # one piece as tall as the door, so that the room is not all under a hip: his cupboard on the west wall past the bed's head,
-           # short of the high shelf; his sea chest under the south-east window
+           bed=(-2.1, -1.3, 0.4, 2.3, 0.5), stove=(0.85, 1.45, 3.4, 4.0, 0.8),
+           # one piece as tall as the door, so that the room is not all under a hip: his cupboard on the west wall past the bed's head;
+           # his sea chest under the south-east window
            cupboard=(-2.1, -1.55, 2.45, 3.4, 2.0), chest=(0.5, 1.7, 0.4, 0.9, 0.5),
-           # What the room of the hut holds besides its solids, in the frame of the hut (heights over its floor; art/harbour/hut.py draws it): the middle of his table (a prop
-           # of the finds), the high shelf on the north wall (u of its middle, its top, its size along u and v; drawn only)
-           room=dict(table=(0.4, 2.2), shelf=-1.0, shelf_h=1.4, shelf_size=(1.6, 0.5)),
+           table=(0.0, 2.2),                                    # the middle of his table (a prop of the finds), the rug under it and the lamp over it (art/harbour/hut.py)
            # the fish shop before the east wall (parts/fish_shop.py; v along the wall, `out` from its face, heights over the quay): the awning from v to v on one wooden pole
            # (its height at the wall and at its front), the bench of ice under the window (v, v, out from, to, high: it stops the body, and ends short of the steps, since a body
            # goes up them from the quay side), and the wooden fish that hangs over the
