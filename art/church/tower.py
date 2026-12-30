@@ -4,7 +4,7 @@ arches under each course, slit windows up its stair, a few stones that stand out
 is off; a belfry with two round-headed openings on each face, a cornice on blocks with a pinnacle on each corner, and a
 pyramid of terracotta that flares at its foot, a dormer on each side, an iron cross on its tip.
 
-Inside, picture-book as the hut's: a floor of flags (the tally is a prop of the finds), oak landings in
+Inside, picture-book as the hut's: walls of lime over an ochre dado as in the nave, a floor of flags (the tally is a prop of the finds), oak landings in
 the corners and flights of steps along the walls round the open well, an iron rail on its open side, up to the belfry's floor and its bell, bronze
 on an oak headstock, its clapper hanging inside; its rope down the middle of the well to where the ringer stands (DESIGN 9, The rooms).
 
@@ -45,13 +45,20 @@ DRESSED = (0.86, 0.78, 0.66)
 ROOF = (0.68, 0.40, 0.30)
 OAK = (0.44, 0.32, 0.22)
 BELL = (0.66, 0.46, 0.22)         # bronze
+OAK_IN = (0.60, 0.45, 0.31)       # indoors, where the oak has no rain on it
+LINING, DADO = (0.97, 0.89, 0.76), (0.88, 0.76, 0.58)                     # the room's lime, and the ochre foot of it that the nave has too
+SKIN = 0.03                       # how thick the lime lies on the inner walls: the corner stones of the church come 2 cm through the west one
+REVEAL = 0.12                     # from the outer face of the wall to where the lime of the doorway begins
+DADO_TOP = 1.2                    # over the floor, as in the nave
 FLAG = (0.64, 0.58, 0.46)          # one warm stone: in two tones the floor was a board of squares and the strongest thing of the room
 
 
 def materials():
-    return dict(stone=kit.flat("stone_tower_A", STONE), dressed=kit.flat("stone_tower_dressed_A", DRESSED, both=True),
+    Mm = dict(stone=kit.flat("stone_tower_A", STONE), dressed=kit.flat("stone_tower_dressed_A", DRESSED, both=True),
                 roof=kit.flat("tile_tower_A", ROOF), oak=kit.flat("timber_tower_A", OAK),
                 oak_top=kit.flat("boards_tower_A", kit.lighter(OAK, 0.12)), bell=kit.flat("iron_tower_bell_A", BELL),
+                lining=kit.flat("lining_tower_A", LINING), dado=kit.flat("lining_tower_dado_A", DADO),
+                stair=kit.flat("indoor_tower_stair_A", OAK_IN), stair_top=kit.flat("indoor_tower_step_A", kit.lighter(OAK_IN, 0.14)),
                 iron=kit.flat("iron", kit.IRON), glass=kit.flat("glass", kit.GLASS), door=kit.flat("door_tower", kit.DOOR),
                 stones=[kit.flat("stone_tower_block%d_A" % k, c, both=True) for k,
                         c in enumerate((tuple(0.92 * c for c in STONE), kit.lighter(STONE, 0.12),
@@ -59,6 +66,9 @@ def materials():
                 shutter=kit.flat("timber_tower_dark_A", tuple(0.6 * c for c in OAK)),
                 joint=kit.flat("stone_tower_joint_A", tuple(0.92 * c for c in STONE), both=True),
                 flag=kit.flat("stone_tower_flag", FLAG))
+    for name in ("lining", "dado", "stair", "stair_top"):                      # the walls meet the floor and the stair in a shade
+        Mm[name]["occlusion"] = True
+    return Mm
 
 
 def faces():
@@ -208,7 +218,7 @@ def slits(b, Mm):
     """Slit windows up the stair: dark glass in a dressed frame, outside and in."""
     F = faces()
     for k, z in SLITS:
-        for f in (F[k], F[k + 1]):
+        for f in (F[k], lambda a, up, o, wall=F[k + 1]: wall(a, up, SKIN + o)):
             bm = b.bm(Mm["dressed"])
             bm.faces.new([bm.verts.new(f(*p, 0.01)) for p in ((-0.22, z - 0.65), (0.22, z - 0.65), (0.22, z + 0.65), (-0.22, z + 0.65))])
             bm = b.bm(Mm["glass"])
@@ -223,7 +233,7 @@ def door(b, Mm):
     for x0, x1 in ((d0 - 0.18, d0), (d1, d1 + 0.18)):
         b.box(Mm["dressed"], x0, x1, YA - 0.05, YA + 0.01, FLOOR, zd)
     b.box(Mm["dressed"], d0 - 0.25, d1 + 0.25, YA - 0.07, YA + 0.01, zd, zd + 0.3)
-    b.box(Mm["door"], d1 + 0.03, d1 + 0.03 + d1 - d0, YA + TH + 0.02, YA + TH + 0.07, FLOOR + 0.02, zd - 0.05)      # folded back on the wall under the landing: square to it, it hid the stair
+    b.box(Mm["door"], d1 + 0.03, d1 + 0.03 + d1 - d0, YA + TH + SKIN + 0.03, YA + TH + SKIN + 0.08, FLOOR + 0.02, zd - 0.05)      # folded back on the wall under the landing: square to it, it hid the stair
 
 
 def spire(b, Mm):
@@ -274,6 +284,33 @@ def spire(b, Mm):
     b.tube(Mm["iron"], (CX - 0.45, CY, z1 + 1.45), (CX + 0.45, CY, z1 + 1.45), 0.05, n=6)
 
 
+def limed(b, Mm):
+    """The lime on the inner walls up to the belfry's floor and round into the doorway, the ochre dado at its foot with a rail of oak along its top."""
+    x0, x1, y0, y1 = TP.interior(B)
+    d0, d1, zd, head, top = TS.D0, TS.D1, TS.ZD, TP.landing_z(T["flights"]), FLOOR + DADO_TOP
+
+    def wall(mat, p, q, z0, z1):
+        """A sheet from p to q along a wall, the room on its right."""
+        b.quad(mat, [(*p, z0), (*q, z0), (*q, z1), (*p, z1)])
+
+    def round_the_room(off):
+        """The ways along the walls `off` before them, from one jamb of the door to the other."""
+        a, c, d, e = (x0 + off, y0 + off), (x0 + off, y1 - off), (x1 - off, y1 - off), (x1 - off, y0 + off)
+        return (((d0, y0 + off), a), (a, c), (c, d), (d, e), (e, (d1, y0 + off)))
+    for mat, off, z0, z1 in ((Mm["lining"], SKIN, FLOOR, head), (Mm["dado"], SKIN + 0.01, FLOOR, top)):
+        for p, q in round_the_room(off):
+            wall(mat, p, q, z0, z1)
+    wall(Mm["lining"], (d1, y0 + SKIN), (d0, y0 + SKIN), zd, head)
+    out = YA + REVEAL                                                          # the jambs and the soffit of the door
+    for x, face in ((d0 + 0.012, 1), (d1 - 0.012, -1)):
+        ends = ((x, out), (x, y0 + SKIN + 0.01))
+        wall(Mm["lining"], *ends[::face], FLOOR, zd)
+        b.quad(Mm["dressed"], [(x - face * 0.012, out, FLOOR), (x, out, FLOOR), (x, out, zd), (x - face * 0.012, out, zd)])
+    b.quad(Mm["lining"], [(d0, out, zd - 0.012), (d0, y0 + SKIN, zd - 0.012), (d1, y0 + SKIN, zd - 0.012), (d1, out, zd - 0.012)])
+    for ((ax, ay), _), (_, (cx, cy)) in zip(round_the_room(SKIN), round_the_room(SKIN + 0.03)):
+        b.box(Mm["stair"], min(ax, cx), max(ax, cx), min(ay, cy), max(ay, cy), top, top + 0.05)
+
+
 def inside(b, Mm):
     """The flags of the ground room, the landings and the flights of steps with a rail on the well's side, the belfry's floor and parapets."""
     x0, x1, y0, y1 = TP.interior(B)
@@ -285,8 +322,8 @@ def inside(b, Mm):
     for k in range(T["flights"] + 1):
         x, y = TP.landing_xy(B, k)
         z = TP.landing_z(k)
-        b.box(Mm["oak"], x - L / 2, x + L / 2, y - L / 2, y + L / 2, z - th, z - 0.03)
-        b.box(Mm["oak_top"], x - L / 2 + 0.01, x + L / 2 - 0.01, y - L / 2 + 0.01, y + L / 2 - 0.01, z - 0.03, z + 0.005)
+        b.box(Mm["stair"], x - L / 2, x + L / 2, y - L / 2, y + L / 2, z - th, z - 0.03)
+        b.box(Mm["stair_top"], x - L / 2 + 0.01, x + L / 2 - 0.01, y - L / 2 + 0.01, y + L / 2 - 0.01, z - 0.03, z + 0.005)
     n = 7
     for k in range(T["flights"]):
         (xa, ya), (xb, yb) = TP.landing_xy(B, k), TP.landing_xy(B, k + 1)
@@ -302,13 +339,13 @@ def inside(b, Mm):
             cx_, cy_ = p0[0] + ux * run * (f0 + f1) / 2, p0[1] + uy * run * (f0 + f1) / 2
             ztop = za + (zb - za) * (f0 + f1) / 2
             t = Matrix.Translation((cx_, cy_, ztop - 0.12)) @ Matrix.Rotation(ang, 4, "Z")
-            b.cube(Mm["oak_top"], t, (run / n + 0.01, wd, 0.24))
+            b.cube(Mm["stair_top"], t, (run / n + 0.01, wd, 0.24))
         nx, ny = -uy, ux                                                      # the stringer under the flight, seen from the well
         a0 = (p0[0] - nx * wd / 2, p0[1] - ny * wd / 2)
         a1 = (p0[0] + nx * wd / 2, p0[1] + ny * wd / 2)
         e0 = (a0[0] + ux * run, a0[1] + uy * run)
         e1 = (a1[0] + ux * run, a1[1] + uy * run)
-        bm = b.bm(Mm["oak"])
+        bm = b.bm(Mm["stair"])
         for q in (((*a1, za - th), (*a0, za - th), (*e0, zb - th), (*e1, zb - th)),):
             bm.faces.new([bm.verts.new(v) for v in q])
         mid = (CX, CY)                                                        # the rail: on the side toward the middle of the well
@@ -320,10 +357,10 @@ def inside(b, Mm):
         b.tube(Mm["iron"], (*ra, za + 0.95), (*re, zb + 0.95), 0.02, n=4)
     zt = TP.landing_z(T["flights"])
     for (a0, a1, b0, b1) in ((x0, x0 + L, y0, y1), (x0 + L, x1, y0, y0 + L), (x0 + L, x1 - L, y0 + L, y1 - L)):
-        b.box(Mm["oak"], a0, a1, b0, b1, zt - 0.4, zt - 0.03)
-        b.box(Mm["oak_top"], a0 + 0.01, a1 - 0.01, b0 + 0.01, b1 - 0.01, zt - 0.03, zt + 0.005)
+        b.box(Mm["stair"], a0, a1, b0, b1, zt - 0.4, zt - 0.03)
+        b.box(Mm["stair_top"], a0 + 0.01, a1 - 0.01, b0 + 0.01, b1 - 0.01, zt - 0.03, zt + 0.005)
     for (a0, a1, b0, b1) in ((x1 - L - 0.12, x1 - L, y0 + L, y1 - L), (x0 + L, x1 - L, y1 - L - 0.12, y1 - L)):
-        b.box(Mm["oak"], a0, a1, b0, b1, zt, zt + 0.95)
+        b.box(Mm["stair"], a0, a1, b0, b1, zt, zt + 0.95)
 
 
 def ringer(b):
@@ -334,7 +371,7 @@ def ringer(b):
     for k, colour in enumerate(GRIP * 2):                                     # the woollen grip: a hand's width of each colour
         low = 1.25 + 0.13 * k
         pen.lathe("trim", 0.0, 0.0, ((0.034, low), (0.043, low + 0.03), (0.043, low + 0.10), (0.034, low + 0.13)), colour, n=16)
-    hung = pen.sub(XA + TH - CX, 0.35, 1.75, math.pi / 2)
+    hung = pen.sub(XA + TH + SKIN - CX, 0.35, 1.75, math.pi / 2)
     F.pegs(hung, ((-0.42, 0.0), (0.0, 0.0), (0.42, 0.0)))
     F.coat(hung.sub(0.42, -0.05, 0.0), 1.05, 0.48, COAT)
     return furnish.round_names(pen)
@@ -373,6 +410,7 @@ def build_belfry():
     """The tower's inside: the floor, the stair, the belfry's floor and its bell."""
     Mm = materials()
     b = kit.Builder(Matrix.Identity(4))
+    limed(b, Mm)
     inside(b, Mm)
     bell(b, Mm)
     smooth = ringer(b)

@@ -9,9 +9,11 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-from island import mesh as M  # noqa: E402
+from island import mesh as M, spec  # noqa: E402
 from island.solids.rooms import entered_rooms  # noqa: E402
-from town import indoors  # noqa: E402
+from town import ROOT, art, indoors  # noqa: E402
+
+OWN = dict(nave=("church",), tower=("tower", "belfry"), hut=("hut",), office=("office",), cottage=("cottage",), **{"office upper": ("office",), "hall upper": ("hall",)})      # the pieces of art that make each room
 
 
 def wall(room, low, high):
@@ -38,6 +40,14 @@ class Indoors(unittest.TestCase):
             got, colours = indoors.of_triangles(wall(room, 0.0, 3.0), [M.ROLE_ID[role]] * 2, [(0.4, 0.3, 0.2)] * 2)
             self.assertEqual(got.tolist(), [M.ROLE_ID[wanted]] * 2)
             np.testing.assert_array_equal(colours, [(0.4, 0.3, 0.2)] * 2)
+
+    def test_no_other_building_comes_through_a_wall(self):
+        """The corner stones, the plinth and the eave of the church stood in the tower's room. A skin of lime hides 3 cm (art/church/tower.py SKIN)."""
+        pieces = [(name, np.concatenate([m.positions[m.indices].reshape(-1, 3), m.positions[m.indices].mean(axis=1)])) for area in spec.ART.values() for name, meshes, _ao in art.baked(ROOT / area["baked"]) for m in meshes]
+        for r in entered_rooms():
+            for name, (x, y, z) in ((name, points.T) for name, points in pieces if name not in OWN[r.name]):
+                within = (x > r.x0 + 0.03) & (x < r.x1 - 0.03) & (y > r.y0 + 0.03) & (y < r.y1 - 0.03) & (z > r.floor + 0.02) & (z < r.floor + (8.0 if r.name in ("nave", "tower") else 2.3))
+                self.assertFalse(within.any(), "%s in the room %s" % (name, r.name))
 
 
 if __name__ == "__main__":

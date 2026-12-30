@@ -1099,6 +1099,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The head of the lighthouse drawn again: a frame of eight posts with clear panes, a ribbed dome, a crown of prisms on the lens, a pale rail that steps back (2026-12-30, DESIGN 7.13, `beacon.lantern_house`, `town::AddPanes`).
 - The burning lamp of the lighthouse is its lens from near and a lantern full of light from the town, with no brown ring (2026-12-31, DESIGN 7.13, `town::AddLantern`).
 - With her back to a wall outside Nagi stays in the picture: the camera goes up along the wall, 1.2 m from her head (2026-12-31, DESIGN 3.7, `Boom::Over`).
+- The room at the foot of the bell tower limed over an ochre dado, its stair in lighter oak, and no stones of the church in it (2026-12-31, DESIGN 6.12, `art/church/tower.py`).
 
 ## m1-models (done, 2026-11-17)
 

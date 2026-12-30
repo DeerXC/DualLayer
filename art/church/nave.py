@@ -21,6 +21,7 @@ import kit
 from island import furniture as F
 from island import spec
 from island.solids import church as CH
+from island.solids import tower as TS
 
 C = spec.CHURCH
 PAD = spec.CHURCH_FLOOR
@@ -247,10 +248,11 @@ def gable(b, Mm):
 
 
 def course(b, mat):
-    """The plinth course: a bar along the foot of each wall, `out` proud of it and `into` it, so the floor inside stays free. It ends at the jambs of the door."""
+    """The plinth course: a bar along the foot of each wall, `out` proud of it and `into` it, so the floor inside stays free. It ends at the jambs of the door and within the
+    walls of the bell tower, whose room lies behind the corner of the church."""
     out, into, z0, z1 = 0.06, 0.1, PAD - 0.6, PAD + 0.3
     x0, x1, y0, y1 = X0 - out, X1 + out, Y0 - out, Y1 + out
-    for box in ((x0, x1, y0, Y0 + into), (x0, x1, Y1 - into, y1), (x0, X0 + into, Y0 + into, Y1 - into), (X1 - into, x1, Y0 + into, CH.DA - JAMB), (X1 - into, x1, CH.DB + JAMB, Y1 - into)):
+    for box in ((x0, x1, y0, Y0 + into), (x0, TS.XA + 0.5 * TS.TH, Y1 - into, y1), (x0, X0 + into, Y0 + into, Y1 - into), (X1 - into, x1, Y0 + into, CH.DA - JAMB), (X1 - into, x1, CH.DB + JAMB, TS.YA + 0.5 * TS.TH)):
         b.box(mat, *box, z0, z1)
 
 
@@ -320,19 +322,22 @@ def roof(b, Mm):
     yl, yr = Y0 - OVER, Y1 + OVER
     zr = EAVE + RISE - OVER * math.tan(PITCH) + 0.12
     ze = EAVE - OVER * math.tan(PITCH) + 0.12
-    for y in (yl, yr):
-        q = [(x0, y, ze), (x1, y, ze), (x1, CY, zr), (x0, CY, zr)]
-        if y == yr:
+    corner, within = TS.YA + 0.1, TS.XA + 0.5 * TS.TH                          # the bell tower stands in the north slope: from its south wall on the slope ends within its west one
+    up = lambda y: zr - (zr - ze) * abs(y - CY) / (yr - CY)
+    for y0, y1, east in ((CY, yl, x1), (CY, corner, x1), (corner, yr, within)):          # from the ridge down
+        q = [(x0, y1, up(y1)), (east, y1, up(y1)), (east, y0, up(y0)), (x0, y0, up(y0))]
+        if y1 > CY:
             q = q[::-1]
         b.quad(Mm["roof"], q)
         b.quad(Mm["roof_under"], [(p[0], p[1], p[2] - 0.12) for p in q[::-1]])
-        b.quad(Mm["roof"], [(x0, y, ze - 0.12), (x1, y, ze - 0.12), (x1, y, ze), (x0, y, ze)] if y == yl else [(x1, y, ze - 0.12), (x0, y, ze - 0.12), (x0, y, ze), (x1, y, ze)])
+    for y, east in ((yl, x1), (yr, within)):
+        eave = [(x0, y, ze - 0.12), (east, y, ze - 0.12), (east, y, ze), (x0, y, ze)]
+        b.quad(Mm["roof"], eave if y == yl else [eave[1], eave[0], eave[3], eave[2]])
     b.box(Mm["roof"], x0 - 0.05, x1 + 0.05, CY - 0.16, CY + 0.16, zr - 0.05, zr + 0.14)
-    for x in (x0, x1):                                                         # the verges: the slopes' ends, closed
-        for y in (yl, yr):
-            end = [(x, y, ze - 0.12), (x, CY, zr - 0.12), (x, CY, zr), (x, y, ze)]
-            b.quad(Mm["roof"], end if (x == x1) == (y == yl) else end[::-1])
-            b.tube(Mm["roof"], (x, y, ze), (x, CY, zr), 0.08, n=4)
+    for x, y in ((x0, yl), (x0, yr), (x1, yl), (x1, corner)):                  # the verges: the slopes' ends, closed
+        end = [(x, y, up(y) - 0.12), (x, CY, zr - 0.12), (x, CY, zr), (x, y, up(y))]
+        b.quad(Mm["roof"], end if (x == x1) == (y == yl) else end[::-1])
+        b.tube(Mm["roof"], (x, y, up(y)), (x, CY, zr), 0.08, n=4)
     for k in range(6):                                                         # the trusses: a tie beam, a king post and two rafters
         x = X0 + TH + 1.2 + k * (C["w"] - 2 * TH - 2.4) / 5
         b.box(Mm["oak"], x - 0.12, x + 0.12, Y0 + TH, Y1 - TH, EAVE - 0.3, EAVE)
