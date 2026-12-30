@@ -263,9 +263,7 @@ bool MoveTown(float2 ride, inout float3 position, inout float3 normal)
     [branch]
     if (hung)
     {
-        const float4 moved = HangMove(ride, position.x, position.z, time, waterGlow.z, gradeMoment.y);
-        position += moved.xyz;
-        normal = HangNormal(normal, ride, moved.w);
+        position += HangMove(ride, position.x, position.z, time, waterGlow.z, gradeMoment.y);
         ride = HangsOnStage(ride) ? float2(SURGE_RIDES_FROM + SURGE_STAGE_X, SURGE_STAGE_Z) : float2(0.0, 0.0);
     }
     return RideSurge(ride, position, normal) || hung;

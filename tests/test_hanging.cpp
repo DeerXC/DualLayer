@@ -29,7 +29,7 @@
 namespace
 {
 
-float Long(const float4& v)
+float Long(const float3& v)
 {
     return std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
 }
@@ -58,8 +58,8 @@ void TestMoves()
                 v.uv[0] = hang.x;
                 v.uv[1] = hang.y;
                 CHECK(dl::Hangs(v) && Hangs(hang) && dl::HangsOnStage(v) == HangsOnStage(hang) && dl::Rides(v) == HangsOnStage(hang));
-                const float4 a = HangMove(hang, 3.0f, -7.0f, t, 1.9f, strength);
-                const float4 b = HangMove(hang, 3.0f, -7.0f, t + 1.0f / 60.0f, 1.9f, strength);
+                const float3 a = HangMove(hang, 3.0f, -7.0f, t, 1.9f, strength);
+                const float3 b = HangMove(hang, 3.0f, -7.0f, t + 1.0f / 60.0f, 1.9f, strength);
                 CHECK(Long(a) < dl::HangReach(v));
                 most = std::max(most, Long(a) / under);
                 jump = std::max(jump, std::sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) + (a.z - b.z) * (a.z - b.z)) / under);
@@ -79,25 +79,22 @@ void TestCloth()
     {
         const float t = 0.05f * static_cast<float>(i);
         // it blows on the back of a flag that faces down the wind: the hem goes with it, and stays as far from the line
-        const float4 a = HangMove(Marked(HANG_CLOTH, 0.5f, heading), 3.0f, -7.0f, t, heading, 1.0f);
+        const float3 a = HangMove(Marked(HANG_CLOTH, 0.5f, heading), 3.0f, -7.0f, t, heading, 1.0f);
         const float down = a.x * std::sin(heading) + a.z * std::cos(heading);
         least = std::min(least, down);
         CHECK(std::fabs(std::hypot(down, 0.5f - a.y) - 0.5f) < 1.0e-4f);
         // a cloth before a counter that the wind presses against it: a hand's breadth of a metre of it at most
-        const float4 b = HangMove(Marked(HANG_BACKED, 0.2f, heading + 3.14159265f), 3.0f, -7.0f, t, heading, 1.0f);
+        const float3 b = HangMove(Marked(HANG_BACKED, 0.2f, heading + 3.14159265f), 3.0f, -7.0f, t, heading, 1.0f);
         const float in = b.x * std::sin(heading) + b.z * std::cos(heading);
         CHECK(in < 0.2f * HANG_PRESSED + 1.0e-4f);
         // a pennant 1 m along lies down the wind of the storm, whichever way it was drawn
         const float way = 0.7f * static_cast<float>(i % 9);
-        const float4 c = HangMove(Marked(HANG_PENNANT, 1.0f, way), 3.0f, -7.0f, t, heading, 1.0f);
+        const float3 c = HangMove(Marked(HANG_PENNANT, 1.0f, way), 3.0f, -7.0f, t, heading, 1.0f);
         const float x = std::sin(way) + c.x;
         const float z = std::cos(way) + c.z;
         CHECK(x * std::sin(heading) + z * std::cos(heading) > 0.95f && c.y > -0.05f);
     }
     CHECK(least > 0.1f); // the storm never lets it hang
-    // the front of a cloth that has turned up by a quarter looks up
-    const float3 n = HangNormal(float3(0.0f, 0.0f, 1.0f), Marked(HANG_CLOTH, 1.0f, 0.0f), 1.5707963f);
-    CHECK(std::fabs(n.y - 1.0f) < 1.0e-5f && std::fabs(n.z) < 1.0e-5f);
     // a lantern of the noon swings by a few degrees, of the storm by more
     for (const auto& [strength, low, high] : {std::array<float, 3>{0.35f, 0.02f, 0.15f}, {1.0f, 0.15f, 0.40f}})
     {
@@ -107,15 +104,6 @@ void TestCloth()
             most = std::max(most, Long(HangMove(Marked(HANG_LANTERN, 1.0f, 0.0f), 3.0f, -7.0f, t, heading, strength)));
         }
         CHECK(most > low && most < high);
-    }
-    // the same gust, 14 m farther down the wind 2 s later: the lean of the cloth goes with it
-    const float s = std::sin(heading);
-    const float c = std::cos(heading);
-    for (float t = 0.0f; t < 40.0f; t += 0.7f)
-    {
-        const float here = HangMove(Marked(HANG_CLOTH, 0.5f, heading), 3.0f, 4.0f, t, heading, 0.35f).w;
-        const float there = HangMove(Marked(HANG_CLOTH, 0.5f, heading), 3.0f + 14.0f * s, 4.0f + 14.0f * c, t + 14.0f / WIND_GUST_SPEED, heading, 0.35f).w;
-        CHECK(std::fabs(here - there) < 0.01f);
     }
 }
 

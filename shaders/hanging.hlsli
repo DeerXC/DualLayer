@@ -28,7 +28,6 @@
 #define HANG_BEAT 6.2f         // UNITS: radians a second: the wave of a cloth
 #define HANG_RUNS 3.0f         // UNITS: radians a metre: the wave of a cloth runs down the wind, so a long hem does not flap as one board ...
 #define HANG_BOWED 1.3f        // ... with a front that is not square to it
-#define HANG_LIT 0.25f         // the light turns with this part of the lean: with all of it the stripes of an awning go white in the sun and the flags of the storm black
 #define HANG_SWING 0.17f       // UNITS: radians: a lantern swings by so much in a wind of 1 ...
 #define HANG_TILT 0.12f        // UNITS: radians: ... about a lean of so much
 #define HANG_PENDULUM 4.1f     // UNITS: radians a second: a cord of 0.6 m
@@ -48,8 +47,9 @@ bool HangsOnStage(float2 hang)
     return hang.x > HANG_FROM * (HANG_ON_STAGE + 0.5f);
 }
 
-// How far a vertex at (x, z) that hangs is moved at the time t: metres over x, y, z. xyz, and w the angle its cloth has turned by, for the light: 0 for a thing that is no cloth.
-float4 HangMove(float2 hang, float x, float z, float t, float heading, float strength)
+// How far a vertex at (x, z) that hangs is moved at the time t: metres over x, y, z.
+// The light keeps the normal of still air, as a crown's does: a small lean takes a cloth over the step of the sun's light, and an awning would go white with each gust.
+float3 HangMove(float2 hang, float x, float z, float t, float heading, float strength)
 {
     float kind = floor(hang.x / HANG_FROM);
     const float under = hang.x - HANG_FROM * kind; // UNITS: metres below the line
@@ -62,7 +62,7 @@ float4 HangMove(float2 hang, float x, float z, float t, float heading, float str
     {
         const float along = wind * (HANG_TILT + HANG_SWING * sin(HANG_PENDULUM * t + phase));
         const float across = 0.6f * wind * HANG_SWING * sin(0.93f * HANG_PENDULUM * t + 2.3f * phase);
-        return float4(under * (along * blows.x + across * blows.y), 0.0f, under * (along * blows.y - across * blows.x), 0.0f);
+        return float3(under * (along * blows.x + across * blows.y), 0.0f, under * (along * blows.y - across * blows.x));
     }
     const float push = face.x * blows.x + face.y * blows.y; // 1: it blows on the back and lifts the hem to the way it faces
     if (kind > HANG_PENNANT - 0.5f)
@@ -71,12 +71,12 @@ float4 HangMove(float2 hang, float x, float z, float t, float heading, float str
         const float full = saturate(wind / HANG_FULL);
         const float fall = HANG_FALL * (1.0f - full) * (1.0f - full);
         const float swing = 0.10f * min(under, 1.0f) * sin(HANG_BEAT * t - 4.0f * under) * full; // the wave runs out along it
-        return float4(under * (cos(fall) * blows.x - face.x) + swing * blows.y, -under * sin(fall), under * (cos(fall) * blows.y - face.y) - swing * blows.x, 0.0f);
+        return float3(under * (cos(fall) * blows.x - face.x) + swing * blows.y, -under * sin(fall), under * (cos(fall) * blows.y - face.y) - swing * blows.x);
     }
     if (kind > HANG_BOARD - 0.5f)
     {
         const float turn = wind * HANG_BOARD_SWING * (0.5f * push + sin(0.85f * HANG_PENDULUM * t + phase));
-        return float4(under * sin(turn) * face.x, under * (1.0f - cos(turn)), under * sin(turn) * face.y, 0.0f);
+        return float3(under * sin(turn) * face.x, under * (1.0f - cos(turn)), under * sin(turn) * face.y);
     }
     const float held = push < 0.0f ? min(push, -HANG_ALONG) : max(push, HANG_ALONG);
     // the lean is the cloth's, the wave runs down it to its hem and along it down the wind
@@ -91,18 +91,7 @@ float4 HangMove(float2 hang, float x, float z, float t, float heading, float str
     const float turn = clamp(lean + wave, -HANG_MOST, HANG_MOST);
     const float aside = under * sin(turn);
     const float drag = under * HANG_DRAG * wind * (face.y * blows.x - face.x * blows.y); // along the line, down the wind
-    return float4(aside * face.x + drag * face.y, under * (1.0f - cos(turn)), aside * face.y - drag * face.x, HANG_LIT * clamp(lean, -HANG_MOST, HANG_MOST));
-}
-
-// The normal of a cloth that has turned by `turn` about its line. The lean alone turns the light: with the wave a flag would blink between two of its steps.
-float3 HangNormal(float3 n, float2 hang, float turn)
-{
-    const float2 face = float2(sin(hang.y), cos(hang.y));
-    const float c = cos(turn);
-    const float s = sin(turn);
-    const float side = n.x * face.x + n.z * face.y;
-    const float moved = c * side - s * n.y;
-    return float3(n.x + (moved - side) * face.x, c * n.y + s * side, n.z + (moved - side) * face.y);
+    return float3(aside * face.x + drag * face.y, under * (1.0f - cos(turn)), aside * face.y - drag * face.x);
 }
 
 #endif
