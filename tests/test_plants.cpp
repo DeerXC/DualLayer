@@ -75,7 +75,8 @@ float3 Blown(const float3& rest, float x, float z, float t, float heading, float
 {
     const float wind = WindAt(x, z, t, heading, strength);
     const float phase = WindPhase(x, z);
-    return WindArc(WindPress(rest, heading, wind), heading, WindCurve(wind, t, phase, kTall)) + WindSwing(rest, heading, wind, t, phase) + normal * WindFlutter(rest, wind, t, phase, 0.0f);
+    const float there = WindAt(x + rest.x, z + rest.z, t, heading, strength);
+    return WindArc(WindPress(rest, heading, there), heading, WindCurve(wind, t, phase, kTall)) + WindSwing(rest, heading, wind, t, phase) + WindBranch(rest, heading, there, t, phase) + normal * WindFlutter(rest, wind, t, phase, 0.0f);
 }
 
 void TestWind()

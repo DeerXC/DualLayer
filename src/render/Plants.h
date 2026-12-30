@@ -91,7 +91,7 @@ constexpr float kPlantWhole = 3.6f; ///< UNITS: metres: nearer to the eye a plan
 // with the shader's own functions and checks that none leaves its box).
 constexpr float kWindLean = (0.30f + 0.26f) * 1.031f; ///< UNITS: radians: the turn of the top along the wind and a quarter of it across
 constexpr float kWindLee = 0.55f;           ///< the lee half of a crown is drawn out by this part
-constexpr float kWindSwing = 0.100f;        ///< UNITS: metres
+constexpr float kWindSwing = 0.100f + 0.15f; ///< UNITS: metres: of the crown and of a bough in the storm
 constexpr float kWindFlutter = 0.030f;      ///< UNITS: metres
 
 /// How far the wind moves a corner of a plant at most, `reach` from its axis and `height` over its foot: sideways, and up or down (metres).

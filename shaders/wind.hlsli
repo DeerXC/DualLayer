@@ -31,6 +31,7 @@
 #define WIND_FACE 0.45f       // ... and the half that faces the wind is pressed in by this one
 #define WIND_BEAT 4.6f        // the swing of a plant 1 m high (radians a second); a taller one swings slower, by the root of its height, as a pendulum does
 #define WIND_SWING 0.100f     // UNITS: metres: the most a part of a crown swings in a wind of 1, along each of the wind and the height
+#define WIND_BRANCH 0.15f     // UNITS: metres: a bough swings by so much more in the storm, each in its own time
 #define WIND_FLUTTER 0.030f   // UNITS: metres: the most a leaf trembles in a wind of 1
 #define WIND_NEAR 12.0f       // UNITS: metres from the eye: the tremble is whole ...
 #define WIND_FAR 30.0f        // ... and gone
@@ -136,6 +137,17 @@ float3 WindSwing(float3 p, float heading, float wind, float t, float phase)
     const float b = 0.8f * p.z - 0.6f * p.y + 1.7f * phase;
     const float s = held * (0.6f * sin(2.3f * t + a) + 0.4f * sin(3.7f * t + b));
     return float3(s * sin(heading), 0.5f * held * sin(2.9f * t + b), s * cos(heading));
+}
+
+// What the storm adds to the swing: the boughs beat against each other, those half a crown apart in opposite time. `wind`: at the bough and not at the foot, so a gust goes
+// through a crown from side to side. Rejected: a stronger swing of the whole, by which a crown slides over the street as one lump.
+float3 WindBranch(float3 p, float heading, float wind, float t, float phase)
+{
+    const float held = WIND_BRANCH * WindStorm(wind) * smoothstep(0.0f, 1.5f, p.y);
+    const float a = 1.3f * p.x + 0.8f * p.y + phase;
+    const float b = 1.3f * p.z - 1.0f * p.y + 1.7f * phase;
+    const float s = held * (0.6f * sin(3.1f * t + a) + 0.4f * sin(4.7f * t + b));
+    return float3(s * sin(heading), 0.5f * held * sin(3.7f * t + 0.5f * (a + b)), s * cos(heading));
 }
 
 // How far a corner of a card trembles along its normal, `metres` from the eye.

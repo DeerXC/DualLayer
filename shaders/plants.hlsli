@@ -47,6 +47,7 @@ Texture2D leafPicture : register(t21); // rgb: the value of a leaf, near 1; a: l
 #define FOLLOW_CORE_WHOLE 3.4 // KEEP IN SYNC: render/Plants.h kPlantWhole
 #define LEGS_DOWN 0.8     // UNITS: metres: the second hole stands this much under the first
 #define PLANT_CLEAR 0.55 // UNITS: metres
+#define CORE_DRAWN 0.10  // a gust of the storm presses the leaves together, and the core draws back under them by this part of the crown's radius, or its ball lies bare
 #define CORE_VALUE 0.85  // the core is seen between the leaves: a step under them, never a hole
 #define LEAF_THROUGH 0.16 // the part of the sun that comes through the leaves, whichever way they face: a crown has no black side
 #define LEAF_SKY 1.0      // leaves that look up catch this much more of the sky: a crown in the shade keeps a lit top
@@ -128,11 +129,17 @@ VSPlantOut VSPlant(VSPlantIn input)
     const float heading = waterGlow.z;
     const float wind = WindAt(input.place.x, input.place.z, time, heading, gradeMoment.y);
     const float phase = WindPhase(input.place.x, input.place.z);
+    const float there = crown > 0.0 ? WindAt(input.place.x + rest.x, input.place.z + rest.z, time, heading, gradeMoment.y) : wind; // at the bough
     float3 p = params.z < 0.0 ? rest + WindSwing(rest + float3(0.0, 1.5, 0.0), heading, wind, time, phase) * (TIED_SWING * crown)
-                              : WindArc(WindPress(rest, heading, wind), heading, WindCurve(wind, time, phase, params.w * input.greenA.w)) + WindSwing(rest, heading, wind, time, phase) * crown;
+                              : WindArc(WindPress(rest, heading, there), heading, WindCurve(wind, time, phase, params.w * input.greenA.w))
+                                + (WindSwing(rest, heading, wind, time, phase) + WindBranch(rest, heading, there, time, phase)) * crown;
     if (card)
     {
         p += output.worldNormal * WindFlutter(rest, wind, time, phase, distance(eye, input.place.xyz + rest));
+    }
+    else if (params.z >= 0.0)
+    {
+        p -= output.worldNormal * (CORE_DRAWN * params.y * size * crown * WindStorm(there)); // (wood has crown 0)
     }
     output.worldPosition = input.place.xyz + p;
     output.position = mul(float4(output.worldPosition, 1.0), viewProjection);
