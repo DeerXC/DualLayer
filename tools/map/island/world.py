@@ -33,6 +33,7 @@ def build_world():
                 keep = keep & ~contains_xy(b['poly'], T.GX, T.GY)
             T.flatten_poly(t, b['poly'], b['pad'], L.HOUSE_CUT['margin'], L.HOUSE_CUT['reach'], keep=keep)
     clear_fronts(t, blds)                              # no hill in the doorways
+    clear_cottage(t)
     form.hold_courts(t)                                # level again where the shoulders of the ways cut into them
     carve.fill_beside(t, blds)                         # the slots those cuts left between a way and a wall, filled to the way
     carve.fill_behind(t, blds)                         # the slots between the back wall of a building and the bank behind it
@@ -109,6 +110,13 @@ def clear_fronts(t, blds):
         sel = contains_xy(b['poly'], T.GX[win], T.GY[win]) & (inner | (behind < L.UNDER_HOUSE['front'])) & ~t['kept'][win]
         sill = contains_xy(b['poly'].buffer(L.UNDER_HOUSE['sill']), T.GX[win], T.GY[win]) & (behind <= 0) & (H[win] < b['pad'] + L.UNDER_HOUSE['hump'])
         H[win] = np.where(sel | (sill & ~t['kept'][win]), np.minimum(H[win], b['pad']), H[win])
+
+
+def clear_cottage(t):
+    """The ground under the keeper's cottage a hand under its floor: the end of its path lies at the height of the floor and came up between the boards inside the door."""
+    r = next(r for r in entered_rooms() if r.name == 'cottage')
+    under = (T.GX > r.x0 - 0.3) & (T.GX < r.x1 + 0.3) & (T.GY > r.y0 - 0.3) & (T.GY < r.y1 + 0.3)
+    t['Hc'][under] = np.minimum(t['Hc'][under], r.floor - 0.1)
 
 
 def lookout_shelves(t):
