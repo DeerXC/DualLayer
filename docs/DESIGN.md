@@ -1124,6 +1124,7 @@ The numbers of the ground are data in `tools/map/island/land.py`; `terrain.py` m
 
 #### Colour and the kinds of ground
 
+- The painted blotches of the stone (`lighting.hlsli` PaintAlbedo) change its value and hardly its hue (`PAINT_HUE`): with a strong lean to warm and cool, the same wall of the upper north way was a warm grey at one end and a cold one at the other.
 - The rock and the ground carry no look made by noise: a large surface shows its form and the light on it, and value is not painted on it by a procedure. Rejected after a try: steps of value by height, streaks, a damp foot, a drift of value, shade read from the map of the kinds, dark edges along paths, because at the game's size they read as rings, wobbly lines and the lattice of the noise.
 - The colour of the ground is broad flat fields, as the masses of a painted background: one colour for each kind of ground (grass, scrub, rock, terrace wall, sand, paving), changing only slowly with height and district. Rejected: colour noise from cell to cell, because it read as a patchwork that hid the paths.
 - The kinds of ground are a control map read by the terrain's shader (`island/ground.py`, `render/GroundMap.h`, `shaders/ground.hlsli` GroundAlbedo). The generator writes the kind of each 0.25 m texel from the ways, the squares, the quay, the terraces, the slope and the height; the shader draws each kind's colour and cuts the edges, so the colour no longer depends on the mesh.

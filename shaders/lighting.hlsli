@@ -335,6 +335,7 @@ float ContactShade(float3 offset, float ny, float3 away, float radius, float str
 // The stone of the city painted by hand: large soft blotches in value and in hue (patches of about 10 m; on a wall they are tall, like
 // stains where the rain runs), and the damp of the foot of the town (`lowMist`, 0 .. 1: how near the water the point is, from the
 // shader's NearSea): darker and cooler. Returns the new albedo; a `wash` and a `damp` of 0 give it back as it was.
+#define PAINT_HUE 0.06f // how far a blotch leans to warm or cool, red against blue: at 0.22 one wall was a warm grey and the next, of the same stone, a cold one
 float3 PaintAlbedo(float3 albedo, float3 p, float3 n, float lowMist, StyleParams s)
 {
     const bool floorLike = abs(n.y) > 0.6f;
@@ -344,7 +345,7 @@ float3 PaintAlbedo(float3 albedo, float3 p, float3 n, float lowMist, StyleParams
     const float big = smoothstep(0.30f, 0.70f, raw); // value noise stays near 0.5: stretch it so that the blotches can be seen
     const float hue = smoothstep(0.25f, 0.75f, CloudNoise(u * 0.06f + 3.7f, w * 0.06f + 9.2f)) - 0.5f;
     const float value = lerp(1.0f, lerp(0.80f, 1.14f, big), s.wash);
-    const float3 shift = float3(1.0f + 0.22f * hue * s.wash, 1.0f, 1.0f - 0.22f * hue * s.wash);
+    const float3 shift = float3(1.0f + PAINT_HUE * hue * s.wash, 1.0f, 1.0f - PAINT_HUE * hue * s.wash);
     const float wet = lowMist * s.damp;
     const float3 damp = lerp(float3(1.0f, 1.0f, 1.0f), float3(0.62f, 0.74f, 0.86f), wet);
     return albedo * shift * damp * value;
