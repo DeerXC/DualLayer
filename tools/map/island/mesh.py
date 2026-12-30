@@ -238,6 +238,12 @@ def below(a, b=None):
     return lambda p: a[2] + d[2] * min(max(((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / run, 0.0), 1.0) - p[2]
 
 
+def sewn(a, b, reach=0.35):
+    """As `below` a line from a to b, for a cloth whose ends are sewn to the next one: held at them, whole from `reach` metres on."""
+    under, a, b = below(a, b), np.asarray(a, float), np.asarray(b, float)
+    return lambda p: under(p) * min(1.0, math.dist(p[:2], a[:2]) / reach, math.dist(p[:2], b[:2]) / reach)
+
+
 def plaster(col, rng):
     """A plaster colour with a little variation; one draw from rng."""
     return tuple(np.clip(np.array(col) * (1 + rng.uniform(-0.05, 0.05)), 0, 1))

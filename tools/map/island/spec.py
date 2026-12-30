@@ -224,6 +224,10 @@ FAIR_BOATS = [(11.62, -30.2), (11.62, -36.3)]         # A: the fair's boats moor
 ORCHARD = [dict(x0=35.6, x1=44.0, y0=-8.4, y1=-4.4, top=7.7), dict(x0=35.6, x1=44.0, y0=-4.4, y1=-0.4, top=9.4), dict(x0=35.6, x1=44.0, y0=-0.4, y1=2.6, top=11.1)]
 
 HALL_UPPER = dict(floor=16.0, wall=3.2, door=(14.4, 15.6), stair=(15.0, 2.8, 5.2),     # the upper hall: a floor 7.7 m over the square, a loggia on the square, a door and an outside stair on the hall lane
+                  # the bunting under its tie beams, u from the hall's middle, v in from its front, metres over the floor: the `inner` line, hung; the `front` one behind the loggia, still being hung
+                  # (from its second point on its end comes down to the trestle). The flags of the front line stir in the wind that comes in over the parapet, `calm` of what they would in the open
+                  bunting=dict(inner=((-6.4, 3.9, 2.95), (6.4, 3.9, 2.95)), front=((-6.4, 1.9, 2.85), (1.4, 1.9, 2.85), (2.0, 2.5, 1.9), (2.6, 3.2, 1.15)), step=0.5, long=0.4, calm=0.8,
+                               colours=((0.78, 0.22, 0.20), (0.86, 0.66, 0.24), (0.30, 0.46, 0.68))),
                   # the fair committee's furniture (island/solids/hall.py committee_furniture): u0, u1 from the hall's middle along its front, v0, v1 in from its front,
                   # top over the floor; clear of the door (u within 1.2 of 0) and of the committee's table of the finds (u -4.4, v 2.6)
                   furniture=dict(cupboard=(1.6, 3.0, 5.25, 5.8, 2.1), trestle=(2.6, 4.6, 3.6, 4.4, 0.8), bench=(-3.4, -1.3, 5.35, 5.8, 0.45),

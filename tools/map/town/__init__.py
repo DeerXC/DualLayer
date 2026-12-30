@@ -95,11 +95,20 @@ def first_frame():
 FERRIES = ((ferry.day_ferry, ferry.day_wash, dlt.NOON), (ferry.last_ferry, None, dlt.FESTIVAL))      # one ship in two places, each in one prop state
 
 
+def ferry_polygons(m, role, solid):
+    """Which triangles of the ferry `m` are polygons of the town and no art: her glass, which the shader knows by its polygon, her solids, and what hangs in the wind, which moves by its vertices."""
+    own = (solid == M.COLLIDER) | np.isin(role, FLAT)
+    own[[i for i, *_rest in m.hangs]] = True
+    return own
+
+
 def ferries(out, mats):
-    """What of the ferry (parts/ferry.py) is no art: her glass, which the shader knows by its polygon, her solids, and the sheets of her wash, with the mask of their one prop state (docs/ARCHITECTURE.md, One island)."""
+    """What of the ferry (parts/ferry.py) is no art (ferry_polygons), and the sheets of her wash, with the mask of their one prop state (docs/ARCHITECTURE.md, One island)."""
     for make, wash, state in FERRIES:
-        V, C, _e, _k, _s, role, solid = make().arrays()
-        own = (solid == M.COLLIDER) | np.isin(role, FLAT)
+        ship = make()
+        V, C, _e, _k, _s, role, solid = ship.arrays()
+        own = ferry_polygons(ship, role, solid)
+        out.hang(ship.hangs, out.triangle_count(), own)
         parts = [(V[own], C[own], role[own], solid[own])]
         if wash is not None:
             V, C, _e, _k, _s, role, solid = wash().arrays()
@@ -116,8 +125,9 @@ def ferry_art():
     """The ferry as two pieces of art on the ramp of shades (on_the_ramp): normals that go round her hull and the shade of her own corners (island/shade.py), which polygons of the town have not."""
     pieces = []
     for make, _wash, state in FERRIES:
-        V, C, _e, _k, _s, role, solid = make().arrays()
-        own = (solid != M.COLLIDER) & ~np.isin(role, FLAT)
+        ship = make()
+        V, C, _e, _k, _s, role, solid = ship.arrays()
+        own = ~ferry_polygons(ship, role, solid)
         tris, colour, role = np.asarray(V[own], float), np.rint(np.asarray(C[own]) / 0.02).astype(int), role[own]
         normals = shade.smooth_normals(tris, fleet.SHADE["crease"])
         sky = shade.own_shade(tris, normals, fleet.SHADE)

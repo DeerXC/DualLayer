@@ -44,6 +44,20 @@ def bunting(mesh, p0, p1, sag):
                 mesh.tri(c, d, (p[0], p[1], z - 0.55), colour, 0, 0.7)
 
 
+def hall_bunting(mesh):
+    """The flags of the front line of the upper hall (spec.HALL_UPPER bunting), whose rope is the art's (art/market/hall.py)."""
+    h, b = spec.HALL, spec.HALL_UPPER['bunting']
+    a, e = (np.array([h['c'][0] + u, h['c'][1] - 0.5 * h['d'] + v, spec.HALL_UPPER['floor'] + w]) for u, v, w in b['front'][:2])
+    n, long = round(float(np.linalg.norm(e - a)) / b['step']), b['long']
+    with mesh.part('cloth', False):
+        for i in range(n):
+            p, q = a + (e - a) * (i + 0.1) / n, a + (e - a) * (i + 0.8) / n
+            tip, drop, colour = 0.5 * (p + q) - (0.0, 0.0, long), below(p, q), b['colours'][i % 3]
+            with mesh.hung(CLOTH, (0.0, -1.0), lambda point, drop=drop: b['calm'] * drop(point)):
+                mesh.quad(p, 0.5 * (p + tip), 0.5 * (q + tip), q, colour, 0, 0.7)              # two rows: the wave bends it
+                mesh.tri(0.5 * (p + tip), tip, 0.5 * (q + tip), colour, 0, 0.7)
+
+
 def fair_crate(mesh, at, size, kind, wood, seen, lid, rng):
     """One crate of `size` in a frame `at` (u, v -> x, y from its middle; its turn; its foot): 'slat' boards nailed to battens, light between them; 'plank' close boards in a frame with a brace across;
     'fish' two high boards with a hand hole. `seen`: its sides that are (-u, +u, -v, +v); `lid`: whether its top is."""
@@ -226,6 +240,7 @@ def hung(mesh, faces, ground, day):
             homeless.append('shade %d' % k)
             continue
         shade_cloth(day, ends, sag, colours)
+    hall_bunting(mesh)
     bl = f['bulb']
     held = []
     for x in np.arange(bl['x'][0], bl['x'][1], bl['step']):                           # fair lights: small warm bulbs along the quay, high on the facades

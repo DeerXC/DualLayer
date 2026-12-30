@@ -11,7 +11,7 @@ import math
 import numpy as np
 
 from .. import fleet, spec
-from ..mesh import P, Mesh
+from ..mesh import BACKED, PENNANT, P, Mesh, sewn
 from .blocks import bollard, tone
 from .boats import HEMP, row_faces, hose, painted_name, rope_mat, round_pole, timber
 from .harbour import gangway
@@ -404,9 +404,13 @@ def ship_mast(m, f, over):
             round_pole(m, f, a, b, 0.010, 0.010, tone(HEMP, 0.6), n=3, cap=False)
         staff = lambda k, x, lap: (-10.75 - 0.6 * k - x, lap * math.sin(7.0 * x + 1.5 * k) * min(x * 2, 1.0), F['deck'] + 0.75 + 1.85 * k - 0.28 * x * x - 0.05 * math.sin(7.0 * x))
         first = len(m.V)
-        row_faces(m, f, [[staff(k, x, 0.17) for x in np.linspace(0.03, 1.0, 15)] for k in (0.62, 0.70, 0.79, 0.88, 0.96)], lambda i, _j: (ACCENT, WHITE)[i // 2])      # the flag: two stripes
-        for (a, b, c), col in list(zip(m.V[first:], m.C[first:])):        # and its other side, on the same triangles: two sheets a little apart cut through each other in the folds
-            m.tri(a, c, b, col)
+        xs, ks = np.linspace(0.03, 1.0, 15), (0.62, 0.70, 0.79, 0.88, 0.96)
+        free = {f.at(*staff(k, x, 0.17)): float(x) for k in ks for x in xs}       # how far each point is from the staff
+        aft = np.subtract(f.at(-1.0, 0.0, 0.0), f.at(0.0, 0.0, 0.0))
+        with m.hung(PENNANT, aft, free.__getitem__, own=f.at(-10.75, 0.0, 0.0)):
+            row_faces(m, f, [[staff(k, x, 0.17) for x in xs] for k in ks], lambda i, _j: (ACCENT, WHITE)[i // 2])      # the flag: two stripes
+            for (a, b, c), col in list(zip(m.V[first:], m.C[first:])):    # and its other side, on the same triangles: two sheets a little apart cut through each other in the folds
+                m.tri(a, c, b, col)
     front = F['wheelhouse']['u'][1]
     with m.part('iron', False):
         round_pole(m, f, (front - 0.1, 0.0, over), (front - 0.1, 0.0, over + 0.28), 0.03, 0.03, DARK, n=6)
@@ -457,12 +461,14 @@ def open_deck(m, f, top):
         row_faces(m, f, [[(u, v * q, roof(q)) for q in cross] for u in us], colour)
         row_faces(m, f, [[(u, v * q, roof(q) - 0.015) for q in cross] for u in us], lambda i, j: tone(colour(i, j), 0.75), turned=True)
         for y in (v, -v):                                                 # its hem in tongues, a stripe each
-            for i, (a, b) in enumerate(zip(us, us[1:])):
-                for back in (False, True):
-                    o = 0.006 if back else 0.0
-                    q = np.linspace(0.0, 1.0, 6)
-                    hem = [[(a + (b - a) * k, y - o * np.sign(y), roof(1.0)) for k in q], [(a + (b - a) * k, y - o * np.sign(y), roof(1.0) - 0.10 - 0.11 * math.sin(math.pi * k) ** 0.6) for k in q]]
-                    row_faces(m, f, hem, colour(i, 0) if not back else tone(colour(i, 0), 0.75), turned=(y > 0) != back)
+            ends, out = (f.at(u0, y, roof(1.0)), f.at(u1, y, roof(1.0))), np.subtract(f.at(0.0, np.sign(y), 0.0), f.at(0.0, 0.0, 0.0))
+            with m.hung(BACKED, out, sewn(*ends), own=ends[0]):           # (its posts stand behind it)
+                for i, (a, b) in enumerate(zip(us, us[1:])):
+                    for back in (False, True):
+                        o = 0.006 if back else 0.0
+                        q = np.linspace(0.0, 1.0, 6)
+                        hem = [[(a + (b - a) * k, y - o * np.sign(y), roof(1.0)) for k in q], [(a + (b - a) * k, y - o * np.sign(y), roof(1.0) - 0.10 - 0.11 * math.sin(math.pi * k) ** 0.6) for k in q]]
+                        row_faces(m, f, hem, colour(i, 0) if not back else tone(colour(i, 0), 0.75), turned=(y > 0) != back)
     with m.part('trim', False):
         for y in (v - 0.03, -v + 0.03):
             round_pole(m, f, (u0, y, roof(1.0) - 0.03), (u1, y, roof(1.0) - 0.03), 0.022, 0.022, WHITE, cap=False)

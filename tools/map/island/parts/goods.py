@@ -11,7 +11,7 @@ from contextlib import nullcontext
 import numpy as np
 
 from .blocks import tone
-from ..mesh import LANTERN, P, below
+from ..mesh import LANTERN, P, below, sewn
 
 PLANK, CRATE, CRATE_BLUE = (0.62, 0.45, 0.30), (0.66, 0.50, 0.33), (0.44, 0.56, 0.62)     # the counter's boards; the crates' raw wood and the faded blue of the fish crates
 WICKER, SACK, ROPE = (0.72, 0.56, 0.33), (0.78, 0.68, 0.50), (0.80, 0.68, 0.48)
@@ -383,12 +383,6 @@ def barrel_lantern(at, r, col=LAMP_PAPER, long=1.25, lit=False, hangs=False):
         for w in (-0.12, -0.12 - h):
             at.lathe('iron', 0.0, 0.0, ((0.52 * r, w - 0.015), (0.52 * r, w + 0.015), (0.0, w + 0.015)), P['dark'], n=12)
         at.bar('trim', (0.0, 0.0, -0.13 - h), (0.0, 0.0, -0.24 - h), 0.012, GOLD, n=4, r1=0.02)
-
-
-def sewn(a, b, reach=0.35):
-    """As `below` a line from a to b, for a cloth whose ends are sewn to the next one: held at them, whole from `reach` metres on."""
-    under, a, b = below(a, b), np.asarray(a, float), np.asarray(b, float)
-    return lambda p: under(p) * min(1.0, math.dist(p[:2], a[:2]) / reach, math.dist(p[:2], b[:2]) / reach)
 
 
 def valance(at, wide, long, count, colours, parts=4, hangs=None, corners=False):

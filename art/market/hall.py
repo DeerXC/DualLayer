@@ -31,7 +31,7 @@ DADO = 0.98                        # the painted boarding round the hall's walls
 PLANK = (0.62, 0.50, 0.36)         # raw boards: the trestle, the bench's seat, the shelves
 PAPER = (0.90, 0.86, 0.74)         # the notices of the fair and the ledgers' pages
 LANTERNS = ((0.95, 0.89, 0.74), (0.80, 0.24, 0.20), (0.92, 0.70, 0.24), (0.22, 0.42, 0.58))   # the paper of the fair's lanterns (island/parts/goods.py)
-FLAGS = ((0.78, 0.22, 0.20), (0.86, 0.66, 0.24), (0.30, 0.46, 0.68))   # the bunting: red, ochre, blue (the fair's, the one place they are bright)
+FLAGS = spec.HALL_UPPER["bunting"]["colours"]                               # the bunting: red, ochre, blue (the fair's, the one place they are bright)
 LEDGERS = ((0.54, 0.22, 0.16), (0.24, 0.36, 0.44), (0.66, 0.48, 0.22))  # the spines of the ledgers
 WALNUT, RAW = F.Wood(CUPBOARD, (0.56, 0.42, 0.28)), F.Wood((0.54, 0.43, 0.31), PLANK)      # the committee's cupboards; tables and benches of raw boards
 LAMP_PAPER = (1.0, 0.82, 0.48)     # a lantern's paper with the light in it (island/parts/goods.py)
@@ -349,14 +349,18 @@ def room(b, Mm, h):
     goods.cloth_pile(at.sub(0.52, 0.02, high), 0.40, deep - 0.06, (red,))
     k = blocks["trestle"]                                                              # two lines of it along the hall under the tie beams, the second still being hung: its end comes down to the table
     lay = (k.x0 - cx + 0.5, k.y0 - y0 + 0.2, f + high)
-    for line in (((-6.4, 3.9, f + 2.95), (6.4, 3.9, f + 2.95)), ((-6.4, 1.9, f + 2.85), (1.4, 1.9, f + 2.85), (2.0, 2.5, f + 1.9), (2.6, 3.2, f + 1.15), lay)):
-        for p, q in zip(line, line[1:]):
+    bunting = spec.HALL_UPPER["bunting"]
+    inner, front = ([(u, v, f + w) for u, v, w in bunting[key]] for key in ("inner", "front"))
+    for line, blown in ((inner, False), ([*front, lay], True)):
+        for part, (p, q) in enumerate(zip(line, line[1:])):
             p, q = Vector(p), Vector(q)
             b.tube(Mm["rope"], p, q, 0.012, n=6)
-            n = max(1, round((q - p).length / 0.5))
+            if blown and part == 0:
+                continue                                                                   # its flags move in the wind: the generator's (parts/fair.py hall_bunting)
+            n = max(1, round((q - p).length / bunting["step"]))
             for i in range(n):
                 a, c = p.lerp(q, (i + 0.1) / n), p.lerp(q, (i + 0.8) / n)
-                b.quad(Mm["flag%d" % (i % 3)], [a, c, 0.5 * (a + c) - Vector((0.0, 0.0, 0.4 if p.z == q.z else 0.3))])
+                b.quad(Mm["flag%d" % (i % 3)], [a, c, 0.5 * (a + c) - Vector((0.0, 0.0, bunting["long"] if p.z == q.z else 0.3))])
     return furnish.round_names(pen)
 
 

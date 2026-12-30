@@ -186,15 +186,15 @@ def sail_cells(look="up"):
 
 
 def in_the_wind(look):
-    """The block (of a mesh) inside which what is made of the sail `look` moves in the wind (spec.SAIL_CLOTH free): the slack cloth between its yard and its two tied corners, the full one only at its free edges, the way from
+    """The block (of a mesh) inside which what is made of the sail `look` moves in the wind (spec.SAIL_CLOTH free): the slack cloth between its yard and its two tied corners with the free edge behind, the full one only at its free edges, the way from
     the peak down to the clew and the foot."""
     f = spec.SAIL_CLOTH["free"]
     points = {}
     us, ws = sail_grid(look)
     for w in ws:
         for u in us:
-            points[sail_point(u, w, look)] = f["slack"] * math.sin(math.pi * u) * math.sin(0.5 * math.pi * w) if look == "half" else \
-                f["leech"] * math.sin(math.pi * w) * u ** f["within"] + f["foot"] * math.sin(math.pi * u) * w ** f["within"]
+            leech = f["leech"] * math.sin(math.pi * w) * u ** f["within"]                 # (the edge from the peak to the clew is held at its two ends alone)
+            points[sail_point(u, w, look)] = leech + (f["slack"] * math.sin(math.pi * u) * math.sin(0.5 * math.pi * w) if look == "half" else f["foot"] * math.sin(math.pi * u) * w ** f["within"])
     return lambda m: m.hung(M.SAIL, np.subtract(on_stage(0, 1, 0), on_stage(0, 0, 0)), points.__getitem__, own=middle())
 
 
