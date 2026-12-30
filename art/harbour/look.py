@@ -69,6 +69,7 @@ class House:
 # A house's storey is what the plan's eave (plan.HOUSES) leaves over its ground floor: under that eave a body could step from the slope behind onto the
 # roof, so the modelled eave is the plan's or a hair over it. West to east: the photo studio of the west end, the boat store, the cafe by the pier, the boat store
 # by the slipway. Their colours are spec.QUAY_LOOK's.
+AWNING_DEEP = 3.2           # UNITS: metres: how far the awning of the shop reaches out, held from the wall alone: the dark frame and the shade beside the start of the quay
 HOUSES = [
     House("west", "quay_west", 3.7, 4, (0.80, 1.50), "studio", 17, vine=2.5, laundry=2),
     House("store", "quay_store", 4.0, 3, (0.72, 1.40), "store", 23, balcony_floor=0, west_pad=0.5),
@@ -204,15 +205,16 @@ def shop_front(b, M, house, arches, rng):
         b.sphere(M["iron"], (cu + s * 0.1, 0.36, 1.05), 0.035)
     kit.arch_ring(b, dict(M, paint=M["tone"]), cu, w, spring, rng)
     b.box(M["stone"], -house.w / 2 + 0.35, -house.w / 2 + 0.85, -0.03, 0.0, 1.55, 1.85)            # a plaque by the arch
-    aw0, aw1 = g - 0.25, g - 0.85
+    aw0, aw1, deep = g - 0.25, g - 0.95, AWNING_DEEP
     for k in range(10):                                                                             # the awning, a little bellied
         t0, t1 = k / 10, (k + 1) / 10
         sag0, sag1 = 0.06 * math.sin(math.pi * t0), 0.06 * math.sin(math.pi * t1)
-        b.quad(M["awning"], [(cu - r - 0.3, -1.5 * t0, aw0 + (aw1 - aw0) * t0 - sag0), (cu + r + 0.3, -1.5 * t0, aw0 + (aw1 - aw0) * t0 - sag0),
-                             (cu + r + 0.3, -1.5 * t1, aw0 + (aw1 - aw0) * t1 - sag1), (cu - r - 0.3, -1.5 * t1, aw0 + (aw1 - aw0) * t1 - sag1)])
-    b.quad(M["awning"], [(cu - r - 0.3, -1.5, aw1), (cu + r + 0.3, -1.5, aw1), (cu + r + 0.3, -1.5, aw1 - 0.2), (cu - r - 0.3, -1.5, aw1 - 0.2)])      # its valance, a plain hem
+        b.quad(M["awning"], [(cu - r - 0.3, -deep * t0, aw0 + (aw1 - aw0) * t0 - sag0), (cu + r + 0.3, -deep * t0, aw0 + (aw1 - aw0) * t0 - sag0),
+                             (cu + r + 0.3, -deep * t1, aw0 + (aw1 - aw0) * t1 - sag1), (cu - r - 0.3, -deep * t1, aw0 + (aw1 - aw0) * t1 - sag1)])
+    b.quad(M["awning"], [(cu - r - 0.3, -deep, aw1), (cu + r + 0.3, -deep, aw1), (cu + r + 0.3, -deep, aw1 - 0.2), (cu - r - 0.3, -deep, aw1 - 0.2)])      # its valance, a plain hem
     for s in (-1, 1):
-        b.tube(M["iron"], (cu + s * (r + 0.3), -1.5, aw1), (cu + s * (r + 0.3), 0.0, aw0 + 0.1), 0.012, n=5)
+        b.tube(M["iron"], (cu + s * (r + 0.3), -deep, aw1), (cu + s * (r + 0.3), 0.0, aw0 + 1.3), 0.03, n=6)
+    b.tube(M["trim"], (cu - r - 0.34, -deep, aw1), (cu + r + 0.34, -deep, aw1), 0.04, n=6)                      # the bar its front hangs on
     kit.wall_lamp(b, M, house.w / 2 - 0.6, g)
     kit.hanging_sign(b, M, -house.w / 2 + 0.6, g - 0.45, "cup")
 
