@@ -1,4 +1,4 @@
-"""The ferry (docs/DESIGN.md 5.1): a small island ferry, one ship in two places. The sea gate is shut and the mole closes the rest of the harbour, so she stays outside
+"""The ferry (docs/DESIGN.md 5.1): a small island ferry, one ship in two places. She is too long for the basin, so she stays outside the mole
 and her passengers walk in over the mole. At noon she comes alongside its outer side (`day_ferry`); in the festival night she lies there behind the end of the pier, her
 lamps lit, with a brow to the mole and a gangway from it to the pier, the way Nagi has just come (`last_ferry`). Each is in the town in that one prop state only (town/__init__.py ferries).
 

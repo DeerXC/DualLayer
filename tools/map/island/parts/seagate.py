@@ -1,6 +1,6 @@
-"""The sea gate stone by stone and plate by plate (docs/DESIGN.md 8.8; numbers in spec.SEA_GATE and spec.GATE_WORK, what stops a body in solids/gate.py): two piers of coursed stone, a grille of iron in guides,
-and over each pier one axle with two wheels: from the large one the chain that holds the grille, from the small one the chain of its counterweight, which so sinks less than the grille rises.
-The keeper turns both from the winch at the foot of the quay's pier. Nothing here is read by a body or by the camera."""
+"""The sea gate stone by stone and plate by plate (docs/DESIGN.md 8.8; numbers in spec.SEA_GATE and spec.GATE_WORK, what stops a body in solids/gate.py): two piers of coursed stone, a leaf of planks
+in an iron frame between guides, and over each pier one axle with two wheels: from the large one the chain that holds the leaf, from the small one the chain of its counterweight, which so sinks less than
+the leaf rises. The harbour master turns both from the winch at the foot of the quay's pier. What moves is made once for each place of the leaf (`moving_of`, spec.GATE_RAISED). Nothing here is read by a body or by the camera."""
 import math
 
 import numpy as np
@@ -150,9 +150,9 @@ def staff(heap, y, inn):
         heap.face([c + (0.022, s * 0.5 * long - 0.5 * (0.16 - long), 0) + UP * (z + d) for s, d in ((-1, -0.018), (1, -0.018), (1, 0.018), (-1, 0.018))], EAST, 'iron', 0.9)
 
 
-# ---------------------------------------------------------------------------------------------------- the grille and its guides
+# ---------------------------------------------------------------------------------------------------- the leaf and its guides
 def guide(heap, y, inn, top):
-    """The channel in which a side of the grille runs: two angles bolted to the pier from under the water to `top`."""
+    """The channel in which a side of the leaf runs: two angles bolted to the pier from under the water to `top`."""
     face = y + inn * H
     for s in (-1, 1):
         heap.box((from_axis(s * 0.235, face + inn * 0.09, (G['pier']['base'] + top) / 2), AXES), (0.035, 0.18, top - G['pier']['base']), 'painted', 1.0, 0.006)
@@ -163,80 +163,86 @@ def guide(heap, y, inn, top):
             heap.face([from_axis(s * u, face + inn * 0.042, h) for u, h in ((0.385, z), (0.47, z), (0.445, z - long * 0.6), (0.42, z - long))], NORTH * inn, 'rust', 1.0)
 
 
-def leaf(heap):
-    """The grille, down: a riveted frame with two rails between, round bars threaded through them, and two ties from the corners it hangs by to the middle of its foot. The foot is rusty from the water."""
-    q = gate.portcullis_down()
+def draw_leaf(heap, raised):
+    """The leaf: planks one over the other from side to side, which a swell cannot pass, in a frame of iron with three beams across them on both faces, and posts between the beams on the harbour's side.
+    A strip of rubber seals its foot. Up to the line of the tide the wood is dark with an uneven edge; rust runs from the feet of the posts, and the rest of the wood is clean."""
+    q, k, rng = gate.leaf(raised), W['leaf'], seeded('the leaf of the sea gate')
     y0, y1, z0, z1 = q.y0, q.y1, q.z0, q.z1
-    k = W['leaf']
-    for y, s in ((y0, 1.0), (y1, -1.0)):                                             # the stiles
-        heap.box((from_axis(0, y + s * 0.11, (z0 + z1) / 2), AXES), (0.2, 0.22, z1 - z0), 'painted', 1.1, 0.012)
-        for f in (-1, 1):
-            rivets(heap, from_axis(f * 0.1, y + s * 0.11, 0.1), from_axis(f * 0.1, y + s * 0.11, z1 - 0.2), EAST * f, 0.2)
-    rails = [(z1 - 0.14, 0.28), *[(z, 0.16) for z in k['rails']], (z0 + 0.15, 0.3)]
-    for z, high in rails:
-        heap.box((from_axis(0, (y0 + y1) / 2, z), AXES), (0.18, y1 - y0 - 0.4, high), 'painted', 1.0, 0.012)
-        if z > 0:
-            for f in (-1, 1):
-                heap.box((from_axis(f * 0.1, (y0 + y1) / 2, z + high / 2 - 0.025), AXES), (0.05, y1 - y0 - 0.4, 0.05), 'painted', 1.15, 0.008)
-                rivets(heap, from_axis(f * 0.091, y0 + 0.3, z - 0.02), from_axis(f * 0.091, y1 - 0.3, z - 0.02), EAST * f, 0.4 if high < 0.2 else 0.2)
-    ys = np.linspace(y0 + 0.22, y1 - 0.22, k['bars'] + 2)[1:-1]
-    wet = 0.55
-    for y in ys:
-        bar(heap, from_axis(0, y, wet), from_axis(0, y, z1 - 0.1), k['r'], 'painted', 1.05, 7)
-        bar(heap, from_axis(0, y, z0 + 0.1), from_axis(0, y, wet), k['r'] * 1.12, 'rust', 0.5, 7)
-        for f, z in ((1, k['rails'][0]), (-1, k['rails'][0])):                       # rust under the rail where a bar goes through it
-            heap.face([from_axis(f * 0.092, y + dy, z + dz) for dy, dz in ((-0.05, -0.02), (0.05, -0.02), (0.03, -0.078), (-0.02, -0.078))], EAST * f, 'rust', 0.9)
-    mid = (y0 + y1) / 2
+    mid, long, t = (y0 + y1) / 2, y1 - y0, k['planks']['t'] / 2
+    n = round((z1 - z0 - k['seal']) / k['planks']['high'])
+    lines = np.linspace(z0 + k['seal'], z1 - 0.05, n + 1)
+    for low, high in zip(lines, lines[1:]):
+        heap.box((from_axis(0, mid, (low + high) / 2), AXES), (2 * t, long - 0.2, high - low - 0.012), 'baulk', float(rng.choice((0.94, 1.0, 1.05))), 0.018)
+    heap.box((from_axis(0, mid, (z0 + z1) / 2), AXES), (2 * t - 0.05, long - 0.2, z1 - z0 - 0.1), 'baulk', 0.6)         # what is seen through the joints
+    heap.box((from_axis(0, mid, z0 + 0.5 * k['seal']), AXES), (0.24, long - 0.06, k['seal'] + 0.03), 'rubber', 1.0, 0.02)
+    tide, stray = k['tide']
+    ys = np.linspace(y0 + 0.1, y1 - 0.1, 40)
+    edge = z0 + tide + np.convolve(rng.uniform(-stray, stray, len(ys) + 4), np.ones(5) / 5 * 1.6, 'valid')
+    for f in (-1, 1):                                                                # the wood that the tide wets
+        for a, b, za, zb in zip(ys, ys[1:], edge, edge[1:]):
+            heap.face([from_axis(f * (t + 0.004), y, z) for y, z in ((a, z0 + k['seal']), (b, z0 + k['seal']), (b, zb), (a, za))], EAST * f, 'baulk_wet', 1.0)
+    for y, s in ((y0, 1.0), (y1, -1.0)):                                             # the stiles, which run in the guides
+        heap.box((from_axis(0, y + s * 0.10, (z0 + z1) / 2), AXES), (0.24, 0.2, z1 - z0), 'painted', 1.0, 0.012)
     for f in (-1, 1):
-        for y, s in ((y0, 1.0), (y1, -1.0)):
-            a, b = from_axis(f * 0.115, y + s * 0.3, z1 - 0.2), from_axis(f * 0.115, mid - s * 0.12, k['rails'][0] + 0.02)
-            flat_bar(heap, a, b, EAST * f, 0.11, 0.022, 1.25, 'painted')
-            heap.box((from_axis(f * 0.112, y + s * 0.3, z1 - 0.2), AXES), (0.02, 0.5, 0.42), 'painted', 1.15, 0.008)
-            for dy, dz in ((-0.17, 0.12), (0.17, 0.12), (-0.17, -0.12), (0.17, -0.12), (0, 0)):
-                rivet(heap, from_axis(f * 0.122, y + s * 0.3 + dy, z1 - 0.2 + dz), EAST * f, 0.024)
-        heap.box((from_axis(f * 0.112, mid, k['rails'][0] + 0.02), AXES), (0.02, 0.56, 0.36), 'painted', 1.15, 0.008)
-        for dy in (-0.2, 0.2):
-            for dz in (-0.1, 0.1):
-                rivet(heap, from_axis(f * 0.122, mid + dy, k['rails'][0] + 0.02 + dz), EAST * f, 0.024)
+        for h in k['beams']:
+            z = z0 + h
+            heap.box((from_axis(f * (t + 0.04), mid, z), AXES), (0.08, long - 0.36, k['beam']), 'painted', 1.0, 0.012)
+            heap.box((from_axis(f * (t + 0.07), mid, z + k['beam'] / 2 - 0.02), AXES), (0.14, long - 0.36, 0.04), 'painted', 1.1, 0.008)
+            rivets(heap, from_axis(f * (t + 0.08), y0 + 0.3, z - 0.03), from_axis(f * (t + 0.08), y1 - 0.3, z - 0.03), EAST * f, 0.4, 0.022)
+    for share in k['posts']:
+        y = y0 + share * long
+        for low, high in zip(k['beams'], k['beams'][1:]):
+            a, b = z0 + low + k['beam'] / 2, z0 + high - k['beam'] / 2
+            heap.box((from_axis(t + 0.03, y, (a + b) / 2), AXES), (0.06, 0.16, b - a), 'painted', 1.05, 0.012)
+        for h, down in ((k['beams'][1], 0.34), (k['beams'][2], 0.5)):                # rust from under a beam beside its post
+            z = z0 + h - k['beam'] / 2
+            heap.face([from_axis(t + 0.006, y + dy, z - dz) for dy, dz in ((0.10, 0.0), (0.18, 0.0), (0.16, down * 0.6), (0.13, down))], EAST, 'rust', 0.9)
     x, r = W['wheel']['lift'].values()
     for y, inn in ends():                                                            # the bracket that the chain holds, on the harbour's side of the leaf, so the wheel turns clear of it
-        c, z = gate.axle_y(y, inn) + inn * (r + 0.02), k['rails'][1]
+        c, z = gate.axle_y(y, inn) + inn * (r + 0.02), z0 + k['held']
+        heap.box((from_axis(t + 0.02, c, z), AXES), (0.04, 0.5, 0.36), 'painted', 1.1, 0.01)
         for dy in (-0.09, 0.09):
             flat_bar(heap, from_axis(0.09, c + dy, z - 0.06), from_axis(x + 0.06, c + dy, z + 0.1), NORTH, 0.2, 0.03, 1.2, 'painted')
         bar(heap, from_axis(x, c - 0.14, z + 0.08), from_axis(x, c + 0.14, z + 0.08), 0.03, 'iron', 1.1, 8)
         torus(heap, from_axis(x, c, z + 0.18), EAST, UP, 0.08, 0.024, 'iron', 1.1, 12, 6)
-        heap.face([from_axis(0.092, c + dy, z + dz) for dy, dz in ((-0.16, -0.05), (0.14, -0.05), (0.09, -0.076), (-0.1, -0.078))], EAST, 'rust', 0.9)
 
 
 # ---------------------------------------------------------------------------------------------------- what lifts it
-def hoist(heap, y, inn):
-    """The two wheels of a pier on their axle, the chain up from the grille and the chain down to the counterweight."""
+def hoist(heap, y, inn, raised):
+    """The two wheels of a pier on their axle, turned as far as the leaf is `raised`, the chain up from the leaf and the chain down to the counterweight."""
     k, c, xw = W['wheel'], gate.axle_y(y, inn), gate.weight_x() - X
     (x, r), z, small = k['lift'].values(), k['z'], k['weight']
     bar(heap, from_axis(x - 0.16, c, z), from_axis(xw + 0.16, c, z), 0.055, 'iron', 1.2, 10)
-    pulley(heap, from_axis(x, c, z), r, 0.25)
-    pulley(heap, from_axis(xw, c, z), small, 0.25)
+    turned = 0.25 + inn * gate.axle_turn(raised)
+    pulley(heap, from_axis(x, c, z), r, turned)
+    pulley(heap, from_axis(xw, c, z), small, turned)
     arc = lambda x, r, a, b: [from_axis(x, c + inn * (r + 0.02) * math.cos(v), z + (r + 0.02) * math.sin(v)) for v in np.linspace(a, b, 14)]
-    links(heap, [from_axis(x, c + inn * (r + 0.02), W['leaf']['rails'][1] + 0.36), *arc(x, r, 0.0, 0.85 * np.pi)])
-    links(heap, [*arc(xw, small, 0.15 * np.pi, np.pi), from_axis(xw, c - inn * (small + 0.02), G['weight']['top'] + 0.14)])
+    links(heap, [from_axis(x, c + inn * (r + 0.02), gate.leaf(raised).z0 + W['leaf']['held'] + 0.26), *arc(x, r, 0.0, 0.85 * np.pi)])
+    links(heap, [*arc(xw, small, 0.15 * np.pi, np.pi), from_axis(xw, c - inn * (small + 0.02), gate.weights(raised)[0].z1 + 0.14)])
 
 
 def counterweight(heap, b):
-    """A counterweight: cast slabs on two rods between two rails on the pier's harbour face."""
+    """A counterweight: cast slabs on two rods."""
     x, y, hx, hy = (b.x0 + b.x1) / 2 - X, (b.y0 + b.y1) / 2, (b.x1 - b.x0) / 2, (b.y1 - b.y0) / 2
     n = 5
     t = (b.z1 - b.z0) / n
     for k in range(n):
         heap.box((from_axis(x, y, b.z0 + (k + 0.5) * t), AXES), (2 * hx - 0.03 * (k % 2), 2 * hy - 0.03 * (k % 2), t - 0.012), 'iron', 1.25 if k % 2 else 1.4, 0.03)
+    torus(heap, from_axis(x, y, b.z1 + 0.07), EAST, UP, 0.07, 0.022, 'iron', 1.1, 12, 6)
     for s in (-1, 1):
         bar(heap, from_axis(x, y + s * (hy - 0.12), b.z0 - 0.05), from_axis(x, y + s * (hy - 0.12), b.z1 + 0.07), 0.03, 'iron', 1.0, 6)
+
+
+def weight_rails(heap, b):
+    """The two rails on the pier between which a counterweight, a body of solids/gate.py, runs."""
+    y, hy = (b.y0 + b.y1) / 2, (b.y1 - b.y0) / 2
+    for s in (-1, 1):
         rail = from_axis(H + 0.12, y + s * (hy + 0.09), 0)
         z0, z1 = W['weight_rail']
         heap.box((rail + UP * (z0 + z1) / 2, AXES), (0.06, 0.05, z1 - z0), 'iron', 1.0, 0.006)
         heap.box((rail + UP * (z0 + 0.03) - EAST * 0.04, AXES), (0.2, 0.18, 0.06), 'iron', 1.15, 0.012)             # its shoe on the ledge of the pier's foot
         for z in np.linspace(z0 + 0.35, z1 - 0.2, 5):
             heap.box((rail + UP * z - EAST * 0.05, AXES), (0.08, 0.16, 0.12), 'iron', 1.1, 0.01)
-    torus(heap, from_axis(x, y, b.z1 + 0.07), EAST, UP, 0.07, 0.022, 'iron', 1.1, 12, 6)
 
 
 def rungs(heap, y, inn):
@@ -248,14 +254,31 @@ def rungs(heap, y, inn):
         bar(heap, from_axis(x - 0.2, face - inn * 0.17, z), from_axis(x + 0.2, face - inn * 0.17, z), 0.014, 'iron', 1.1, 5)
 
 
+def shafts(out):
+    """The middles of the winch's two shafts: the drum's, and over it the crank's. `out`: the way from the quay's pier to the land."""
+    k = W['winch']
+    c = from_axis(k['x'], spec.GATE_Y[1] + out * (H + k['out']), k['z'])
+    return c, c + np.array([0, out * 0.10, 0.47])
+
+
+def crank(heap, raised):
+    """The crank on the shaft of the small wheel, turned as far as the leaf is `raised`: the rope runs from the axle's drum to the winch's, whose wheel the small one turns (W winch gears)."""
+    k, out = W['winch'], -ends()[1][1]
+    pin = shafts(out)[1] + EAST * 0.56
+    v = k['rest'] + gate.axle_turn(raised) * k['drums'] * k['gears'][0] / k['gears'][1]
+    arm = pin + NORTH * out * 0.36 * math.cos(v) + UP * 0.36 * math.sin(v)
+    heap.box((pin, AXES), (0.06, 0.1, 0.1), 'iron', 1.2, 0.015)
+    flat_bar(heap, pin, arm, EAST, 0.055, 0.03, 1.2)
+    bar(heap, arm, arm + EAST * 0.27, 0.028, 'deck', 1.1, 8)
+
+
 def gate_winch(heap, y, inn):
-    """The winch at the foot of the quay's pier, on its landward side: two cheeks of iron bolted to the stone, between them the drum with its wheel, over it the shaft of the small wheel with the crank. Its
-    rope runs up the pier, over the edge of the cap to the axle, and from there to the axle of the mole's pier, so both sides of the grille rise as one."""
+    """The winch at the foot of the quay's pier, on its landward side: two cheeks of iron bolted to the stone, between them the drum with its wheel, over it the shaft of the small wheel, whose crank is `crank`'s. Its
+    rope runs up the pier, over the edge of the cap to the axle, and from there to the axle of the mole's pier, so both sides of the leaf rise as one."""
     k, z = W['winch'], W['wheel']['z']
     out = -inn
     face = y + out * H
-    c = from_axis(k['x'], face + out * k['out'], k['z'])
-    pin = c + np.array([0, out * 0.10, 0.47])
+    c, pin = shafts(out)
     for s in (-1, 1):
         x = k['x'] + s * 0.34
         wall = lambda h: from_axis(x, face + out * 0.05, k['z'] + h)
@@ -272,13 +295,9 @@ def gate_winch(heap, y, inn):
     bar(heap, c - EAST * 0.26, c + EAST * 0.16, 0.11, 'rope', 0.9, 14)
     for d in np.arange(-0.24, 0.16, 0.052):                                                      # the turns of the rope on the drum
         torus(heap, c + EAST * d, (1.0, 0.02, 0), UP, 0.12, 0.026, 'rope', 0.92 + 0.1 * (d > 0), 14, 5)
-    wheel(heap, c + EAST * 0.22, EAST, 0.36, 30, None)
-    wheel(heap, pin + EAST * 0.22, EAST, 0.08, 9, None)
+    wheel(heap, c + EAST * 0.22, EAST, 0.36, k['gears'][0], None)
+    wheel(heap, pin + EAST * 0.22, EAST, 0.08, k['gears'][1], None)
     bar(heap, pin - EAST * 0.4, pin + EAST * 0.56, 0.026, 'iron', 1.1, 8)
-    arm = pin + (0.56, out * 0.27, 0.24)                                                         # the crank, on the shaft of the small wheel, turned up and out
-    heap.box((pin + EAST * 0.56, AXES), (0.06, 0.1, 0.1), 'iron', 1.2, 0.015)
-    flat_bar(heap, pin + EAST * 0.56, arm, EAST, 0.055, 0.03, 1.2)
-    bar(heap, arm, arm + EAST * 0.27, 0.028, 'deck', 1.1, 8)
     lip, top, x = face + out * (G['cap']['over'] + 0.05), G['pier']['top'] + G['cap']['t'], k['line']
     near, far = (gate.axle_y(*e) for e in reversed(ends()))
     for d, up in ((-0.07, -0.14), (0.07, 0.14)):
@@ -337,7 +356,7 @@ def legs(heap, y, inn):
 
 
 def bow_girders(heap):
-    """The two girders from cap to cap, one on each side of the grille's way up, so no tie crosses it: a web of plate that bows upward, stiffened and riveted, between two flanges; on the sea side a walk of
+    """The two girders from cap to cap, one on each side of the leaf's way up, so no tie crosses it: a web of plate that bows upward, stiffened and riveted, between two flanges; on the sea side a walk of
     planks with a rail."""
     top, k = G['pier']['top'] + G['cap']['t'], W['girder']
     y0, y1 = spec.GATE_Y[0] + 0.6, spec.GATE_Y[1] - 0.6
@@ -399,23 +418,37 @@ def wing_stones(heap, rng):
             bar(heap, a + UP * z, b + UP * z, 0.02, 'iron', 1.05, 6)
 
 
+def drawn_of(heap):
+    """What a heap holds as triangles, normals, shades of the corners, family and tone of each, as quayside.quayside_of."""
+    tris, normals, dims, family, tone = heap.arrays()
+    return tris, normals, shade.own_shade(tris, normals, W['shade']) * dims, family, tone
+
+
 def seagate_of():
-    """The gate as triangles, normals, shades of the corners, family and tone of each, as quayside.quayside_of."""
+    """What of the gate stands still, as drawn_of gives it."""
     heap, rng = Heap(), seeded('the sea gate')
-    for (y, inn), weight in zip(ends(), gate.weights()):
+    for (y, inn), weight in zip(ends(), gate.weights(0.0)):
         gate_pier(heap, y, inn, rng)
         guide(heap, y, inn, W['guide_top'])
         legs(heap, y, inn)
-        hoist(heap, y, inn)
-        counterweight(heap, weight)
+        weight_rails(heap, weight)
     for p in light_spots():
         harbour_light(heap, p)
-    leaf(heap)
     bow_girders(heap)
     y, inn = ends()[1]
     staff(heap, y, inn)
     rungs(heap, y, inn)
     gate_winch(heap, y, inn)
     wing_stones(heap, rng)
-    tris, normals, dims, family, tone = heap.arrays()
-    return tris, normals, shade.own_shade(tris, normals, W['shade']) * dims, family, tone
+    return drawn_of(heap)
+
+
+def moving_of(raised):
+    """What of the gate moves, as drawn_of gives it, with the leaf `raised` over its sill: the leaf, the wheels on their axles, the chains, the counterweights and the crank."""
+    heap = Heap()
+    draw_leaf(heap, raised)
+    for (y, inn), weight in zip(ends(), gate.weights(raised)):
+        hoist(heap, y, inn, raised)
+        counterweight(heap, weight)
+    crank(heap, raised)
+    return drawn_of(heap)

@@ -29,7 +29,7 @@ from .plan import plan_of
 from .plants import plants_of
 
 # the moments of a box of a thing as prop states; one of fewer states names them, "evening+noon" (states_of)
-MOMENT = {"A": dlt.INTACT, "B": dlt.STORM, "AB": dlt.ALL_STATES, "noon": dlt.NOON, "evening": dlt.EVENING, "festival": dlt.FESTIVAL}
+MOMENT = {"A": dlt.INTACT, "B": dlt.STORM, "AB": dlt.ALL_STATES, "noon": dlt.NOON, "evening": dlt.EVENING, "festival": dlt.FESTIVAL, "mended": dlt.NIGHT_MENDED, "broken": dlt.NIGHT_BROKEN}
 ROOT = Path(__file__).resolve().parents[3]          # the repository: spec.ART names its files from there
 SEA_BED_Z = T.SEA_FLOOR    # the floor under the sea beyond the ring of the ground: the level of the sea bed of the ring
 
@@ -223,6 +223,10 @@ def of_the_night(out, mats, t, by_moment):
         m = M.Mesh()
         make(m)
         put(m, states, drawn_kind=dlt.SHELL)
+    for up, states in gate_places():
+        m = M.Mesh()
+        harbour.sea_gate_at(m, up)
+        put(m, states)
     for moment, m in by_moment.items():
         put(m, states_of(moment), dlt.SOLID)
     m, runs = M.Mesh(), []
@@ -354,7 +358,7 @@ def make_town(record=None):
     out.yaw, out.pitch = first_frame()
     out.plan = plan_of(t, V, kinds, is_rock)
     out.rules = rules.cooked()                                         # the rules of the day (docs/DESIGN.md 3.14), read by src/scene/Ledger.h
-    art_of(out, mats, [rock_art(rock, t["Hc"]), sculpted_art(skin), stone_art('island stairs', *stairs), stone_art('island quay', *quay[:5]), stone_art('lighthouse stair', *light), stone_art('sea gate', *sea_gate), *ferry_art()])
+    art_of(out, mats, [rock_art(rock, t["Hc"]), sculpted_art(skin), stone_art('island stairs', *stairs), stone_art('island quay', *quay[:5]), stone_art('lighthouse stair', *light), stone_art('sea gate', *sea_gate), *(stone_art('sea gate raised %.1f' % up, *seagate.moving_of(up), states) for up, states in gate_places()), *ferry_art()])
     of_the_night(out, mats, t, sh.by_moment)
     ferries(out, mats)                                                 # after the plan: the map on paper is the island's, without a ship
     plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()) + planting.borders(t, blds) + planting.falls(t) + planting.ledges(t))
@@ -480,13 +484,19 @@ def on_the_quay(t, blds, plan):
     return out
 
 
-def stone_art(name, tris, normals, sky, family, tones):
+def gate_places():
+    """[(how far the leaf of the sea gate is raised, the mask of the moments it is so in)] (spec.GATE_RAISED)."""
+    raised = spec.GATE_RAISED
+    return [(up, states_of("+".join(moment for moment in raised if raised[moment] == up))) for up in sorted(set(raised.values()))]
+
+
+def stone_art(name, tris, normals, sky, family, tones, states=dlt.ALL_STATES):
     """What is drawn stone by stone (parts/flights.py the stairs, parts/quayside.py the quay) as one piece of art on the ramp of shades, as the rocks are: one mesh for each stone and tone."""
     meshes = []
     for f, tone in np.unique(np.stack([family, np.rint(tones / 0.05)], 1), axis=0):
         own = (family == f) & (np.rint(tones / 0.05) == tone)
         role, colour = list(L.STONES.values())[int(f)]
-        meshes.append(on_the_ramp(tris[own], normals[own], sky[own], tuple(min(c * tone * 0.05, 1.0) for c in colour), M.ROLE_ID[role]))
+        meshes.append(on_the_ramp(tris[own], normals[own], sky[own], tuple(min(c * tone * 0.05, 1.0) for c in colour), M.ROLE_ID[role], states=states))
     return (name, meshes, RAMP_MAP)
 
 

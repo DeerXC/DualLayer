@@ -1080,6 +1080,8 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - One set of furniture for every room, drawn by the generator and by Blender from one function (2026-12-30, DESIGN 6.9, `tools/map/island/furniture.py`, `art/harbour/furnish.py`).
 - Every room that is entered laid out again round one thing: the cottage, the lighthouse, the office and the radio room, the lock keeper's hut, the market hall, the church and the foot of its tower (2026-12-30, DESIGN 9, The rooms).
 - The ground no longer comes up through the floor of the cottage (2026-12-30, `world.clear_cottage`).
+- An art mesh can be in one of the two storm nights: version 37 of the town file (2026-12-30, ARCHITECTURE, `src/scene/TownBake.h`).
+- The sea gate has a leaf of planks in place of its grille and stands by the hour: open at noon, let down by two metres from the evening on, shut in the night of a mended aerial (2026-12-30, DESIGN 7.13, `spec.GATE_RAISED`).
 
 ## m1-models (done, 2026-11-17)
 

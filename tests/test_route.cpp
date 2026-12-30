@@ -1254,13 +1254,26 @@ bool Gallery(const std::vector<Find>& finds, Vec3& at)
     return false;
 }
 
-/// A polygon of noon alone: the day ferry's (docs/DESIGN.md 5.1), the one thing of the town with that mask.
-bool OfNoonAlone(const town::Polygon& p)
+/// A polygon of what moves of the sea gate (docs/DESIGN.md 7.13): its leaf over the water between the two piers, and the counterweights on their faces.
+/// KEEP IN SYNC: SEA_GATE_X, GATE_Y and SEA_GATE in tools/map/island/spec.py.
+bool OfTheGate(const town::TownData& t, const town::Polygon& p)
 {
-    return p.states == dl::scene::kNoon;
+    bool inside = p.kind == town::Kind::Collider && p.states != dl::scene::kAllStates;
+    for (int k = 0; k < p.count; ++k)
+    {
+        const Vec3& v = t.vertices[p.first + static_cast<std::uint32_t>(k)];
+        inside = inside && v.x > -27.3f && v.x < -25.2f && v.z > -39.75f && v.z < -30.45f;
+    }
+    return inside;
 }
 
-/// True when no body gets onto what is solid at noon alone: from every other solid of noon that rises over the water it is farther than the
+/// A polygon of the day ferry (docs/DESIGN.md 5.1): of noon alone, as but the sea gate's are.
+bool OfTheDayFerry(const town::TownData& t, const town::Polygon& p)
+{
+    return p.states == dl::scene::kNoon && !OfTheGate(t, p);
+}
+
+/// True when no body gets onto the day ferry: from every other solid of noon that rises over the water it is farther than the
 /// furthest run off an edge and the 0.5 m of a closed gap (docs/DESIGN.md 11), measured between the boxes of the polygons on the plan, which is
 /// never more than between the polygons.
 bool NoonOutOfReach(const town::TownData& t)
@@ -1294,7 +1307,7 @@ bool NoonOutOfReach(const town::TownData& t)
         const bool solid = p.kind == town::Kind::Solid || p.kind == town::Kind::Terrain || p.kind == town::Kind::Collider;
         if (solid && (p.states & dl::scene::kNoon) != 0u) // the same ship lies at the mole in the festival night
         {
-            (OfNoonAlone(p) ? ship : base).push_back(box(p));
+            (OfTheDayFerry(t, p) ? ship : base).push_back(box(p));
         }
     }
     constexpr float kDrop = 0.5f; // UNITS: metres: the parapet of the mole, the highest take-off there, is 0.4 m over the ferry's bulwark
@@ -1315,7 +1328,8 @@ bool NoonOutOfReach(const town::TownData& t)
 }
 
 /// True when noon is the evening's copy: every polygon, way and box of a thing is in noon exactly when it is in the evening. The flood of the evening
-/// is then noon's too. The day ferry is left out (NoonOutOfReach: it changes no way). The aerial is left out: it is straight at noon and bent in the evening (docs/DESIGN.md 8.8), and its foot, all that a
+/// is then noon's too. The day ferry is left out (NoonOutOfReach: it changes no way), and so is
+/// what moves of the sea gate: the leaf is over water in both, and at noon a weight hangs before its pier at the closed end of the mole. The aerial is left out: it is straight at noon and bent in the evening (docs/DESIGN.md 8.8), and its foot, all that a
 /// body meets on the 6 m of the quay, stands in the same place.
 bool NoonIsEvening(const town::TownData& t)
 {
@@ -1324,7 +1338,7 @@ bool NoonIsEvening(const town::TownData& t)
     for (const town::Polygon& p : t.polygons)
     {
         const bool sail = dl::scene::SailOf(p.states) != 0u && p.kind == town::Kind::Overlay; // a look of the sail is drawn and stops no body
-        ok = ok && (OfNoonAlone(p) || sail || same(p.states));
+        ok = ok && (OfTheDayFerry(t, p) || OfTheGate(t, p) || sail || same(p.states));
     }
     for (const town::Street& w : t.streets)
     {

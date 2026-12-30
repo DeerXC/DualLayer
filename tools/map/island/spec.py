@@ -764,18 +764,24 @@ HUT = dict(c=(SEA_GATE_X, -23.0), w=5.0, d=4.4, floor=1.6, wall=0.4, wall_h=3.0,
                      post=(-1.3, 0.3, 1.15, 0.15), staff=(0.95, 1.0, 0.2)))
 GATE_STAND = (-23.4, -27.2)                              # where a body stands to look at the sea gate, on the west quay
 GATE_Y = (-39.6, -30.6)                                  # the two piers of the sea gate (centres)
-# The sea gate (solids/gate.py), shut: two square stone piers, the portcullis down between them, a counterweight on each pier's harbour face (+x). pier: half side, foot, top; cap: proud of the pier,
-# thick; portcullis: half thickness, its gap to each pier, its bottom and top; weight: half size (along y, across x, tall), its top.
-SEA_GATE = dict(pier=dict(half=1.2, base=-0.6, top=7.0), cap=dict(over=0.25, t=0.4), portcullis=dict(half=0.15, gap=0.1, z=(-0.6, 5.0)), weight=dict(half=(0.35, 0.25, 0.6), top=6.6))
+# The sea gate (solids/gate.py): two square stone piers, the leaf between them, a counterweight on each pier's harbour face (+x). pier: half side, foot, top; cap: proud of the pier, thick; leaf: half
+# thickness, its gap to each pier, its bottom and top while it is down; weight: half size (along y, across x, tall), its top then.
+SEA_GATE = dict(pier=dict(half=1.2, base=-0.6, top=7.0), cap=dict(over=0.25, t=0.4), leaf=dict(half=0.15, gap=0.1, z=(-0.6, 2.3)), weight=dict(half=(0.35, 0.25, 0.6), top=6.6))
+# UNITS: metres: how far the leaf is raised in each moment (the prop states of town/__init__.py MOMENT): open by day; let down by two metres from the evening on, when the wind has risen, since a boat still out
+# has to come under it, her mast laid down; so it hangs in the night too when no warning came (`broken`), and it is down when one closed the harbour (`mended`). TUNE: the evening's, by the pictures from the quay: 2.9 laid its foot along the
+# horizon.
+GATE_RAISED = dict(noon=5.6, evening=3.5, festival=3.5, broken=3.5, mended=0.0)
 # What is drawn on them (parts/seagate.py). The `stone`: courses, wider by `foot_out` below `foot`, a `string` course, corner stones long one way and then the other (`quoin`), how far the weed's line
-# strays (`wet`), the tone by the height (`damp`). The `leaf`: the heights of its rails, its round bars. The axle of a pier lies at `wheel` z: the wheel that lifts the leaf turns beside its plane, at `x`,
-# so the leaf can `rise` past it between the girders; the wheel of the `weight` is smaller, so the weight falls less and stops over the mole. `frames`: the x of the legs that carry the axle.
-# The `winch` on the landward side of the quay's pier and the x of its `line`. The `light` on each cap, from the pier's middle (x, away from the opening). The `girder`: how high at its ends and in the
+# strays (`wet`), the tone by the height (`damp`). The `leaf`, heights over its foot: how thick and how high
+# its `planks` are, the `beams` across them and how high each is, the `posts` (parts of its length), the height `held` by the chains, the seal under it, and the `tide` up to which it is dark. The axle of a pier lies at `wheel` z: the wheel that lifts the leaf turns beside its plane, at `x`,
+# so the leaf can rise past it between the girders; the wheel of the `weight` is smaller, so the weight falls less and stops over the mole. `frames`: the x of the legs that carry the axle.
+# The `winch` on the landward side of the quay's pier, the x of its `line`,
+# the teeth of its two `gears`, the radius of the axle's drum over its own (`drums`) and the angle of its crank while the leaf is down (`rest`). The `light` on each cap, from the pier's middle (x, away from the opening). The `girder`: how high at its ends and in the
 # middle, the planks of its `walk`. The `wing`: the stones between this pier and the quay (x0, x1, y0, y1) and the lines of its rail.
 GATE_WORK = dict(stone=dict(foot=1.55, foot_out=0.10, course=(0.36, 0.48), string=5.55, string_t=0.2, quoin=(0.62, 0.40), proud=0.035, long=(0.5, 0.85), relief=(0.008, 0.028), other=0.22,
                             wet=(-0.3, 0.35), damp=((0.3, 1.2, 2.6, 5.5), (0.80, 0.86, 1.0, 1.05))),
-                 staff=dict(y=0.95, z=(-0.3, 3.2)), leaf=dict(rails=(1.35, 3.1), bars=13, r=0.042), chain=dict(pitch=0.15, wide=0.042, r=0.016),
-                 rise=5.6, wheel=dict(z=8.95, lift=dict(x=0.33, r=0.85), weight=0.55), frames=(0.60, 1.10), guide_top=7.95, weight_rail=(1.62, 6.95), rungs=dict(x=-0.72, z=2.3), winch=dict(x=0.72, out=0.34, z=1.95, line=0.85),
+                 staff=dict(y=0.95, z=(-0.3, 3.2)), leaf=dict(planks=dict(t=0.15, high=0.36), beams=(0.42, 1.42, 2.62), beam=0.2, posts=(0.25, 0.5, 0.75), held=2.35, seal=0.07, tide=(0.75, 0.10)), chain=dict(pitch=0.15, wide=0.042, r=0.016),
+                 wheel=dict(z=8.95, lift=dict(x=0.33, r=0.85), weight=0.55), frames=(0.60, 1.10), guide_top=7.95, weight_rail=(1.62, 6.95), rungs=dict(x=-0.72, z=2.3), winch=dict(x=0.72, out=0.34, z=1.95, line=0.85, gears=(30, 9), drums=1.08, rest=0.73),
                  light=dict(post=0.75, glass=0.3, at=(-0.95, 0.95)),
                  girder=dict(x=0.80, panels=7, end=0.42, mid=0.86, walk=0.62),
                  wing=dict(rail=0.95, floor=((-25.78, -23.95, -31.2, -28.3), (-28.25, -25.78, -29.38, -28.3)), lines=(((-23.98, -31.1), (-23.98, -28.35)), ((-23.98, -28.35), (-28.2, -28.35)))),
@@ -795,7 +801,7 @@ OVERLOOKS = [
 
 # --- what waits at a dead end (DESIGN 7.3, 7.7, 7.10)
 REWARD = {
-    'quay_w': "the lock keeper's hut and the shut sea gate",
+    'quay_w': "the lock keeper's hut and the sea gate",
     'pier': "the fair's boats along the pier, a net half mended (a story)",
     'slip': 'the old cradle and the fair\'s crates at the slip head (a story)',
     'hallin': 'the market hall inside: ledgers on the counter (a story)',

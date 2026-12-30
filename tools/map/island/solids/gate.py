@@ -1,5 +1,5 @@
-"""The sea gate's solids (DESIGN 8.8; spec.SEA_GATE), the gate shut: two square stone piers with their caps, the girders between the caps, the portcullis
-down across the opening, the two counterweights that pull it up, the stones between the quay's pier and the quay, and the rail before the winch.
+"""The sea gate's solids (DESIGN 8.8; spec.SEA_GATE), two square stone piers with their caps, the girders between the caps, the leaf
+across the opening and the two counterweights that pull it up, each where it is in a moment (spec.GATE_RAISED), the stones between the quay's pier and the quay, and the rail before the winch.
 
 parts/harbour.py emits them as colliders (sea_gate); parts/seagate.py draws its stones and iron on the same numbers. The opening runs along y between the piers
 (spec.GATE_Y); "in" is toward the harbour (+x), where the weights hang, so that the player on the quay sees what lifts the gate.
@@ -31,23 +31,29 @@ def girders():
     return [Block("iron", "girder", X + s * k["x"] - 0.1, X + s * k["x"] + 0.1, Y0 + h, Y1 - h, z, z + k["end"]) for s in (-1, 1)]
 
 
-def portcullis_down():
-    """The portcullis down across the opening, a gap from each pier."""
-    q, h = G["portcullis"], G["pier"]["half"]
-    return Block("iron", "portcullis", X - q["half"], X + q["half"], Y0 + h + q["gap"], Y1 - h - q["gap"], q["z"][0], q["z"][1])
+def leaf(raised):
+    """The leaf across the opening, a gap from each pier, `raised` over its place when it is down."""
+    q, h = G["leaf"], G["pier"]["half"]
+    return Block("wood", "leaf", X - q["half"], X + q["half"], Y0 + h + q["gap"], Y1 - h - q["gap"], q["z"][0] + raised, q["z"][1] + raised)
 
 
 def axle_y(y, inn):
-    """Where the axle of a pier lies: the chain that falls from its large wheel holds the grille 0.4 m inside its edge."""
-    return y + inn * (G["pier"]["half"] + G["portcullis"]["gap"] + 0.4 - spec.GATE_WORK["wheel"]["lift"]["r"])
+    """Where the axle of a pier lies: the chain that falls from its large wheel holds the leaf 0.4 m inside its edge."""
+    return y + inn * (G["pier"]["half"] + G["leaf"]["gap"] + 0.4 - spec.GATE_WORK["wheel"]["lift"]["r"])
 
 
-def weights():
-    """The two counterweights, each before its pier's harbour face under the far side of its small wheel, high while the gate is down."""
+def weights(raised):
+    """The two counterweights, each before its pier's harbour face under the far side of its small wheel: high while the leaf is down, and lower by less than it is `raised`."""
     w = G["weight"]
+    top = w["top"] - axle_turn(raised) * spec.GATE_WORK["wheel"]["weight"]
     x, r = weight_x(), spec.GATE_WORK["wheel"]["weight"]
-    return [Block("iron", "weight", x - w["half"][1], x + w["half"][1], y - w["half"][0], y + w["half"][0], w["top"] - 2 * w["half"][2], w["top"])
+    return [Block("iron", "weight", x - w["half"][1], x + w["half"][1], y - w["half"][0], y + w["half"][0], top - 2 * w["half"][2], top)
             for y in (axle_y(Y0, 1) - r, axle_y(Y1, -1) + r)]
+
+
+def axle_turn(raised):
+    """The angle by which the axles have turned for the leaf to be `raised`: both wheels sit on them."""
+    return raised / spec.GATE_WORK["wheel"]["lift"]["r"]
 
 
 def weight_x():

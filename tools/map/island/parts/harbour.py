@@ -1,5 +1,5 @@
 """The harbour: the pier, the gangway to the mole, the bollards, the slipway and its crane, the mole, the boats, the lamps of the quay and the lights of the
-town; the sea gate, shut; the harbour office and the lock keeper's hut, the two rooms of the harbour that are walked (docs/DESIGN.md 8.8).
+town; the sea gate; the harbour office and the lock keeper's hut, the two rooms of the harbour that are walked (docs/DESIGN.md 8.8).
 """
 import math
 import numpy as np
@@ -133,13 +133,21 @@ def pier_and_harbour(mesh, skip_bollards=()):
 
 
 def sea_gate(mesh):
-    """What stops a body of the sea gate (solids/gate.py), whose stones and iron are parts/seagate.py's: the two piers with their caps, the girders between them, the grille down across the opening, the
-    two counterweights, the stones between the quay's pier and the quay, and the rail before the winch."""
+    """What stops a body of the sea gate (solids/gate.py), whose stones and iron are parts/seagate.py's: the two piers with their caps, the girders between them, the stones between the quay's pier and the quay, and the rail before the winch; what moves is sea_gate_at's."""
     with mesh.part('stone'):
         for b in gate.piers() + gate.wing():
             emit_block(mesh, b, STONE_B)
     with mesh.part('iron'):
-        for b in gate.girders() + [gate.portcullis_down()] + gate.weights() + gate.winch_rail():
+        for b in gate.girders() + gate.winch_rail():
+            emit_block(mesh, b, P['dark'])
+
+
+def sea_gate_at(mesh, raised):
+    """What of the sea gate moves, as bodies: the leaf `raised` over its sill and the two counterweights. The leaf's goes on up to the top of the piers: down, its edge lies 0.7 m
+    over the mole, and a body that leaps onto it would walk over the harbour's mouth."""
+    leaf = gate.leaf(raised)
+    with mesh.part('iron'), mesh.collider():
+        for b in [leaf._replace(z1=max(leaf.z1, spec.SEA_GATE['pier']['top'])), *gate.weights(raised)]:
             emit_block(mesh, b, P['dark'])
 
 
