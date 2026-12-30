@@ -860,7 +860,7 @@ Made: the trees, the shrubs, the grass, the flowers and the climbers, in the win
 - A blade has the colour and the light of the ground at its root (`SurfaceShade`), and its tip is lighter and a little yellower. So grass and ground are one mass, dry where the ground is dry, and the lift of the tips fades as a blade gets thinner on the picture: from the lighthouse the ground keeps its calm fields. The lift follows the light: the moon, which is blue, gives a third of it and none of the yellow, and in the shade a tip is lifted more, since dark blades before a pale wall read as a comb. Rejected: a green of its own, whose tufts would stand on the ground as stickers.
 - Along an earth path the roots go a little over the edge of the green and the blades lean out over it, so grass breaks the drawn line. Nothing grows on paving, stairs, before a door or round a find.
 - Nothing grows between the slabs of the market square in any state. Rejected: tufts in its joints in the storm night, a sign that no one sweeps, because the storm is three hours old and not three months.
-- Grass bends in the same wind as the trees and lies down round the legs of the walker. It casts no shadow: a texel of the map is wider than a blade.
+- Grass bends in the same wind as the trees, and pressed over by a gust it shows its flat side and is a little lighter, so the gust is a band that runs up a slope; it lies down round the legs of the walker. It casts no shadow: a texel of the map is wider than a blade.
 
 #### Flowers and climbers
 

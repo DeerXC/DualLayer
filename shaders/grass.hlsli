@@ -18,6 +18,7 @@
 #define GRASS_RADIUS 0.25
 #define GRASS_LIGHT 0.34      // the tip is this much lighter than the root
 #define GRASS_TONE 0.10       // ... and this much more or less by its clump
+#define GRASS_SHEEN 0.35      // ... and this much in a gust: with 0.45 the grass pulsed more than it bent. TUNE: 0.2 .. 0.45
 #define GRASS_DARK 0.06       // the root is this much darker than the ground: the tuft stands on it
 #define GRASS_SUN float3(1.06, 1.0, 0.80) // the hue of the tip: toward yellow
 #define GRASS_EAR float3(1.32, 1.18, 1.00) // the ears: dry straw over the green
@@ -84,8 +85,9 @@ float2 GrassBend(VSGrassIn input, bool ear, float4 a, float2 clumpWay, float2 ou
 }
 
 // The light of a corner `along` of the way up a blade, from the light `shaded` of the ground at its root: lighter and yellower toward the tip, and with the sun that comes
-// through a tip seen against it. `sun`: what the shadows leave of it, `calm`: 0 where a blade is too thin for a tone of its own, `clump`: how light its clump is.
-float3 GrassTipLight(float3 shaded, float3 albedo, float sun, float along, float calm, float clump, bool ear, float3 root)
+// through a tip seen against it. `sun`: what the shadows leave of it, `calm`: 0 where a blade is too thin for a tone of its own, `clump`: how light its clump is,
+// `gust`: how much of a gust lies on it, 0 .. 1: grass that is pressed over shows its flat side to the sky, and that is what is seen of a gust from afar.
+float3 GrassTipLight(float3 shaded, float3 albedo, float sun, float along, float calm, float clump, float gust, bool ear, float3 root)
 {
     const float up = along * along * (3.0 - 2.0 * along);
     const float tip = up * calm;
@@ -93,7 +95,7 @@ float3 GrassTipLight(float3 shaded, float3 albedo, float sun, float along, float
     const float3 l = normalize(toLight);
     const float against = saturate(-dot(normalize(float3(v.x, 0.0, v.z)), normalize(float3(l.x, 1.0e-4, l.z)))) * (1.0 - smoothstep(0.5, 0.9, l.y));
     const float warm = saturate(6.0 * (1.0 - lightColor.b / max(lightColor.r, 1.0e-4))); // 1 the sun, 0 the moon
-    const float bright = tip * (GRASS_LIGHT + GRASS_TONE * clump) + along * GRASS_SHADE * (1.0 - sun) * warm;
+    const float bright = tip * (GRASS_LIGHT + GRASS_TONE * clump) + up * GRASS_SHEEN * gust * (0.4 + 0.6 * calm) + along * GRASS_SHADE * (1.0 - sun) * warm;
     const float3 lift = (1.0 + bright * lerp(GRASS_MOONLIT, 1.0, warm)) * lerp(float3(1.0, 1.0, 1.0), GRASS_SUN, tip * warm) * (1.0 - GRASS_DARK * (1.0 - along) * calm);
     const float3 straw = lerp(float3(1.0, 1.0, 1.0), GRASS_EAR, ear ? calm * along * warm : 0.0);
     float3 light = shaded + min(shaded, GRASS_SUNLIT * albedo) * (lift * straw - 1.0);
@@ -147,7 +149,7 @@ VSGrassOut VSGrass(VSGrassIn input, uint id : SV_VertexID)
     }
     float sun;
     const float3 shaded = SurfaceShade(s, sun);
-    float3 light = GrassTipLight(shaded, s.albedo, sun, along, calm, input.normal.w, ear, root);
+    float3 light = GrassTipLight(shaded, s.albedo, sun, along, calm, input.normal.w, WindGust(root.x, root.z, time, waterGlow.z) * smoothstep(0.1, 0.3, gradeMoment.y), ear, root);
     if ((int)(gradeParams.z + 0.5) == 3) // (the debug view of the shadow)
     {
         light = float3(sun, sun, sun);
