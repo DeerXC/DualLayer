@@ -37,7 +37,7 @@ def materials():
     key = "hall_A"
     return dict(paint=kit.flat("paint", kit.PAINT), casing=kit.flat("casing", kit.PAINT), glass=kit.flat("glass", kit.GLASS),
                 stone=kit.flat("stone", kit.STONE), iron=kit.flat("iron", kit.IRON), iron_grey=kit.flat("iron_grey", kit.IRON_GREY),
-                pot=kit.flat("pot", kit.POT),
+                pot=kit.flat("pot", kit.POT), cheek=kit.flat("stone_hall_cheek", (0.80, 0.74, 0.64)),      # the stone of the lanes' walls, across from which it stands
                 step=kit.flat("step", kit.STEP), step_nose=kit.flat("step_nose", kit.STEP_NOSE),
                 wash=kit.flat("wash_" + key, WASH), tone=kit.flat("wash_tone_" + key, kit.lighter(WASH)),
                 trim=kit.flat("trim_" + key, TRIM), door=kit.flat("door_" + key, TRIM), base=kit.flat("base_" + key, kit.BASE),
@@ -432,8 +432,8 @@ def stair(b, Mm, h):
         bm.faces.new((far[k], far[k + 1], foot[k + 1], foot[k]))
     for s in (-1, 1):
         u = su + s * 1.15
-        b.box(Mm["stone"], u - 0.15, u + 0.15, v0 - 0.2, v1 + 0.2, z0 - 1.5, z1 + 1.0)
-        b.box(Mm["tone"], u - 0.2, u + 0.2, v0 - 0.25, v1 + 0.25, z1 + 1.0, z1 + 1.08)
+        b.box(Mm["cheek"], u - 0.15, u + 0.15, v0 - 0.2, v1 + 0.2, z0 - 1.5, z1 + 1.0)
+        b.box(Mm["cheek"], u - 0.2, u + 0.2, v0 - 0.25, v1 + 0.25, z1 + 1.0, z1 + 1.08)
 
 
 def build():
