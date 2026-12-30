@@ -13,11 +13,11 @@ from island import spec
 
 BS = spec.BELLSTAIR
 
-RUBBLE = ((0.50, 0.46, 0.40), (0.44, 0.41, 0.37), (0.56, 0.52, 0.46))
+RUBBLE = ((0.72, 0.66, 0.57), (0.67, 0.62, 0.53), (0.77, 0.71, 0.61))      # the stone of the island's walls: darker, it read as slate beside them
 
 
 def materials():
-    return dict(rub=[kit.flat("rubble_cellar%d" % k, c) for k, c in enumerate(RUBBLE)], mortar=kit.flat("rubble_mortar", (0.30, 0.28, 0.26)),
+    return dict(rub=[kit.flat("rubble_cellar%d" % k, c) for k, c in enumerate(RUBBLE)], mortar=kit.flat("rubble_mortar", (0.48, 0.43, 0.36)),
                 beam=kit.flat("timber_cellar_A", (0.36, 0.28, 0.20)), boards=kit.flat("boards_cellar_A", (0.50, 0.40, 0.30)), crate=kit.flat("crate_cellar", kit.CRATE),
                 crate_band=kit.flat("crate_cellar_band", (0.40, 0.30, 0.20)),
                 grass=kit.flat("ground_cellar_mound", (0.40, 0.46, 0.28)))
