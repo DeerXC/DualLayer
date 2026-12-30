@@ -175,7 +175,9 @@ def shade_cloth(mesh, corners, sag, colours):
         p = (c[0] * (1 - across) + c[1] * across) * (1 - t) + (c[3] * (1 - across) + c[2] * across) * t
         p[2] -= sag * 4 * t * (1 - t) * (0.6 + 0.4 * 4 * s * (1 - s))
         return tuple(p)
-    with mesh.part('cloth', False):
+    out = np.array([c[1][1] - c[0][1], c[0][0] - c[1][0]]) / np.linalg.norm((c[1] - c[0])[:2])   # square to the walls, which are parallel
+    a, b = c[0], np.r_[c[0][:2] + out * ((c[3] - c[0])[:2] @ out), c[3][2]]               # it swings as a hammock does, about the line from wall to wall: the more, the lower it hangs
+    with mesh.part('cloth', False), mesh.hung(CLOTH, (-out[1], out[0]), below(a, b)):
         for i in range(n):
             for j in range(n):
                 mesh.quad(point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1), colours[i // 2 % 2], 0, 0.7)
