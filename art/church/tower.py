@@ -6,7 +6,7 @@ pyramid of terracotta that flares at its foot, a dormer on each side, an iron cr
 
 Inside, picture-book as the hut's: a floor of flags (the tally is a prop of the finds), oak landings in
 the corners and flights of steps along the walls round the open well, an iron rail on its open side, up to the belfry's floor and its bell, bronze
-on an oak headstock, its clapper hanging inside.
+on an oak headstock, its clapper hanging inside; its rope down the middle of the well to where the ringer stands (DESIGN 9, The rooms).
 
 The fair's evening: the door open, the bell bronze.
 """
@@ -15,7 +15,9 @@ import random
 
 from mathutils import Matrix, Vector
 
+import furnish
 import kit
+from island import furniture as F
 from island import spec
 from island.parts import tower as TP
 from island.solids import church as CH
@@ -26,6 +28,8 @@ CX, CY = TS.CX, TS.CY
 XA, XB, YA, YB, TH, W = TS.XA, TS.XB, TS.YA, TS.YB, TS.TH, TS.W
 EAVE = spec.CHURCH_FLOOR + T["top"]
 FLOOR = spec.CHURCH_Z
+ROPE, COAT = (0.70, 0.62, 0.46), (0.28, 0.34, 0.42)
+GRIP = ((0.68, 0.24, 0.20), (0.88, 0.84, 0.74), (0.24, 0.36, 0.52))      # the wool round the rope
 B = dict(c=spec.BELL_TOWER, w=W)                                   # the plan's building, as parts/tower.py takes it
 SP = spec.SPIRE
 # the foot of the middle string course, between two slits of the stair
@@ -41,7 +45,7 @@ DRESSED = (0.86, 0.78, 0.66)
 ROOF = (0.68, 0.40, 0.30)
 OAK = (0.44, 0.32, 0.22)
 BELL = (0.66, 0.46, 0.22)         # bronze
-FLAGS = ((0.62, 0.58, 0.52), (0.54, 0.50, 0.46))
+FLAG = (0.64, 0.58, 0.46)          # one warm stone: in two tones the floor was a board of squares and the strongest thing of the room
 
 
 def materials():
@@ -54,7 +58,7 @@ def materials():
                                         kit.lighter(STONE, 0.24)))],
                 shutter=kit.flat("timber_tower_dark_A", tuple(0.6 * c for c in OAK)),
                 joint=kit.flat("stone_tower_joint_A", tuple(0.92 * c for c in STONE), both=True),
-                flag0=kit.flat("stone_tower_flag0", FLAGS[0]), flag1=kit.flat("stone_tower_flag1", FLAGS[1]))
+                flag=kit.flat("stone_tower_flag", FLAG))
 
 
 def faces():
@@ -219,8 +223,7 @@ def door(b, Mm):
     for x0, x1 in ((d0 - 0.18, d0), (d1, d1 + 0.18)):
         b.box(Mm["dressed"], x0, x1, YA - 0.05, YA + 0.01, FLOOR, zd)
     b.box(Mm["dressed"], d0 - 0.25, d1 + 0.25, YA - 0.07, YA + 0.01, zd, zd + 0.3)
-    w = d1 - d0
-    b.box(Mm["door"], d0, d0 + 0.05, YA + TH, YA + TH + w, FLOOR + 0.02, zd - 0.05)
+    b.box(Mm["door"], d1 + 0.03, d1 + 0.03 + d1 - d0, YA + TH + 0.02, YA + TH + 0.07, FLOOR + 0.02, zd - 0.05)      # folded back on the wall under the landing: square to it, it hid the stair
 
 
 def spire(b, Mm):
@@ -274,9 +277,10 @@ def spire(b, Mm):
 def inside(b, Mm):
     """The flags of the ground room, the landings and the flights of steps with a rail on the well's side, the belfry's floor and parapets."""
     x0, x1, y0, y1 = TP.interior(B)
+    b.box(Mm["joint"], x0, x1, y0, y1, FLOOR - 0.02, FLOOR + 0.004)               # (what a joint between two flags shows)
     for i in range(4):
         for j in range(4):
-            b.box(Mm["flag0"] if (i + j) % 2 == 0 else Mm["flag1"], x0 + i + 0.01, x0 + i + 0.99, y0 + j + 0.01, y0 + j + 0.99, FLOOR + 0.001, FLOOR + 0.012)
+            b.box(Mm["flag"], x0 + i + 0.01, x0 + i + 0.99, y0 + j + 0.01, y0 + j + 0.99, FLOOR + 0.001, FLOOR + 0.012)
     L, wd, th = T["landing"], T["stair_w"], 0.45
     for k in range(T["flights"] + 1):
         x, y = TP.landing_xy(B, k)
@@ -322,6 +326,20 @@ def inside(b, Mm):
         b.box(Mm["oak"], a0, a1, b0, b1, zt, zt + 0.95)
 
 
+def ringer(b):
+    """Where the bell is rung from: the rope down the middle of the well with its striped grip, and the ringer's coat on the west wall. Returns the materials to draw smooth."""
+    pen = furnish.Pen(b, "ringer", (CX, CY, FLOOR))
+    top = TP.landing_z(T["flights"]) - 0.4 - FLOOR
+    pen.bar("cloth", (0.0, 0.0, 0.95), (0.0, 0.0, top), 0.016, ROPE, n=10)
+    for k, colour in enumerate(GRIP * 2):                                     # the woollen grip: a hand's width of each colour
+        low = 1.25 + 0.13 * k
+        pen.lathe("trim", 0.0, 0.0, ((0.034, low), (0.043, low + 0.03), (0.043, low + 0.10), (0.034, low + 0.13)), colour, n=16)
+    hung = pen.sub(XA + TH - CX, 0.35, 1.75, math.pi / 2)
+    F.pegs(hung, ((-0.42, 0.0), (0.0, 0.0), (0.42, 0.0)))
+    F.coat(hung.sub(0.42, -0.05, 0.0), 1.05, 0.48, COAT)
+    return furnish.round_names(pen)
+
+
 def bell(b, Mm):
     """The bell on its headstock under the beam: a bronze profile turned from its crown to its lip, the clapper inside."""
     zt = TP.landing_z(T["flights"])
@@ -357,4 +375,5 @@ def build_belfry():
     b = kit.Builder(Matrix.Identity(4))
     inside(b, Mm)
     bell(b, Mm)
-    b.objects("belfry_A")
+    smooth = ringer(b)
+    b.objects("belfry_A", smooth=smooth)

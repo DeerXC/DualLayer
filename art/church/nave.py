@@ -16,7 +16,9 @@ import random
 
 from mathutils import Matrix, Vector
 
+import furnish
 import kit
+from island import furniture as F
 from island import spec
 from island.solids import church as CH
 
@@ -51,7 +53,8 @@ DADO = (0.78, 0.62, 0.40)
 DRESSED = (0.80, 0.76, 0.68)
 ROOF = (0.68, 0.42, 0.32)
 OAK = (0.42, 0.31, 0.22)
-FLAGS = ((0.64, 0.61, 0.56), (0.55, 0.52, 0.48))
+FLAGS = ((0.64, 0.60, 0.52), (0.59, 0.55, 0.47))
+RUNNER = ((0.46, 0.20, 0.18), (0.74, 0.62, 0.40))              # its field, its border
 NICHE, STAR = (0.30, 0.42, 0.66), (0.94, 0.78, 0.38)
 LEAD = (0.24, 0.24, 0.27)
 LEAF = (0.36, 0.45, 0.37)                                          # the leaves of the door: the green of kit.DOOR two steps lighter, since they stand open in the room, where no sun comes
@@ -353,6 +356,8 @@ def nave_inside(b, Mm, rng):
             j += 1
         x += 1.0
         i += 1
+    pen = furnish.Pen(b, "church", (0.5 * (spec.PEWS["rows"][0] + spec.PEWS["rows"][-1]), 0.5 * sum(spec.PEWS["aisle"]), PAD + 0.03))
+    F.rug(pen, spec.PEWS["rows"][-1] - spec.PEWS["rows"][0] + 2.0, 1.05, *RUNNER)      # the runner up the aisle: it leads the eye to the altar
     a = APSE                                                                   # the niche: its back painted blue, gold stars in rows on it, a moulding round it
     xn = X0 + TH - a["deep"] + 0.004
     r, z0, spring = a["half"], PAD + a["foot"], PAD + a["spring"]
