@@ -720,25 +720,19 @@ OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
               # what tells the office from a house (only drawn): the lookout over the front eave with its signal lamp (x and depth of its middle; half its side; its floor, its
               # eave and the point of its roof over the eave of the house): on the ridge it was hidden from the quay by the roof, and the round shield with the anchor on the front (x, its middle over the upper floor, radius)
               lookout=dict(x=4.5, v=1.05, half=0.85, floor=1.7, eave=3.1, point=4.3), shield=dict(x=0.5, z=1.7, r=0.47),
-              # the north wall holds the bank under the lane (its ground is 7.2 m over the quay), so it has no window: three shelves of ledgers on each floor (their
-              # middles from the middle of the house; wide, deep; the boards of each; per floor over its floor: from, high, how far cut into the wall: below, the earth of the
-              # bank reaches to 0.07 m behind the wall's inner face, and they hang on it)
-              shelves=dict(at=(-3.0, 0.0, 3.0), wide=1.0, deep=0.26, boards=3, floors=((0.0, 0.9, 1.6, 0.0), (4.0, 0.9, 1.5, 0.26))),
+              # the north wall holds the bank under the lane (its ground is 7.2 m over the quay), so it has no window
               desk=(-0.4, 1.2, 1.8, 2.8), desk_h=0.9,     # x0, x1, depth from the south wall (y0, y1)
               # the two rooms (DESIGN 8.8; solids/office.py rooms(), art/harbour/office.py): blocks that stop the body as (x from, to; depth from the front's
-              # face y0, from, to; top over the room's floor), and the lamp of each as (x, depth, height over the floor; harbour.town_lamps). The ground
-              # floor of A: the stove, a tall shelf on the west wall, the lamp lit over the desk. The upper room: the
-              # harbourmaster's table, a press on the north wall, two chests of
-              # records on the west wall, and a lamp on the table that is not lit: the radio's dial is the light there. The door of each to its reading place stays clear.
-              ground_room=dict(stove=(3.85, 4.55, 6.3, 6.9, 0.9), shelf=(-2.6, -2.15, 3.4, 7.6, 2.2), lamp=(0.4, 2.3, 2.0),
+              # face y0, from, to; top over the room's floor), and the lamp of each as (x, depth, height over the floor; harbour.town_lamps). The
+              # ground floor: the desk under the lit lamp, the long table with the signal flags behind it, the stove, a tall shelf on the west wall. The lamp on the table of the upper
+              # room is not lit: the radio's dial is the light there. The door of each to its reading place stays clear.
+              ground_room=dict(stove=(3.85, 4.55, 6.3, 6.9, 0.9), shelf=(-2.6, -2.15, 4.6, 7.0, 2.1), flags=(-0.6, 1.4, 5.3, 6.1, 0.8), lamp=(0.4, 2.3, 2.0),
                                # a bench for those who wait, under the east windows; a tall cupboard on a pier of the north wall: heavy, so both stay in B
-                               bench=(5.3, 5.8, 3.4, 5.6, 0.45), cupboard=(2.2, 3.6, 7.6, 8.1, 2.3)),
-              # The upper room is furnished as a room of its size is in a stylised game: large pieces that hold a wall and reach over a head
-              # (the press, the rack of ledgers on the west wall, the rack of rolled charts on the north wall), one focal piece (the table with the radio, 2.4 m),
-              # a chest of chart drawers on the east wall, and the floor left as walks between them; the way in from the upper door (x 4.65 to 5.35) stays free.
-              # The tall pieces of the north wall stand on the piers between its shelves (x -1.9..-0.9, 1.1..2.1, 4.1..5.1), the drawers under the east ones.
+                               bench=(5.3, 5.8, 4.5, 6.7, 0.45), cupboard=(2.2, 3.6, 7.6, 8.1, 2.3)),
+              # The upper room: one focal piece, the table with the radio (2.4 m), with nothing behind it; the press and the rolled charts on the north wall, the ledgers and two chests on the west one,
+              # the chart drawers on the east one, and the floor left as walks between them; the way in from the upper door (x 4.65 to 5.35) stays free.
               upper_room=dict(table=(2.2, 4.6, 2.4, 3.6, 0.8), press=(-0.85, 1.05, 7.6, 8.1, 2.4), chests=(-2.6, -1.8, 0.9, 2.9, 0.75),
-                              ledgers=(-2.6, -2.1, 3.4, 7.4, 2.6), charts=(2.15, 4.05, 7.55, 8.1, 2.4), drawers=(5.15, 5.8, 4.9, 7.3, 0.95),
+                              ledgers=(-2.6, -2.1, 3.4, 7.4, 2.6), charts=(1.25, 3.05, 7.6, 8.1, 2.4), drawers=(5.15, 5.8, 4.9, 7.3, 0.95),
                               lamp=(4.4, 2.98, 1.02)),
               pitch=40.0, eave_out=0.3,                   # the roof: degrees (PLAIN's, DESIGN 6.12), and how far it overhangs every wall
               windows=((2.8, 1.9, 1.6), (4.6, 1.9, 1.6), (-1.0, 6.0, 1.4), (2.0, 6.0, 1.4)))   # on the south wall: x of the middle, sill over the sea, height; 1.0 wide
