@@ -1082,6 +1082,8 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The ground no longer comes up through the floor of the cottage (2026-12-30, `world.clear_cottage`).
 - An art mesh can be in one of the two storm nights: version 37 of the town file (2026-12-30, ARCHITECTURE, `src/scene/TownBake.h`).
 - The sea gate has a leaf of planks in place of its grille and stands by the hour: open at noon, let down by two metres from the evening on, shut in the night of a mended aerial (2026-12-30, DESIGN 7.13, `spec.GATE_RAISED`).
+- One line of pennants over the bend of the lighthouse road; the lower one hung before the eye (2026-12-30, `data/washing.tsv`).
+- The coils of rope on the quay lie flat, and no crates stand behind the fish stall (2026-12-30, `goods.coil`, `spec.QUAY_THINGS`).
 
 ## m1-models (done, 2026-11-17)
 
