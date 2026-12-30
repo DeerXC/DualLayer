@@ -1055,6 +1055,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - No grass on the floor of the market hall, thin joints in the walls beside the stairs, a shuttered window in the arch of the east stair (2026-12-30, DESIGN 6.12, 7.13).
 - The garlands on the walls of the church are leaves and flowers on a cord (2026-12-30, `art/church/nave.py` swag).
 - No green in the crates of the fair or at the sill of the east store (2026-12-30, `parts/fair.py`, `land.GROUND` before_doors).
+- The market hall has a floor of flags and a counter of boards with its ledgers (2026-12-30, DESIGN 7.13, `floors.hall_flags`, `scenes.ledger_desk`).
 
 ## m1-models (done, 2026-11-17)
 

@@ -442,8 +442,25 @@ def shrine(mesh, x, y, z, rng, facing=(0.0, -1.0), pier=False, soil=None, **_):
 
 
 def ledger_desk(mesh, x, y, z, rng, ang=0.0, **_):      # (the keyword against_wall of the table goes to **_)
-    box(mesh, 'wood', x, y, z, 2.0, 0.7, 0.95, tone(P['wood'], 0.85), ang=ang)
-    box(mesh, 'plaster', x, y, z + 0.95, 0.5, 0.35, 0.05, (0.9, 0.86, 0.74), ang=ang, solid=False)
+    """The counter of the market hall, its front to -v: a thick top of three boards that stands out over a front of upright boards in a frame, the board at the edge pale where hands and
+    crates have rubbed it, the foot dark from shoes; on it the ledgers, one open. Rejected: one bare box, which read as a stand-in."""
+    at, wood = G.At(mesh, (x, y, z), ang), tone(P['wood'], 0.85)
+    with mesh.part('wood'), mesh.collider():
+        mesh.box((x, y, z + 0.475), (2.0, 0.7, 0.95), ang, wood)
+    at.box('wood', -0.96, 0.96, -0.26, 0.34, 0.0, 0.88, tone(wood, 0.7))                          # the dark body behind the boards
+    for v0, v1, f in ((-0.35, -0.13, 1.22), (-0.125, 0.105, 1.0), (0.11, 0.35, 0.95)):
+        at.box('wood', -1.03, 1.03, v0, v1, 0.88, 0.95, tone(wood, f))
+    for k in range(6):
+        u = -0.9 + 0.3 * k
+        at.box('wood', u + 0.005, u + 0.295, -0.285, -0.26, 0.12, 0.80, tone(wood, (0.94, 1.02, 0.98)[k % 3]))
+    for u0, u1, w0, w1, f in ((-1.0, -0.9, 0.0, 0.88, 0.86), (0.9, 1.0, 0.0, 0.88, 0.86), (-0.9, 0.9, 0.80, 0.88, 0.86), (-0.9, 0.9, 0.0, 0.12, 0.62)):
+        at.box('wood', u0, u1, -0.31, -0.26, w0, w1, tone(wood, f))
+    paper, cover = (0.90, 0.86, 0.74), ((0.42, 0.20, 0.16), (0.20, 0.30, 0.36))
+    for k, (u, high) in enumerate(((0.62, 0.0), (0.60, 0.055))):                                   # two shut ones, and the open one before the stool of the clerk
+        at.box('cloth', u - 0.15, u + 0.15, -0.10, 0.12, 0.95 + high, 1.0 + high, cover[k])
+    at.box('cloth', -0.34, 0.24, -0.24, 0.14, 0.95, 0.962, cover[0])
+    for u0, u1 in ((-0.32, -0.055), (-0.045, 0.22)):
+        at.box('plaster', u0, u1, -0.22, 0.12, 0.962, 0.985, paper)
 
 
 def sign(mesh, x, y, z, rng, facing=(0.0, -1.0), **_):

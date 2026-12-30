@@ -160,6 +160,10 @@ COURT_FLOORS = dict(
 FLAGGED = dict(wide=1.6, long=(0.5, 0.9), three=0.35, joint=0.045, worn=0.09, over=0.012, proud=0.04, least=0.14, past=0.3, ring=1.2, grass=0.4, inside=0.6, level=0.2, tilt=0.05, group=4,
                colours=((0.60, 0.60, 0.60), (0.56, 0.56, 0.56), (0.64, 0.64, 0.64)))
 
+# UNITS: metres: the floor of the market hall, whose ground is the floor itself: squared flags `long` along the hall and `deep` across it, in rows whose joints stand over the stones of the row
+# before, `joint` apart, up to `wall` from the outside of its walls; warm, for beside the walls of the room the greys of FLAGGED were blue
+HALL_FLOOR = dict(long=1.0, deep=0.72, joint=0.02, wall=0.15, colours=((0.68, 0.60, 0.48), (0.64, 0.56, 0.44), (0.72, 0.64, 0.52)))
+
 # --- the relief (DESIGN 7.13): the rise and the shelves are blurred into a few large forms, then shaped by a hand-placed skeleton of lines, exaggerated
 # a ridge is raised along its line and a gully cut along its own: (the line's points, metres of lift or cut on the line, `reach` metres from the line where it ends)
 # the ridges stop where the town begins (a lift of 8 to 15 m laid beside ways drawn for the old ground stood as a blank wall, judged on game shots 2026-12-12); over the town

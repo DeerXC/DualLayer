@@ -87,6 +87,23 @@ def court_of_the_light():
     return stones, [edge.difference(room).intersection(walled)]
 
 
+def hall_flags():
+    """The flags of the market hall (land.HALL_FLOOR): beaten earth between inside walls read as a yard with a roof."""
+    F, (cx, cy) = L.HALL_FLOOR, spec.HALL['c']
+    rng = seeded('court floor', 'hall')
+    half_w, half_d = spec.HALL['w'] / 2 - F['wall'], spec.HALL['d'] / 2 - F['wall']
+    room, j, out = shapely.box(cx - half_w, cy - half_d, cx + half_w, cy + half_d), F['joint'] / 2, []
+    for row in range(math.ceil(2 * half_d / F['deep'])):
+        y = cy - half_d + row * F['deep']
+        for k in range(math.ceil(2 * half_w / F['long']) + 1):
+            x = cx - half_w + (k - 0.5 * (row % 2)) * F['long']
+            q = shapely.box(x + j, y + j, x + F['long'] - j, y + F['deep'] - j).intersection(room)
+            colour = F['colours'][rng.integers(len(F['colours']))]
+            if q.area >= L.FLAGGED['least']:
+                out.append((q, colour, spec.SQUARE_Z, (L.FLAGGED['tilt'], L.FLAGGED['proud'])))
+    return out
+
+
 def lay_floors(t, blds):
     """(stones, grass): the stones of the floors, each a Polygon with its colour, the height of its court and how much it may tilt and stand proud, and the strips of grass as one shape. A stone laid later is cut by those laid before it, the
     ways first and the ring after them; what is left smaller than `least` m², or lies less than `inside` of itself in the court, is not laid."""
@@ -115,7 +132,7 @@ def lay_floors(t, blds):
         kept = unary_union([LineString(line).buffer(floor.get('wide', F['wide']) / 2 + 0.1) for line in floor['ways']])
         beside = [h.buffer(F['grass'] + 0.12) for h in houses if h.distance(court) < 0.5]        # past the plinth, all round the house
         grass.append(unary_union(beside).difference(unary_union(houses + [kept, flights, taken])))
-    return stones, unary_union(grass)
+    return stones + hall_flags(), unary_union(grass)
 
 
 def company(stones, F):
