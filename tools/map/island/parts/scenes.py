@@ -45,7 +45,7 @@ def table_supper(mesh, x, y, z, rng, plates=2, candle=True, papers=False, laid=T
     end = 0.2 if papers else 0.62                                            # the cloth: over the whole table, or its west end beside the papers
     at.box('cloth', -0.62, end, -0.41, 0.41, 0.741, 0.752, linen)
     for s in (-1, 1):
-        furniture.hem(at.sub(0.5 * (end - 0.62), s * 0.412, 0.752, 0.0 if s < 0 else math.pi), end + 0.62, 0.2, linen)
+        furniture.hem(at.sub(0.5 * (end - 0.62), s * 0.404, 0.752, 0.0 if s < 0 else math.pi), end + 0.62, 0.2, linen)
         at.box('trim', -0.62, end, *sorted((s * 0.36, s * 0.33)), 0.7522, 0.7535, G.BLUE)
     top = 0.752
     places = ((-0.36, -0.2, -0.36, -0.72), (0.0, 0.2, 0.0, 0.72), (0.38, -0.2, 0.38, -0.72)) if not papers else ((-0.4, -0.2, -0.4, -0.72), (-0.1, 0.2, -0.1, 0.72), (0.02, -0.22, 0.2, -0.76))
