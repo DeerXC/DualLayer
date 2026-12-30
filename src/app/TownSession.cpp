@@ -314,6 +314,7 @@ void TownSession::SetMeasure(double seconds, GpuOthers* others)
 {
     m_measureSeconds = std::max(0.5, seconds);
     m_others = others;
+    SetSoundVolumes(); // silent from here on
 }
 
 void TownSession::HoldSwitch(const scene::Scenery& target)

@@ -1059,6 +1059,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The wall of the lane goes on to the pier at the head of the steps to the lighthouse, before which it broke off (2026-12-30, `land.CUT_WALL` onto).
 - The market hall has a floor of flags and a counter of boards with its ledgers (2026-12-30, DESIGN 7.13, `floors.hall_flags`, `scenes.ledger_desk`).
 - Stone of one kind is one grey on the whole island (2026-12-30, DESIGN 7.13, `shaders/lighting.hlsli` PAINT_HUE).
+- A measure of the frame time (`--perf`) plays no sound, as shots and played runs (2026-12-30, `TownSession::SetSoundVolumes`).
 
 ## m1-models (done, 2026-11-17)
 

@@ -1,8 +1,8 @@
 // TownSessionSound.cpp - TownSession (app/TownSession.h), the sound of the running game (docs/DESIGN.md 10.8): the
 // ambience follows the moment and is duller under a roof, the point sounds follow her distance to their things
 // (data/sources.tsv), the sea her distance to the coast, the footsteps her feet and the ground, and what happens in the
-// frame plays its sound once. A sound without a file is silent unless [sound] test_tones asks for its tone. A played run mixes
-// at volume 0, so a check at night is not heard. Without a sound device the game goes on.
+// frame plays its sound once. A sound without a file is silent unless [sound] test_tones asks for its tone. A played run, a
+// shot and a measure mix at volume 0, so a check is not heard. Without a sound device the game goes on.
 #include "app/TownSession.h"
 
 #include "core/Log.h"
@@ -76,7 +76,7 @@ day::Moment TownSession::HeardMoment() const
 void TownSession::SetSoundVolumes()
 {
     sound::Volumes volumes = m_menus ? m_menu.Volumes() : sound::ReadVolumes(m_config);
-    if (m_run.Active() || !m_shotPath.empty())
+    if (m_run.Active() || !m_shotPath.empty() || m_measureSeconds > 0.0)
     {
         volumes.master = 0.0f;
     }
