@@ -505,7 +505,7 @@ CUT_WALL = dict(off=0.75, sag=1.5, round=0.8, simplify=0.3, every=1.6, length=2.
                         dict(a=(-2.7, 27.5), by=((-2.98, 27.5),), b=(-4.3, 26.2), low=20.2, top=24.4, front=0.3),      # the west end of the wall on the same way, on into the rock
                         dict(a=(17.35, -9.25), by=((26.6, -9.25), (26.6, -9.95), (28.6, -9.95)), b=(28.6, -9.2), low=(7.2, 7.08, 7.08, 7.1, 7.1), top=8.2, front=0.4, ledge=0.3, flush=True),      # the market square over the warehouse lane, round the foot of the stair of the stalls
                         dict(a=(12.6, 39.1), b=(10.8, 39.1), low=11.7, top=13.2, front=2.2, ledge=1.0, house=-1.0, flush=True),      # the lower north lane before the house over the cliff path, whose stair goes down beside it
-                        dict(a=(-0.75, 30.72), b=(-1.3, 31.15), onto=(-1.42, 31.54), low=18.3, top=20.2, front=0.5, ledge=0.3, flush=True),      # the upper north lane, on to the lower pier of the steps to the lighthouse
+                        dict(a=(-0.75, 30.72), b=(-1.3, 31.15), onto=(-1.58, 31.37), low=18.3, top=20.2, front=0.5, ledge=0.3, flush=True),      # the upper north lane, on to the lower pier of the steps to the lighthouse
                         dict(a=(19.24, 40.76), by=((19.89, 44.4), (12.6, 45.69)), b=(11.8, 41.16), low=(11.1, 6.6, 7.0, 11.2), top=11.7, front=0.6, ledge=1.8, house=-1.0)))      # under shira, whose sea side stood 4.6 m over the slope: a shelf that takes 3 m of it
 # where the ground itself is the face of a bank beside a way (parts/banks.py): steeper than `steep` degrees, within `reach` m of the way in plan and `up` m in height, the ground rising less
 # than `most` m within `window` m, in pieces of `area` m2 and `high` m or more,
