@@ -70,13 +70,24 @@ void TestSquares()
 
 constexpr float kTall = 9.0f; ///< UNITS: metres: the height of the plant of TestWind
 
-/// Where the shader puts a corner `rest` (from the foot) of the plant at (x, z) at the time t (shaders/plants.hlsli VSPlant); `normal` of the card is unit.
-float3 Blown(const float3& rest, float x, float z, float t, float heading, float strength, const float3& normal)
+/// Where the shader puts a corner `rest` (from the foot) of the card round `middle`, on the plant `tall` metres high at (x, z), at the time t (shaders/plants.hlsli VSPlant);
+/// `normal` of the card is unit.
+float3 BlownCard(const float3& rest, const float3& middle, const float3& face, const float3& look, float tall, float x, float z, float t, float heading, float strength, const float3& normal)
 {
     const float wind = WindAt(x, z, t, heading, strength);
     const float phase = WindPhase(x, z);
-    const float there = WindAt(x + rest.x, z + rest.z, t, heading, strength);
-    return WindArc(WindPress(rest, heading, there), heading, WindCurve(wind, t, phase, kTall)) + WindSwing(rest, heading, wind, t, phase) + WindBranch(rest, heading, there, t, phase) + normal * WindFlutter(rest, wind, t, phase, 0.0f);
+    const float there = WindAt(x + middle.x, z + middle.z, t, heading, strength);
+    const float whole = WindWhole(there);
+    const float2 curve = WindCurve(wind, t, phase, tall);
+    float3 p = WindArc(WindPress(rest, heading, there), heading, curve) + WindSwing(rest, heading, wind, t, phase) + WindBranch(rest, heading, there, t, phase);
+    p = p + normal * WindFlutter(rest, wind, t, phase, 3.0f);
+    return lerp(p, WindCard(middle, rest - middle, face, look, heading, wind, there, curve, t, phase), whole);
+}
+
+/// The same for a corner that is of no card.
+float3 Blown(const float3& rest, float x, float z, float t, float heading, float strength, const float3& normal)
+{
+    return BlownCard(rest, rest, float3(0.0f, 0.0f, 0.0f), float3(3.0f, 0.0f, 0.0f), kTall, x, z, t, heading, strength, normal);
 }
 
 /// The streaks of a gust on grass: within the gust, without a step from place to place, and several on a meadow that one gust covers.
@@ -256,6 +267,71 @@ void TestMips()
     }
 }
 
+/// The cards of the real plants in the storm: each keeps its shape, and no corner leaves the box of the square its plant stands on.
+void TestCards(std::vector<dl::PlantShape> shapes)
+{
+    const float heading = 1.22f; // the storm's (config/default.ini)
+    const float3 eye(-4.0f, 1.6f, 1.0f); // from the foot
+    float least = 1.0f;
+    float most = 1.0f;
+    float bent = 0.0f;
+    int outside = 0;
+    for (dl::PlantShape& shape : shapes)
+    {
+        if (shape.tied || shape.plants.empty())
+        {
+            continue;
+        }
+        shape.plants.resize(1);
+        dl::SortPlants(shape, 0.0f);
+        const dl::BatchCell& box = shape.cells[0];
+        const dl::PlantInstance& plant = shape.plants[0];
+        const float size = plant.greenA[3];
+        const float tall = dl::ExtentOf(shape).high * size;
+        const float c = std::cos(plant.place[3]);
+        const float s = std::sin(plant.place[3]);
+        const auto turned = [&](const float* p) { return float3(p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c); };
+        for (std::size_t i = shape.solidIndices; i < shape.indices.size(); i += dl::kCardIndices)
+        {
+            for (int f = 0; f < 60; ++f)
+            {
+                float3 rest[3];
+                float3 now[3];
+                for (std::size_t k = 0; k < 3; ++k)
+                {
+                    const dl::PlantVertex& v = shape.vertices[shape.indices[i + k]];
+                    rest[k] = turned(v.position) * size;
+                    now[k] = BlownCard(rest[k], turned(v.middle) * size, turned(v.face), turned(v.middle) * size - eye, tall, plant.place[0], plant.place[2], 0.37f * static_cast<float>(f), heading, 1.0f, turned(v.normal));
+                    const float at[3] = {now[k].x, now[k].y, now[k].z};
+                    for (int a = 0; a < 3; ++a)
+                    {
+                        outside += at[a] + plant.place[a] < box.lo[a] || at[a] + plant.place[a] > box.hi[a] ? 1 : 0;
+                    }
+                }
+                const float one = length(now[1] - now[0]) / length(rest[1] - rest[0]);
+                const float other = length(now[2] - now[1]) / length(rest[2] - rest[1]);
+                least = std::min(least, std::min(one, other));
+                most = std::max(most, std::max(one, other));
+                bent = std::max(bent, std::fabs(one - other));
+            }
+        }
+    }
+    std::printf("  storm: the edges of a card are %.2f to %.2f of their length, two edges of one card at most %.4f apart\n", static_cast<double>(least), static_cast<double>(most),
+                static_cast<double>(bent));
+    CHECK(outside == 0);
+    CHECK(least > 0.999f && most < 1.001f && bent < 0.001f);
+    // the turn toward the eye goes with the cosine without a step, also where the card stands edge on
+    const float3 look(0.0f, 0.0f, 1.0f);
+    for (int i = -200; i < 200; ++i)
+    {
+        const float a = 0.005f * static_cast<float>(i);
+        const float b = a + 0.005f;
+        const float3 one = WindShown(float3(0.0f, -std::sin(a), std::cos(a)), float3(0.0f, std::cos(a), std::sin(a)), look);
+        const float3 next = WindShown(float3(0.0f, -std::sin(b), std::cos(b)), float3(0.0f, std::cos(b), std::sin(b)), look);
+        CHECK(std::fabs(one.y) + 1.0e-3f >= std::fabs(std::sin(a)) && std::fabs(one.y - next.y) < 0.16f);
+    }
+}
+
 void TestTown()
 {
     dl::town::TownData town;
@@ -283,6 +359,7 @@ void TestTown()
         }
     }
     CHECK(plants == town.plants.size());
+    TestCards(shapes);
     std::printf("  town: %zu plants of %zu prototypes\n", plants, shapes.size());
 }
 

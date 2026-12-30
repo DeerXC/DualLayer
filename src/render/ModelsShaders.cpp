@@ -133,6 +133,8 @@ bool Models::BuildShaders(ShaderSet& out) const
         {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(PlantVertex, normal), D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(PlantVertex, picture), D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"TEXCOORD", 1, DXGI_FORMAT_R32G32_FLOAT, 0, offsetof(PlantVertex, sky), D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"TEXCOORD", 2, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(PlantVertex, middle), D3D11_INPUT_PER_VERTEX_DATA, 0},
+        {"TEXCOORD", 3, DXGI_FORMAT_R32G32B32_FLOAT, 0, offsetof(PlantVertex, face), D3D11_INPUT_PER_VERTEX_DATA, 0},
         {"PLACE", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, offsetof(PlantInstance, place), D3D11_INPUT_PER_INSTANCE_DATA, 1},
         {"GREEN", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, offsetof(PlantInstance, greenA), D3D11_INPUT_PER_INSTANCE_DATA, 1},
         {"GREEN", 1, DXGI_FORMAT_R32G32B32A32_FLOAT, 1, offsetof(PlantInstance, greenB), D3D11_INPUT_PER_INSTANCE_DATA, 1},

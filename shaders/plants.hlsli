@@ -47,7 +47,7 @@ Texture2D leafPicture : register(t21); // rgb: the value of a leaf, near 1; a: l
 #define FOLLOW_CORE_WHOLE 3.4 // KEEP IN SYNC: render/Plants.h kPlantWhole
 #define LEGS_DOWN 0.8     // UNITS: metres: the second hole stands this much under the first
 #define PLANT_CLEAR 0.55 // UNITS: metres
-#define CORE_DRAWN 0.20  // a gust of the storm presses the leaves together, and the core draws back under them by this part of the crown's radius, or its ball lies bare. At 0.35 the wall shows through the crown
+#define CORE_DRAWN 0.28  // a gust of the storm presses the leaves together, and the core draws back under them by this part of the crown's radius, or its ball lies bare. At 0.35 the wall shows through the crown
 #define CORE_VALUE 0.85  // the core is seen between the leaves: a step under them, never a hole
 #define LEAF_THROUGH 0.16 // the part of the sun that comes through the leaves, whichever way they face: a crown has no black side
 #define LEAF_SKY 1.0      // leaves that look up catch this much more of the sky: a crown in the shade keeps a lit top
@@ -72,6 +72,8 @@ struct VSPlantIn
     float3 normal : NORMAL;
     float2 picture : TEXCOORD0;
     float2 skyLeaf : TEXCOORD1; // x: the share of the sky it sees, y: 0 wood, from 1 leaves, from 2 petals
+    float3 middle : TEXCOORD2;  // of its card; the corner itself where it is of none
+    float3 face : TEXCOORD3;    // the normal of its card's plane, unit; 0 where it is of none
     float4 place : PLACE;       // of the plant: its foot, its turn about Y
     float4 greenA : GREEN0;     // the colour of its leaves before the storm, its size
     float4 greenB : GREEN1;     // after the storm, the prop states it is in
@@ -129,13 +131,21 @@ VSPlantOut VSPlant(VSPlantIn input)
     const float heading = waterGlow.z;
     const float wind = WindAt(input.place.x, input.place.z, time, heading, gradeMoment.y);
     const float phase = WindPhase(input.place.x, input.place.z);
-    const float there = crown > 0.0 ? WindAt(input.place.x + rest.x, input.place.z + rest.z, time, heading, gradeMoment.y) : wind; // at the bough
+    const float3 middle = PlantTurn(input.middle * size, input.place.w);
+    const float there = crown > 0.0 ? WindAt(input.place.x + middle.x, input.place.z + middle.z, time, heading, gradeMoment.y) : wind; // at the bough
+    const float whole = card ? WindWhole(there) : 0.0;
+    const float2 curve = WindCurve(wind, time, phase, params.w * input.greenA.w);
     float3 p = params.z < 0.0 ? rest + WindSwing(rest + float3(0.0, 1.5, 0.0), heading, wind, time, phase) * (TIED_SWING * crown)
-                              : WindArc(WindPress(rest, heading, there), heading, WindCurve(wind, time, phase, params.w * input.greenA.w))
+                              : WindArc(WindPress(rest, heading, there), heading, curve)
                                 + (WindSwing(rest, heading, wind, time, phase) + WindBranch(rest, heading, there, time, phase)) * crown;
     if (card)
     {
         p += output.worldNormal * WindFlutter(rest, wind, time, phase, distance(eye, input.place.xyz + rest));
+        if (whole > 0.0 && params.z >= 0.0)
+        {
+            const float3 stiff = WindCard(middle, rest - middle, PlantTurn(input.face, input.place.w), input.place.xyz + middle - eye, heading, wind, there, curve, time, phase);
+            p = lerp(p, stiff, whole);
+        }
     }
     else if (params.z >= 0.0)
     {

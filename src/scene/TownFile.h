@@ -464,6 +464,7 @@ template <class R>
 bool TownData::ParsePlants(R& r)
 {
     constexpr std::uint32_t kMaxVertices = 1u << 20;
+    constexpr std::size_t kPlantRow = offsetof(PlantVertex, middle); // the bytes of a corner in the file
     std::uint8_t models = 0;
     bool ok = r.U8(models) && models < 64;
     for (int i = 0; ok && i < models; ++i)
@@ -473,15 +474,15 @@ bool TownData::ParsePlants(R& r)
         std::uint8_t tied = 0;
         std::uint8_t pale = 0;
         ok = r.Name(m.name) && r.U16(m.wood) && r.U8(tied) && tied < 2 && r.U8(pale) && r.U32(nv) && m.wood < materials.size() && nv >= 3 && nv <= kMaxVertices &&
-             r.Left() >= static_cast<std::size_t>(nv) * sizeof(PlantVertex);
+             r.Left() >= static_cast<std::size_t>(nv) * kPlantRow;
         m.tied = tied != 0;
         m.pale = static_cast<float>(pale) / 255.0f;
         m.vertices.resize(ok ? nv : 0u);
         for (PlantVertex& v : m.vertices)
         {
-            float row[10] = {}; // the ten numbers of a PlantVertex, in its order
+            float row[10] = {}; // the first ten numbers of a PlantVertex, in its order
             ok = ok && r.Floats(row, 10);
-            std::memcpy(&v, row, sizeof(v));
+            std::memcpy(static_cast<void*>(&v), row, kPlantRow);
         }
         std::uint32_t solid = 0;
         std::uint32_t triangles = 0;
@@ -493,6 +494,7 @@ bool TownData::ParsePlants(R& r)
         {
             ok = ok && r.U32(index) && index < nv;
         }
+        ok = ok && GiveCards(m.vertices, m.indices, m.solidIndices);
         plantModels.push_back(std::move(m));
     }
     std::uint32_t n = 0;

@@ -25,7 +25,7 @@
 namespace dl
 {
 
-/// One corner of a prototype, at size 1, its foot at the origin. The same 40 bytes as in the town file (scene/TownFile.h).
+/// One corner of a prototype, at size 1, its foot at the origin. The first 40 bytes are those of the town file (scene/TownFile.h).
 struct PlantVertex
 {
     float position[3]; ///< UNITS: metres
@@ -34,8 +34,10 @@ struct PlantVertex
     float sky;         ///< 0 .. 1: how much of the sky it sees
     float leaf;        ///< 0: wood, from 1: the crown, which takes the green of the plant, from 2: petals, which take the colour of its flowers; on a card the
                        ///< part after the point is a draw 0 .. 0.9: after the storm the wind has torn off the cards of a low draw (shaders/plants.hlsli)
+    float middle[3] = {}; ///< UNITS: metres: of the card it is a corner of, which the storm moves as one stiff piece; its own position where it is of none (GiveCards)
+    float face[3] = {};   ///< the normal of that card's plane, unit; 0 where it is of none
 };
-static_assert(sizeof(PlantVertex) == 40, "the input layout of the plants (render/ModelsShaders.cpp) assumes 40 bytes per vertex");
+static_assert(sizeof(PlantVertex) == 64 && offsetof(PlantVertex, middle) == 40, "the input layout of the plants (render/ModelsShaders.cpp) assumes 64 bytes per vertex");
 
 /// One plant: the row of the instance stream.
 struct PlantInstance
@@ -61,6 +63,47 @@ struct PlantShape
     std::vector<PlantInstance> plants; ///< sorted by square after SortPlants
     std::vector<BatchCell> cells;      ///< the squares: firstIndex and indexCount count `plants`
 };
+
+constexpr std::uint32_t kCardIndices = 6; ///< a card is two triangles that follow each other, and shares no corner with another card (art/plants/look.py cards)
+
+/// Writes the middle and the plane of its card into every corner of a prototype. False where the leaves are no whole cards.
+inline bool GiveCards(std::vector<PlantVertex>& vertices, const std::vector<std::uint32_t>& indices, std::uint32_t solidIndices)
+{
+    for (PlantVertex& v : vertices)
+    {
+        std::copy(v.position, v.position + 3, v.middle);
+    }
+    if ((indices.size() - solidIndices) % kCardIndices != 0)
+    {
+        return false;
+    }
+    for (std::size_t i = solidIndices; i < indices.size(); i += kCardIndices)
+    {
+        const float* p = vertices[indices[i]].position;
+        const float* q = vertices[indices[i + 1]].position;
+        const float* r = vertices[indices[i + 2]].position;
+        const float u[3] = {q[0] - p[0], q[1] - p[1], q[2] - p[2]};
+        const float v[3] = {r[0] - p[0], r[1] - p[1], r[2] - p[2]};
+        const float n[3] = {u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]};
+        const float size = std::max(std::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]), 1.0e-12f);
+        for (int a = 0; a < 3; ++a)
+        {
+            float lo = vertices[indices[i]].position[a];
+            float hi = lo;
+            for (std::size_t k = i; k < i + kCardIndices; ++k)
+            {
+                lo = std::min(lo, vertices[indices[k]].position[a]);
+                hi = std::max(hi, vertices[indices[k]].position[a]);
+            }
+            for (std::size_t k = i; k < i + kCardIndices; ++k)
+            {
+                vertices[indices[k]].middle[a] = 0.5f * (lo + hi); // (the box of a square turned any way has the middle of the square)
+                vertices[indices[k]].face[a] = n[a] / size;
+            }
+        }
+    }
+    return true;
+}
 
 /// How far a prototype goes from its foot, turned any way (metres at size 1).
 struct PlantExtent

@@ -11,7 +11,9 @@
 //              half that faces the wind flatter, the other drawn out. All of it comes and goes with the gust and asks only for the strength of the wind, so the calm
 //              after the storm stands straight.
 // Crown:       its masses swing by a few centimetres, each part a little after its neighbour (WindSwing).
-// Leaves:      the corners of a card tremble along the normal of the crown (WindFlutter), less with the distance: a tremble under a pixel is only noise.
+// Leaves:      the corners of a card tremble along the normal of the crown (WindFlutter), less with the distance: a tremble under a pixel is only noise. In the storm a card
+//              goes and turns as one stiff piece (WindCard): the wind is asked at its middle. Rejected: each corner asked for itself, as in the light winds; the press of the
+//              storm drew a card out to 1.7 of its length, and its leaves to threads.
 // Needs:       nothing. No register, no buffer. KEEP IN SYNC: the limits of src/render/Plants.h (kWind...) and the field of src/scene/Wind.h (tests/test_plants.cpp holds them together).
 #ifndef DL_WIND_HLSLI
 #define DL_WIND_HLSLI
@@ -36,6 +38,9 @@
 #define WIND_SWING 0.100f     // UNITS: metres: the most a part of a crown swings in a wind of 1, along each of the wind and the height
 #define WIND_BRANCH 0.15f     // UNITS: metres: a bough swings by so much more in the storm, each in its own time
 #define WIND_FLUTTER 0.030f   // UNITS: metres: the most a leaf trembles in a wind of 1
+#define WIND_FLAP 0.35f       // UNITS: radians: the most the storm turns a card about its middle, down the wind, each in its own time
+#define WIND_TREMBLE 0.09f    // UNITS: radians: ... and it trembles by this much: a corner goes alone no more
+#define WIND_WHOLE 4.0f       // a card is one stiff piece from this part of the storm on: 1 / WIND_WHOLE. Under the storm its corners go alone
 #define WIND_NEAR 12.0f       // UNITS: metres from the eye: the tremble is whole ...
 #define WIND_FAR 30.0f        // ... and gone
 
@@ -139,6 +144,13 @@ float3 WindPress(float3 p, float heading, float wind)
     return float3(p.x + push * sin(heading), p.y, p.z + push * cos(heading));
 }
 
+// The way a plant bent to `curve` leans, over x and z (unit; 0 where it stands straight).
+float2 WindLeanWay(float heading, float2 curve)
+{
+    const float bend = max(sqrt(curve.x * curve.x + curve.y * curve.y), 1.0e-5f);
+    return float2((curve.x * sin(heading) + curve.y * cos(heading)) / bend, (curve.x * cos(heading) - curve.y * sin(heading)) / bend);
+}
+
 // `p` (metres from the foot, y up) on a plant bent to `curve`: the axis is an arc of a circle that leaves the foot upright, what stands off the axis turns with it.
 // What is under the foot stays.
 float3 WindArc(float3 p, float heading, float2 curve)
@@ -148,14 +160,12 @@ float3 WindArc(float3 p, float heading, float2 curve)
     {
         return p;
     }
-    // the way the plant leans, over x and z
-    const float dx = (curve.x * sin(heading) + curve.y * cos(heading)) / bend;
-    const float dz = (curve.x * cos(heading) - curve.y * sin(heading)) / bend;
+    const float2 way = WindLeanWay(heading, curve);
     const float turn = bend * p.y; // UNITS: radians: the arc's angle at this height
     const float halfSine = sin(0.5f * turn);
-    const float off = p.x * dx + p.z * dz; // from the axis, along the lean
+    const float off = p.x * way.x + p.z * way.y; // from the axis, along the lean
     const float moved = 2.0f * halfSine * halfSine / bend + off * cos(turn);
-    return float3(p.x + (moved - off) * dx, sin(turn) / bend - off * sin(turn), p.z + (moved - off) * dz);
+    return float3(p.x + (moved - off) * way.x, sin(turn) / bend - off * sin(turn), p.z + (moved - off) * way.y);
 }
 
 // How much of its swing a crown has in a wind: leaves are light, so a light air already moves them well, and the calm between two gusts leaves them stirring; nothing in still air,
@@ -191,6 +201,53 @@ float WindFlutter(float3 p, float wind, float t, float phase, float metres)
 {
     const float held = WIND_FLUTTER * WindLively(wind) * smoothstep(0.0f, 0.5f, p.y) * (1.0f - smoothstep(WIND_NEAR, WIND_FAR, metres));
     return held * (0.6f * sin(7.9f * t + 5.0f * (p.x + p.z) + phase) + 0.4f * sin(11.3f * t + 6.0f * (p.y - p.x)));
+}
+
+// How much a card is one stiff piece in a wind: not at all in the light winds, whole in the storm, also between its gusts.
+float WindWhole(float wind)
+{
+    return saturate(WIND_WHOLE * WindStorm(wind));
+}
+
+// `d` turned by `turn` radians toward the way `way` a plant leans, over: what stands up falls down the wind.
+float3 WindTurned(float3 d, float2 way, float turn)
+{
+    const float off = d.x * way.x + d.z * way.y;
+    const float moved = off * cos(turn) + d.y * sin(turn);
+    return float3(d.x + (moved - off) * way.x, d.y * cos(turn) - off * sin(turn), d.z + (moved - off) * way.y);
+}
+
+// `d`, from the middle of a card whose plane has the normal `face`, with the card turned toward the eye that looks along `look` (both unit): of the cosine between the two it shows the root.
+// A card the storm has swung nearly edge on is a comb of lines before the sky; this leaves two in five of them. It goes with the cosine without a step, so no card snaps round.
+float3 WindShown(float3 d, float3 face, float3 look)
+{
+    const float side = dot(face, look) < 0.0f ? -1.0f : 1.0f;
+    const float shown = min(abs(dot(face, look)), 1.0f);
+    const float3 axis = cross(face, look) * side;
+    const float size = length(axis);
+    if (size < 1.0e-3f)
+    {
+        return d;
+    }
+    const float turn = acos(shown) - acos(sqrt(shown));
+    const float3 a = axis * (1.0f / size);
+    return d * cos(turn) + cross(a, d) * sin(turn) + a * (dot(a, d) * (1.0f - cos(turn)));
+}
+
+// Where the storm puts a corner `d` metres from the middle `middle` (from the foot) of a card whose plane has the normal `face`: the middle goes as the crown does, and `d` turns
+// with the arc of the plant, by a flap and a tremble of its own and toward the eye, so it keeps its length. `wind`: at the foot, `there`: at the middle, `curve`: of the plant,
+// `look`: from the eye to the middle.
+float3 WindCard(float3 middle, float3 d, float3 face, float3 look, float heading, float wind, float there, float2 curve, float t, float phase)
+{
+    const float3 pressed = WindPress(middle, heading, there);
+    const float2 way = WindLeanWay(heading, curve);
+    const float beat = 1.3f * (middle.x + middle.z) + 2.0f * middle.y + phase;
+    const float flap = WindStorm(there) * (WIND_FLAP * (0.5f + 0.5f * sin(5.1f * t + beat)) + WIND_TREMBLE * sin(11.3f * t + 3.1f * beat));
+    const float turn = sqrt(curve.x * curve.x + curve.y * curve.y) * max(pressed.y, 0.0f) + flap;
+    const float metres = length(look);
+    const float3 turned = WindShown(WindTurned(d, way, turn), WindTurned(face, way, turn), look * (1.0f / metres));
+    const float3 tremble = float3(way.x, 0.0f, way.y) * WindFlutter(middle, wind, t, phase, metres);
+    return WindArc(pressed, heading, curve) + turned + tremble + WindSwing(middle, heading, wind, t, phase) + WindBranch(middle, heading, there, t, phase);
 }
 
 #endif
