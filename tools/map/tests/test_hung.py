@@ -8,6 +8,7 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import dlt                                                  # noqa: E402
+import town                                                 # noqa: E402
 from island import spec                                     # noqa: E402
 from island.mesh import BACKED, CLOTH, LANTERN, Mesh, below  # noqa: E402
 from island.parts import stalls                                   # noqa: E402
@@ -42,6 +43,28 @@ class HungTest(unittest.TestCase):
             a, b, c = (np.asarray(p, float) for p in m.V[i])
             n = np.cross(b - a, c - a)
             self.assertLess(abs(n[2]), 0.5 * np.linalg.norm(n))       # upright: a hem, no part of the roof
+
+    def test_the_awning_of_a_thrown_stall_is_held_at_both_ends(self):
+        """The posts hold it above and its wet weight on the stones; the wind lifts what is between."""
+        m = Mesh()
+        stalls.thrown(m, 3.0, -20.0, 1.0, 'fish', 'red', np.random.default_rng(1), *spec.QUAY_COUNTER)
+        ways = [way for _i, _kind, way, _free in m.hangs]
+        canvas = max(set(ways), key=ways.count)                                    # (the scallops of the counter hang too, each piece in its own way)
+        rows = [(p[2] - 1.0, free) for i, _kind, way, frees in m.hangs if way == canvas for p, free in zip(m.V[i], frees)]
+        self.assertTrue(all(free < 0.1 for up, free in rows if up < 0.05 or up > 1.15))
+        self.assertAlmostEqual(max(free for _up, free in rows), spec.FAIR_STALL['slack'], delta=0.02)
+
+    def test_the_washing_of_the_art_hangs_once(self):
+        """The cloths on the front of the row are taken out of its model and hung in its place, each from its own line."""
+        m = Mesh()
+        town.art_cloth(m)
+        self.assertEqual(len(m.hangs), len(m.V))
+        kinds = [kind for _i, kind, _way, _free in m.hangs]
+        self.assertGreater(min(kinds.count(BACKED), kinds.count(CLOTH)), 20)      # the washing before the wall, the hem of the awning
+        self.assertLess(max(max(free) for _i, _kind, _way, free in m.hangs), 1.0)
+        for name, meshes, _ao in town.art_pieces():
+            if name in spec.ART_CLOTH:
+                self.assertFalse(any(town.loose_cloth(mesh).any() for mesh in meshes))
 
     def test_what_hangs_keeps_its_triangle_in_the_town(self):
         """Triangles that the town leaves out shift those after them."""

@@ -46,14 +46,20 @@ def thrown(mesh, x, y, z, what, awning, rng, deep, high):
         at.bar('wood', (u0, -0.15, 0.03), (u1, v1, w1), S['post'], dark, n=4)
     n = 21                                                                                         # the cloth over them, wet: in one sag from the posts to the stones
     line = [(float(a), float(b)) for a, b in spline(((1.25, 1.42), (0.75, 1.12), (0.25, 1.06), (-0.15, 0.70), (-0.42, 0.14), (-0.80, 0.03)), 16)]
-    for k in range(n):
-        a, b = -1.25 + 2.3 * k / n, -1.25 + 2.3 * (k + 1) / n
-        fold = lambda u, j: 0.05 * math.sin(5.0 * u + 0.35 * j) + 0.025 * math.sin(11.0 * u - 0.5 * j) - 0.10 * (u + 1.25) * max(1.0 - j / 9.0, 0.0)
-        for j, ((va, wa), (vb, wb)) in enumerate(zip(line, line[1:])):
-            p, q = [(u, va, max(wa + fold(u, j), 0.02)) for u in (a, b)], [(u, vb, max(wb + fold(u, j + 1), 0.02)) for u in (b, a)]
-            col = tone((colour, G.CREAM)[k // 3 % 2], 0.8)
-            at.quad('trim', *p, *q, col)
-            at.quad('trim', *(p + q)[::-1], col)
+    fold = lambda u, j: 0.05 * math.sin(5.0 * u + 0.35 * j) + 0.025 * math.sin(11.0 * u - 0.5 * j) - 0.10 * (u + 1.25) * max(1.0 - j / 9.0, 0.0)
+
+    def slack(p):
+        """How far a point is from what holds the cloth: the posts hold it above and its own wet weight on the stones; between them the wind gets under it."""
+        up = min(max((p[2] - z) / 1.2, 0.0), 1.0)
+        return S['slack'] * 4.0 * up * (1.0 - up)
+    with mesh.hung(BACKED, at.axes @ np.array([0.0, -1.0, 0.0]), slack, own=at.pt(0.0, 0.0, 0.0)):
+        for k in range(n):
+            a, b = -1.25 + 2.3 * k / n, -1.25 + 2.3 * (k + 1) / n
+            for j, ((va, wa), (vb, wb)) in enumerate(zip(line, line[1:])):
+                p, q = [(u, va, max(wa + fold(u, j), 0.02)) for u in (a, b)], [(u, vb, max(wb + fold(u, j + 1), 0.02)) for u in (b, a)]
+                col = tone((colour, G.CREAM)[k // 3 % 2], 0.8)
+                at.quad('trim', *p, *q, col)
+                at.quad('trim', *(p + q)[::-1], col)
     wood = G.CRATE_BLUE
     for u, v, turn, tilt in ((-1.75, -0.55, 0.5, 0.0), (1.55, -0.25, -0.35, 0.18)):                   # trays, empty
         G.tray(at.sub(u, v, 0.05 if tilt else 0.0, turn, tilt), 0.68, 0.46, 0.09, wood, tone(wood, 0.7))

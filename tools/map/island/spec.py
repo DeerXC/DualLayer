@@ -193,7 +193,8 @@ SLIP_CRATES = dict(x=44.0, off=1.6, size=(1.2, 1.2), high=1.2, turn=0.3)   # A: 
 # the stalls of the fair (parts/stalls.py, DESIGN 6.5), from the middle of the counter: `wide`; `stock` the low box of goods at its end (its middle along and across, its size, its height: under a
 # step, 0.45, so it is walked over); `lip` how far the top stands out, `cloth` the scallops along it; the awning's `front` and `back` rail (across, high), its posts' half width, how far it
 # reaches `over` them, the number of its `stripes`, how far it sags, the scallops at its end; `tray` the share of the counter's depth that the leaning trays take, `lean` their slope
-FAIR_STALL = dict(wide=2.2, stock=(1.46, 0.0, 0.6, 0.95, 0.4), lip=0.07, cloth=0.2, front=(-0.78, 2.84), back=(0.62, 3.05), post=0.038, over=0.1, stripes=11, sag=0.07, scallop=0.22, tray=0.46, lean=0.3)
+# `slack`: how many metres the awning of a stall that the wave threw down hangs free at its middle, for the wind of the storm (stalls.py thrown)
+FAIR_STALL = dict(wide=2.2, slack=0.42, stock=(1.46, 0.0, 0.6, 0.95, 0.4), lip=0.07, cloth=0.2, front=(-0.78, 2.84), back=(0.62, 3.05), post=0.038, over=0.1, stripes=11, sag=0.07, scallop=0.22, tray=0.46, lean=0.3)
 QUAY_COUNTER, SQUARE_COUNTER = (1.0, 1.0), (1.2, 1.1)               # the counters' depth and height, on the quay and on the market square
 SQUARE_STALLS = ((6.5, -5.0, 'bread', 'gold', -1), (19.1, -8.2, 'greens', 'green', -1), (19.1, -5.0, 'cloth', 'blue', -1), (22.5, -5.0, 'fruit', 'red', 1))   # the market's: the middle (x, y), the
 # goods, the awning's colour, the end its stock stands at; none on the hall's axis (x 11.5 to 18.5) nor by the foot of the stall stair (x 27)
@@ -508,6 +509,9 @@ ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.
                        houses=('sayo', 'ana', 'stall_w', 'stall_e', 'aji', 'buri', 'iwa', 'masu', 'tobi', 'hamo', 'shira'), arches=(), pieces=(),
                        bollards=(), lamps=(),
                        views=dict(sayo=(('court', (31.0, 13.25, 6.0, -0.75, 0.0)),), ana=(('court', (32.2, 13.25, 7.6, 0.14, 0.0)),))))
+# the pieces of the hand-made art whose loose cloth hangs in the wind (town/__init__.py art_cloth): the row of the quay with the washing on its upper front and the hem of its
+# awning; the share of the open wind's way that they swing, in the lee of the wall
+ART_CLOTH = dict(row=0.5)
 # the occlusion maps of the hand-made art (docs/ARCHITECTURE.md, Hand-made art): tools/art/export.py bakes a piece's map at about `texel` m a pixel (a piece named in
 # `texel_of` at its own: a house of the middle town seen from the street may take a coarser one), its side a power of two in `piece_sides`; town/art.py
 # packs every piece's map into the town's one map, which is never more than `side` pixels a side (8192 is 32 MB compressed to BC4, 43 MB with its

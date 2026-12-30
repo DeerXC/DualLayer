@@ -226,7 +226,7 @@ def of_the_night(out, mats, t, by_moment):
         out.hang(m.hangs, out.triangle_count(), kept, on_stage)
         out.add_triangles(tris, np.broadcast_to(np.asarray(states, np.uint8), len(V))[kept], kinds[kept], mats.many(role, C)[kept])
         return kept
-    for make, states in ((church.nave_shelter, dlt.STORM), (studio.mud_line, dlt.STORM), (home.pale_trace, dlt.INTACT),
+    for make, states in ((art_cloth, dlt.ALL_STATES), (church.nave_shelter, dlt.STORM), (studio.mud_line, dlt.STORM), (home.pale_trace, dlt.INTACT),
                          (functools.partial(lintel.propped_lintel, t=t), dlt.INTACT), (stage.solids, dlt.INTACT), (stage.ashore, dlt.INTACT), (stage.quay_benches, dlt.INTACT), (stage.made_ready, HALF), (stage.broken, dlt.STORM), (fish_shop.awning_whole, dlt.INTACT)):
         m = M.Mesh()
         make(m)
@@ -451,8 +451,43 @@ def art_pieces():
             if name == "rock":
                 mids = [m.positions[m.indices].mean(axis=1) for m in meshes]
                 meshes = [m._replace(indices=m.indices[~shapely.contains_xy(beacon.calm(), p[:, 0], p[:, 1])]) for m, p in zip(meshes, mids)]
+            if name in spec.ART_CLOTH:
+                meshes = [m._replace(indices=m.indices[~loose_cloth(m)]) for m in meshes]
+                meshes = [m for m in meshes if len(m.indices)]
             out.append((name, meshes, ao))
     return out
+
+
+def loose_cloth(m):
+    """Which triangles of an art mesh are cloth that hangs free: those of a sheet that stand upright (the slope of an awning does not)."""
+    a, b, c = np.moveaxis(m.positions[m.indices], 1, 0)
+    n = np.cross(b - a, c - a)
+    return (np.abs(n[:, 2]) < 0.35 * np.linalg.norm(n, axis=1)) & (m.both and m.role in (M.ROLE_ID["cloth"], M.ROLE_ID["trim"]))
+
+
+def art_cloth(mesh):
+    """The washing on the upper front and the hem of the awning of the pieces of spec.ART_CLOTH, which their models have as flat squares: each is taken out of the art (art_pieces) and hung here in the
+    wind, in rows and columns small enough to bend. A cloth before a wall lifts away from it alone."""
+    columns, rows = 0.12, 5
+    for area in spec.ART.values():
+        for name, meshes, _ao in art.baked(ROOT / area["baked"]):
+            for m in meshes if name in spec.ART_CLOTH else ():
+                squares = m.positions[m.indices[loose_cloth(m)]].reshape(-1, 6, 3)                    # two triangles each
+                for square in squares:
+                    corners = np.unique(np.round(square, 4), axis=0)
+                    corners = corners[np.argsort(-corners[:, 2])]
+                    assert len(corners) == 4, "the cloth of %s is made of squares" % name
+                    way = np.cross(square[1] - square[0], square[2] - square[0])[:2]
+                    way /= np.linalg.norm(way) * (-1.0 if way[1] > 0.0 else 1.0)                      # to the water
+                    along = np.array([-way[1], way[0]])
+                    (a, b), (c, d) = (sorted(pair, key=lambda p: p[:2] @ along) for pair in (corners[:2], corners[2:]))
+                    n = max(2, round(np.linalg.norm(b - a) / columns))
+                    at = lambda i, j: tuple((a * (1 - i / n) + b * i / n) * (1 - j / rows) + (c * (1 - i / n) + d * i / n) * j / rows)
+                    kind = M.BACKED if m.role == M.ROLE_ID["cloth"] else M.CLOTH
+                    with mesh.part("cloth", False), mesh.hung(kind, way, lambda p, under=M.below(a, b), share=spec.ART_CLOTH[name]: share * under(p)):
+                        for i in range(n):
+                            for j in range(rows):
+                                mesh.quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), m.albedo)
 
 
 def art_marks():
