@@ -217,7 +217,8 @@ def cart_look(half, home=False):
     for k, (long, _broad, high, turn, _light) in enumerate(C['stones']):
         out += stone(k + 1, foot, long, high, turn)
         foot += high
-    out.append((CUBE, (0.04, 0.0, up(C['rope'])), (0.56, 0.52, 0.045), 0.0, 0.0, (0.52, 0.42, 0.28), 0.0))
+    long, _broad, _high, turn, _light = C['stones'][-1]
+    out += pieces.close_look('cart rope', (hu - 0.5 * long - 0.02, 0.0, up(C['rope'])), turn)
     if home:
         long, broad, thick = C['cap']
         under = spec.STALL['lintel_bottom'] - spec.STALL['paved']                     # the foot of the lintel, over the paving

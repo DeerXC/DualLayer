@@ -430,4 +430,4 @@ MAKE = {"note": note, "supper": lambda: supper(False), "supper eaten": lambda: s
         "slide square": lambda: slide.fallen()[0], "slide lane": lambda: slide.fallen()[1], "cart stone 1": lambda: slide.dressed(0), "cart stone 2": lambda: slide.dressed(1),
         "cart stone 3": lambda: slide.dressed(2), "cart stone last": lambda: slide.dressed(3), "cart wheel": slide.cart_wheel, "apple crate": slide.apple_crate,
         "thrown stone 1": lambda: slide.dressed(0, True), "thrown stone 2": lambda: slide.dressed(1, True), "thrown stone 3": lambda: slide.dressed(2, True), "prop stub": slide.prop_stub,
-        "seat right": lambda: slide.seat(0), "seat left": lambda: slide.seat(1)}
+        "seat right": lambda: slide.seat(0), "seat left": lambda: slide.seat(1), "cart rope": slide.cart_rope}

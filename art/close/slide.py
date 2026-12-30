@@ -14,7 +14,7 @@ from scipy.cluster.vq import kmeans2
 from scipy.ndimage import maximum_filter, minimum_filter
 from scipy.spatial import ConvexHull, HalfspaceIntersection
 
-from shapes import Piece, rings, rod, turned
+from shapes import Piece, rings, rod, round_rect, turned
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tools" / "map"))
 from island import spec  # noqa: E402
@@ -476,7 +476,7 @@ def dressed(k, thrown=False):
         (long, broad, _turn), light = C["last"], C["new"]
         high = C["last_high"]
     rng = np.random.default_rng(40 + k)
-    s = Stone((long, broad, high - C["joint"]), 0.024, 0.045, rng).chipped(rng, 5, (0.05, 0.13))
+    s = Stone((long, broad, high - C["joint"]), 0.014, 0.010, rng).chipped(rng, 3, (0.02, 0.05))
     if thrown:
         n, at, light = *S["thrown"][k], 0.8 * light
         s.broken(rng, n, at, 0.2, 6)
@@ -546,6 +546,22 @@ def prop_stub():
     for a, b in ((0.2, 0.1), (-0.18, 0.15), (0.12, -0.2), (-0.22, -0.12), (0.26, -0.05)):
         q = Stone(rng.uniform((0.05, 0.02, 0.015), (0.12, 0.035, 0.025)), 0.004).moved(turn((0, 0, 1), rng.uniform(0, 3.1)), (a, b, 0.012))
         solid(p, q, tuple(wet * 1.2))
+    return p
+
+
+def cart_rope():
+    """The rope round the topmost stone of the cart, its middle the origin: two turns of a round rope drawn tight round the four corners, a knot at the back and its two ends."""
+    long, broad, _high, _turn, _light = spec.CART["stones"][-1]
+    p, thick, colour = Piece(), 0.013, (0.56, 0.45, 0.29)
+    outline = np.array(round_rect(long + 2 * thick, broad + 2 * thick, 0.03, 4))
+    for k in range(2):
+        z = (2 * k - 1) * 1.05 * thick + 0.006 * np.sin(np.arange(len(outline)) * 0.9 + k)
+        loop = np.column_stack([outline, z])
+        p.add(rod(np.vstack([loop, loop[:2]]), thick, 8, caps=False), colour)
+    back = -long / 2 - 2 * thick
+    p.add(turned([(0.004, -0.032), (0.028, -0.018), (0.034, 0.0), (0.028, 0.018), (0.004, 0.032)], 10, (back, 0.03, 0.0)), colour)
+    for side, down in ((-1, 0.20), (1, 0.15)):
+        p.add(rod([(back - 0.012, 0.03 + 0.015 * side, 0.0), (back - 0.03, 0.03 + 0.035 * side, -0.05), (back - 0.022, 0.03 + 0.045 * side, -down)], (thick, thick, 1.15 * thick), 8), colour)
     return p
 
 
