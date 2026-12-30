@@ -902,6 +902,35 @@ void TestSeaWaves()
         std::printf("  of the broken places %.2f are still broken half a life later, the most a place changes in 0.02 s is %.3f\n",
                     static_cast<double>(stayed) / were, static_cast<double>(jump));
         CHECK(2 * stayed < were && jump < 0.1f);
+        // the broken places run down the wind: a second later the pattern fits best a few metres on, between the way of the crests and that of the squall over them
+        int best = 0;
+        float most = 0.0f;
+        for (int ahead = 0; ahead <= 14; ++ahead)
+        {
+            float fit = 0.0f;
+            for (int i = 0; i < 300; i += 2)
+            {
+                for (int j = 0; j < 300; j += 2)
+                {
+                    const float2 place(static_cast<float>(i), static_cast<float>(j));
+                    fit += SeaOpenCrests(place, 0.0f, 1.0f, 2.0f, toward, 1.0f) * SeaOpenCrests(place + toward * static_cast<float>(ahead), 0.0f, 1.0f, 3.0f, toward, 1.0f);
+                }
+            }
+            if (fit > most)
+            {
+                most = fit;
+                best = ahead;
+            }
+        }
+        std::printf("  the broken places run %d m in a second\n", best);
+        CHECK(static_cast<float>(best) >= SEA_OPEN_DRIFT - 1.0f && static_cast<float>(best) <= SEA_OPEN_SQUALL);
+        // the spray of the squalls is a veil: paler than nothing somewhere, never as pale as a crest, gone far out
+        float veil = 0.0f;
+        for (int i = 0; i < 400; i += 3)
+        {
+            veil = std::max(veil, SeaOpenSpray(float2(static_cast<float>(i), 90.0f), 0.0f, 0.1f, 2.0f, toward, 1.0f));
+        }
+        CHECK(veil > 0.02f && veil <= SEA_SPRAY && SeaOpenSpray(float2(3.0f, 4.0f), SEA_SPRAY_FAR, 0.1f, 0.0f, toward, 1.0f) == 0.0f);
         CHECK(SeaOpenCrests(float2(3.0f, 4.0f), SEA_OPEN_FAR, 0.1f, 0.0f, toward, 1.0f) == 0.0f &&
               SeaOpenCrests(float2(3.0f, 4.0f), 0.0f, 8.0f * SEA_OPEN_WIDE, 0.0f, toward, 1.0f) == 0.0f);
     }

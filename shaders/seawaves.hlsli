@@ -438,24 +438,52 @@ float SeaStrokes(float x, float z, float t, float4 foot)
 }
 
 // ---- The broken water of the storm night's open sea (DESIGN 6.6): crests that have just tipped over, pale grey, gathered in clusters where
-// the swell's waves meet and steepen (a wave group, a slow noise of the place). A crest lies across the way of the swell, short and bent, with
+// a squall lies on the water (SeaSquall, a noise that runs down the wind). A crest lies across the way of the swell, short and bent, with
 // thinner foam behind it. They are read from the place and never from the swell's phase: foam drawn on the swell's crests
 // lies in rows along its fronts, and from the gallery the rows read as lines painted across the sea.
 #define SEA_OPEN_NEAR 60.0f   // UNITS: metres from the eye: the crests are whole up to here ...
 #define SEA_OPEN_FAR 700.0f   // ... and gone into the haze from here
-#define SEA_OPEN_GROUP 70.0f  // UNITS: metres: the size of the clusters, the only places with crests
+#define SEA_OPEN_GROUP 70.0f  // UNITS: metres: the size of the clusters, the only places with crests: where a squall lies on the water
 #define SEA_OPEN_LONG 7.0f    // UNITS: metres: a crest across the way of the swell ...
 #define SEA_OPEN_WIDE 3.0f    // UNITS: metres: ... and along it
 #define SEA_OPEN_BEND 2.5f    // UNITS: metres: how far a slow noise pushes a crest's line forward and back
 #define SEA_OPEN_TRAIL 0.9f   // UNITS: metres: how far the thin foam lies behind its crest ...
 #define SEA_OPEN_THIN 0.3f    // ... and how pale it is, a part of the crest
 #define SEA_OPEN_PIXELS 3.0f // the pixels a crest is high on the screen at least: farther off the crests are larger ...
-#define SEA_OPEN_LARGEST 2.0f // ... by up to this many octaves, nearer ...
+#define SEA_OPEN_LARGEST 2.5f // ... by up to this many octaves, nearer ...
 #define SEA_OPEN_FINEST -1.0f // ... smaller, by up to this many
-#define SEA_OPEN_LIFE 14.0f   // UNITS: seconds: from one birth of a crest to its next
+#define SEA_OPEN_LIFE 9.0f    // UNITS: seconds: from one birth of a crest to its next
 #define SEA_OPEN_AGE 16.0f    // UNITS: metres: crests this far apart are at ages of their own
 #define SEA_OPEN_CALM 0.06f   // how far the cut of the crests rises and falls in that time
-#define SEA_OPEN_DRIFT 0.4f   // UNITS: metres a second: the crests run with the swell, so the sea never stands still under them
+#define SEA_OPEN_DRIFT 4.0f   // UNITS: metres a second: the crests run with the swell, a little over half as fast as its waves (the water that tips over falls behind) ...
+#define SEA_OPEN_SQUALL 10.0f // ... and the clusters with the squalls, which overtake them: a crest breaks as the squall comes over it and dies behind it. KEEP over SEA_OPEN_DRIFT
+#define SEA_OPEN_LULL 0.7f     // how strong the clusters are that break with no squall over them and run with the crests: a storm sea is never bare between two squalls
+#define SEA_SPRAY 0.20f        // how pale the spray is that a squall tears off the water, a part of the crests' white
+#define SEA_SPRAY_LONG 45.0f   // UNITS: metres: it lies in streaks along the way of the squall, about so long ...
+#define SEA_SPRAY_WIDE 5.0f    // ... and so wide
+#define SEA_SPRAY_BEND 9.0f    // UNITS: metres: how far a slow noise bends the streaks: straight ones side by side are the furrows of a field
+#define SEA_SPRAY_FAR 1400.0f  // UNITS: metres from the eye: it is seen farther out than the crests, as a paler patch that runs over the sea
+
+// Where a squall lies on the open sea, 0 .. 1, at `across` metres across the way of the swell and `down` metres along it, in the frame that runs with the squalls.
+float SeaSquall(float across, float down)
+{
+    const float u = across / SEA_OPEN_GROUP;
+    const float w = down / SEA_OPEN_GROUP;
+    return smoothstep(0.46f, 0.72f, 0.65f * CloudNoise(u + 11.0f, w - 4.0f) + 0.35f * CloudNoise(2.7f * u - 5.0f, 2.7f * w + 13.0f));
+}
+
+// The spray of the squalls at the place at rest `rest`: arguments and result as those of SeaOpenCrests. Where a pixel is longer than a streak is wide the streaks give
+// way to their mean.
+float SeaOpenSpray(float2 rest, float away, float along, float t, float2 way, float amount)
+{
+    const float across = way.y * rest.x - way.x * rest.y;
+    const float down = way.x * rest.x + way.y * rest.y;
+    const float run = (down - SEA_OPEN_SQUALL * t) / SEA_SPRAY_LONG;
+    const float bent = (across + SEA_SPRAY_BEND * CloudNoise(across / (4.0f * SEA_SPRAY_WIDE) - 3.0f, 2.0f * run + 6.0f)) / SEA_SPRAY_WIDE;
+    const float streak = smoothstep(0.35f, 0.80f, 0.6f * CloudNoise(bent + 2.0f, run) + 0.4f * CloudNoise(2.6f * bent - 8.0f, 2.2f * run + 4.0f));
+    const float near = 1.0f - smoothstep(SEA_OPEN_NEAR, SEA_SPRAY_FAR, away);
+    return amount * SEA_SPRAY * SeaSquall(across, down - SEA_OPEN_SQUALL * t) * near * lerp(0.4f, streak, SeaShown(2.0f * SEA_SPRAY_WIDE, along));
+}
 
 // The noise a crest is cut from, at `across` and `down` metres across the swell and along its way: longer across, its edge frayed by two
 // finer octaves.
@@ -487,9 +515,8 @@ float SeaOpenCrests(float2 rest, float away, float along, float t, float2 way, f
 {
     const float across = way.y * rest.x - way.x * rest.y;
     const float down = way.x * rest.x + way.y * rest.y - SEA_OPEN_DRIFT * t;
-    const float meet = 0.65f * CloudNoise(across / SEA_OPEN_GROUP + 11.0f, down / SEA_OPEN_GROUP - 4.0f) +
-                       0.35f * CloudNoise(2.7f * across / SEA_OPEN_GROUP - 5.0f, 2.7f * down / SEA_OPEN_GROUP + 13.0f);
-    const float group = smoothstep(0.46f, 0.72f, meet);
+    const float squall = SeaSquall(across, down - (SEA_OPEN_SQUALL - SEA_OPEN_DRIFT) * t);
+    const float group = max(squall, SEA_OPEN_LULL * SeaSquall(across + 5.3f * SEA_OPEN_GROUP, down)); // (the same noise at another place of it)
     const float near = 1.0f - smoothstep(SEA_OPEN_NEAR, SEA_OPEN_FAR, away);
     const float level = clamp(log2(max(along, 1.0e-5f) * SEA_OPEN_PIXELS / SEA_OPEN_WIDE), SEA_OPEN_FINEST, SEA_OPEN_LARGEST);
     const float size = exp2(floor(level));

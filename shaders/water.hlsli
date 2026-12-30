@@ -423,7 +423,9 @@ float3 SeaShade(float3 p, float2 rest, float3 v, float3 l, float viewPixel, floa
     }
     else if (seaDeep.w > 0.0)
     {
-        white = max(white, smoothstep(SEA_OPEN_LEE, SEA_OPEN_OUT, shore.coast.w) * SeaOpenCrests(rest, away, foot.w, time, float2(sin(seaParams.w), cos(seaParams.w)), seaDeep.w));
+        const float2 way = float2(sin(seaParams.w), cos(seaParams.w));
+        const float open = max(SeaOpenCrests(rest, away, foot.w, time, way, seaDeep.w), SeaOpenSpray(rest, away, foot.w, time, way, seaDeep.w));
+        white = max(white, smoothstep(SEA_OPEN_LEE, SEA_OPEN_OUT, shore.coast.w) * open);
     }
     // over the roughness the mirror is a little less at the horizon
     const float fresnel = WaterFresnelRough(saturate(dot(n, v)), variance.x + variance.y);

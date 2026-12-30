@@ -1086,6 +1086,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - In the storm the leaves of a crown keep their length: a card moves as one stiff piece (2026-12-31, DESIGN 6.13 The wind, `shaders/wind.hlsli` WindCard).
 - The boats of the storm night ride the swell, with their ropes and the lamps on their masts: version 39 of the town file (2026-12-31, DESIGN 6.13, `src/scene/Swell.h`).
 - The canvas of the stalls thrown down, the washing on the front of the quay and the hem of its awning move in the wind (2026-12-31, DESIGN 6.13, `tools/map/town/__init__.py` art_cloth).
+- The broken water of the storm night runs with the squalls over the open sea, with a veil of spray under them (2026-12-31, DESIGN 6.6, `shaders/seawaves.hlsli` SeaSquall).
 - The flag and the awning of the ferry and the front line of bunting in the upper hall move in the wind (2026-12-30, DESIGN 6.13 The wind, `parts/ferry.py`, `fair.hall_bunting`).
 - One set of furniture for every room, drawn by the generator and by Blender from one function (2026-12-30, DESIGN 6.9, `tools/map/island/furniture.py`, `art/harbour/furnish.py`).
 - Every room that is entered laid out again round one thing: the cottage, the lighthouse, the office and the radio room, the lock keeper's hut, the market hall, the church and the foot of its tower (2026-12-30, DESIGN 9, The rooms).
