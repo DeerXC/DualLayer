@@ -173,33 +173,9 @@ def fair_things(mesh):
     crate_stack(mesh, (c['x'], yf(c['x']) + c['off']), c['turn'], c['size'], spec.QUAY_Z, spec.QUAY_Z + c['high'], rng)
 
 
-def shade_cloth(mesh, corners, sag, colours):
-    """A sheet of canvas between two walls, from corner to corner (north, north, south, south) in turn: laced along a batten on each wall, its middle lower by `sag`, its free edges drawn in,
-    sewn of widths in the two `colours` by turns, as the awnings of the stalls are."""
-    c = [np.array(p, float) for p in corners]
-    with mesh.part('wood', False):
-        for a, b in ((c[0], c[1]), (c[3], c[2])):
-            over = (b - a) / np.linalg.norm(b - a) * 0.12
-            mesh.tube(tuple(a - over), tuple(b + over), 0.05, 0.05, spec.FAIR['wood'], n=6)
-    n = 8
-
-    def point(i, j):
-        s, t = i / n, j / n
-        across = 0.5 + (s - 0.5) * (1.0 - 0.10 * 4 * t * (1 - t))
-        p = (c[0] * (1 - across) + c[1] * across) * (1 - t) + (c[3] * (1 - across) + c[2] * across) * t
-        p[2] -= sag * 4 * t * (1 - t) * (0.6 + 0.4 * 4 * s * (1 - s))
-        return tuple(p)
-    out = np.array([c[1][1] - c[0][1], c[0][0] - c[1][0]]) / np.linalg.norm((c[1] - c[0])[:2])   # square to the walls, which are parallel
-    a, b = c[0], np.r_[c[0][:2] + out * ((c[3] - c[0])[:2] @ out), c[3][2]]               # it swings as a hammock does, about the line from wall to wall: the more, the lower it hangs
-    with mesh.part('cloth', False), mesh.hung(CLOTH, (-out[1], out[0]), below(a, b)):
-        for i in range(n):
-            for j in range(n):
-                mesh.quad(point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1), colours[i // 2 % 2], 0, 0.7)
-
-
-def held_end(mesh, e, other, faces, ground=None, poles=None):
+def held_end(mesh, e, other, faces, ground, poles):
     """Where a line that ends near `e` and comes from `other` is held: at a hook on the wall that is drawn behind its end, or at a pole of the fair on the floor under it (`poles`: those that
-    stand already). None where there is neither, and without `ground` where there is no wall."""
+    stand already). None where there is neither."""
     f = spec.FAIR
     u = np.r_[(e - other)[:2] / np.linalg.norm((e - other)[:2]), 0.0]                  # out past this end, along the line
     t = faces.first(e - u * f['back'], u, f['back'] + f['reach'])
@@ -208,8 +184,6 @@ def held_end(mesh, e, other, faces, ground=None, poles=None):
         with mesh.part('iron', False):
             mesh.box((q[0] - u[0] * 0.05, q[1] - u[1] * 0.05, q[2]), (0.12, 0.06, 0.06), math.atan2(u[1], u[0]), (0.2, 0.18, 0.16))
         return q - u * 0.08
-    if ground is None:
-        return None
     lo, hi = f['pole']
     at = ground(e[0], e[1], e[2] - 0.5 * (lo + hi), below=0.5 * (hi - lo), above=0.5 * (hi - lo))
     if at is None:
@@ -221,8 +195,8 @@ def held_end(mesh, e, other, faces, ground=None, poles=None):
     return np.array([at[0], at[1], e[2]])
 
 
-def hung(mesh, faces, ground, day):
-    """The bunting (spec.FAIR_LINES), the shades of the market (spec.SHADES) and the quay's bulbs (spec.FAIR bulb), each held by what is drawn. `faces`: drawn.Faces; `ground(x, y, z, below,
+def hung(mesh, faces, ground):
+    """The bunting (spec.FAIR_LINES) and the quay's bulbs (spec.FAIR bulb), each held by what is drawn. `faces`: drawn.Faces; `ground(x, y, z, below,
     above)`: the floor near a place (world.objects); `day`: the mesh of what is there before the storm alone, which takes the canvas. Returns the names of the lines an end of which found neither a wall nor a floor, and of the shades without a wall at a corner: the checks hold it empty."""
     f = spec.FAIR
     homeless, poles = [], set()                                                    # (two lines may share a pole)
@@ -233,13 +207,6 @@ def hung(mesh, faces, ground, day):
             homeless.append('fair line %d' % k)
             continue
         bunting(mesh, ends[0], ends[1], sag)
-    for k, ((n0, n1, *north), (s0, s1, *south), sag, *colours) in enumerate(spec.SHADES):
-        near = [np.array(p, float) for p in ((n0, *north), (n1, *north), (s1, *south), (s0, *south))]
-        ends = [held_end(day, p, near[3 - i], faces) for i, p in enumerate(near)]                # hooks alone: a pole would stand before what the shade frames
-        if any(e is None for e in ends):
-            homeless.append('shade %d' % k)
-            continue
-        shade_cloth(day, ends, sag, colours)
     hall_bunting(mesh)
     bl = f['bulb']
     held = []

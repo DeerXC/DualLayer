@@ -658,13 +658,9 @@ MOLE_TOP = 1.6                     # its walk: low, so that the open sea is seen
 MOLE_FOOT = -1.3                   # its foot in the water
 # --- the fair's lines (parts/fair.py hung, DESIGN 7.10): each (end, end, sag); an end is where the line should end: it becomes a hook on the wall drawn within
 # FAIR `reach` m past it along the line (the ray starts `back` m before it), else a fair pole from the floor `pole` (least, most) m under it. One is
-# across the west passage, from house to house; none across the sea stair, which is the goal seen from the pier; none over the market square, which has the shades (SHADES); none over the church
+# across the west passage, from house to house; none across the sea stair, which is the goal seen from the pier; none over the market square, whose goal is the house at its end; none over the church
 # square, where their pole stood before the sea and their shadows lay over the paving like cracks.
 FAIR_LINES = (((-15.4, -16, 12.5), (-11.0, -16, 12.5), 0.5),)
-# the shades of the fair (parts/fair.py shade_cloth): sheets of canvas over the way into the market square, for the fair's day, from hooks in the wall of the hall to hooks in the wall of the
-# warehouse opposite: (x, x, y, z) of the north edge and of the south one, how much the middle hangs through, the colours of its widths by turns. They are the dark upper frame and the shade in front, with a strip of sun
-# between the two; none hangs east of the warehouse, where nothing but poles before the sea could hold it, so that the sea and the house at the square's end stay free
-SHADES = (((8.3, 9.9, -3.3, 14.0), (6.9, 9.0, -10.6, 10.6), 0.35, (0.70, 0.30, 0.22), (0.92, 0.82, 0.64)), ((11.0, 13.4, -3.3, 14.2), (9.9, 12.0, -10.6, 10.6), 0.35, (0.92, 0.82, 0.64), (0.24, 0.46, 0.56)))
 # `bulb`: the quay's small lights, one every `step` m from x[0] to x[1], `off` m behind the quay's face and `z` high (waving by `wave`), each on an arm `arm` m
 # long from the facade drawn within `reach` m behind it; the wire runs between two that are no more than `span` m apart
 FAIR = dict(back=0.6, reach=3.0, pole=(2.5, 7.5), wood=(0.52, 0.45, 0.38), bulb=dict(x=(-19.0, 42.0), step=3.1, off=6.0, z=5.2, wave=0.25, arm=0.25, reach=1.5, span=6.5))

@@ -57,6 +57,7 @@ def build_world():
     T.flatten_poly(t, sbox(*L.LEVEL['hut_front']), spec.QUAY_Z, L.LEVEL['hut_ease'], keep=t['kept'])             # the quay, to the door of the lock keeper's hut
     lookout_shelves(t)
     stair_shelf(t)
+    carve.fill_hollows(t)                                                     # the hollow between the road of the lighthouse and its court
     t['hole'] = headland.cellar_holes(t)                                      # what the cellar under the mound cuts out of the ground
     t['cut_walls'] = cutwalls.hold(t)                                         # the walls that hold the banks beside the ways, the ground fitted to them (DESIGN 7.13)
     setback.cut_back(t, blds)                                                 # room for the rock where a cliff stands close to a way (DESIGN 7.13)
@@ -337,7 +338,7 @@ def objects(t, blds, sh, art=None):
                                by_moment=sh.by_moment)
     sh.street_lamps, bare_walls = streetside.furnish(m, faces)                 # windows, doors and lanterns on the bare walls of the lanes
     sh.homeless += bare_walls
-    sh.homeless += fair.hung(m, faces, ground, sh.by_moment['A'])                                # the fair's bunting and bulbs, on what is drawn
+    sh.homeless += fair.hung(m, faces, ground)                                                     # the fair's bunting and bulbs, on what is drawn
     sh.room_lamps, none = scenes.room_lamps(m, t['finds'], faces)
     sh.homeless += none + bare
     sh.doors = m.doors
