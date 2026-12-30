@@ -171,7 +171,6 @@ bool TownSession::SetPlay(std::vector<script::Step> steps, const std::string& ou
     m_run.Set(std::move(steps));
     m_enterSeconds = menuscreen::kEnterSeconds; // its pictures are of the game from the first frame
     input::SetPlayed();
-    SetSoundVolumes(); // silent from here on
     return true;
 }
 

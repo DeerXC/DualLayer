@@ -314,7 +314,6 @@ void TownSession::SetMeasure(double seconds, GpuOthers* others)
 {
     m_measureSeconds = std::max(0.5, seconds);
     m_others = others;
-    SetSoundVolumes(); // silent from here on
 }
 
 void TownSession::HoldSwitch(const scene::Scenery& target)
@@ -338,7 +337,6 @@ void TownSession::SetShot(const std::string& path, int frames)
     m_shotPath = path;
     m_shotFrames = std::max(1, frames);
     m_frameIndex = 0;
-    SetSoundVolumes(); // silent from here on
 }
 
 bool TownSession::RecoverDevice(bool resetTest)
