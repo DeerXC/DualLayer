@@ -344,7 +344,7 @@ PLANTS = dict(
           ('shrub', 20.8, -3.9, 0.5, 'pot', 0), ('pine', 4.8, -8.3, 0.72, 'pit', 0),                   # between two stalls; the empty west end of the square
           ('cypress', -38.45, 6.45, 0.36, 'pot', 0), ('cypress', -35.4, 6.45, 0.36, 'pot', 0),         # the bell tower, to each side of its door
           ('shrub', -34.1, 7.95, 0.42, 'planter', 90), ('shrub', -35.9, 1.4, 0.5, 'pot', 0),           # the tower's east foot; the corner of the porch
-          ('pine', -28.9, 0.6, 0.72, 'pit', 0),
+          ('pine', -28.9, 0.6, 1.0, 'pit', 0),
           # one large tree in each court (DESIGN 7.2)
           ('pine', 37.0, 8.6, 1.2, 'seat', 0), ('pine', -9.9, -2.3, 1.0, 'seat', 0), ('pine', -31.85, -13.8, 1.25, 'seat', 0), ('pine', -18.3, 38.2, 1.12, 'seat', 0),
           ('pine', 13.0, 35.2, 1.12, 'seat', 0),

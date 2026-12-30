@@ -646,11 +646,10 @@ MOLE_TOP = 1.6                     # its walk: low, so that the open sea is seen
                                    # 0.6 m over the rocks of the east cove, clearly a wall (1.5 was 0.50 m, which read as a step)
 MOLE_FOOT = -1.3                   # its foot in the water
 # --- the fair's lines (parts/fair.py hung, DESIGN 7.10): each (end, end, sag); an end is where the line should end: it becomes a hook on the wall drawn within
-# FAIR `reach` m past it along the line (the ray starts `back` m before it), else a fair pole from the floor `pole` (least, most) m under it. Over the church square
-# two lines; across the west passage one, from house to house; none across the sea stair, which is the goal seen from the pier; none over the market square, which has the shades (SHADES).
-CHURCH_BUNTING_Z = 30.8
-FAIR_LINES = (((-40, 8.5, CHURCH_BUNTING_Z + 1.0), (-27, 0, CHURCH_BUNTING_Z), 0.8), ((-40, 0.5, CHURCH_BUNTING_Z + 0.5), (-27, 0, CHURCH_BUNTING_Z), 0.7),
-              ((-15.4, -16, 12.5), (-11.0, -16, 12.5), 0.5))
+# FAIR `reach` m past it along the line (the ray starts `back` m before it), else a fair pole from the floor `pole` (least, most) m under it. One is
+# across the west passage, from house to house; none across the sea stair, which is the goal seen from the pier; none over the market square, which has the shades (SHADES); none over the church
+# square, where their pole stood before the sea and their shadows lay over the paving like cracks.
+FAIR_LINES = (((-15.4, -16, 12.5), (-11.0, -16, 12.5), 0.5),)
 # the shades of the fair (parts/fair.py shade_cloth): sheets of canvas over the way into the market square, for the fair's day, from hooks in the wall of the hall to hooks in the wall of the
 # warehouse opposite: (x, x, y, z) of the north edge and of the south one, how much the middle hangs through, the colours of its widths by turns. They are the dark upper frame and the shade in front, with a strip of sun
 # between the two; none hangs east of the warehouse, where nothing but poles before the sea could hold it, so that the sea and the house at the square's end stay free
