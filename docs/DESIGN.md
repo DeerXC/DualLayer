@@ -1506,6 +1506,26 @@ Each person is a line through the three moments.
 The small stories are listed in 7.7.
 Left unsaid: why the camera can cross; what became of Sora on the original night, which is only hinted at.
 
+### The rooms
+
+A room is entered for a few seconds, so it says one thing. Four lines are written for each before anything is made: who lives or works there, what the eye meets first from the door, what has just been done, what the room does not hold. The thing met first stands in the light, a window or a lamp, and is the strongest contrast of the picture when its colours are taken away; the wall beside the way out stays calm, so the way out is found without a search. The last pass only takes away. The people are told by what is one too many or one too few.
+
+| Room | Who | Met first | Just done | Not there |
+|---|---|---|---|---|
+| The cottage | a father who is up in the tower, and his small daughter | the supper table under the window, with its lamp | soup for two, untouched; the note leans on it | the elder: the third chair is pushed in, two of the four pegs are bare |
+| The tower's ground room | the keeper, who mends his lamps here | the ladder up, and the work bench beside it | a hand lamp lies in pieces beside a lit one; his oilskins are wet, his boots under them | the middle of the floor is free |
+| The keeper's room | a man who sleeps beside his work | the table at the west window; going round, the bed | the logbook lies open beside two cups, the smaller one a child's; a book lies on the blanket | one chair: he eats at the cottage |
+| The office, below | the clerk of the harbour | the desk under its lamp, the chart of the harbour on the wall behind | the ledger of the day is open; the flags of the signals are folded, one being mended hangs over the table | the back wall holds the chart and one press |
+| The office, above | who listens to the sea | the table with the radio | the chart of the day lies under its rule, the chair is pushed back | nothing stands on the wall behind the radio |
+| The lock keeper's hut | an old man alone at his work | the supper on the table under the lamp | he got up from it; the kettle is on; the crank of the sea gate is back on its peg | no second bed: the second chair is a guest's |
+| The passage of the market | the clerk of the market | the shut blue door at its end, the counter with the scales beside it | the ledger lies open, three apples are being weighed | no stock: the stalls are on the square |
+| The upper hall | the committee of the fair | the table under the lit lanterns at the west end | supper among the accounts; the second line of bunting is half hung, its end lies on the table | the lanterns of the other half are still dark |
+| The nave | the town | the niche of stars over the altar, up the runner | the garlands of the fair hang on the walls and the pews | no picture on a wall |
+| The tower's foot | the ringer | the rope of the bell with its striped grip, in the light of the well | his coat hangs on its peg, his strokes are on the wall | nothing else stands on the floor |
+| The darkroom | the mother who developed her photos here | the photo of the family | a print still lies in its bath | no window |
+
+Rejected: more things for more life, because in the first rooms every wall was filled with equal weight and nothing was looked at; one plan for all rooms, because a wall of cupboards then says the same of a father and of a clerk.
+
 ## 10. Guidance
 
 No markers.
