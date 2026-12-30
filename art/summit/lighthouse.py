@@ -269,8 +269,8 @@ def trap(b, Mm, x0, x1, y0, y1, z, side):
         b.tube(Mm["iron"], p, q, 0.008, n=4)
 
 
-def ground_room(b, Mm):
-    """Over the flags a ceiling of boards on two beams, a ladder to a shut trap in it."""
+def ground_room(b, Mm, pen):
+    """Over the flags a ceiling of boards on two beams, a ladder to a shut trap in it, the keeper's watch board on the wall across from the door."""
     z = L["ground"]
     r = LH.radius(z) - L["wall"] + 0.05
     boards(b, Mm, z, r, up=False)
@@ -279,6 +279,23 @@ def ground_room(b, Mm):
     ladder(b, Mm, up, 0.0, z, z)
     dado(b, Mm, 0.0, door=0)
     trap(b, Mm, up["x"] + 0.10, up["x"] + 0.90, up["y"] - 0.40, up["y"] + 0.40, z, -1)
+    watch_board(pen)
+
+
+def watch_board(pen):
+    """The keeper's board of the lamp, beside the ladder: a row for each day of the week, a peg for each watch of the night. The rows of the days that are over are pegged, the last one to the half."""
+    a, w = 2.0 * math.pi * 8 / N, 1.72                                           # the middle of a side of the tower: across a corner the wall came through the board
+    r = (LH.radius(w + 0.40) - L["wall"]) * math.cos(math.pi / N) - 0.045     # clear of the wall at its top, where the tower is narrower; its frame reaches back to the wall below
+    at = pen.sub(CX + r * math.cos(a), CY + r * math.sin(a), F + w, a - 0.5 * math.pi)
+    at.box("wood", -0.44, 0.44, -0.02, 0.13, -0.40, 0.40, FN.OAK.frame)
+    at.box("trim", -0.39, 0.39, -0.03, -0.018, -0.35, 0.35, (0.88, 0.80, 0.62))
+    for day in range(7):
+        z = 0.28 - 0.093 * day
+        at.box("wood", -0.36, 0.36, -0.034, -0.029, z - 0.044, z - 0.038, FN.OAK.frame)
+        for watch in range(5):
+            over = day < 4 or day == 4 and watch < 2
+            u = -0.27 + 0.135 * watch
+            at.bar("trim", (u, -0.028, z), (u, -0.060 if over else -0.033, z), 0.024 if over else 0.011, BAND if over else FN.OAK.frame, n=12)
 
 
 def keeper_room(b, Mm, pen):
@@ -521,8 +538,8 @@ def build():
     shell(b, Mm)
     door_leaf(b, Mm)
     floor(b, Mm)
-    ground_room(b, Mm)
     pen = furnish.Pen(b, "lighthouse", (0.0, 0.0, 0.0))
+    ground_room(b, Mm, pen)
     keeper_room(b, Mm, pen)
     lamp_room(b, Mm, pen)
     # the turned surfaces: weld so they shade round
