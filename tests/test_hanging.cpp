@@ -41,7 +41,7 @@ float2 Marked(float kind, float under, float way)
 
 void TestMoves()
 {
-    for (const float kind : {HANG_CLOTH, HANG_BACKED, HANG_LANTERN, HANG_BOARD, HANG_PENNANT, HANG_CLOTH + HANG_ON_STAGE})
+    for (const float kind : {HANG_CLOTH, HANG_BACKED, HANG_LANTERN, HANG_BOARD, HANG_PENNANT, HANG_SAIL + HANG_ON_STAGE})
     {
         float most = 0.0f;
         float jump = 0.0f;
@@ -107,22 +107,46 @@ void TestCloth()
     }
 }
 
+/// The sail of the stage: slack in the lull of the evening, a belly in its gust, on the one side it is cut to.
+void TestSail()
+{
+    const float strength = 0.36f;
+    CHECK(HangFull(strength * WIND_LULL_LIGHT) < 0.03f && HangFull(strength * WIND_CREST) > 0.95f && HangFull(1.0f) == 1.0f);
+    const float way = 0.4f;
+    float slack = 9.0f;
+    float full = 0.0f;
+    for (int i = 0; i < 4000; ++i)
+    {
+        const float3 at = HangMove(Marked(HANG_SAIL, 1.5f, way), 3.0f, -7.0f, 0.05f * static_cast<float>(i), 1.1f, strength);
+        const float out = at.x * std::sin(way) + at.z * std::cos(way);
+        slack = std::min(slack, out);
+        full = std::max(full, out);
+    }
+    std::printf("  sail: its middle goes from %.2f to %.2f m in the evening\n", static_cast<double>(slack), static_cast<double>(full));
+    CHECK(slack > -0.35f && slack < 0.2f && full > 1.0f);
+    // its folds are pulled smooth, on both faces; a cloth keeps its light
+    const float3 fold = normalize(float3(1.0f, 0.0f, 0.2f));
+    const float3 pulled = HangNormal(fold, Marked(HANG_SAIL, 1.0f, 0.0f), 3.0f, -7.0f, 5.0f, 1.1f, 1.0f);
+    CHECK(pulled.z > 0.8f && HangNormal(fold * -1.0f, Marked(HANG_SAIL, 1.0f, 0.0f), 3.0f, -7.0f, 5.0f, 1.1f, 1.0f).z < -0.8f);
+    CHECK(length(HangNormal(fold, Marked(HANG_CLOTH, 1.0f, 0.0f), 3.0f, -7.0f, 5.0f, 1.1f, 1.0f) - fold) < 1.0e-6f);
+}
+
 void TestShipped()
 {
     const dl::town::TownData& town = Town();
-    std::array<int, 11> count{};
+    std::array<int, 13> count{};
     for (std::size_t i = 0; i < town.hangs.size(); ++i)
     {
         const dl::town::Hanging& h = town.hangs[i];
         ++count[h.kind];
-        CHECK(dl::scene::SailOf(town.polygons[h.polygon].states) != 0u || h.kind <= 5); // what rides on the stage is there before the storm alone
+        CHECK(dl::scene::SailOf(town.polygons[h.polygon].states) != 0u || h.kind <= 6); // what rides on the stage is there before the storm alone
         const dl::town::Kind kind = town.polygons[h.polygon].kind;
         CHECK(kind == dl::town::Kind::Overlay);                                           // nothing solid moves under a hand
         CHECK(std::max({h.free[0], h.free[1], h.free[2]}) < 2.3f);
     }
     std::printf("  town: %zu triangles hang; cloths %d, backed %d, lanterns %d, boards %d, pennants %d, on the stage %d and %d\n", town.hangs.size(), count[1], count[2], count[3], count[4],
-                count[5], count[6], count[8]);
-    CHECK(count[1] > 200 && count[2] > 1000 && count[3] > 500 && count[4] > 0 && count[5] > 0 && count[6] > 1000 && count[8] > 100);
+                count[5], count[12], count[9]);
+    CHECK(count[1] > 200 && count[2] > 1000 && count[3] > 500 && count[4] > 0 && count[5] > 0 && count[12] > 1000 && count[9] > 100);
     CHECK(town.hangs.size() < 60000);
     for (const int state : {dl::town::TownData::kBase, dl::scene::kStateEvening})
     {
@@ -157,6 +181,7 @@ int main()
 {
     TestMoves();
     TestCloth();
+    TestSail();
     TestShipped();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

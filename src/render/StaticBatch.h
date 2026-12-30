@@ -53,7 +53,7 @@ inline constexpr float kRidesFrom = -1000.0f;
 inline constexpr float kRideHigh = 4.5f;  ///< UNITS: metres: a boat rises less than this (test_style.cpp TestSurge) ...
 inline constexpr float kRideAside = 4.0f; ///< ... and no point of it, the head of the stage's mast last, moves farther to a side
 
-// What hangs in the wind (shaders/hanging.hlsli HangMove) carries in the same place its kind, 1 to 10, and how far it is from what holds it.
+// What hangs in the wind (shaders/hanging.hlsli HangMove) carries in the same place its kind, 1 to 12, and how far it is from what holds it.
 // KEEP IN SYNC: HANG_FROM there.
 inline constexpr float kHangsFrom = 1000.0f;
 
@@ -72,7 +72,7 @@ inline float HangReach(const BatchVertex& v)
 /// Whether what hangs is on the boats of the stage, and rides with them (HANG_ON_STAGE there).
 inline bool HangsOnStage(const BatchVertex& v)
 {
-    return v.uv[0] > 5.5f * kHangsFrom;
+    return v.uv[0] > 6.5f * kHangsFrom;
 }
 
 /// Whether the shader may lift the vertex with the surge.

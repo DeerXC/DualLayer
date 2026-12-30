@@ -195,7 +195,7 @@ def in_the_wind(look):
         for u in us:
             points[sail_point(u, w, look)] = f["slack"] * math.sin(math.pi * u) * math.sin(0.5 * math.pi * w) if look == "half" else \
                 f["leech"] * math.sin(math.pi * w) * u ** f["within"] + f["foot"] * math.sin(math.pi * u) * w ** f["within"]
-    return lambda m: m.hung(M.CLOTH, np.subtract(on_stage(0, 1, 0), on_stage(0, 0, 0)), points.__getitem__, own=middle())
+    return lambda m: m.hung(M.SAIL, np.subtract(on_stage(0, 1, 0), on_stage(0, 0, 0)), points.__getitem__, own=middle())
 
 
 def weave(u, w, look="up"):

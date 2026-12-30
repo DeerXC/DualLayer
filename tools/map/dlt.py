@@ -53,7 +53,7 @@ Little-endian, every number a float32 unless said otherwise:
     afloat (version 32: what rides the surge of the opening, docs/DESIGN.md 5.1, shaders/surge.hlsli): boats (u32, under MAX_AFLOAT), each the middle of its waterline x, z,
         and its polygons: the first and how many (u32 each)
     hangs (version 36: what moves in the wind, docs/DESIGN.md 6.13, shaders/hanging.hlsli, island/mesh.py Mesh.hung): triangles (u32), 21 bytes each (HANGING), in the order of the polygons: the polygon (u32),
-        how it hangs (u8: 1 a cloth, 2 one with something behind it, 3 a thing on a cord, 4 a board, 5 a pennant; HANG_ON_STAGE more on the boats of the stage), the way it faces (radians from +z toward
+        how it hangs (u8: 1 a cloth, 2 one with something behind it, 3 a thing on a cord, 4 a board, 5 a pennant, 6 a sail; HANG_ON_STAGE more on the boats of the stage), the way it faces (radians from +z toward
         +x, and whole turns: a number of its own), and for each of its three vertices the metres to what holds it
 """
 import math
@@ -82,7 +82,7 @@ MAX_PLANT_SHAPES, MAX_PLANTS = 64, 65536           # the prototypes of the plant
 MAX_SQUARES, MAX_TUFTS = 4096, 65536
 MAX_AFLOAT = 64
 HANGING = np.dtype([("polygon", "<u4"), ("kind", "u1"), ("way", "<f4"), ("free", "<f4", 3)])          # a triangle that hangs in the wind
-HANG_KINDS, HANG_ON_STAGE, HANG_FREE = 5, 5, 20.0      # the kinds; what is added on the boats of the stage; metres from what holds it (src/scene/TownTypes.h)
+HANG_KINDS, HANG_ON_STAGE, HANG_FREE = 6, 6, 20.0      # the kinds; what is added on the boats of the stage; metres from what holds it (src/scene/TownTypes.h)
 GRASS_TUFT = np.dtype([("foot", "<f4", 3), ("height", "<f4"), ("normal", "i1", 3), ("tone", "i1"), ("facing", "u1"), ("lean", "u1"), ("radius", "u1"), ("order", "u1"), ("seed", "<u4")])
 GRASS_EARS, GRASS_BED = 1 << 24, 1 << 25          # the bits of a tuft's seed over its 24
 GROUND_KINDS, MAX_GROUND = 9, 2048                # the kinds of ground (island/land.py GROUND kinds), the most texels a side

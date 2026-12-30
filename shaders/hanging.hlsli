@@ -18,7 +18,8 @@
 #define HANG_LANTERN 3.0f      // ... a thing on a cord ...
 #define HANG_BOARD 4.0f        // ... a board under a bar ...
 #define HANG_PENNANT 5.0f      // ... a pennant on its mast
-#define HANG_ON_STAGE 5.0f     // added to the kind: it hangs on the boats of the stage and rides with them (surge.hlsli)
+#define HANG_SAIL 6.0f         // ... a sail between its yard and its tied corners
+#define HANG_ON_STAGE 6.0f     // added to the kind: it hangs on the boats of the stage and rides with them (surge.hlsli)
 #define HANG_LEAN 1.15f        // UNITS: radians: the lean of a cloth in a wind of 1. TUNE: 1 .. 1.6
 #define HANG_WAVE 0.42f        // UNITS: radians: the swing of the wave in a wind of 1
 #define HANG_MOST 1.25f        // UNITS: radians: no cloth stands higher than this
@@ -32,6 +33,10 @@
 #define HANG_TILT 0.12f        // UNITS: radians: ... about a lean of so much
 #define HANG_PENDULUM 4.1f     // UNITS: radians a second: a cord of 0.6 m
 #define HANG_BOARD_SWING 0.24f // UNITS: radians: a board under its bar
+#define HANG_BELLY 0.95f       // UNITS: radians: a sail that is full, in a wind from HANG_FILLS on; it is slack under HANG_SLACK
+#define HANG_SLACK 0.06f
+#define HANG_FILLS 0.48f
+#define HANG_SWAY 0.09f        // UNITS: radians: ... and swings on by so much while it is slack
 #define HANG_FALL 1.1f         // UNITS: radians: a pennant in no wind falls so far under the level; in a wind of HANG_FULL it stands out
 #define HANG_FULL 0.45f
 
@@ -47,8 +52,30 @@ bool HangsOnStage(float2 hang)
     return hang.x > HANG_FROM * (HANG_ON_STAGE + 0.5f);
 }
 
+// How full a sail stands in the wind: 0 it hangs slack in folds, 1 it is a belly.
+float HangFull(float wind)
+{
+    return smoothstep(HANG_SLACK, HANG_FILLS, wind);
+}
+
+// The normal of a vertex at (x, z) that hangs. A cloth keeps that of still air, as a crown does: a small lean takes it over the step of the sun's light, and an awning would go
+// white with each gust. A sail is seen to fill by its folds, which are pulled smooth.
+float3 HangNormal(float3 n, float2 hang, float x, float z, float t, float heading, float strength)
+{
+    float kind = floor(hang.x / HANG_FROM);
+    const float under = hang.x - HANG_FROM * kind;
+    kind = kind > HANG_ON_STAGE ? kind - HANG_ON_STAGE : kind;
+    if (kind < HANG_SAIL - 0.5f)
+    {
+        return n;
+    }
+    const float2 face = float2(sin(hang.y), cos(hang.y));
+    const float side = n.x * face.x + n.z * face.y < 0.0f ? -1.0f : 1.0f;
+    const float pulled = 0.9f * HangFull(WindAt(x, z, t, heading, strength)) * smoothstep(0.0f, 0.5f, under);
+    return normalize(lerp(n, float3(side * face.x, n.y, side * face.y), pulled));
+}
+
 // How far a vertex at (x, z) that hangs is moved at the time t: metres over x, y, z.
-// The light keeps the normal of still air, as a crown's does: a small lean takes a cloth over the step of the sun's light, and an awning would go white with each gust.
 float3 HangMove(float2 hang, float x, float z, float t, float heading, float strength)
 {
     float kind = floor(hang.x / HANG_FROM);
@@ -63,6 +90,17 @@ float3 HangMove(float2 hang, float x, float z, float t, float heading, float str
         const float along = wind * (HANG_TILT + HANG_SWING * sin(HANG_PENDULUM * t + phase));
         const float across = 0.6f * wind * HANG_SWING * sin(0.93f * HANG_PENDULUM * t + 2.3f * phase);
         return float3(under * (along * blows.x + across * blows.y), 0.0f, under * (along * blows.y - across * blows.x));
+    }
+    if (kind > HANG_SAIL - 0.5f)
+    {
+        // it fills to the side its belly is cut to and falls slack again; while it fills it shakes, the shake runs along the yard and is gone where it stands full
+        const float full = HangFull(wind);
+        const float beat = HANG_BEAT * t - HANG_RUNS * (x * face.y - z * face.x);
+        const float shake = HANG_WAVE * wind * (1.0f - 0.5f * full) * (sin(beat - 2.0f * under) + 0.4f * sin(1.63f * beat - 3.0f * under))
+                          + HANG_SWAY * (1.0f - full) * smoothstep(0.0f, HANG_SLACK, wind) * sin(0.31f * beat);
+        const float turn = HANG_BELLY * full + shake;
+        const float slide = 0.14f * under * full * sin(0.5f * beat); // along the yard
+        return float3(under * sin(turn) * face.x + slide * face.y, under * (1.0f - cos(turn)), under * sin(turn) * face.y - slide * face.x);
     }
     const float push = face.x * blows.x + face.y * blows.y; // 1: it blows on the back and lifts the hem to the way it faces
     if (kind > HANG_PENNANT - 0.5f)

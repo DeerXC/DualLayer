@@ -263,6 +263,7 @@ bool MoveTown(float2 ride, inout float3 position, inout float3 normal)
     [branch]
     if (hung)
     {
+        normal = HangNormal(normal, ride, position.x, position.z, time, waterGlow.z, gradeMoment.y);
         position += HangMove(ride, position.x, position.z, time, waterGlow.z, gradeMoment.y);
         ride = HangsOnStage(ride) ? float2(SURGE_RIDES_FROM + SURGE_STAGE_X, SURGE_STAGE_Z) : float2(0.0, 0.0);
     }

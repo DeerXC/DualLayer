@@ -580,7 +580,7 @@ STAGE = dict(c=(-2.2, -32.5), turn=40.0, deck=1.42, plank=0.05, floor=(-2.9, 2.9
 # comes through a seam, a band and a patch, and how far the widths differ (parts/stage.py weave); `free`: how it moves in the wind (parts/stage.py in_the_wind), as cloth that hangs so many metres free: the slack sail in the middle of its foot, the full one at
 # its edge toward the clew and at its foot, the power of the way to that edge by which the rest is held
 SAIL_CLOTH = dict(cloths=11, seam=0.006, reefs=(0.30, 0.55), reef=0.012, patches=((0.70, 0.27, 0.030, 0.045), (0.33, 0.62, 0.026, 0.035), (0.86, 0.74, 0.024, 0.030)), through=(0.55, 0.72, 0.80), differ=0.14,
-                  free=dict(slack=1.1, leech=0.45, foot=0.35, within=5))
+                  free=dict(slack=1.5, leech=0.60, foot=0.80, within=4))
 # the boats of the public before the stage: the head of the stem (x, y), the way from it to the stern (degrees from east), length, beam, depth, the bow's rise, the colours of strake and bottom.
 # Each bow points to the singer within 25 degrees, each a little differently; none lies east of x 6, where the last ferry lands her people. The thwarts (along the hull from its middle, u) are `high` over flat bottom
 # boards, two people on each, `apart` from middle to middle; their feet stand `feet` before their hips. Lanterns hang on both rails and one stands on the foredeck, their paper at `glow` of the stage's; one `lamp` before the faces stands for the light of them all (x, y, z, range, strength); behind the last thwart lies a load (`stern`: as fleet.CARGO has them).
