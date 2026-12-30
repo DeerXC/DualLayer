@@ -1074,6 +1074,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The flags of the fair, the hems of the awnings, the paper lanterns, the fish of the shop and the sail of the stage move in it (2026-12-30, DESIGN 6.13 The wind, `shaders/hanging.hlsli`, `Mesh.hung`).
 - The washing, the paper windmills, the smoke and the bunting on the aerial take the same gust as the grass under them (2026-12-30, DESIGN 6.13 The wind).
 - A gust runs over the grass as a lighter band (2026-12-30, DESIGN 6.13 Grass, `shaders/grassblade.hlsli` GrassWind).
+- The ground of a slope takes the light of the gust with its blades, in streaks (2026-12-30, DESIGN 6.13 Grass, `shaders/ground.hlsli` GrassGust).
 - The slack sail of the stage fills to a belly and falls slack again (2026-12-30, DESIGN 6.13 The wind, `shaders/hanging.hlsli` HangFull).
 - The boughs of a crown swing each in its own time in the storm (2026-12-30, DESIGN 6.13 The wind, `shaders/wind.hlsli` WindBranch).
 

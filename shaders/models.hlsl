@@ -178,13 +178,13 @@ struct VSOut
 // The parts of the shader by job (each says what it needs first):
 #include "paintwork.hlsli"  // the paint of plaster, wood, stone, tile, enamel and iron (PaintworkAt)
 #include "groundmarks.hlsli" // the dust and the small stones of the bare earth (EarthMarks)
+#include "wind.hlsli"       // the gusts, and where they move a corner of a plant (WindAt, WindStreaks, WindArc, WindSwing, WindFlutter)
 #include "ground.hlsli"     // the colour of the terrain from the map of the kinds of ground (GroundAlbedo)
 #include "masonry.hlsli"    // the stones of a dry-stone wall (MasonryAt)
 #include "rockface.hlsli"   // the beds, cracks and lichen of the natural rock (RockfaceAt)
 #include "scenelight.hlsli" // the style of the frame, the shadow of the sun or the moon, the lamps (Style, ShadowAt, LampsAt)
 #include "atmosphere.hlsli" // the shafts, the sky on a ray, the fog, the halos (SkyContent, SceneFog, HaloPS, ThroughAir)
 #include "seawaves.hlsli"   // the waves of the sea: the swell that moves its grid, the waves of the coast, the foam of the crests
-#include "wind.hlsli"       // the gusts, and where they move a corner of a plant (WindAt, WindArc, WindSwing, WindFlutter)
 #include "hanging.hlsli"    // what hangs in the open: flags, awnings, lanterns (HangMove)
 #include "surge.hlsli"      // the bank of water that runs over the quay in the opening (SurgeHeight, SurgeFoam)
 #include "seaglow.hlsli"    // the glowing sea of the clear night: the stamps of its energy and the light of it (SeaGlowLight)

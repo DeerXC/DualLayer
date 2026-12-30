@@ -18,7 +18,7 @@
 #define GRASS_RADIUS 0.25
 #define GRASS_LIGHT 0.34      // the tip is this much lighter than the root
 #define GRASS_TONE 0.10       // ... and this much more or less by its clump
-#define GRASS_SHEEN 0.35      // ... and this much in a gust: with 0.45 the grass pulsed more than it bent. TUNE: 0.2 .. 0.45
+#define GRASS_SHEEN 0.25      // ... and this much in a gust, over what the ground takes (ground.hlsli GRASS_GUST). TUNE: 0.1 .. 0.35
 #define GRASS_DARK 0.06       // the root is this much darker than the ground: the tuft stands on it
 #define GRASS_SUN float3(1.06, 1.0, 0.80) // the hue of the tip: toward yellow
 #define GRASS_EAR float3(1.32, 1.18, 1.00) // the ears: dry straw over the green
@@ -77,7 +77,7 @@ float2 GrassBend(VSGrassIn input, bool ear, float4 a, float2 clumpWay, float2 ou
     float2 bend = clumpWay * input.shape.y + outward * (0.12 + GRASS_SPLAY * out01) + float2(cos(own), sin(own)) * GRASS_OWN;
     bend *= ear ? 0.45 : 1.0;
     const float heading = waterGlow.z;
-    bend += float2(sin(heading), cos(heading)) * GrassWind(WindAt(root.x, root.z, time, heading, gradeMoment.y), time, WindPhase(root.x, root.z) + 3.0 * a.z, metres);
+    bend += float2(sin(heading), cos(heading)) * GrassWind(WindOf(gradeMoment.y, WindStreaks(root.x, root.z, time, heading)), time, WindPhase(root.x, root.z) + 3.0 * a.z, metres);
     const float2 fromFeet = root.xz - contact.xz;
     const float feet = length(fromFeet);
     bend += fromFeet / max(feet, 1.0e-3) * GrassPush(feet, contact.y - root.y);
@@ -139,7 +139,7 @@ VSGrassOut VSGrass(VSGrassIn input, uint id : SV_VertexID)
     // the light of the ground at the root; the shadow is asked half way up the blade, or the foot of a stone or a slab would leave a whole tuft dark in the sun
     const float calm = smoothstep(GRASS_CALM_TO, GRASS_CALM_FROM, GRASS_WIDTH / (gradeMoment.z * metres));
     const float3 n = normalize(ground + float3(clumpWay.x, 0.0, clumpWay.y) * (GRASS_CLUMP * input.shape.y * calm));
-    Surface s = GroundSurface(root, n, GroundKindColour(GROUND_GRASS, root, moment), 0.0, true);
+    Surface s = GroundSurface(root, n, GroundKindColour(GROUND_GRASS, root, moment) * GrassGust(root), 0.0, true);
     s.position.y += 0.5 * height;
     s.shine = 0.0; // no highlight: on the turned normal of a clump it would be a white chip under a lamp
     s.wet = GRASS_WET;
@@ -149,7 +149,7 @@ VSGrassOut VSGrass(VSGrassIn input, uint id : SV_VertexID)
     }
     float sun;
     const float3 shaded = SurfaceShade(s, sun);
-    float3 light = GrassTipLight(shaded, s.albedo, sun, along, calm, input.normal.w, WindGust(root.x, root.z, time, waterGlow.z) * smoothstep(0.1, 0.3, gradeMoment.y), ear, root);
+    float3 light = GrassTipLight(shaded, s.albedo, sun, along, calm, input.normal.w, WindStreaks(root.x, root.z, time, waterGlow.z) * smoothstep(0.1, 0.3, gradeMoment.y), ear, root);
     if ((int)(gradeParams.z + 0.5) == 3) // (the debug view of the shadow)
     {
         light = float3(sun, sun, sun);

@@ -25,7 +25,7 @@
 #define GRASS_EYE_FROM 1.0f    // UNITS: metres from the eye: a blade in front of the eye sinks ...
 #define GRASS_EYE 0.5f
 #define GRASS_BEND_MOST 1.35f  // UNITS: radians: a blade is not bent further
-#define GRASS_WIND 0.85f       // UNITS: radians: what the storm adds to a blade; it grows nearly with the wind itself, as grass gives way more easily than a trunk
+#define GRASS_WIND 0.85f       // UNITS: radians: what the storm adds to a blade; a light wind already bends it far, as grass gives way more easily than a trunk
 #define GRASS_PUSH 1.15f       // UNITS: radians: how far the traveller's legs press a blade down at the middle ...
 #define GRASS_PUSH_REACH 0.55f // UNITS: metres: ... and how far out
 #define GRASS_PUSH_HIGH 0.45f  // UNITS: metres: feet higher over the root, or lower, press nothing
@@ -70,7 +70,7 @@ float GrassAcross(uint corner, bool ear)
 // The angle the wind bends a blade by, down the wind, with a small tremble of its own (`phase`), less with the distance.
 float GrassWind(float wind, float t, float phase, float metres)
 {
-    const float steady = GRASS_WIND * wind * (0.9f + 0.1f * wind);
+    const float steady = GRASS_WIND * wind * (1.6f - 0.6f * wind);
     const float near = 1.0f - smoothstep(WIND_NEAR, WIND_FAR, metres);
     return steady * (0.86f + 0.14f * sin(3.1f * t + phase)) + 0.06f * wind * near * sin(9.0f * t + 2.3f * phase);
 }

@@ -79,6 +79,30 @@ float3 Blown(const float3& rest, float x, float z, float t, float heading, float
     return WindArc(WindPress(rest, heading, there), heading, WindCurve(wind, t, phase, kTall)) + WindSwing(rest, heading, wind, t, phase) + WindBranch(rest, heading, there, t, phase) + normal * WindFlutter(rest, wind, t, phase, 0.0f);
 }
 
+/// The streaks of a gust on grass: within the gust, without a step from place to place, and several on a meadow that one gust covers.
+void TestStreaks()
+{
+    const float heading = 1.9f;
+    int over = 0;
+    int steps = 0;
+    int bright = 0;
+    int dark = 0;
+    for (float x = -60.0f; x < 60.0f; x += 1.7f)
+    {
+        for (float t = 0.0f; t < 40.0f; t += 0.5f)
+        {
+            const float gust = WindGust(x, 11.0f, t, heading);
+            const float streak = WindStreaks(x, 11.0f, t, heading);
+            over += streak > gust || streak < 0.0f ? 1 : 0;
+            steps += std::abs(WindStreaks(x + 0.01f, 11.0f, t, heading) - streak) > 0.05f ? 1 : 0;
+            bright += gust > 0.9f && streak > 0.7f ? 1 : 0;
+            dark += gust > 0.9f && streak < 0.45f ? 1 : 0;
+        }
+    }
+    CHECK(over == 0 && steps == 0);
+    CHECK(bright > 50 && dark > 50);
+}
+
 void TestWind()
 {
     const float heading = 1.1f;
@@ -267,6 +291,7 @@ void TestTown()
 int main()
 {
     TestSquares();
+    TestStreaks();
     TestWind();
     TestMips();
     TestTown();

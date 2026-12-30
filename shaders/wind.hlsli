@@ -24,6 +24,9 @@
 #define WIND_LIGHT 0.45f
 #define WIND_CREST 1.35f     // the top of a gust of a wind up to WIND_LIGHT, in parts of the strength, so the mean stays near it; the storm's is 1
 #define WIND_FRONT 0.70f      // a gust rises in this part of the time it takes to die away
+#define WIND_STREAK_LONG 7.5f  // UNITS: metres: the streaks of a gust on grass, along the wind: about one a second; at half of it they flicker ...
+#define WIND_STREAK_WIDE 9.0f  // ... and across it
+#define WIND_STREAK 0.85f      // how much of the gust is gone between two of them
 #define WIND_LEAN 0.30f       // UNITS: radians: the most the top of a plant turns over in a wind of 1; it goes with the square of the wind, as the push of the air does
 #define WIND_STORM_LEAN 0.26f // UNITS: radians: this much more at the top of a gust of the storm
 #define WIND_STORM_FROM 0.50f // the wind the storm begins at; it is whole at 1
@@ -62,6 +65,26 @@ float WindGust(float x, float z, float t, float heading)
     return smoothstep(0.35f, 0.75f, gust);
 }
 
+// The same gust as grass shows it, 0 .. 1: in streaks across the wind that run with it. A gust is wider than most of the meadows, whose grass would grow light and dark as
+// a whole, as under a cloud.
+float WindStreaks(float x, float z, float t, float heading)
+{
+    const float along = x * sin(heading) + z * cos(heading);
+    const float across = x * cos(heading) - z * sin(heading);
+    const float run = along - WIND_GUST_SPEED * t;
+    // no two are as far apart as the next two, or they beat like a clock; a slope is not crossed by straight bars
+    const float a = run / WIND_STREAK_LONG + 0.22f * sin(0.37f * run) + 0.5f * sin(0.41f * across) + 0.3f * sin(0.17f * along);
+    const float b = across / WIND_STREAK_WIDE + 0.37f * floor(a);
+    const float ia = floor(a);
+    const float ib = floor(b);
+    const float height = WindCorner(ia + 71.0f, ib);           // each streak has a strength of its own ...
+    const float next = WindCorner(ia + 71.0f, ib + 1.0f);
+    const float tall = lerp(height, next, smoothstep(0.0f, 1.0f, b - ib));
+    const float cut = a - ia;                                  // ... a sharp front, a long back and a gap behind it
+    const float streak = smoothstep(0.30f, 0.80f, cut) * (1.0f - smoothstep(0.88f, 1.0f, cut)) * (0.40f + 0.60f * tall);
+    return WindGust(x, z, t, heading) * (1.0f - WIND_STREAK + WIND_STREAK * streak);
+}
+
 // The part of a wind of the given strength that blows between its gusts.
 float WindLull(float strength)
 {
@@ -74,10 +97,16 @@ float WindCrest(float strength)
     return lerp(WIND_CREST, 1.0f, smoothstep(WIND_LIGHT, 1.0f, strength));
 }
 
-// The wind at the place (x, z) at the time t: WindLull to WindCrest times the strength.
+// The wind of the given strength where the gust is `gust`: WindLull to WindCrest times the strength.
+float WindOf(float strength, float gust)
+{
+    return strength * lerp(WindLull(strength), WindCrest(strength), gust);
+}
+
+// The wind at the place (x, z) at the time t.
 float WindAt(float x, float z, float t, float heading, float strength)
 {
-    return strength * lerp(WindLull(strength), WindCrest(strength), WindGust(x, z, t, heading));
+    return WindOf(strength, WindGust(x, z, t, heading));
 }
 
 // A number of its own for the plant at (x, z), in radians: neighbours do not swing together.

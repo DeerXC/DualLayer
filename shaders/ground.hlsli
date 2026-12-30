@@ -21,6 +21,8 @@ Texture2D<uint2> groundMap : register(t7); // a texel: x its kind, y how far the
 #define GROUND_KINDS 9
 #define GROUND_WORN 128 // KEEP IN SYNC: tools/map/island/land.py GROUND worn flag
 #define GROUND_GRASS 0
+#define GRASS_GUST 0.42 // the grass is this much lighter in the middle of a gust than in a lull. TUNE: 0.3 .. 0.6
+#define GRASS_CALM 0.17 // the mean of the streaks: the light of a meadow stays what it is without wind
 #define GROUND_ROCK 1
 #define GROUND_SAND 3
 #define GROUND_EARTH 4
@@ -122,6 +124,14 @@ float GroundGrass(float3 position)
     return first == GROUND_GRASS ? inside : (soft ? -inside : -1000.0);
 }
 
+// How much lighter or darker the grass at a point is for the gust on it, about 1: blades that are pressed over show their flat side to the sky. The ground takes it as the
+// blades do (grass.hlsli), as far off it is the grass.
+float GrassGust(float3 position)
+{
+    const float gust = WindStreaks(position.x, position.z, time, waterGlow.z);
+    return 1.0 + GRASS_GUST * (gust - GRASS_CALM) * smoothstep(0.1, 0.3, gradeMoment.y);
+}
+
 // The colour of the ground at a point: a crisp blend of its two kinds `groundSize.z` wide (or a pixel, when that is wider: no stair-step of pixels).
 // `footprint`: the change of the place (x, z) over a pixel. On the church square its rings of slabs are drawn; joint: the share of the pixel in
 // their joints; rock: the share of the kind rock.
@@ -133,6 +143,11 @@ float3 GroundAlbedo(float3 position, float2 footprint, out float joint, out floa
     const float inside = GroundKinds(position, worn, first, second);
     const float t = saturate(0.5 + inside / max(groundSize.z, length(footprint)));
     float3 colour = lerp(GroundKindColour(second, position, moment), GroundKindColour(first, position, moment), t);
+    const float grass = first == GROUND_GRASS ? t : (second == GROUND_GRASS ? 1.0 - t : 0.0);
+    [branch] if (grass > 0.0)
+    {
+        colour *= lerp(1.0, GrassGust(position), grass);
+    }
     const bool bare = first == GROUND_EARTH || first == GROUND_SAND || first == GROUND_LANE;
     [branch] if (bare)
     {
