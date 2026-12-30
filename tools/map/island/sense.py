@@ -227,7 +227,10 @@ class Town:
         self.first = np.searchsorted(self.pt_piece, np.arange(self.n + 1))
         self.low = np.full(self.n, np.inf); np.minimum.at(self.low, self.pt_piece, self.pts[:, 2])
         land = self.tri[(self.kind == TERRAIN) & (self.tri[:, :, 2].max(1) > T.SEA_FLOOR + 0.1)]      # the bed of the sea is one plane under the whole island
-        self.terrain = samples(land, np.zeros(len(land), int), rules['sample'])[0] if len(land) else np.zeros((0, 3))      # points of the ground as it is drawn
+        name = hashlib.blake2b(land.tobytes(), digest_size=16).digest()
+        if name not in known['points']:
+            known['points'][name] = samples(land, np.zeros(len(land), int), rules['sample'])[0] if len(land) else np.zeros((0, 3))
+        self.terrain = known['points'][name]                             # points of the ground as it is drawn
         self.wet = self.low < sea + 0.05                                 # in the water: a boat, a pile
         x, y = self.pts[:, 0], self.pts[:, 1]
         on = np.zeros(len(self.pts), bool)

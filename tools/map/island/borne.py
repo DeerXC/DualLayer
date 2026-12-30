@@ -102,8 +102,18 @@ def reaches(tw, H, sea, rules=BORNE):
     lowest[column[order]] = order
 
     reach = first = settle()
+    # What happens in a group of columns where nothing heavy is too far out changes nothing for the rest: only the other groups are looked at again. Pieces that meet at a column
+    # that is not carried, and all the columns of a piece, are one group.
+    near = (first[a] > rules['cell'] / 2) & (first[b] > rules['cell'] / 2)
+    _, group = connected_components(coo_matrix((np.ones(near.sum() + n), (np.append(a[near], every), np.append(b[near], n + piece))), shape=(n + int(piece.max()) + 1,) * 2), directed=False)
+    asked = np.zeros(len(group), bool)
+    asked[group[np.flatnonzero(np.isin(tw.piece_role[piece], rules['heavy']) & (first > rules['mass']))]] = True
+    asked = asked[group[:n]]
+    on = asked[a] | asked[b]
+    a, b, far = a[on], b[on], far[on]
+    given = np.where(asked, given, first + 1e-9)                     # the reach of the others stays as it is
     for _ in range(rules['rounds']):
-        left = np.flatnonzero(reach > rules['cell'] / 2)
+        left = np.flatnonzero(asked & (reach > rules['cell'] / 2))
         better = np.full(len(left), np.inf)
         for turn in np.radians(np.arange(0, 180, rules['turn'])):
             ends = np.full((2, len(left)), np.inf)
@@ -118,7 +128,7 @@ def reaches(tw, H, sea, rules=BORNE):
         if not gain.any():
             break
         given[left[gain]] = better[gain] + 1e-6
-        reach = settle()
+        reach = np.where(asked, settle(), first)
     return cols, graph, ground, reach
 
 
