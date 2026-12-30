@@ -126,7 +126,7 @@ class Room:
 
 
 def grow(t, blds):
-    """Every plant of the island (a list of Plant): the trees put by hand, the groves, then the shrubs in the room that is left."""
+    """Every plant of the island (a list of Plant): the trees put by hand, the groves, then the shrubs in the room that is left, and what stands in the pots and the beds."""
     room = Room(t, blds)
     H = t['Hc']
     for k, (kind, x, y, size) in enumerate(L.PLANTS['placed']):
@@ -143,7 +143,8 @@ def grow(t, blds):
                 if T.height_at(H, x, y) >= g['above'] and (area is None or area.contains(Point(x, y))) and room.add(make(H, g['kind'], key, x, y, rng)):
                     break
     shrubs(room)
-    return room.plants + paved(t)
+    beds = [make(H, kind, 'bed %d' % k, x, y, seeded(L.PLANTS['seed'], 'bed', k), size) for k, (kind, x, y, size) in enumerate(L.PLANTS['beds'])]
+    return room.plants + paved(t) + beds
 
 
 def paved(t):
@@ -208,7 +209,7 @@ def borders(t, blds):
 def edges_of_walls(t):
     """The tops that a plant can fall over: (its name, the points along the edge, the way out at each, the height of the edge, the height of the wall under it)."""
     c = L.TERRACE_WALL
-    for piece in t['terrace_walls'] + t['cut_walls']:
+    for piece in t['terrace_walls'] + [w for w in t['cut_walls'] if not w['bare']]:
         p = piece['p']
         d = np.r_[0.0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
         s = np.arange(0.5 * L.FLOWERS['falls']['every'], d[-1], L.FLOWERS['falls']['every'])
