@@ -386,7 +386,7 @@ LANTERN = dict(r=2.20, sill=1.16, door=2.30, ring=3.28, head=4.25, posts=(20.0, 
                eave=((2.26, 4.23), (2.32, 4.36), (2.46, 4.40), (2.46, 4.47), (2.40, 4.49)), dome=(2.40, 4.48, 2.55), inner=(2.12, 4.33, 2.36), eye=0.36, vent=(0.36, 0.34), ball=0.34,
                # what bears the gallery, (radius, height) from the shaft up to its lip: a band of stone round the head of the shaft, over the windows of the keeper's room, and over it the moulded edge on slender brackets: how many, how wide, their outline
                cornice=((2.78, -1.34), (2.99, -1.32), (2.99, -1.02), (3.06, -1.00), (3.06, -0.91), (2.78, -0.90), (2.78, -0.40), (3.52, -0.40), (3.55, -0.31), (3.62, -0.25), (3.69, -0.21), (3.69, -0.02), (3.40, -0.02)),
-               brackets=dict(n=12, wide=0.36, line=((2.74, -0.94), (3.00, -0.94), (3.07, -0.80), (3.23, -0.63), (3.44, -0.52), (3.54, -0.40), (2.74, -0.40))),
+               brackets=dict(n=10, wide=0.50, line=((2.74, -0.94), (3.00, -0.94), (3.07, -0.80), (3.23, -0.63), (3.44, -0.52), (3.54, -0.40), (2.74, -0.40))),
                # the rail of the gallery: the azimuth of its first post, how many, the heights of its thin bars and of its hand rail
                rail=dict(first=10.0, n=18, bars=(0.34, 0.67), high=1.0))
 

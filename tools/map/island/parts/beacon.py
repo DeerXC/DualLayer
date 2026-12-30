@@ -241,7 +241,10 @@ def gallery_edge(mesh):
     L, top = spec.LANTERN, spec.LIGHT_TOP
     K = L['brackets']
     with mesh.part('stone', False):
-        revolved(mesh, [(r, top + z) for r, z in L['cornice']], PALE)
+        edge = [(r, top + z) for r, z in L['cornice']]
+        under = next(k for k, (p, q) in enumerate(zip(edge, edge[1:])) if q[1] == p[1] and q[0] > p[0])
+        for k, (p, q) in enumerate(zip(edge, edge[1:])):                                       # its underside dark: in the tone of the brackets it swallowed them from the quay
+            revolved(mesh, [p, q], tone(STONE, 0.55) if k == under else PALE)
         half = 0.5 * K['wide']
         for k in range(K['n']):
             a = 360.0 * (k + 0.5) / K['n']
