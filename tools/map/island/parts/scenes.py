@@ -516,16 +516,16 @@ def tally(mesh, x, y, z, rng, facing=(0.0, -1.0), **_):
 
 
 def candles(mesh, x, y, z, rng, facing=(0.0, -1.0), pier=False, **_):
-    """Candles in their dishes, burned down unevenly, in groups on a ledge on a wall (a stone ledge on the face, 0.15 m deep).
+    """Candles in their dishes, burned down unevenly, in groups on a ledge on a wall (a stone ledge on the face, 0.15 m deep), its middle at (x, y).
     `pier`: no wall there is as high as the ledge (dress): 'floor', the ledge is the top of a low stone bench from the floor; 'top', their floor is the top of
     a wall: they stand on it."""
     ax, ay = -facing[1], facing[0]
     up = 0.0 if pier == 'top' else 0.9                                  # on the top of a wall they stand on its stone, with no ledge
     if pier == 'floor':
-        on_wall(mesh, 'stone', x + ax * 0.7, y + ay * 0.7, z, facing, 1.7, 0.18, 0.85, tone(P['stone'], 0.8))
+        on_wall(mesh, 'stone', x, y, z, facing, 1.7, 0.18, 0.85, tone(P['stone'], 0.8))
     if pier != 'top':
-        on_wall(mesh, 'stone', x + ax * 0.7, y + ay * 0.7, z + 0.85, facing, 1.8, 0.2, 0.05, tone(P['stone'], 0.9))
-    at = G.At(mesh, (x + facing[0] * 0.09, y + facing[1] * 0.09, z + up), math.atan2(ay, ax))
+        on_wall(mesh, 'stone', x, y, z + 0.85, facing, 1.8, 0.2, 0.05, tone(P['stone'], 0.9))
+    at = G.At(mesh, (x + facing[0] * 0.09 - ax * 0.7, y + facing[1] * 0.09 - ay * 0.7, z + up), math.atan2(ay, ax))
     for u, v, r, high in ((0.0, 0.0, 0.035, 0.16), (0.11, 0.03, 0.03, 0.09), (0.36, -0.01, 0.04, 0.2), (0.47, 0.03, 0.03, 0.12), (0.57, -0.02, 0.035, 0.06), (0.95, 0.0, 0.035, 0.13), (1.07, 0.02, 0.03, 0.07)):
         at.lathe('iron', u, v, ((r + 0.025, 0.0), (r + 0.03, 0.012), (0.0, 0.012)), P['dark'], n=10)
         at.lathe('plaster', u, v, ((r, 0.012), (0.95 * r, high), (0.5 * r, high - 0.008), (0.0, high - 0.008)), (0.93, 0.89, 0.78), n=10)

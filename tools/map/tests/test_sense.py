@@ -71,8 +71,8 @@ class Borne(unittest.TestCase):
         self.assertEqual(len(borne.unborne(sense.Town(soup, spec.WATER_Z, H, dlt.EVENING), H, spec.WATER_Z)), 1)
 
     def test_a_ledge_may_reach_out(self):
-        self.assertEqual(self.places((0.0, -1.0, 5.0, 4.0, 4.0, 0.2)), [])                     # a slab of 0.2 m, 1 m over the edge
-        self.assertEqual(len(self.places((0.0, -2.0, 5.0, 4.0, 5.0, 0.2))), 1)                 # and 2 m
+        self.assertEqual(self.places((0.0, -0.4, 5.0, 4.0, 4.0, 0.2)), [])                     # a slab of 0.2 m, 0.4 m over the edge
+        self.assertEqual(len(self.places((0.0, -1.0, 5.0, 4.0, 4.0, 0.2))), 1)                 # and 1 m
 
 
 class Stands(unittest.TestCase):

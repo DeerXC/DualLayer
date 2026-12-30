@@ -23,7 +23,7 @@ BORNE = dict(
     span=7.0, turn=15,           # the widest arch or beam, sought in lines every `turn` degrees: the houses of the quay do not stand square to the grid
     rounds=6,                    # what a span carries may carry the next one: asked this many times
     heavy=('stone', 'masonry', 'plaster', 'limewash'), rock=('rock', 'sculpted', 'thing'), green=('foliage', 'flower'),
-    mass=0.55, slab=1.3, thick=0.5,      # how far each reaches out; a mass is at least `thick` high over its underside
+    mass=0.55, slab=0.62, thick=0.5,      # how far each reaches out; a mass is at least `thick` high over its underside
     corbel=5.0,                  # the farthest a corbel is followed back
     area=0.25,                   # a smaller place is a trim
 )
