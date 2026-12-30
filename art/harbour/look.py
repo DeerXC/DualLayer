@@ -219,12 +219,16 @@ def shop_front(b, M, house, arches, rng):
     kit.hanging_sign(b, M, -house.w / 2 + 0.6, g - 0.45, "cup")
 
 
+# the doors of the boat store: its trim (spec.QUAY_LOOK) gone dark, for in the trim itself they were the largest and strongest colour of the west quay, before the studio and the fish stall
+STORE_DOORS = (0.17, 0.26, 0.35)
+
+
 def store_front(b, M, house, arches, doors, rng):
     """The boat store: plank doors of the trim at the back of a wide arch, a stone sill for the slip of the boats, a small door with a stone frame, pots
     beside it and a board of the trim over the arch."""
     cu, w, spring = arches[0]
     r = w / 2
-    kit.plank_doors(b, M, M["trim"], cu - r, cu + r, 0.40, 0.0, spring + r, rng)
+    kit.plank_doors(b, M, kit.flat("trim_doors_" + house.tag + "_A", STORE_DOORS), cu - r, cu + r, 0.40, 0.0, spring + r, rng)
     kit.arch_ring(b, dict(M, paint=M["tone"]), cu, w, spring, rng)
     b.box(M["stone"], cu - r - 0.1, cu + r + 0.1, -0.25, 0.4, -0.05, 0.04)
     du, dw, dh = doors[0]
