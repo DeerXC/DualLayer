@@ -225,8 +225,8 @@ ORCHARD = [dict(x0=35.6, x1=44.0, y0=-8.4, y1=-4.4, top=7.7), dict(x0=35.6, x1=4
 
 HALL_UPPER = dict(floor=16.0, wall=3.2, door=(14.4, 15.6), stair=(15.0, 2.8, 5.2),     # the upper hall: a floor 7.7 m over the square, a loggia on the square, a door and an outside stair on the hall lane
                   # the fair committee's furniture (island/solids/hall.py committee_furniture): u0, u1 from the hall's middle along its front, v0, v1 in from its front,
-                  # top over the floor; clear of the door (u within 1.2 of 0) and of the committee's table of the finds (u -5, v 4)
-                  furniture=dict(cupboard=(1.6, 3.0, 5.25, 5.8, 2.1), trestle=(3.6, 5.6, 4.3, 5.1, 0.8), bench=(-3.4, -1.3, 5.35, 5.8, 0.45),
+                  # top over the floor; clear of the door (u within 1.2 of 0) and of the committee's table of the finds (u -4.4, v 2.6)
+                  furniture=dict(cupboard=(1.6, 3.0, 5.25, 5.8, 2.1), trestle=(2.6, 4.6, 3.6, 4.4, 0.8), bench=(-3.4, -1.3, 5.35, 5.8, 0.45),
                                  # a hall of 13 m is furnished as a meeting room: a tall press on the west end wall behind the committee's
                                  # table, two forms in rows before it, the crates of its lanterns under the parapet; the way from the door to the
                                  # loggia (u within 1.2 of 0) stays free

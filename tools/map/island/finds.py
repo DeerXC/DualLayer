@@ -116,7 +116,7 @@ def market():
     a(F('hall arch', 'clue', 16.8, -4.3, 'B', 'a tablet on the pier of the arch of the market hall, seen from the head of the stair: its lintel on a stone pier, standing', 'Q2', look='plaque', proud=0.3, read='THE HALL ARCH: ITS LINTEL ON A PIER OF STONE. IT STILL STANDS.', district=d))
     a(F('ledgers', 'story', 13.9, 0.2, 'AB', 'the market ledgers on the counter, against the wall of the passage', prop='ledger_desk', ang=1.5708, against_wall=True, district=d))
     a(F('loggia view', 'view', 15.0, -2.2, 'AB', 'the loggia: the square, the harbour and the buried stair across it (the reveal of Q2)', on='hall_upper', district=d))
-    a(F('hall table', 'story', 10.0, 0.6, 'A', "the fair committee's table and its accounts, a lantern, a half-eaten supper", on='hall_upper', prop='table_supper', plates=3, papers=True, district=d))
+    a(F('hall table', 'story', 10.6, -0.8, 'A', "the fair committee's table and its accounts, a lantern, a half-eaten supper", on='hall_upper', prop='table_supper', plates=3, papers=True, district=d))
     a(F('hall clock', 'landmark', 15.0, 2.2, 'AB', 'the clock of the hall, stopped (B)', on='hall_upper', district=d))
     a(F('hall shrine', 'story', 14.0, 5.2, 'AB', 'a shrine in the wall of the hall lane: a candle (A), a candle still, newly lit (B)', prop='shrine', district=d))
     a(F('orchard bench', 'story', 36.5, 4.3, 'AB', 'the bench at the end of the hall lane where the olive pickers rest, with the sea before it', prop='bench', facing=0.0, district=d))

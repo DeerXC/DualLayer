@@ -349,7 +349,7 @@ def room(b, Mm, h):
     goods.cloth_pile(at.sub(0.52, 0.02, high), 0.40, deep - 0.06, (red,))
     k = blocks["trestle"]                                                              # two lines of it along the hall under the tie beams, the second still being hung: its end comes down to the table
     lay = (k.x0 - cx + 0.5, k.y0 - y0 + 0.2, f + high)
-    for line in (((-6.4, 3.9, f + 2.95), (6.4, 3.9, f + 2.95)), ((-6.4, 1.9, f + 2.85), (2.2, 1.9, f + 2.85), (2.9, 2.6, f + 1.9), (3.5, 3.5, f + 1.15), lay)):
+    for line in (((-6.4, 3.9, f + 2.95), (6.4, 3.9, f + 2.95)), ((-6.4, 1.9, f + 2.85), (1.4, 1.9, f + 2.85), (2.0, 2.5, f + 1.9), (2.6, 3.2, f + 1.15), lay)):
         for p, q in zip(line, line[1:]):
             p, q = Vector(p), Vector(q)
             b.tube(Mm["rope"], p, q, 0.012, n=6)
