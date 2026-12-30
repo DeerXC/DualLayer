@@ -94,6 +94,7 @@ bool Sound::Start(const SoundList& list, const std::string& folder, std::string&
         Stop();
         return false;
     }
+    m_master->SetVolume(m_volumes.master); // before any voice: the engine runs already, and glides to a new volume from full over its next block
     if (!AddLimiter())
     {
         error = "the master's limiter could not be made";
@@ -153,17 +154,20 @@ bool Sound::Start(const SoundList& list, const std::string& folder, std::string&
         if (info.kind == SoundInfo::Kind::Loop || info.kind == SoundInfo::Kind::Point)
         {
             voice->source->SetVolume(0.0f); // heard once its moment or its distance says so (Update)
-            if (!SubmitAndStart(*voice))
-            {
-                error = "the sound " + info.name + " could not be started";
-                voice->source->DestroyVoice();
-                Stop();
-                return false;
-            }
         }
         m_voices.push_back(std::move(voice));
     }
     SetVolumes(m_volumes);
+    for (const std::unique_ptr<Voice>& voice : m_voices) // WHY not where each is made: the first would play while the files of the others are read
+    {
+        const bool runs = voice->info.kind == SoundInfo::Kind::Loop || voice->info.kind == SoundInfo::Kind::Point;
+        if (runs && !SubmitAndStart(*voice))
+        {
+            error = "the sound " + voice->info.name + " could not be started";
+            Stop();
+            return false;
+        }
+    }
     DL_LOG_INFO("Sound", "XAudio2: %zu voices on 3 buses", m_voices.size());
     if (!unread.empty())
     {
@@ -508,15 +512,15 @@ int RunSoundTest(const Config& config)
     SoundList list;
     std::string error;
     Sound sound;
+    Volumes volumes = ReadVolumes(config);
+    volumes.master = 0.0f; // silent: the graph runs all the same
+    sound.SetVolumes(volumes); // before the start, so that nothing is heard at all
     if (!list.Load("data/sounds.tsv", error) || !sound.Start(list, "data", error))
     {
         DL_LOG_ERROR("Sound", "sound test: %s", error.c_str());
         return 1;
     }
-    Volumes volumes = ReadVolumes(config);
-    volumes.master = 0.0f; // silent: the graph runs all the same
     const float crossfade = ReadCrossfadeSeconds(config);
-    sound.SetVolumes(volumes);
     sound.JumpToMoment(day::Moment::Noon);
     // the samples each voice played while its own volume was above 0: a voice that runs silent counts for nothing
     std::vector<std::uint64_t> heard(list.Sounds().size(), 0);
