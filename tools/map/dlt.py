@@ -1,4 +1,4 @@
-"""dlt.py - the file of the town that the game loads (data/town.dlt, version 39): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
+"""dlt.py - the file of the town that the game loads (data/town.dlt, version 40): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
 
 The format is the one of `src/scene/Town.h`. This module has no other dependency than NumPy, so the map tool can write a town for the game (`dlmap build`, `dlmap play`) without
 the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
@@ -55,7 +55,7 @@ Little-endian, every number a float32 unless said otherwise:
         its polygons: the first and how many (u32 each), the share of the everyday swell it takes (0 .. 1) and, for the rope of a boat, x, z of its end on the stone and of
         its end on the boat (a boat: zeros)
     hangs (version 36: what moves in the wind, docs/DESIGN.md 6.13, shaders/hanging.hlsli, island/mesh.py Mesh.hung): triangles (u32), 21 bytes each (HANGING), in the order of the polygons: the polygon (u32),
-        how it hangs (u8: 1 a cloth, 2 one with something behind it, 3 a thing on a cord, 4 a board, 5 a pennant, 6 a sail; HANG_ON_STAGE more on the boats of the stage), the way it faces (radians from +z toward
+        how it hangs (u8: 1 a cloth, 2 one with something behind it, 3 a thing on a cord, 4 a board, 5 a pennant, 6 a sail, 7 washing before a wall; HANG_ON_STAGE more on the boats of the stage), the way it faces (radians from +z toward
         +x, and whole turns: a number of its own), and for each of its three vertices the metres to what holds it
     rooms (version 38: the rooms a body walks in, docs/DESIGN.md 3.7, town/indoors.py walked): rooms (u8, under MAX_ROOMS), each its name, round (u8: 1 the circle in the square), x0, z0, x1, z1, the height of
         its floor and of its highest ceiling over that floor (float32)
@@ -70,7 +70,7 @@ import numpy as np
 from island.parts import pieces
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 39
+VERSION = 40
 MAX_PARTS = 32                   # the parts of the look of one box (src/scene/Town.h ThingPart)
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER, FOOTING, SHELL = 0, 1, 2, 3, 4, 5, 6      # COLLIDER (version 12): the solid of a piece that a hand-made mesh draws
 EVENING, STORM, NOON, FESTIVAL = 1, 2, 4, 8      # the prop states, bits of a mask (src/scene/SceneData.h)
@@ -88,7 +88,7 @@ MAX_AFLOAT = 64
 MAX_ROOMS = 64
 AFLOAT = struct.Struct("<2f2I5f")
 HANGING = np.dtype([("polygon", "<u4"), ("kind", "u1"), ("way", "<f4"), ("free", "<f4", 3)])          # a triangle that hangs in the wind
-HANG_KINDS, HANG_ON_STAGE, HANG_FREE = 6, 6, 20.0      # the kinds; what is added on the boats of the stage; metres from what holds it (src/scene/TownTypes.h)
+HANG_KINDS, HANG_ON_STAGE, HANG_FREE = 7, 7, 20.0      # the kinds; what is added on the boats of the stage; metres from what holds it (src/scene/TownTypes.h)
 GRASS_TUFT = np.dtype([("foot", "<f4", 3), ("height", "<f4"), ("normal", "i1", 3), ("tone", "i1"), ("facing", "u1"), ("lean", "u1"), ("radius", "u1"), ("order", "u1"), ("seed", "<u4")])
 GRASS_EARS, GRASS_BED = 1 << 24, 1 << 25          # the bits of a tuft's seed over its 24
 GROUND_KINDS, MAX_GROUND = 9, 2048                # the kinds of ground (island/land.py GROUND kinds), the most texels a side

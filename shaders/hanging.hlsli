@@ -4,6 +4,7 @@
 //              lies, y the way the thing faces and a number of its own. The line itself is 0 under itself, so it never moves.
 // Wind:        the gust of the plants (wind.hlsli WindAt) at the place, so the grass and the flag over it answer the same one. No state is kept: a function of place and time.
 // Cloth:       turns about its line down the wind, at most HANG_MOST, and a wave runs down it. What has a counter behind it (HANG_BACKED) lifts to its free side alone.
+// Washing:     light cloth in the lee of a wall. The push of the air grows with the square of the wind (as for the plants), so it stirs at noon and flies in the storm.
 // Pennant:     held by an upright: it turns about it down the wind, whichever way it was drawn, and falls the deeper the weaker the wind is.
 // Lantern:     a pendulum of a few degrees about the point it hangs from, sheared and not turned: at 6 degrees the difference is under a millimetre a hand.
 // Rejected:    joints for each cloth, as the washing has (scene/Washing.h): some hundreds of flags would each be a figure of its own; a noise of their own, by which each thing
@@ -19,7 +20,8 @@
 #define HANG_BOARD 4.0f        // ... a board under a bar ...
 #define HANG_PENNANT 5.0f      // ... a pennant on its mast
 #define HANG_SAIL 6.0f         // ... a sail between its yard and its tied corners
-#define HANG_ON_STAGE 6.0f     // added to the kind: it hangs on the boats of the stage and rides with them (surge.hlsli)
+#define HANG_WASHING 7.0f     // ... washing on its line before a wall: as what is backed, but its wind is the square of the open wind
+#define HANG_ON_STAGE 7.0f     // added to the kind: it hangs on the boats of the stage and rides with them (surge.hlsli)
 #define HANG_LEAN 1.15f        // UNITS: radians: the lean of a cloth in a wind of 1. TUNE: 1 .. 1.6
 #define HANG_WAVE 0.42f        // UNITS: radians: the swing of the wave in a wind of 1
 #define HANG_MOST 1.25f        // UNITS: radians: no cloth stands higher than this
@@ -81,7 +83,10 @@ float3 HangMove(float2 hang, float x, float z, float t, float heading, float str
     float kind = floor(hang.x / HANG_FROM);
     const float under = hang.x - HANG_FROM * kind; // UNITS: metres below the line
     kind = kind > HANG_ON_STAGE ? kind - HANG_ON_STAGE : kind;
-    const float wind = WindAt(x, z, t, heading, strength);
+    const float blown = WindAt(x, z, t, heading, strength);
+    const bool washing = kind > HANG_WASHING - 0.5f;
+    const float wind = washing ? blown * blown : blown;
+    kind = washing ? HANG_BACKED : kind;
     const float phase = 1.7f * hang.y; // whole turns are the number of its own: no two flags swing together
     const float2 face = float2(sin(hang.y), cos(hang.y)); // the way it faces, over x and z
     const float2 blows = float2(sin(heading), cos(heading));

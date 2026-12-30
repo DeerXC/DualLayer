@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import dlt                                                  # noqa: E402
 import town                                                 # noqa: E402
 from island import spec                                     # noqa: E402
-from island.mesh import BACKED, CLOTH, LANTERN, Mesh, below  # noqa: E402
+from island.mesh import BACKED, CLOTH, LANTERN, WASHING, Mesh, below  # noqa: E402
 from island.parts import stalls                                   # noqa: E402
 
 
@@ -60,7 +60,7 @@ class HungTest(unittest.TestCase):
         town.art_cloth(m)
         self.assertEqual(len(m.hangs), len(m.V))
         kinds = [kind for _i, kind, _way, _free in m.hangs]
-        self.assertGreater(min(kinds.count(BACKED), kinds.count(CLOTH)), 20)      # the washing before the wall, the hem of the awning
+        self.assertGreater(min(kinds.count(WASHING), kinds.count(CLOTH)), 20)      # the washing before the wall, the hem of the awning
         self.assertLess(max(max(free) for _i, _kind, _way, free in m.hangs), 1.0)
         for name, meshes, _ao in town.art_pieces():
             if name in spec.ART_CLOTH:

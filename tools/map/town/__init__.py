@@ -483,7 +483,7 @@ def art_cloth(mesh):
                     (a, b), (c, d) = (sorted(pair, key=lambda p: p[:2] @ along) for pair in (corners[:2], corners[2:]))
                     n = max(2, round(np.linalg.norm(b - a) / columns))
                     at = lambda i, j: tuple((a * (1 - i / n) + b * i / n) * (1 - j / rows) + (c * (1 - i / n) + d * i / n) * j / rows)
-                    kind = M.BACKED if m.role == M.ROLE_ID["cloth"] else M.CLOTH
+                    kind = M.WASHING if m.role == M.ROLE_ID["cloth"] else M.CLOTH
                     with mesh.part("cloth", False), mesh.hung(kind, way, lambda p, under=M.below(a, b), share=spec.ART_CLOTH[name]: share * under(p)):
                         for i in range(n):
                             for j in range(rows):

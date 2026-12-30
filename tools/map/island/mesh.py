@@ -13,7 +13,7 @@ ROLE_ID = {r: i for i, r in enumerate(ROLES)}
 COLLIDER = 2               # the solid flag of a triangle that is solid and never drawn (Mesh.collider)
 # what hangs in the open and moves in the wind (Mesh.hung; shaders/hanging.hlsli has the same numbers): a cloth free on both sides, one with something behind it, a thing on a cord,
 # a board under a bar, a pennant held by an upright
-CLOTH, BACKED, LANTERN, BOARD, PENNANT, SAIL = 1, 2, 3, 4, 5, 6
+CLOTH, BACKED, LANTERN, BOARD, PENNANT, SAIL, WASHING = 1, 2, 3, 4, 5, 6, 7
 COLOUR_STEP = 0.04          # colours are rounded to this when they become materials (a few hundred in the town)
 
 

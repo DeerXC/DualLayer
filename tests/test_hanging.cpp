@@ -41,7 +41,7 @@ float2 Marked(float kind, float under, float way)
 
 void TestMoves()
 {
-    for (const float kind : {HANG_CLOTH, HANG_BACKED, HANG_LANTERN, HANG_BOARD, HANG_PENNANT, HANG_SAIL + HANG_ON_STAGE})
+    for (const float kind : {HANG_CLOTH, HANG_BACKED, HANG_LANTERN, HANG_BOARD, HANG_PENNANT, HANG_WASHING, HANG_SAIL + HANG_ON_STAGE})
     {
         float most = 0.0f;
         float jump = 0.0f;
@@ -105,6 +105,17 @@ void TestCloth()
         }
         CHECK(most > low && most < high);
     }
+    // washing before a wall: it stirs at noon and flies in the storm
+    std::array<float, 2> swing{};
+    for (std::size_t k = 0; k < swing.size(); ++k)
+    {
+        for (float t = 0.0f; t < 90.0f; t += 0.05f)
+        {
+            swing[k] = std::max(swing[k], Long(HangMove(Marked(HANG_WASHING, 1.0f, heading), 3.0f, -7.0f, t, heading, k == 0 ? 0.35f : 1.0f)));
+        }
+    }
+    std::printf("  washing swings %.2f of its length at noon, %.2f in the storm\n", static_cast<double>(swing[0]), static_cast<double>(swing[1]));
+    CHECK(swing[0] > 0.1f && swing[1] > 2.5f * swing[0]);
 }
 
 /// The sail of the stage: slack in the lull of the evening, a belly in its gust, on the one side it is cut to.
@@ -134,19 +145,19 @@ void TestSail()
 void TestShipped()
 {
     const dl::town::TownData& town = Town();
-    std::array<int, 13> count{};
+    std::array<int, 15> count{};
     for (std::size_t i = 0; i < town.hangs.size(); ++i)
     {
         const dl::town::Hanging& h = town.hangs[i];
         ++count[h.kind];
-        CHECK(dl::scene::SailOf(town.polygons[h.polygon].states) != 0u || h.kind <= 6); // what rides on the stage is there before the storm alone
+        CHECK(dl::scene::SailOf(town.polygons[h.polygon].states) != 0u || h.kind <= 7); // what rides on the stage is there before the storm alone
         const dl::town::Kind kind = town.polygons[h.polygon].kind;
         CHECK(kind == dl::town::Kind::Overlay);                                           // nothing solid moves under a hand
         CHECK(std::max({h.free[0], h.free[1], h.free[2]}) < 2.3f);
     }
-    std::printf("  town: %zu triangles hang; cloths %d, backed %d, lanterns %d, boards %d, pennants %d, on the stage %d and %d\n", town.hangs.size(), count[1], count[2], count[3], count[4],
-                count[5], count[12], count[9]);
-    CHECK(count[1] > 50 && count[2] > 1000 && count[3] > 500 && count[4] > 0 && count[5] > 0 && count[12] > 1000 && count[9] > 100);
+    std::printf("  town: %zu triangles hang; cloths %d, backed %d, lanterns %d, boards %d, pennants %d, washing %d, on the stage %d and %d\n", town.hangs.size(), count[1], count[2], count[3], count[4],
+                count[5], count[7], count[13], count[10]);
+    CHECK(count[1] > 50 && count[2] > 1000 && count[3] > 500 && count[4] > 0 && count[5] > 0 && count[7] > 100 && count[13] > 1000 && count[10] > 100);
     CHECK(town.hangs.size() < 60000);
     for (const int state : {dl::town::TownData::kBase, dl::scene::kStateEvening})
     {

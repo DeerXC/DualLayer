@@ -569,7 +569,7 @@ bool TownData::ParseHangs(R& r)
     for (std::uint32_t i = 0; ok && i < n; ++i)
     {
         Hanging h;
-        ok = r.U32(h.polygon) && r.U8(h.kind) && r.F32(h.way) && r.Floats(h.free, 3) && std::isfinite(h.way) && h.kind >= 1 && h.kind <= 12 &&
+        ok = r.U32(h.polygon) && r.U8(h.kind) && r.F32(h.way) && r.Floats(h.free, 3) && std::isfinite(h.way) && h.kind >= 1 && h.kind <= 14 &&
              h.polygon < polygons.size() && polygons[h.polygon].count == 3 && (hangs.empty() || hangs.back().polygon < h.polygon);
         for (const float free : h.free)
         {
