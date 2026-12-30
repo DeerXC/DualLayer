@@ -70,7 +70,7 @@ float GrassAcross(uint corner, bool ear)
 // The angle the wind bends a blade by, down the wind, with a small tremble of its own (`phase`), less with the distance.
 float GrassWind(float wind, float t, float phase, float metres)
 {
-    const float steady = GRASS_WIND * wind * (1.6f - 0.6f * wind);
+    const float steady = GRASS_WIND * WindLively(wind);
     const float near = 1.0f - smoothstep(WIND_NEAR, WIND_FAR, metres);
     return steady * (0.86f + 0.14f * sin(3.1f * t + phase)) + 0.06f * wind * near * sin(9.0f * t + 2.3f * phase);
 }

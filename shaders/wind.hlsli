@@ -24,7 +24,7 @@
 #define WIND_LIGHT 0.45f
 #define WIND_CREST 1.35f     // the top of a gust of a wind up to WIND_LIGHT, in parts of the strength, so the mean stays near it; the storm's is 1
 #define WIND_FRONT 0.70f      // a gust rises in this part of the time it takes to die away
-#define WIND_STREAK_LONG 7.5f  // UNITS: metres: the streaks of a gust on grass, along the wind: about one a second; at half of it they flicker ...
+#define WIND_STREAK_LONG 10.5f // UNITS: metres: the streaks of a gust on grass, along the wind: one in a second and a half; at a second the grass pulses, at half of it it flickers ...
 #define WIND_STREAK_WIDE 9.0f  // ... and across it
 #define WIND_STREAK 0.85f      // how much of the gust is gone between two of them
 #define WIND_LEAN 0.30f       // UNITS: radians: the most the top of a plant turns over in a wind of 1; it goes with the square of the wind, as the push of the air does
@@ -73,7 +73,7 @@ float WindStreaks(float x, float z, float t, float heading)
     const float across = x * cos(heading) - z * sin(heading);
     const float run = along - WIND_GUST_SPEED * t;
     // no two are as far apart as the next two, or they beat like a clock; a slope is not crossed by straight bars
-    const float a = run / WIND_STREAK_LONG + 0.22f * sin(0.37f * run) + 0.5f * sin(0.41f * across) + 0.3f * sin(0.17f * along);
+    const float a = run / WIND_STREAK_LONG + 0.15f * sin(0.37f * run) + 0.5f * sin(0.41f * across) + 0.3f * sin(0.17f * along);
     const float b = across / WIND_STREAK_WIDE + 0.37f * floor(a);
     const float ia = floor(a);
     const float ib = floor(b);
@@ -158,10 +158,17 @@ float3 WindArc(float3 p, float heading, float2 curve)
     return float3(p.x + (moved - off) * dx, sin(turn) / bend - off * sin(turn), p.z + (moved - off) * dz);
 }
 
+// How much of its swing a crown has in a wind: leaves are light, so a light air already moves them well, and the calm between two gusts leaves them stirring; nothing in still air,
+// all of it in the storm. Rejected: the wind itself, by which the trees of noon stood still for most of the time.
+float WindLively(float wind)
+{
+    return wind * (2.0f - wind);
+}
+
 // How far the part of a crown at `p` (from the foot) swings: a smooth field over the crown, so a card moves whole. 0 at the ground.
 float3 WindSwing(float3 p, float heading, float wind, float t, float phase)
 {
-    const float held = WIND_SWING * wind * smoothstep(0.0f, 1.5f, p.y);
+    const float held = WIND_SWING * WindLively(wind) * smoothstep(0.0f, 1.5f, p.y);
     const float a = 0.8f * p.x + 0.5f * p.y + phase;
     const float b = 0.8f * p.z - 0.6f * p.y + 1.7f * phase;
     const float s = held * (0.6f * sin(2.3f * t + a) + 0.4f * sin(3.7f * t + b));
@@ -182,7 +189,7 @@ float3 WindBranch(float3 p, float heading, float wind, float t, float phase)
 // How far a corner of a card trembles along its normal, `metres` from the eye.
 float WindFlutter(float3 p, float wind, float t, float phase, float metres)
 {
-    const float held = WIND_FLUTTER * wind * smoothstep(0.0f, 0.5f, p.y) * (1.0f - smoothstep(WIND_NEAR, WIND_FAR, metres));
+    const float held = WIND_FLUTTER * WindLively(wind) * smoothstep(0.0f, 0.5f, p.y) * (1.0f - smoothstep(WIND_NEAR, WIND_FAR, metres));
     return held * (0.6f * sin(7.9f * t + 5.0f * (p.x + p.z) + phase) + 0.4f * sin(11.3f * t + 6.0f * (p.y - p.x)));
 }
 

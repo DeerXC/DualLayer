@@ -47,7 +47,7 @@ Texture2D leafPicture : register(t21); // rgb: the value of a leaf, near 1; a: l
 #define FOLLOW_CORE_WHOLE 3.4 // KEEP IN SYNC: render/Plants.h kPlantWhole
 #define LEGS_DOWN 0.8     // UNITS: metres: the second hole stands this much under the first
 #define PLANT_CLEAR 0.55 // UNITS: metres
-#define CORE_DRAWN 0.10  // a gust of the storm presses the leaves together, and the core draws back under them by this part of the crown's radius, or its ball lies bare
+#define CORE_DRAWN 0.20  // a gust of the storm presses the leaves together, and the core draws back under them by this part of the crown's radius, or its ball lies bare. At 0.35 the wall shows through the crown
 #define CORE_VALUE 0.85  // the core is seen between the leaves: a step under them, never a hole
 #define LEAF_THROUGH 0.16 // the part of the sun that comes through the leaves, whichever way they face: a crown has no black side
 #define LEAF_SKY 1.0      // leaves that look up catch this much more of the sky: a crown in the shade keeps a lit top

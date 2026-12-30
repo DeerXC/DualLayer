@@ -21,7 +21,10 @@ Texture2D<uint2> groundMap : register(t7); // a texel: x its kind, y how far the
 #define GROUND_KINDS 9
 #define GROUND_WORN 128 // KEEP IN SYNC: tools/map/island/land.py GROUND worn flag
 #define GROUND_GRASS 0
-#define GRASS_GUST 0.42 // the grass is this much lighter in the middle of a gust than in a lull. TUNE: 0.3 .. 0.6
+#define GRASS_GUST 0.32 // the grass is this much lighter in the middle of a gust than in a lull. TUNE: 0.25 .. 0.45
+#define GRASS_GUST_FAR 1.0 // ... and over GRASS_FAR_FROM .. GRASS_FAR_TO metres from the eye this much: there no blade is seen to bend, and the light alone tells
+#define GRASS_FAR_FROM 8.0
+#define GRASS_FAR_TO 22.0
 #define GRASS_CALM 0.17 // the mean of the streaks: the light of a meadow stays what it is without wind
 #define GROUND_ROCK 1
 #define GROUND_SAND 3
@@ -129,7 +132,8 @@ float GroundGrass(float3 position)
 float GrassGust(float3 position)
 {
     const float gust = WindStreaks(position.x, position.z, time, waterGlow.z);
-    return 1.0 + GRASS_GUST * (gust - GRASS_CALM) * smoothstep(0.1, 0.3, gradeMoment.y);
+    const float share = lerp(GRASS_GUST, GRASS_GUST_FAR, smoothstep(GRASS_FAR_FROM, GRASS_FAR_TO, distance(position, eye.xyz)));
+    return 1.0 + share * (gust - GRASS_CALM) * smoothstep(0.1, 0.3, gradeMoment.y);
 }
 
 // The colour of the ground at a point: a crisp blend of its two kinds `groundSize.z` wide (or a pixel, when that is wider: no stair-step of pixels).
