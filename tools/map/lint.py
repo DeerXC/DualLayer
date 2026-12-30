@@ -28,12 +28,12 @@ def _files(paths):
     return out
 
 
-def lint(paths=None):
-    """Returns the list of what is wrong, as 'file:line: what'."""
+def lint(paths=None, users=()):
+    """Returns the list of what is wrong, as 'file:line: what'. `users`: folders whose code may name what is defined here and is not looked at itself (the art made by hand)."""
     files = _files(paths or [HERE])
     trees = {f: ast.parse(open(f, encoding="utf-8").read(), f) for f in files}
     read = collections.Counter()
-    for t in trees.values():
+    for t in [*trees.values(), *(ast.parse(open(f, encoding="utf-8").read(), f) for f in _files(users))]:
         for n in ast.walk(t):
             if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load):
                 read[n.id] += 1

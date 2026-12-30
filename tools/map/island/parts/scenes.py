@@ -8,7 +8,7 @@ import zlib
 
 import numpy as np
 
-from .. import land as L, spec
+from .. import furniture, land as L, spec
 from ..geo import spline
 from ..mesh import LANTERN, P, below
 from .blocks import stop, stop_top, street_lamp, tone
@@ -35,24 +35,17 @@ def glow(mesh, x, y, z, s=0.14, col=WARM):
     box(mesh, 'lit', x, y, z, s, s, s, col, solid=False, e=1.0)
 
 
-def table_supper(mesh, x, y, z, rng, plates=2, candle=True, papers=False, laid=True, **_):
-    """A table laid for supper, with chairs and a candle (`candle` False: none, for a table in the wind); `papers`: the accounts of the fair lie open at its other end; `laid` False: what stands on it is a thing that is seen from close by (parts/home.py supper_thing)."""
+def table_supper(mesh, x, y, z, rng, plates=2, candle=True, papers=False, laid=True, spare=None, **_):
+    """A table laid for supper, with chairs and a candle (`candle` False: none, for a table in the wind); `papers`: the accounts of the fair lie open at its other end; `laid` False: what stands on it is a thing that is seen from close by (parts/home.py supper_thing);
+    `spare`: a chair of nobody's at this place (from the middle), pushed in square."""
     with mesh.part('wood'), mesh.collider():
         mesh.box((x, y, z + 0.37), (1.4, 0.8, 0.74), 0.0, P['wood'])
-    at, wood, linen = G.At(mesh, (x, y, z)), tone(G.PLANK, 0.8), (0.62, 0.60, 0.46)
-    for su in (-1, 1):
-        for sv in (-1, 1):
-            at.box('wood', su * 0.62 - 0.035, su * 0.62 + 0.035, sv * 0.33 - 0.035, sv * 0.33 + 0.035, 0.0, 0.7, wood)
-        at.box('wood', su * 0.62 - 0.02, su * 0.62 + 0.02, -0.33, 0.33, 0.16, 0.22, wood)
-    at.box('wood', -0.62, 0.62, -0.02, 0.02, 0.16, 0.22, wood)
-    at.box('wood', -0.64, 0.64, -0.35, 0.35, 0.6, 0.7, tone(wood, 0.85))
-    for k in range(4):
-        at.box('wood', -0.7, 0.7, -0.4 + 0.2 * k + 0.004, -0.2 + 0.2 * k - 0.004, 0.7, 0.74, G.shade(G.PLANK, rng))
+    at, linen = G.At(mesh, (x, y, z)), (0.62, 0.60, 0.46)
+    furniture.table(at)
     end = 0.2 if papers else 0.62                                            # the cloth: over the whole table, or its west end beside the papers
     at.box('cloth', -0.62, end, -0.41, 0.41, 0.741, 0.752, linen)
     for s in (-1, 1):
-        hem = at.sub(0.5 * (end - 0.62), s * 0.412, 0.75, 0.0 if s < 0 else math.pi)
-        G.valance(hem, end + 0.62, 0.2, 6 if papers else 9, (linen, tone(linen, 0.94)))
+        furniture.hem(at.sub(0.5 * (end - 0.62), s * 0.412, 0.752, 0.0 if s < 0 else math.pi), end + 0.62, 0.2, linen)
         at.box('trim', -0.62, end, *sorted((s * 0.36, s * 0.33)), 0.7522, 0.7535, G.BLUE)
     top = 0.752
     places = ((-0.36, -0.2, -0.36, -0.72), (0.0, 0.2, 0.0, 0.72), (0.38, -0.2, 0.38, -0.72)) if not papers else ((-0.4, -0.2, -0.4, -0.72), (-0.1, 0.2, -0.1, 0.72), (0.02, -0.22, 0.2, -0.76))
@@ -61,13 +54,15 @@ def table_supper(mesh, x, y, z, rng, plates=2, candle=True, papers=False, laid=T
     for k in range(plates):
         u, v, cu, cv = places[k]
         back = math.pi / 2 if not cv else 0.0 if cv > 0 else math.pi           # the way the back of the chair looks
-        chair(at.sub(cu, cv, 0.0, back + rng.uniform(-0.35, 0.35)), wood)
+        furniture.chair(at.sub(cu, cv, 0.0, back + rng.uniform(-0.35, 0.35)))
         if not laid:
             continue
         G.plate(at.sub(u, v, top), 0.13)
         G.bowl(at.sub(u, v, top + 0.012), 0.085, G.GLAZE[k % 2], (0.80, 0.50, 0.26))
         at.bar('iron', (u + 0.17, v - 0.07, top + 0.006), (u + 0.17, v + 0.08, top + 0.006), 0.007, (0.66, 0.66, 0.66), n=4)
         at.lathe('trim', u - 0.17, v + 0.06, ((0.028, top), (0.036, top + 0.09), (0.03, top + 0.09), (0.0, top + 0.05)), G.GLAZE[1], n=8)
+    if spare:
+        furniture.chair(at.sub(*spare, 0.0, 0.0 if spare[1] > 0 else math.pi))
     if laid:
         G.loaf(at.sub(-0.28, 0.24, top, 0.3), 0.3, 0.11, rng)
         G.jug(at.sub(-0.55, 0.26, top), 0.24, G.GLAZE[0])
@@ -85,17 +80,6 @@ def table_supper(mesh, x, y, z, rng, plates=2, candle=True, papers=False, laid=T
             at.lathe('iron', u, v, ((0.06, top), (0.06, top + 0.012), (0.018, top + 0.02), (0.018, top + 0.05), (0.03, top + 0.055), (0.0, top + 0.055)), (0.62, 0.50, 0.26), n=10)
             at.lathe('cloth', u, v, ((0.014, top + 0.05), (0.014, top + 0.17), (0.0, top + 0.175)), (0.95, 0.92, 0.84), n=8)
         glow(mesh, x + u, y + v, z + top + 0.18, 0.025, (1.0, 0.7, 0.35))
-
-
-def chair(at, wood):
-    """A chair, its back toward +v: four legs, a seat of boards, two rails in the back."""
-    for su in (-1, 1):
-        at.box('wood', su * 0.18 - 0.02, su * 0.18 + 0.02, -0.19, -0.15, 0.0, 0.43, wood)
-        at.box('wood', su * 0.18 - 0.02, su * 0.18 + 0.02, 0.15, 0.19, 0.0, 0.92, wood)
-    for k in range(3):
-        at.box('wood', -0.21, 0.21, -0.21 + 0.14 * k + 0.004, -0.07 + 0.14 * k - 0.004, 0.43, 0.46, tone(G.PLANK, 0.92 + 0.08 * (k % 2)))
-    for w in (0.6, 0.8):
-        at.box('wood', -0.17, 0.17, 0.155, 0.18, w, w + 0.09, G.PLANK)
 
 
 def planters(mesh, x, y, z, rng, herbs, **_):

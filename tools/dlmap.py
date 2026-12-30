@@ -31,10 +31,11 @@ import lint as lint_  # noqa: E402
 from kept import CACHE, TOWN_DIRS, TOWN_FILE, TOWN_SOURCE, source_hash, stale  # noqa: E402
 
 LINTED = [os.path.join(MAP, d) for d in TOWN_DIRS] + [os.path.join(MAP, "preview"), os.path.join(MAP, "plan"), os.path.join(TOOLS, "dlmap.py"), os.path.join(TOOLS, "shots.py")]   # shots.py reads the views of the spec
+LINT_USERS = [os.path.join(os.path.dirname(TOOLS), "art", d) for d in ("harbour", "summit", "market", "church", "courts")]                    # the art made by hand draws with what is defined there
 
 # ------------------------------------------------------------------------------------------------------------------------------------- the commands
 def cmd_lint(args):
-    bad = lint_.lint(LINTED)
+    bad = lint_.lint(LINTED, LINT_USERS)
     print("\n".join(bad) if bad else "nothing dead")
     return 1 if bad else 0
 
@@ -242,7 +243,7 @@ def cmd_check(args):
             print("  FAIL (%s): %s" % (name, f))
     old = stale()
     if "files" in wanted:
-        bad_lint = lint_.lint(LINTED)
+        bad_lint = lint_.lint(LINTED, LINT_USERS)
         row("lint", bad_lint, None, "nothing dead" if not bad_lint else "%d finding(s)" % len(bad_lint))
         row("town file", ["data/town.dlt is missing or was not built from the island as it is: python tools/dlmap.py build"] if old else [], None,
             "data/town.dlt is built from the island as it is" if not old else "missing or out of date")

@@ -1077,6 +1077,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The ground of a slope takes the light of the gust with its blades, in streaks (2026-12-30, DESIGN 6.13 Grass, `shaders/ground.hlsli` GrassGust).
 - The slack sail of the stage fills to a belly and falls slack again (2026-12-30, DESIGN 6.13 The wind, `shaders/hanging.hlsli` HangFull).
 - The boughs of a crown swing each in its own time in the storm (2026-12-30, DESIGN 6.13 The wind, `shaders/wind.hlsli` WindBranch).
+- One set of furniture for every room, drawn by the generator and by Blender from one function (2026-12-30, DESIGN 6.9, `tools/map/island/furniture.py`, `art/harbour/furnish.py`).
 - The ground no longer comes up through the floor of the cottage (2026-12-30, `world.clear_cottage`).
 
 ## m1-models (done, 2026-11-17)

@@ -746,6 +746,14 @@ What stands beside a way is seen from 1 to 6 m, and there a fine wall, a smooth 
 
 Rejected: more detail everywhere, because the eye needs calm faces between the busy ones; the rule sets how fine a mark is, and 6.5 where marks stand.
 
+#### One set of furniture
+
+A chair, a stool, a table, a cupboard, a shelf, a bed, a rug, a lamp, a stove and a row of books have one form each on the whole island (`tools/map/island/furniture.py`). Size, wood and turn are data, so a child's table and a clerk's desk are one drawing. The rooms made in Blender and those of the generator draw it through the same frame (`art/harbour/furnish.py`), so the form stands once in the code.
+
+- Forms are large and few: posts one can count, one rounded edge, two tones for a piece of wood. What is small stands together in one place of a room, on the table or on one board, and the rest of the board is left empty.
+- What a body cannot walk through is the box of the room's data (`spec.py`), and the drawing is fitted to that box.
+- Rejected: furniture of its own for each room, because five chairs by five hands read as five islands, and each had to be mended alone; one model placed as it is, because a room then cannot say who sits there.
+
 ### 6.10 Look development
 
 - A picture comes first, then code: one picture answers whether it is liked.
