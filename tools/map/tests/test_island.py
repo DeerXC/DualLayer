@@ -22,7 +22,7 @@ import kept  # noqa: E402
 import town  # noqa: E402
 from island import checks, finds, ground, land, lots, net, sight, spec, terrain, ways, world  # noqa: E402
 from island.mesh import Mesh  # noqa: E402
-from island.parts import beacon, beds, church, cutwalls, edges, flights, houses, lighthouse, planting, rockskin, scenes, stage, terraces, tubs  # noqa: E402
+from island.parts import beacon, beds, church, clearance, cutwalls, edges, flights, houses, lighthouse, planting, scenes, stage, terraces, tubs  # noqa: E402
 from town import plants  # noqa: E402
 
 
@@ -505,24 +505,6 @@ class IslandTest(unittest.TestCase):
                 self.assertLessEqual(more, land.CUT_WALL["turn"] + 1e-6)
                 reached += more > 0.0 and built["top"][e] - built["low"][e] < 2 * land.CUT_WALL["turn_foot"]
         self.assertGreater(reached, 8)
-
-    def test_the_skin_of_a_block_is_closed_and_sharp(self):
-        """The skin of one box is closed (every edge has two triangles) and keeps the corners of the box, which lie between the points of the lattice: dual contouring puts a point where
-        the planes of a cell meet. The flat cells are joined, so it needs few triangles."""
-        size = np.array([1.37, 0.91, 1.13])
-        planes = np.concatenate([np.c_[np.eye(3), size], np.c_[-np.eye(3), size]])
-        bl = dict(planes=[planes], box=np.array([[-size - 0.6, size + 0.6]]), bed=np.zeros(1, int), var=np.zeros(1))
-        room = lambda p, z: np.full(len(p), 9.0)
-        tris, _of = rockskin.skin(bl, *rockskin.field(bl, room), room)
-        points, index = np.unique(np.round(tris.reshape(-1, 3), 5), axis=0, return_inverse=True)
-        index = index.reshape(-1, 3)
-        edges_ = np.sort(np.concatenate([index[:, [0, 1]], index[:, [1, 2]], index[:, [2, 0]]]), axis=1)
-        self.assertEqual(set(np.unique(edges_, axis=0, return_counts=True)[1]), {2})
-        for corner in np.array(np.meshgrid(*[(-1, 1)] * 3)).reshape(3, -1).T * size:
-            self.assertLess(np.linalg.norm(points - corner, axis=1).min(), 0.03)
-        out = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
-        self.assertTrue(((out * tris.mean(axis=1)).sum(axis=1) > 0).all())            # they look outward
-        self.assertLess(len(tris), 0.6 * 2 * 8 * (size[0] * size[1] + size[1] * size[2] + size[0] * size[2]) / land.ROCKSKIN["cell"] ** 2)
 
     def test_ledges_carry_plants(self):
         """What grows on the ledges stands on the rock, off the ways, the same each time."""

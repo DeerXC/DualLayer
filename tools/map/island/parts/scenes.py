@@ -107,63 +107,6 @@ def planters(mesh, x, y, z, rng, herbs, **_):
         herbs.append((px, py, z + 0.38, L.PLANTS['herbs'] * rng.uniform(0.85, 1.15)))
 
 
-def two_walls(x, y, walls, reach=6.0):
-    """The faces of the walls to either side of (x, y): the nearest point on the outline of a building in each of the two half-planes of the line through (x, y) that is across the way
-    to the nearest of them, i.e. what a line hung across a lane meets on its two sides. Returns ((x, y, nx, ny), (x, y, nx, ny)) or None."""
-    sn = snap_to_wall(x, y, walls, reach=reach)
-    if sn is None:
-        return None
-    n1 = np.array([sn[2], sn[3]])
-    from shapely.geometry import LineString, Point
-    here = Point(x, y)
-    ray = LineString([(x, y), (x - n1[0] * 2 * reach, y - n1[1] * 2 * reach)])                  # straight across, away from the first wall
-    best = None
-    for poly in walls:
-        hit = ray.intersection(poly.exterior)
-        if hit.is_empty:
-            continue
-        pts = [hit] if hit.geom_type == 'Point' else list(getattr(hit, 'geoms', []))
-        for p in pts:
-            if p.geom_type != 'Point':
-                continue
-            d = here.distance(p)
-            if d > 0.05 and (best is None or d < best[0]):                                        # (not the wall that the first end is on)
-                best = (d, p)
-    if best is None:
-        return None
-    sn2 = snap_to_wall(best[1].x, best[1].y, walls, reach=0.3)
-    return (sn[:4], sn2[:4]) if sn2 is not None else None
-
-
-def line_end(mesh, end, h, floor_at):
-    """What holds one end of a line at height h: an iron hook on the face of its wall, or a wooden post from the floor under it (span_ends)."""
-    ex, ey, nx, ny, is_post = end
-    if is_post:
-        zf = floor_at(ex, ey)
-        post(mesh, 'wood', ex, ey, zf, h + 0.12 - zf, 0.045, tone(P['wood'], 0.8))
-    else:
-        on_wall(mesh, 'iron', ex, ey, h - 0.04, (nx, ny), 0.06, 0.1, 0.08, P['dark'])
-
-
-def nets_hung(mesh, x, y, z, rng, ends=None, floor_at=None, **_):
-    """Nets hung to dry across a lane: two nets over the head of a body and of the camera that follows it, each tied to a hook on a wall or to a post where there is none (`ends`, span_ends)."""
-    if ends is None:
-        return
-    (ax_, ay_, nx1, ny1, p1), (bx_, by_, nx2, ny2, p2) = ends
-    h = z + spec.HANG['at']['nets_hung']
-    ux, uy = bx_ - ax_, by_ - ay_
-    d = max(math.hypot(ux, uy), 1e-9)
-    sx, sy = -uy / d, ux / d                                           # across the line: the second curtain hangs 0.9 m beside the first
-    for k in range(2):
-        off = 0.9 * k
-        ax2, ay2 = ax_ + sx * off, ay_ + sy * off
-        bx2, by2 = bx_ + sx * off, by_ + sy * off
-        line_end(mesh, (ax2, ay2, nx1, ny1, p1), h, floor_at)
-        line_end(mesh, (bx2, by2, nx2, ny2, p2), h, floor_at)
-        a, b = np.array((ax2 + nx1 * 0.1, ay2 + ny1 * 0.1)), np.array((bx2 + nx2 * 0.1, by2 + ny2 * 0.1))
-        G.net(G.At(mesh, (*(0.5 * (a + b)), h), math.atan2(b[1] - a[1], b[0] - a[0])), float(np.hypot(*(b - a))), 0.6, 0.0, 0.12, floats=7)
-
-
 def paper_lanterns(mesh, x, y, z, rng, **_):
     """The fair's paper lanterns along the mole (A): poles on its harbour side, a rope strung between them that sags, and round lanterns hung from it,
     each on its own short string, so that nothing floats."""
@@ -347,11 +290,11 @@ def trough(mesh, x, y, z, rng, soil=None, **_):
     stone, wall, high = tone(P['stone'], 0.85), 0.1, 0.5
     for u, v, long, deep in ((0.0, -0.25, 1.8, wall), (0.0, 0.25, 1.8, wall), (-0.85, 0.0, wall, 0.4), (0.85, 0.0, wall, 0.4)):
         box(mesh, 'stone', x + u, y + v, z, long, deep, high, stone, solid=False)
-    box(mesh, 'glass', x, y, z, 1.6, 0.4, high - 0.08, WATER, solid=False)
-    post(mesh, 'iron', x + 1.05, y, z, 1.05, 0.05, P['dark'])
-    at = G.At(mesh, (x, y, z))
-    at.line('iron', [(1.05, 0.0, 0.8), (0.88, 0.0, 0.82), (0.76, 0.0, 0.78), (0.74, 0.0, 0.68)], 0.03, P['dark'], n=6)
-    at.line('iron', [(1.05, 0.0, 1.02), (1.2, 0.0, 1.1), (1.38, 0.0, 0.82)], 0.018, P['dark'], n=6)
+    at, iron = G.At(mesh, (x, y, z)), (0.24, 0.34, 0.32)
+    at.box('stone', -0.8, 0.8, -0.2, 0.2, 0.0, high - 0.08, WATER)
+    at.lathe('iron', 1.1, 0.0, ((0.13, 0.0), (0.13, 0.05), (0.075, 0.08), (0.075, 0.72), (0.10, 0.74), (0.10, 0.98), (0.03, 1.06), (0.0, 1.10)), iron, n=12)
+    at.line('iron', ((1.05, 0.0, 0.84), (0.84, 0.0, 0.84), (0.76, 0.0, 0.78), (0.74, 0.0, 0.68)), 0.035, iron, n=8)
+    at.line('iron', ((1.1, 0.0, 1.06), (1.24, 0.0, 1.10), (1.42, 0.0, 0.96), (1.50, 0.0, 0.70)), 0.018, iron, n=6)
     at.line('iron', [(-0.55 + 0.07 * math.sin(a), -0.29 - 0.01 * math.cos(a), 0.3 + 0.07 * math.cos(a)) for a in np.linspace(0.0, 2.0 * math.pi, 13)], 0.01, P['dark'], n=5)
 
 
@@ -362,17 +305,20 @@ def net_mender(mesh, x, y, z, rng, **_):
 
 
 def stone_pile(mesh, x, y, z, rng, **_):
-    """The mason's cut stone: squared blocks in courses on two battens, side by side, none through another, the last course not full."""
-    long, deep, high, gap = 0.62, 0.42, 0.28, 0.03
-    for v in (-0.3, 0.3):
-        box(mesh, 'wood', x, y + v, z, 1.95, 0.1, 0.08, tone(P['wood'], 0.8), solid=False)
-    for course, row in enumerate(((-1, 0, 1), (-1, 0, 1), (-0.5,))):
-        for k in row:
-            for v in (-0.5, 0.5):
-                if course == 2 and v > 0:
-                    continue
-                box(mesh, 'stone', x + k * (long + gap) + rng.uniform(-0.01, 0.01), y + v * (deep + gap), z + 0.08 + course * high, long, deep, high - 0.01,
-                    tone(P['stone'], rng.uniform(0.88, 1.0)), ang=rng.uniform(-0.02, 0.02))
+    """The mason's place at noon: a squared block on two battens, half cut, two finished ones set square on each other beside it, and his tools: a mallet and a chisel on the block, a bucket."""
+    stop(mesh, x + 0.06, y, z, 1.75, 0.6)
+    at, stone = G.At(mesh, (x, y, z), 0.12), P['stone']
+    for u in (-0.62, -0.18):
+        at.box('wood', u - 0.04, u + 0.04, -0.3, 0.3, 0.0, 0.08, tone(P['wood'], 0.9))
+    at.box('stone', -0.78, -0.02, -0.25, 0.25, 0.08, 0.40, tone(stone, 0.92))
+    at.box('stone', 0.24, 0.90, -0.24, 0.24, 0.0, 0.30, tone(stone, 0.86))
+    at.sub(0.57, 0.0, 0.30, 0.09).box('stone', -0.32, 0.32, -0.22, 0.22, 0.004, 0.29, tone(stone, 0.95))
+    at.bar('iron', (-0.62, -0.08, 0.415), (-0.40, -0.02, 0.415), 0.012, P['dark'])
+    m = at.sub(-0.24, 0.05, 0.40, 0.7)
+    m.bar('wood', (-0.05, 0.0, 0.05), (0.22, 0.0, 0.02), 0.014, tone(P['wood'], 1.15))
+    m.box('wood', -0.10, -0.01, -0.07, 0.07, 0.0, 0.10, tone(P['wood'], 0.8))
+    at.lathe('wood', 0.02, 0.48, ((0.10, 0.0), (0.13, 0.24), (0.115, 0.24), (0.11, 0.17), (0.0, 0.17)), tone(P['wood'], 0.95), n=12)
+    at.line('iron', [(0.02 + 0.125 * math.cos(a), 0.48, 0.23 + 0.13 * math.sin(a)) for a in np.linspace(0.0, math.pi, 7)], 0.007, P['dark'], n=4)
 
 
 def crates(mesh, x, y, z, rng, **_):
@@ -574,7 +520,7 @@ def candles(mesh, x, y, z, rng, facing=(0.0, -1.0), pier=False, **_):
 
 
 BUILDERS = {k: v for k, v in dict(well=well, beehives=beehives, oilskins=oilskins, pews=pews, altar=altar, tally=tally, candles=candles, table_supper=table_supper, planters=planters,
-                                  nets_hung=nets_hung, paper_lanterns=paper_lanterns, mole_lamp=mole_lamp, lamp_stand=lamp_stand, stall=stall, barrels=barrels,
+                                  paper_lanterns=paper_lanterns, mole_lamp=mole_lamp, lamp_stand=lamp_stand, stall=stall, stall_wreck=stall_wreck, barrel_down=barrel_down, barrels=barrels,
                                   rings=rings, rope_coil=rope_coil, cradle=cradle, cat_saucer=cat_saucer, bench=bench, garland_bench=garland_bench, pew_garlands=pew_garlands, trough=trough, net_mender=net_mender, stone_pile=stone_pile, crates=crates,
                                   shrine=shrine, ledger_desk=ledger_desk, sign=sign, ladders_baskets=ladders_baskets).items()}
 
@@ -586,11 +532,10 @@ LIT = dict(candles=(1.1, 5.0, 5.0), table_supper=(1.75, 10.0, 4.9), shrine=(1.3,
 #   STAND  stands on a floor: a bench, a barrel, a table, a well (the floor under its place, `ground`)
 #   WALL   hangs on a wall: a niche, a shrine, a sign, a tally, a lamp bracket: it is put on the face of the nearest wall (a building's outline, within 1.5 m of its place),
 #          its back against the wall, turned to face out, at the height of its place over the floor that is at the foot of that wall; with no wall in reach it is not made (and the plan fails)
-#   SPAN   hangs between two walls: washing, nets, a rope of lanterns: both ends are put on the faces of the two nearest walls on either side of the place, within 6 m
-STAND, WALL, SPAN = 'stand', 'wall', 'span'
+STAND, WALL = 'stand', 'wall'
 PIER_SUNK = 0.1                    # UNITS: metres: how far the pier of a shrine goes into the lowest ground under it
 PIER = ('shrine', 'candles')       # what stands on a stone pier of its own where no wall is as high as it: a wayside shrine, a ledge of candles
-MOUNT = dict(shrine=WALL, sign=WALL, tally=WALL, candles=WALL, nets_hung=SPAN)
+MOUNT = dict(shrine=WALL, sign=WALL, tally=WALL, candles=WALL)
 
 
 def snap_to_wall(x, y, walls, reach=1.5):
@@ -620,26 +565,6 @@ def snap_to_wall(x, y, walls, reach=1.5):
     return float(q.x), float(q.y), float(nrm[0]), float(nrm[1]), float(d)
 
 
-def span_ends(x, y, plan_ends, drawn, length):
-    """The two ends of a line hung at (x, y): each (x, y, nx, ny, post). An end is the drawn face of the wall the plan gives it (`drawn(end)`, None where
-    nothing is drawn at the line's height: a parapet, a wall the art draws elsewhere); an end without one is a post, and so is an end that the plan
-    puts farther than the line is long. With one wall the post stands `length` from it, across the way; with none two posts stand `length` apart about the place."""
-    a, b = plan_ends if plan_ends is not None else (None, None)
-    if a is not None and b is not None and math.hypot(a[0] - b[0], a[1] - b[1]) < 0.5:
-        b = None                                                             # (the same wall twice: the plan found none across)
-    fa, fb = a and drawn(a), b and drawn(b)
-    if fa and fb and math.hypot(fa[0] - fb[0], fa[1] - fb[1]) <= 2.5 * length:
-        return (fa + (False,), fb + (False,))
-    one = fa or fb
-    if one:
-        ox, oy, nx, ny = one
-        return (one + (False,), (ox + nx * length, oy + ny * length, 0.0, 0.0, True))
-    ux, uy = ((b[0] - a[0], b[1] - a[1]) if a is not None and b is not None else (1.0, 0.0))
-    d = max(math.hypot(ux, uy), 1e-9)
-    ux, uy = ux / d * length / 2, uy / d * length / 2
-    return ((x - ux, y - uy, 0.0, 0.0, True), (x + ux, y + uy, 0.0, 0.0, True))
-
-
 def LineString_dist(a, b, x, y):
     ab = b - a
     t = np.clip(((np.array([x, y]) - a) @ ab) / max(ab @ ab, 1e-12), 0.0, 1.0)
@@ -649,7 +574,7 @@ def LineString_dist(a, b, x, y):
 def dress(mesh, finds, ground, walls=(), seed=40, faces=None, herbs=None, soil=None, by_moment=None):
     """Every scene of the island (the finds in A, and those of the night that are there alone), each with its own generator, so that a change to one leaves the others as they were.
 
-    A scene is held in one of three ways (MOUNT): it stands on a floor, it hangs on a wall, or it spans between two walls. `ground(x, y, z)` is (x, y, z) of the nearest floor of the
+    A scene is held in one of two ways (MOUNT): it stands on a floor or it hangs on a wall. `ground(x, y, z)` is (x, y, z) of the nearest floor of the
     world (within 1.6 m of the place of the table, within spec.FIND_REACH of the height of what holds it, finds.settle); `walls` are the outlines of the buildings; `soil(x, y)` is the height of the drawn ground. A prop that has nothing to be held by is not made,
     and the name goes into the list that is returned, which the checks hold empty: a prop in the air or in the ground was the fault of 24 of 83, and a niche 2 to 5 m
     from the nearest wall, in the air, was most of what the author saw (the table of finds gave the place in the lane, and a lane has no wall at its centre).
@@ -695,12 +620,7 @@ def dress(mesh, finds, ground, walls=(), seed=40, faces=None, herbs=None, soil=N
                 continue
             x, y = sn[0] + sn[2] * 0.03, sn[1] + sn[3] * 0.03
             args['facing'] = (sn[2], sn[3])                                  # the outward normal: the prop faces away from the wall
-        elif how == SPAN:
-            turn = args.pop('turn', None)                                    # degrees from x: a line on two posts of its own that runs this way, by no wall
-            across = two_walls(x, y, walls) if turn is None else ((x, y), (x + math.cos(math.radians(turn)), y + math.sin(math.radians(turn))))
-            args['ends'] = span_ends(x, y, across, lambda e: drawn(e, z + hang['at'][f.prop]) if turn is None else None, args.get('length', args.get('span', hang['span'])))
         mesh.mark('prop', f.id, x, y, z)
-        args['floor_at'] = lambda px, py, z=z: (ground(px, py, z, **spec.SCENE_FLOOR) or (px, py, z))[2]        # the floor under another point of the scene (a scene on a slope)
         args['herbs'], args['soil'] = herbs, soil
         into = by_moment[f.moments] if by_moment is not None and f.alone else mesh      # a mesh of the moment the find is in (world.Shared.by_moment)
         BUILDERS[f.prop](into, x, y, z, np.random.default_rng(seed + zlib.crc32(f.id.encode())), **args)   # by the name, not the place in the list: a new find shifts no other prop

@@ -1031,7 +1031,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Another window in front opens the pause, 2026-12-29 (DESIGN 4).
 - The feet stand on the paving of the quay, the mole, the pier and the shed roofs, which lies 1 to 3 cm over the floor of the body (2026-12-30, `quayside.paver`, `Moments::FootFloorAt`).
 - Sora walks on the ground again at noon, along the lanes as they are now, and waits off the ways: in the yard over the east court, on the beach, in the corner of the church square (2026-12-30, DESIGN 3.15, `data/sora.tsv`).
-- Props without a use are gone (washing posts in two lanes, a gate without a fence, a net before a door, a nest of white balls); the trough, the cut stone, the candles, the rope and the nets of the sheds are made as what they are (2026-12-30, `island/finds.py`, `island/parts/scenes.py`).
+- Props without a use are gone (washing posts in two lanes, a gate without a fence, a net before a door, a nest of white balls); the trough, the candles and the rope of the sheds are made as what they are, and the mason's handcart carries squared stones under a round rope (2026-12-30, `art/close/slide.py`, `island/finds.py`, `island/parts/scenes.py`).
 - The last hairpin of the cliff path is drawn as two wide corners, so its steps go round the post and no earth stands over them (2026-12-30, `island/ways.py`).
 - The plaster of the houses is calm, with few large patches and a warm band at the foot; violet and blue walls are paler (2026-12-30, DESIGN 6.2, `shaders/paintwork.hlsli`).
 - The houses in the hill stand on a foot of laid stone (2026-12-30, DESIGN 7.13, `houses.hill_feet`).

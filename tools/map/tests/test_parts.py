@@ -1147,12 +1147,14 @@ class TerraceEndTest(unittest.TestCase):
 
 class SceneTest(unittest.TestCase):
     def test_the_cut_stones_of_the_mason_lie_side_by_side(self):
-        """The pile was six boxes at random turns, each through the next."""
+        """The pile was six boxes at random turns, each through the next; then three blocks a body could walk through."""
         m = Mesh()
         scenes.stone_pile(m, 0.0, 0.0, 0.0, np.random.default_rng(1))
-        tri = np.asarray(m.V, float)[np.asarray(m.X) == 1]
+        solid, role = np.asarray(m.X), np.asarray(m.R)
+        self.assertTrue((solid == COLLIDER).any())
+        tri = np.asarray(m.V, float)[(solid != COLLIDER) & (role == ROLE_ID['stone'])]
         stones = [tri[k:k + 12].reshape(-1, 3) for k in range(0, len(tri), 12)]
-        self.assertEqual(len(stones), 13)
+        self.assertEqual(len(stones), 3)
         for k, a in enumerate(stones):
             for b in stones[k + 1:]:
                 if min(a[:, 2].max(), b[:, 2].max()) - max(a[:, 2].min(), b[:, 2].min()) > 0.001:

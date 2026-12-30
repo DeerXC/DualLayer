@@ -208,26 +208,19 @@ def plinth(mesh, H, b, zbot, door=None, level=False, stone_face=True, ways=None)
     segs = plinth_line(H, b, zbot, door, level) if stone_face else ()
     plinth_courses(mesh, segs, zbot)
     tops, faces = foot(H, b, zbot)
-    r = land.RUBBLE
-
-    def clear(points):
-        return ways is None or not any(ways.contains(Point(q[:2])) for q in points)
-    with mesh.part('stone', False):
-        core = tone(r['colours'][0], r['core'])
-        stands = [clear(top) and clear(face) for top, face in zip(tops, faces)]         # a column stands whole or not at all: a top without its face hung in the air
+    core = tone(stone, p['foot'])
+    stands = [ways is None or not any(ways.contains(Point(v[:2])) for v in top + face) for top, face in zip(tops, faces)]     # a column whole or not at all: a top without its face hung in the air
+    with mesh.part('masonry', False):
         for k, (top, face) in enumerate(zip(tops, faces)):
             if not stands[k]:
                 continue
-            mesh.quad(*top, r['colours'][1], 0, 0.9)
-            mesh.quad(*face, core, 0, 0.6)
+            mesh.quad(*top, ledge, 0, 0.7)
+            mesh.quad(*face, core, 0, 0.7)
             for other, inner, low, high in ((k - 1, top[0], face[0], face[3]), (k + 1, top[1], face[1], face[2])):       # its side, where the next column is left out
                 if 0 <= other < len(tops) and not stands[other] and (np.allclose(tops[other][1], inner) or np.allclose(tops[other][0], inner)):
                     side = ((*inner[:2], zbot), low, high, inner)
-                    mesh.quad(*side, core, 0, 0.6)
-                    mesh.quad(*side[::-1], core, 0, 0.6)
-        for quads, colour in rubble(H, b):
-            for q in quads if clear(quads[0]) else ():
-                mesh.quad(*q, colour, 0, 0.9)
+                    mesh.quad(*side, core, 0, 0.7)
+                    mesh.quad(*side[::-1], core, 0, 0.7)
 
 
 def plinth_courses(mesh, segs, zbot, kept=None, stone=spec.PLAIN['base']['colour']):

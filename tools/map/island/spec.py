@@ -431,7 +431,7 @@ WEST_STEPS = [(-9.7, -8.8), (-9.7, -8.25), (-9.62, -7.75), (-9.36, -7.31), (-8.9
 LANE_SWING = dict(at=-10.6, reach=4.6, by=1.25)
 # the quay row's views, shared by its three pieces (row, lanes, second): its west end with the corner house, the middle by the sea stair, the sheds and the east end
 MARKET_VIEWS = (('arrival', (15.0, 8.6, -9.0, 0.0, 0.05)), ('hall', (9.2, 1.0, -38.0, 0.17, 0.18)), ('square', (6.0, 8.6, -7.5, 1.45, 0.0)), ('stall', (23.0, 8.6, -7.8, 1.0, 0.05)),
-                ('west_steps', (-7.4, 11.2, -4.8, 1.45, -0.15)), ('east', (25.0, 8.6, -8.4, 1.4, 0.05)), ('fallen', (3.5, 8.6, -8.0, -0.6, 0.05)),
+                ('west_steps', (-7.4, 11.2, -4.8, 1.45, -0.15)), ('east', (25.6, 8.6, -8.4, 1.4, 0.05)), ('fallen', (3.5, 8.6, -8.0, -0.6, 0.05)),
                 ('orchard', (34.6, 7.5, -9.0, 0.6, 0.1)))
 QUAY_VIEWS = (('west', (-10.0, 1.0, -26.0, -0.35, 0.25)), ('middle', (8.0, 1.0, -25.0, 0.45, 0.2)), ('east', (34.0, 1.0, -27.0, 0.5, 0.2)), ('first', ()))
 # the ground of the whole island (DESIGN 7.13), looked at from its ways: each stands on a way, and the rock that no cliff covers, the cliffs and the earth ways
@@ -652,10 +652,9 @@ FAIR = dict(back=0.6, reach=3.0, pole=(2.5, 7.5), wood=(0.52, 0.45, 0.38), bulb=
 # a thing that hangs is put on the face that is drawn (island/drawn.py): the ray starts `out` m before the plan's outline and goes `reach` m behind it, at the
 # height `at` over the floor where the prop meets its wall (hooks_row: its own `up`; a shrine: its top); `low`: how far over the floor a low wall is looked for under a prop (and under the floor: the top of a wall, on which it then stands `in` m back from the face),
 # a prop
-# that stands on a pier of its own (scenes.PIER); `free`: how far behind the place of the table its back stands where nothing is behind it; `span`: how long a hung line is when the table does not say
-HANG = dict(out=0.5, reach=1.0, low=0.3, span=2.8, free=0.45, **{'in': 0.15}, at=dict(shrine=1.75, sign=2.3, tally=1.6, candles=0.87, nets_hung=3.35))
+# that stands on a pier of its own (scenes.PIER); `free`: how far behind the place of the table its back stands where nothing is behind it
+HANG = dict(out=0.5, reach=1.0, low=0.3, free=0.45, **{'in': 0.15}, at=dict(shrine=1.75, sign=2.3, tally=1.6, candles=0.87))
 FIND_REACH = 0.3                   # a prop is put on the drawn floor within this of the height of what holds it (finds.settle): over it, it finds no floor and the build stops
-SCENE_FLOOR = dict(below=1.6, above=1.0)   # the floor under another point of a scene on a slope (scenes.dress floor_at): within this under and over the floor of the scene
 MOLE_WIDTH = 3.6
 # the parapet on its sea side, in pieces with the sea open between them: `run` of every `every` of the 60 segments of the mole carry a
 # piece, counted from `phase` (2 puts a piece at x -9, where the gulls of B nest in it); each piece under a coping `cap` thick (inside

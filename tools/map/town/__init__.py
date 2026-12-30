@@ -350,7 +350,7 @@ def make_town(record=None):
     out.yaw, out.pitch = first_frame()
     out.plan = plan_of(t, V, kinds, is_rock)
     out.rules = rules.cooked()                                         # the rules of the day (docs/DESIGN.md 3.14), read by src/scene/Ledger.h
-    art_of(out, mats, [rock_art(rock, t["Hc"]), sculpted_art(skin), stone_art('island stairs', *stairs), stone_art('island quay', *quay), stone_art('lighthouse stair', *light), stone_art('sea gate', *sea_gate), *ferry_art()])
+    art_of(out, mats, [rock_art(rock, t["Hc"]), sculpted_art(skin), stone_art('island stairs', *stairs), stone_art('island quay', *quay[:5]), stone_art('lighthouse stair', *light), stone_art('sea gate', *sea_gate), *ferry_art()])
     of_the_night(out, mats, t, sh.by_moment)
     ferries(out, mats)                                                 # after the plan: the map on paper is the island's, without a ship
     plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()) + planting.borders(t, blds) + planting.falls(t) + planting.ledges(t))
