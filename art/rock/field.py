@@ -2,13 +2,16 @@
 worn at once: where it lies over its own mean the stone stands out, which is where an edge is."""
 import numba as nb
 import numpy as np
-from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
+from scipy.ndimage import distance_transform_edt, gaussian_filter, label, map_coordinates
 
 from common import CELL, PAD, WIDE, unit
 
 SEED = 5
 ROUND = 0.09          # metres: the radius of a block's edges
 JOIN = 0.05           # metres: over how much two blocks run into each other
+THIN = 0.28           # metres: half the least thickness of stone that stands free of the ground
+SHRED = 0.25          # metres: a piece of cover that joins no other and stands nowhere higher than this over the ground is left out
+CORNER = 0.14         # metres: how much more of a corner stays than a ball of the radius THIN reaches
 
 
 @nb.njit
@@ -145,11 +148,41 @@ def field_of(D, tile):
     G = G + facets(tile.shape, tile.lo, 0.40, 0.08, SEED + 9) * np.clip(gaussian_filter(edge, 0.08 / CELL) / 0.02, 0, 1)
     room = room_of(D, tile, A, B)
     G = np.maximum(G, 0.05 - room)                                   # kept off the ways and the houses
+    G = np.maximum(G, waste(G, over < 0.0))
     # the strip between the rock and the edge of a way, too narrow for a block, is covered thinly
     strip = over - (0.17 * np.clip((degrees - 40) / 8, 0, 1) - 0.10)[:, :, None] + 0.13 * np.clip(-room / 0.05, 0, 1)
     strip[inner <= 0] = 9.0
     beside = gaussian_filter((G < 0.05).astype(np.float32), (0.48 / CELL, 0.48 / CELL, 0.32 / CELL)) > 0.02
-    return np.where(beside, np.minimum(G, strip), G), H
+    G = np.where(beside, np.minimum(G, strip), G)
+    return np.where(shreds(G, z < H[:, :, None]), np.maximum(G, 0.05), G), H
+
+
+def edge_of(shape):
+    """The border of the lattice: what leaves it may be held by the next tile."""
+    border = np.ones(shape, bool)
+    border[1:-1, 1:-1, 1:-1] = False
+    return border
+
+
+def shreds(G, ground):
+    """The thin patches that lie by themselves on the bare rock of the ground, which the shader paints: their torn rims read as spikes."""
+    piece, n = label((G < 0.0) & ~ground)
+    high = np.zeros(n + 1)
+    np.maximum.at(high, piece.ravel(), (distance_transform_edt(~ground) * CELL).ravel())
+    high[np.unique(piece[edge_of(G.shape)])] = 9.0
+    return (piece > 0) & (high[piece] < SHRED)
+
+
+def waste(G, ground):
+    """Over 0 where what the clearance left of a block is no rock any more: a post, a fin or a disc, or a piece that hangs on nothing. It is what no ball of the radius THIN
+    inside the stone reaches (a morphological opening); the ground counts as stone, so a thin cover on it stays."""
+    kept = distance_transform_edt((G < 0.0) | ground) * CELL > THIN
+    if not kept.any():
+        return np.full(G.shape, 0.05, np.float32)
+    lost = (distance_transform_edt(~kept) * CELL - THIN - CORNER).astype(np.float32)
+    piece, _ = label((np.maximum(G, lost) < 0.0) | ground)
+    held = np.unique(piece[ground | edge_of(G.shape)])
+    return np.where((piece > 0) & ~np.isin(piece, held), 0.05, lost)
 
 
 def room_of(D, tile, A, B):

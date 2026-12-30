@@ -10,12 +10,15 @@ import numba as nb
 import numpy as np
 import shapely
 from scipy.ndimage import distance_transform_edt, gaussian_filter
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
 from common import CELL, ROOT, WIDE, WORK, Plan
 from field import chance
 
 SIDE = 4096            # texels
+CRUMB = 0.05           # square metres
 
 
 @nb.njit(fastmath=True)
@@ -180,6 +183,16 @@ def smooth_normals(v, f):
     return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
 
 
+def crumbs(v, f):
+    """The triangles of the pieces under CRUMB: what the thinning cut off a rim, a few triangles in the air."""
+    _, at = np.unique(np.round(v, 3), axis=0, return_inverse=True)
+    g = at.reshape(-1)[f]
+    sides = np.concatenate([g[:, :2], g[:, 1:]])
+    _, piece = connected_components(coo_matrix((np.ones(len(sides)), sides.T), shape=(g.max() + 1,) * 2), directed=False)
+    area = 0.5 * np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1)
+    return np.bincount(piece[g[:, 0]], area)[piece[g[:, 0]]] < CRUMB
+
+
 def in_the_way(D, v, f):
     """Which triangles the thinning of the mesh pushed into a way or a house, or before the face of a wall of a cut."""
     mid = v[f].mean(1)
@@ -205,6 +218,7 @@ def main():
             break
         v[k, 2] = np.minimum(v[k, 2] - 0.05, D.at(D.H, v[k]) + 0.1)
     keep = ~in_the_way(D, v, f)
+    keep[keep] = ~crumbs(v, f[keep])
     f, uv = f[keep], uv[keep]
     vn, mid = smooth_normals(v, f), v[f].mean(1)
     maps, done = np.zeros((SIDE, SIDE, 4), np.float32), np.zeros((SIDE, SIDE), np.uint8)
