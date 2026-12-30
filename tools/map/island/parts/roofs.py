@@ -8,10 +8,11 @@
 """
 import math
 
+import numpy as np
 from shapely.geometry import box as sbox
 
 from .. import spec
-from ..mesh import P
+from ..mesh import LANTERN, P, PENNANT, below
 from . import goods as G
 from .blocks import Frame, tone
 from .fair import crate_stack
@@ -84,17 +85,19 @@ def loft_life(mesh, shed, rng):
         a = 0.9 * k
         at.ball('flower', u + 0.21 * math.cos(a), -h['out'] + 0.12 + 0.21 * math.sin(a), 2.05 + 0.09 * (k % 3), (0.07, 0.07, 0.07), (G.RED, G.CREAM, G.GOLD)[k % 3])
     tip = top + h['mast']
-    for k in range(5):                                                                                    # the pennant, in one soft wave
-        a, b, wa, wb = 0.26 * k, 0.26 * (k + 1), 0.24 * (1 - k / 5), 0.24 * (1 - (k + 1) / 5)
-        at.quad('trim', (u + a, mid + 0.05 * math.sin(1.4 * k), tip - 0.05), (u + b, mid + 0.05 * math.sin(1.4 * k + 1.4), tip - 0.05),
-                (u + b, mid + 0.05 * math.sin(1.4 * k + 1.4), tip - 0.05 - wb), (u + a, mid + 0.05 * math.sin(1.4 * k), tip - 0.05 - wa), G.RED if k % 2 == 0 else G.CREAM)
+    ax, ay, _az = at.pt(u, mid, tip)
+    with mesh.hung(PENNANT, at.axes @ np.array([1.0, 0.0, 0.0]), lambda p: math.hypot(p[0] - ax, p[1] - ay)):
+        for k in range(5):                                                                                # the pennant
+            a, b, wa, wb = 0.26 * k, 0.26 * (k + 1), 0.24 * (1 - k / 5), 0.24 * (1 - (k + 1) / 5)
+            at.quad('trim', (u + a, mid, tip - 0.05), (u + b, mid, tip - 0.05), (u + b, mid, tip - 0.05 - wb), (u + a, mid, tip - 0.05 - wa), G.RED if k % 2 == 0 else G.CREAM)
     for u0 in (-1.5, -1.2, 0.95):                                                                         # floats on strings from nails under the eave
-        at.bar('cloth', (u0, -0.07, 2.5), (u0, -0.07, 0.8), 0.01, (0.62, 0.54, 0.42), n=3)
-        for k in range(7):
-            at.lathe('flower', u0, -0.1, ((0.05, 0.9 + 0.22 * k), (0.085, 0.98 + 0.22 * k), (0.05, 1.06 + 0.22 * k), (0.0, 1.06 + 0.22 * k)),
-                     (G.RED, G.CREAM, G.GOLD, G.BLUE)[(k + rng.integers(3)) % 4], n=8)
+        with mesh.hung(LANTERN, None, below(at.pt(u0, -0.07, 2.5))):
+            at.bar('cloth', (u0, -0.07, 2.5), (u0, -0.07, 0.8), 0.01, (0.62, 0.54, 0.42), n=3)
+            for k in range(7):
+                at.lathe('flower', u0, -0.1, ((0.05, 0.9 + 0.22 * k), (0.085, 0.98 + 0.22 * k), (0.05, 1.06 + 0.22 * k), (0.0, 1.06 + 0.22 * k)),
+                         (G.RED, G.CREAM, G.GOLD, G.BLUE)[(k + rng.integers(3)) % 4], n=8)
     at.bar('iron', (-0.85, 0.0, 2.45), (-0.85, -0.42, 2.5), 0.016, iron)
-    G.barrel_lantern(at.sub(-0.85, -0.4, 2.52), 0.13, lit=True)
+    G.barrel_lantern(at.sub(-0.85, -0.4, 2.52), 0.13, lit=True, hangs=True)
 
 
 def roof_walls(mesh, shed):

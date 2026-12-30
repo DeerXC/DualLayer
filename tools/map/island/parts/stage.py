@@ -14,7 +14,8 @@ import numpy as np
 from shapely.geometry import MultiPoint
 
 from .. import fleet, spec
-from ..mesh import P, Mesh
+from .. import mesh as M
+from ..mesh import P, Mesh, below
 from ..terrain import quay_face
 from .blocks import tone
 from .boats import FLOOR, Hull, deck_mat, hull_section, hung_tyre, lofted_hull, oar, planks_inside, planks_outside, rope, rope_posts, round_pole, rudder, stow, thwart, timber
@@ -52,17 +53,23 @@ def quay_top(x, y):
 
 # ---------------------------------------------------------------------------------------------------- the lanterns
 
+def swings(m, top):
+    """What is made inside the block swings about the end of the cord of the lantern whose upper cap is at `top`: its paper and its caps, made apart, as one."""
+    cord = (*top[:2], top[2] + 0.07)
+    return m.hung(M.LANTERN, None, below(cord), own=cord)
+
+
 def lantern_paper(m, top, r, lit=True):
     """The paper of a lantern of the radius `r` that hangs with its upper cap at `top`, a barrel: `lit`, or plain paper."""
     rings = ((0.0, 0.5), (0.2, 0.9), (0.5, 1.0), (0.8, 0.9), (1.0, 0.5))
-    with m.part("lit" if lit else "cloth", False):
+    with m.part("lit" if lit else "cloth", False), swings(m, top):
         for (h0, r0), (h1, r1) in zip(rings, rings[1:]):
             m.cyl(top[:2], r * r0, r * r1, top[2] - 2.5 * r * (1 - h0), top[2] - 2.5 * r * (1 - h1), LANTERN if lit else PAPER, n=10, cap=False, e=0.9 if lit else 0.0)
 
 
 def caps(m, top, r):
     """The two black caps of a lantern and the cord it hangs by."""
-    with m.part("iron", False):
+    with m.part("iron", False), swings(m, top):
         for z in (top[2], top[2] - 2.5 * r):
             ring = [(top[0] + 0.52 * r * math.cos(k * math.pi / 4), top[1] + 0.52 * r * math.sin(k * math.pi / 4)) for k in range(8)]
             for a, b in zip(ring, ring[1:] + ring[:1]):
@@ -158,18 +165,37 @@ def sail_point(u, w, look="up"):
     return on_stage(s, n, z)
 
 
-def sail_cells(look="up"):
-    """The cells of the sail: (the middle's u, w; the four corners)."""
+def sail_grid(look):
+    """The lines between the cells of the sail: the shares along the yard and down."""
     c, (cols, rows) = spec.SAIL_CLOTH, SAIL_CELLS[look]
     seams = np.arange(1, c["cloths"]) / c["cloths"]                                  # (a seam and a band have cells of their own: their edges are straight)
     us = np.unique(np.round(np.concatenate([np.linspace(0, 1, c["cloths"] * cols + 1), seams - 0.5 * c["seam"], seams + 0.5 * c["seam"]]), 5))
     us = us[~np.isin(us, np.round(seams, 5))]
     bands = np.array([[w - 0.5 * c["reef"], w + 0.5 * c["reef"]] for w in c["reefs"]]).ravel() if look == "up" else np.zeros(0)
     ws = np.unique(np.round(np.concatenate([np.linspace(0, 1, rows + 1), bands]), 5))
+    return us, ws
+
+
+def sail_cells(look="up"):
+    """The cells of the sail: (the middle's u, w; the four corners)."""
+    us, ws = sail_grid(look)
     points = [[sail_point(u, w, look) for u in us] for w in ws]
     for j in range(len(ws) - 1):
         for i in range(len(us) - 1):
             yield 0.5 * (us[i] + us[i + 1]), 0.5 * (ws[j] + ws[j + 1]), (points[j + 1][i], points[j + 1][i + 1], points[j][i + 1], points[j][i])
+
+
+def in_the_wind(look):
+    """The block (of a mesh) inside which what is made of the sail `look` moves in the wind (spec.SAIL_CLOTH free): the slack cloth between its yard and its two tied corners, the full one only at its free edges, the way from
+    the peak down to the clew and the foot."""
+    f = spec.SAIL_CLOTH["free"]
+    points = {}
+    us, ws = sail_grid(look)
+    for w in ws:
+        for u in us:
+            points[sail_point(u, w, look)] = f["slack"] * math.sin(math.pi * u) * math.sin(0.5 * math.pi * w) if look == "half" else \
+                f["leech"] * math.sin(math.pi * w) * u ** f["within"] + f["foot"] * math.sin(math.pi * u) * w ** f["within"]
+    return lambda m: m.hung(M.CLOTH, np.subtract(on_stage(0, 1, 0), on_stage(0, 0, 0)), points.__getitem__, own=middle())
 
 
 def weave(u, w, look="up"):
@@ -209,10 +235,10 @@ def lit_place():
 
 def lit_sail():
     """The sail with the lamps behind it, in SAIL_STEPS tones, a light each."""
-    steps = {}
+    steps, moves = {}, in_the_wind("up")
     for u, w, corners in sail_cells():
         m = steps.setdefault(min(SAIL_STEPS, round(SAIL_STEPS * shine(u, w) * weave(u, w))), Mesh())
-        with m.part("lit", False):
+        with m.part("lit", False), moves(m):
             m.quad(*corners, LANTERN, e=0.9)
     out = []
     for k, m in sorted(steps.items()):
@@ -249,8 +275,10 @@ def rigging(m, look):
         for a, b in ((S["foot"][1], (4.4, -2.5, 1.1)), (S["foot"][0], (-3.9, -3.3, 1.6))):
             m.tube(on_stage(*a), on_stage(*b), 0.014, 0.014, HEMP, n=4, cap=False)
         if look == "half":
+            moves = in_the_wind(look)
             for u, w, corners in sail_cells(look):
-                m.quad(*corners, tone(CANVAS, 0.12 * round(weave(u, w, look) / 0.12)))
+                with moves(m):
+                    m.quad(*corners, tone(CANVAS, 0.12 * round(weave(u, w, look) / 0.12)))
 
 
 def stage_hulls(m):

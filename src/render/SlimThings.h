@@ -316,7 +316,7 @@ inline std::vector<SlimThing> FindSlim(const BatchMesh& mesh)
     std::vector<Piece> pieces;
     for (std::size_t r = 0; r < count; ++r)
     {
-        if (start[r + 1] - start[r] < 4 || Rides(mesh.vertices[order[start[r]]]))
+        if (start[r + 1] - start[r] < 4 || Rides(mesh.vertices[order[start[r]]]) || Hangs(mesh.vertices[order[start[r]]]))
         {
             continue;
         }

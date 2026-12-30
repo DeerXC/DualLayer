@@ -398,6 +398,7 @@
     <None Include="shaders\grassblade.hlsli" />
     <None Include="shaders\grass.hlsli" />
     <None Include="shaders\wind.hlsli" />
+    <None Include="shaders\hanging.hlsli" />
     <None Include="shaders\scenelight.hlsli" />
     <None Include="shaders\atmosphere.hlsli" />
     <None Include="shaders\water.hlsli" />

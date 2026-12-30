@@ -17,6 +17,7 @@ from .. import spec
 from ..solids import hut as HS
 from . import goods as G
 from .aerial import rag
+from ..mesh import BOARD, below
 from .blocks import timber_pile, tone
 from .harbour import TAR
 from .looks import CUBE, CYLINDER
@@ -103,7 +104,7 @@ def awning(at):
         for j in range(parts):
             (va, wa), (vb, wb) = top(j / parts), top((j + 1) / parts)
             at.quad('trim', (p, va, wa), (q, va, wa), (q, vb, wb), (p, vb, wb), (G.BLUE, G.CREAM)[k % 2])
-    G.valance(at.sub(0.5 * (u0 + u1), *top(0.0)), u1 - u0, S['scallop'], n, (G.BLUE, G.CREAM))
+    G.valance(at.sub(0.5 * (u0 + u1), *top(0.0)), u1 - u0, S['scallop'], n, (G.BLUE, G.CREAM), hangs=G.BACKED, corners=True)
     at.bar('wood', (u0, -out + 0.03, w0 - 0.03), (u1, -out + 0.03, w0 - 0.03), 0.035, POLE, n=6)
     at.box('wood', u0, u1, -0.05, 0.0, w1 - 0.1, w1 + 0.02, POLE)
     for u in (u0 + 0.05, u1 - 0.05):
@@ -111,7 +112,7 @@ def awning(at):
     foot = FOOT
     at.bar('wood', (foot, -out + 0.03, 0.0), (foot, -out + 0.03, w0 - 0.03), 0.05, POLE, n=8)
     at.bar('iron', (u1 - 0.05, -out + 0.03, w0 - 0.03), (u1 - 0.05, 0.0, w0 - 1.0), 0.018, IRON)
-    G.barrel_lantern(at.sub(0.55 * u0 + 0.45 * u1, -0.5, w0 + 0.32), 0.11, lit=True)
+    G.barrel_lantern(at.sub(0.55 * u0 + 0.45 * u1, -0.5, w0 + 0.32), 0.11, lit=True, hangs=True)
     at.lathe('iron', foot, -out + 0.03, ((0.09, 0.0), (0.09, 0.05), (0.06, 0.09)), IRON, n=8)
 
 
@@ -156,11 +157,12 @@ def hung_fish(mesh):
     x, y, z = bracket_end()
     mesh.tube((x, y, z), (x, y, z + S['staff'][0]), 0.022, 0.018, IRON, n=6)      # the staff of the wind cloth
     f.bar('iron', (0.0, 0.0, arm - 0.75), (0.8, 0.0, arm), 0.022, IRON, n=6)
-    for u in (out - 0.45, out + 0.35):
-        f.bar('iron', (u, 0.0, arm), (u, 0.0, w + 0.18), 0.012, IRON, n=4)
-    for s in (1.0, -1.0):                                                        # both flanks, each swollen to its own side
-        side = G.At(mesh, f.pt(out, 0.0, w), axes=np.array([[0.0, 0.0, s], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]))
-        G.fish(side, long, G.BLUE, G.CREAM)
+    with mesh.hung(BOARD, (1.0, 0.0), below(f.pt(0.0, 0.0, arm))):
+        for u in (out - 0.45, out + 0.35):
+            f.bar('iron', (u, 0.0, arm), (u, 0.0, w + 0.18), 0.012, IRON, n=4)
+        for s in (1.0, -1.0):                                                    # both flanks, each swollen to its own side
+            side = G.At(mesh, f.pt(out, 0.0, w), axes=np.array([[0.0, 0.0, s], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]))
+            G.fish(side, long, G.BLUE, G.CREAM)
 
 
 def stick(shape, p, q, wide, colour):

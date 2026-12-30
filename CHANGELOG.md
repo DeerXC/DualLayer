@@ -1071,6 +1071,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Stones, crosses and flowers beside the cemetery path (2026-12-30, `spec.GRAVES`).
 - The shoulder of rock under the court of the lighthouse leans out from lower down, no flat slab over the road (2026-12-30, `spec.BEACON` rock).
 - One gust passes through the grass, the trees and the town, with a calm behind it; the evening's wind begins to pull (2026-12-30, DESIGN 6.13 The wind, `shaders/wind.hlsli`, `src/scene/Wind.h`).
+- The flags of the fair, the hems of the awnings, the paper lanterns, the fish of the shop and the sail of the stage move in it (2026-12-30, DESIGN 6.13 The wind, `shaders/hanging.hlsli`, `Mesh.hung`).
 - The washing, the paper windmills, the smoke and the bunting on the aerial take the same gust as the grass under them (2026-12-30, DESIGN 6.13 The wind).
 
 ## m1-models (done, 2026-11-17)

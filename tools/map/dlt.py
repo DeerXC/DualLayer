@@ -1,4 +1,4 @@
-"""dlt.py - the file of the town that the game loads (data/town.dlt, version 35): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
+"""dlt.py - the file of the town that the game loads (data/town.dlt, version 36): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
 
 The format is the one of `src/scene/Town.h`. This module has no other dependency than NumPy, so the map tool can write a town for the game (`dlmap build`, `dlmap play`) without
 the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
@@ -52,6 +52,9 @@ Little-endian, every number a float32 unless said otherwise:
         0.25 m), the order (u8, 255 to 1, rising inside a square); the seed (u32: 24 bits, then ears, on the top of a thing, in B only)
     afloat (version 32: what rides the surge of the opening, docs/DESIGN.md 5.1, shaders/surge.hlsli): boats (u32, under MAX_AFLOAT), each the middle of its waterline x, z,
         and its polygons: the first and how many (u32 each)
+    hangs (version 36: what moves in the wind, docs/DESIGN.md 6.13, shaders/hanging.hlsli, island/mesh.py Mesh.hung): triangles (u32), 21 bytes each (HANGING), in the order of the polygons: the polygon (u32),
+        how it hangs (u8: 1 a cloth, 2 one with something behind it, 3 a thing on a cord, 4 a board, 5 a pennant; HANG_ON_STAGE more on the boats of the stage), the way it faces (radians from +z toward
+        +x, and whole turns: a number of its own), and for each of its three vertices the metres to what holds it
 """
 import math
 import os
@@ -63,7 +66,7 @@ import numpy as np
 from island.parts import pieces
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 35
+VERSION = 36
 MAX_PARTS = 32                   # the parts of the look of one box (src/scene/Town.h ThingPart)
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER, FOOTING, SHELL = 0, 1, 2, 3, 4, 5, 6      # COLLIDER (version 12): the solid of a piece that a hand-made mesh draws
 EVENING, STORM, NOON, FESTIVAL = 1, 2, 4, 8      # the prop states, bits of a mask (src/scene/SceneData.h)
@@ -78,6 +81,8 @@ MAX_RULE_NAMES, MAX_FACTS, MAX_RULES = 64, 8, 256   # the table of the rules of 
 MAX_PLANT_SHAPES, MAX_PLANTS = 64, 65536           # the prototypes of the plants, and the plants
 MAX_SQUARES, MAX_TUFTS = 4096, 65536
 MAX_AFLOAT = 64
+HANGING = np.dtype([("polygon", "<u4"), ("kind", "u1"), ("way", "<f4"), ("free", "<f4", 3)])          # a triangle that hangs in the wind
+HANG_KINDS, HANG_ON_STAGE, HANG_FREE = 5, 5, 20.0      # the kinds; what is added on the boats of the stage; metres from what holds it (src/scene/TownTypes.h)
 GRASS_TUFT = np.dtype([("foot", "<f4", 3), ("height", "<f4"), ("normal", "i1", 3), ("tone", "i1"), ("facing", "u1"), ("lean", "u1"), ("radius", "u1"), ("order", "u1"), ("seed", "<u4")])
 GRASS_EARS, GRASS_BED = 1 << 24, 1 << 25          # the bits of a tuft's seed over its 24
 GROUND_KINDS, MAX_GROUND = 9, 2048                # the kinds of ground (island/land.py GROUND kinds), the most texels a side
@@ -134,6 +139,7 @@ class TownFile:
         self.plants = []             # (prototype, states, material of the leaves, of the flowers, foot (3), yaw, size)
         self.grass = (np.zeros(0, np.uint32), np.zeros(0, GRASS_TUFT))      # (how many tufts each square has, the tufts), as town/tufts.py cooks them
         self.afloat = []             # (x, z, first polygon, polygons): each boat that rides the surge, its triangles added one after the other
+        self.hangs = []              # arrays of HANGING, their polygons rising: what moves in the wind (`hang`)
         self.art_map = None          # the path of the occlusion map of the art meshes (town/dds.py), copied beside the town file by `write`
 
     def add_material(self, name, a, b, shines_a=False, shines_b=False):
@@ -151,6 +157,15 @@ class TownFile:
         head = np.stack([np.asarray(states, np.uint8), np.asarray(kinds, np.uint8), np.asarray(materials, np.uint16)], axis=1) if len(tris) else np.zeros((0, 3), np.uint16)
         self.tris.append(tris)
         self.heads.append(head)
+
+    def hang(self, rows, first, kept, on_stage=False):
+        """Notes what hangs of a mesh (Mesh.hangs `rows`) whose triangles stand from `first` on in the town but for those `kept` leaves out."""
+        rows = [row for row in rows if kept[row[0]]]
+        place = np.cumsum(kept) - 1
+        out = np.zeros(len(rows), HANGING)
+        for at, (i, kind, way, free) in zip(out, rows):
+            at["polygon"], at["kind"], at["way"], at["free"] = first + place[i], kind + (HANG_ON_STAGE if on_stage else 0), way, free
+        self.hangs.append(out)
 
     def triangle_count(self):
         return sum(len(t) for t in self.tris)
@@ -242,6 +257,9 @@ class TownFile:
         out += struct.pack("<I", len(self.afloat))
         for x, z, first, count in self.afloat:
             out += struct.pack("<2f2I", x, z, first, count)
+        hangs = np.concatenate([np.zeros(0, HANGING), *self.hangs])
+        hangs = hangs[np.argsort(hangs["polygon"], kind="stable")]
+        out += struct.pack("<I", len(hangs)) + hangs.tobytes()
         return bytes(out)
 
     def write(self, path):
@@ -499,11 +517,16 @@ def read(path_or_bytes, geometry=False):
     for x, z, first, count in afloat:
         if not (math.isfinite(x) and math.isfinite(z)) or first + count > int(kinds.sum()):
             raise DltError("a boat that rides the surge with polygons the town does not have")
+    n = r.unpack("<I")[0]
+    hangs = np.frombuffer(bytes(r.take(HANGING.itemsize * n)), HANGING)
+    if n and ((np.diff(hangs["polygon"].astype(np.int64)) <= 0).any() or hangs["polygon"][-1] >= kinds.sum() or not np.isfinite(hangs["way"]).all()
+              or not ((hangs["kind"] >= 1) & (hangs["kind"] <= HANG_KINDS + HANG_ON_STAGE)).all() or not ((hangs["free"] >= 0) & (hangs["free"] < HANG_FREE)).all()):
+        raise DltError("a triangle that hangs in the wind as the game refuses it (its order, its kind, the way it faces or a length)")
     if r.left():
         raise DltError("the town file has bytes after its end")
     out.update(materials=materials, colours=colours, places=places, streets=streets, polygons=int(kinds.sum()), kinds=kinds.tolist(), masks=masks[1:].tolist(), triangles_only=tri_only,
                things=things, lamps=n_lamps, plan=(cell, x0, z0, nx, nz), plan_sheet=sheet.reshape(nz, nx), art=n_art, art_triangles=art_triangles, shots=shots, ground=ground, shore=shore,
-               rules=tuple(rule_names) + (rules,), plant_shapes=plant_shapes, plants=plants, grass=(squares, tufts), afloat=afloat, bytes=len(data))
+               rules=tuple(rule_names) + (rules,), plant_shapes=plant_shapes, plants=plants, grass=(squares, tufts), afloat=afloat, hangs=hangs, bytes=len(data))
     if geometry:
         out.update(soup=soup, art_meshes=art_meshes, lamp_list=lamp_list, box_list=box_list)
     return out

@@ -137,8 +137,15 @@ void TestShape()
         m.vertices[i].uv[0] = dl::kRidesFrom + 2.0f;
         m.vertices[i].uv[1] = 3.0f;
     }
+    AddTriangle(m, 0.0f, 0.0f);
+    for (std::size_t i = 9; i < 12; ++i) // a flag held by its first corner
+    {
+        m.vertices[i].uv[0] = dl::kHangsFrom + 0.25f * static_cast<float>(i - 9);
+        m.vertices[i].uv[1] = 7.0f;
+    }
+    CHECK(!dl::Rides(m.vertices[9]) && dl::Hangs(m.vertices[9]) && !dl::Hangs(m.vertices[6]) && !dl::Hangs(m.vertices[4]));
     const dl::BatchShape shape = dl::ShapeOf(m);
-    CHECK(shape.vertices.size() == 3 + 1 + 3); // a boat moves, so its corners are its own
+    CHECK(shape.vertices.size() == 3 + 1 + 3 + 3); // a boat and a flag move, so their corners are their own
     CHECK(shape.indices.size() == m.indices.size());
     for (std::size_t i = 0; i < m.indices.size(); ++i)
     {

@@ -184,6 +184,8 @@ struct VSOut
 #include "scenelight.hlsli" // the style of the frame, the shadow of the sun or the moon, the lamps (Style, ShadowAt, LampsAt)
 #include "atmosphere.hlsli" // the shafts, the sky on a ray, the fog, the halos (SkyContent, SceneFog, HaloPS, ThroughAir)
 #include "seawaves.hlsli"   // the waves of the sea: the swell that moves its grid, the waves of the coast, the foam of the crests
+#include "wind.hlsli"       // the gusts, and where they move a corner of a plant (WindAt, WindArc, WindSwing, WindFlutter)
+#include "hanging.hlsli"    // what hangs in the open: flags, awnings, lanterns (HangMove)
 #include "surge.hlsli"      // the bank of water that runs over the quay in the opening (SurgeHeight, SurgeFoam)
 #include "seaglow.hlsli"    // the glowing sea of the clear night: the stamps of its energy and the light of it (SeaGlowLight)
 #include "water.hlsli"      // the waves, the reflections, the lights in it (WaterPS)
@@ -253,19 +255,35 @@ bool RideSurge(float2 ride, inout float3 position, inout float3 normal)
     return boat;
 }
 
+// A vertex of the town that moves: what hangs in the wind (hanging.hlsli; `ride`: StaticBatch.h Hangs), then what lies on the water, on which the lanterns of the stage ride too.
+// True for both.
+bool MoveTown(float2 ride, inout float3 position, inout float3 normal)
+{
+    const bool hung = Hangs(ride);
+    [branch]
+    if (hung)
+    {
+        const float4 moved = HangMove(ride, position.x, position.z, time, waterGlow.z, gradeMoment.y);
+        position += moved.xyz;
+        normal = HangNormal(normal, ride, moved.w);
+        ride = HangsOnStage(ride) ? float2(SURGE_RIDES_FROM + SURGE_STAGE_X, SURGE_STAGE_Z) : float2(0.0, 0.0);
+    }
+    return RideSurge(ride, position, normal) || hung;
+}
+
 // The town in a pass of depth alone, from the places of its vertices (StaticBatch.h ShapeOf). `precise` here and in VSBatched: the compiler
 // may not order the sums of one in another way than those of the other, so the depth written here is the depth VSBatched is tested with.
 struct VSShapeIn
 {
     float3 position : POSITION;
-    float2 ride : TEXCOORD1; // the uv of a boat's vertex, 0 for all others
+    float2 ride : TEXCOORD1; // the uv of the vertex of a boat or of what hangs, 0 for all others
 };
 
 float4 VSTownShape(VSShapeIn input) : SV_Position
 {
     float3 position = input.position;
     float3 normal = float3(0.0, 1.0, 0.0); // asked by nobody
-    RideSurge(input.ride, position, normal);
+    MoveTown(input.ride, position, normal);
     precise const float4 place = mul(float4(position, 1.0), viewProjection);
     return place;
 }
@@ -275,7 +293,7 @@ VSOut VSBatched(VSBatchIn input)
     VSOut output;
     float3 position = input.position;
     float3 normal = input.normal;
-    const bool boat = RideSurge(input.uv, position, normal);
+    const bool moves = MoveTown(input.uv, position, normal);
     precise const float4 place = mul(float4(position, 1.0), viewProjection);
     output.position = place;
     output.worldPosition = position;
@@ -284,7 +302,7 @@ VSOut VSBatched(VSBatchIn input)
     const bool storm = StormLook();
     output.tone = float4(storm ? input.colorB.rgb : input.color.rgb, input.color.a);
     output.knobs = float4(input.params.xyz, storm ? input.colorB.a : input.params.w);
-    output.uv = boat ? float2(-1.0, -1.0) : input.uv;
+    output.uv = moves ? float2(-1.0, -1.0) : input.uv;
     output.colourUv = float2(0.0, 0.0);
     return output;
 }
@@ -594,7 +612,6 @@ void PSCutoutShadow(VSOut input)
 }
 
 // The plants: instances of a few prototypes (VSPlant, PSPlant, PSLeaf, PSLeafShadow).
-#include "wind.hlsli" // where the wind moves a corner of a plant (WindArc, WindSwing, WindFlutter)
 #include "plants.hlsli"
 
 // The grass: tufts of blades made in the vertex shader (VSGrass, PSGrass).

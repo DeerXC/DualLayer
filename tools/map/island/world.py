@@ -174,6 +174,7 @@ class Shared:
     by_moment: dict = None   # moment -> a Mesh of what is there in it alone: a prop that is `alone` in A or in B
     doors: list = None       # the doors of the houses (houses.windows): (x, y, the way out) of each, kept clear by the grass
     marks: list = None       # the named things made (Mesh.mark): what tools/map/moved.py compares between two builds
+    hangs: list = None       # the triangles of `objects` that move in the wind (Mesh.hung)
 
 
 def shared(t, blds):
@@ -333,4 +334,5 @@ def objects(t, blds, sh, art=None):
     sh.homeless += none + bare
     sh.doors = m.doors
     sh.marks = m.marks + [(p.kind, p.key, p.x, p.y, p.z) for p in t['plants']]
+    sh.hangs = m.hangs
     return m.arrays()

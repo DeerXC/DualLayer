@@ -16,7 +16,7 @@
 namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 35;
+inline constexpr std::uint32_t kVersion = 36;
 /// The occlusion map of the art meshes (tools/map/dlt.py ART_MAP), written beside the town file by the map tool.
 inline constexpr char kArtMap[] = "data/town_ao.dds";
 /// The maps of the sculpted rock (art/rock/bake.py bakes them): its normals in the frame of the texture; its paint and the sky it sees. An art mesh of the
@@ -55,6 +55,15 @@ struct Afloat
     float z = 0.0f;
     std::uint32_t first = 0;
     std::uint32_t count = 0;
+};
+
+/// A triangle that hangs in the wind (version 36; shaders/hanging.hlsli HangMove): how, the way it faces, and how far its corners are from what holds it.
+struct Hanging
+{
+    std::uint32_t polygon = 0;
+    std::uint8_t kind = 0; ///< 1 a cloth, 2 one with something behind it, 3 on a cord, 4 a board, 5 a pennant; 5 more on the boats of the stage
+    float way = 0.0f;      ///< radians from +z toward +x, and whole turns: a number of its own
+    float free[3] = {};    ///< UNITS: metres
 };
 
 struct Place

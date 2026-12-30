@@ -9,7 +9,7 @@ import math
 import numpy as np
 
 from .. import terrain as T, spec
-from ..mesh import P
+from ..mesh import CLOTH, P, below
 from . import stalls
 from .blocks import tone
 
@@ -38,7 +38,10 @@ def bunting(mesh, p0, p1, sag):
             s = (i + 0.5) / n
             p = p0 + (p1 - p0) * s
             z = p[2] - sag * 4 * s * (1 - s)
-            mesh.tri((p[0] - u[0] * 0.25, p[1] - u[1] * 0.25, z), (p[0] + u[0] * 0.25, p[1] + u[1] * 0.25, z), (p[0], p[1], z - 0.55), FAIR_STRIPES[i % 4], 0, 0.7)
+            colour, (a, b), (c, d) = FAIR_STRIPES[i % 4], *([(p[0] + w * u[0], p[1] + w * u[1], z - h) for w in (-out, out)] for h, out in ((0.0, 0.25), (0.25, 0.25 * 0.3 / 0.55)))
+            with mesh.hung(CLOTH, (u[1], -u[0]), below((p[0], p[1], z))):                      # two rows: the wave bends it
+                mesh.quad(a, b, d, c, colour, 0, 0.7)
+                mesh.tri(c, d, (p[0], p[1], z - 0.55), colour, 0, 0.7)
 
 
 def fair_crate(mesh, at, size, kind, wood, seen, lid, rng):

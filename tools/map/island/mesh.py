@@ -11,6 +11,9 @@ import numpy as np
 ROLES = ['plaster', 'roof', 'stone', 'paving', 'rock', 'grass', 'sand', 'debris', 'wood', 'iron', 'glass', 'shutter', 'cloth', 'foliage', 'lit', 'trim', 'flower', 'masonry', 'limewash', 'wood_in', 'sculpted']
 ROLE_ID = {r: i for i, r in enumerate(ROLES)}
 COLLIDER = 2               # the solid flag of a triangle that is solid and never drawn (Mesh.collider)
+# what hangs in the open and moves in the wind (Mesh.hung; shaders/hanging.hlsli has the same numbers): a cloth free on both sides, one with something behind it, a thing on a cord,
+# a board under a bar, a pennant held by an upright
+CLOTH, BACKED, LANTERN, BOARD, PENNANT = 1, 2, 3, 4, 5
 COLOUR_STEP = 0.04          # colours are rounded to this when they become materials (a few hundred in the town)
 
 
@@ -23,6 +26,7 @@ class Mesh:
         self.role = 'plaster'; self.solid = True; self.hidden = False
         self.marks = []             # (kind, key, x, y, z) of the things that have a name of their own (a tree, a prop): what tools/map/moved.py compares between two builds
         self.doors = []             # (x, y, nx, ny): the middle of the foot of each door of a house and the way out of it
+        self.hangs = []             # (triangle, kind, way, metres (3)): the triangles that hang in the wind, in rising order (hung)
 
     def mark(self, kind, key, x, y, z):
         """Notes that the thing `key` of `kind` was made at (x, y, z). It draws nothing."""
@@ -82,6 +86,19 @@ class Mesh:
             yield self
         finally:
             self.hidden = old
+
+    @contextmanager
+    def hung(self, kind, face, free, own=None):
+        """What is emitted inside the block hangs in the wind as `kind` (CLOTH ..). `face`: (x, y), the way a cloth looks, for a BACKED one away from what is behind it, for a PENNANT the way it is drawn;
+        a LANTERN has none (None). `free`: how many metres a point is from what holds it, a function of the point: 0 on the line or the cord's end, which never moves.
+        `own`: a point of the thing; what is made in several blocks and is one thing gives the same, and swings as one."""
+        first = len(self.V)
+        yield self
+        way = 0.0 if face is None else math.atan2(face[0], face[1])
+        for x, y, *_z in (own or self.V[first][0],) if len(self.V) > first else ():
+            way += 2.0 * math.pi * (int(math.floor(3.7 * x) * 5 + math.floor(3.7 * y) * 11) % 16)       # whole turns: a number of its own, by which neighbours do not swing together
+        for i in range(first, len(self.V)):
+            self.hangs.append((i, kind, way, tuple(max(float(free(p)), 0.0) for p in self.V[i])))
 
     def tri(self, a, b, c, col, e=0.0, k=0.5, spec=0.0):
         solid = self.solid and e <= 0.05
@@ -211,6 +228,14 @@ P = dict(roof=[(0.74, 0.34, 0.20), (0.70, 0.30, 0.18), (0.78, 0.40, 0.24), (0.66
          stone=(0.80, 0.74, 0.64), wood=(0.48, 0.36, 0.28), dark=(0.10, 0.09, 0.12), glass=(0.16, 0.18, 0.24), slate=(0.42, 0.40, 0.44),
          pave=(0.76, 0.66, 0.52), quay=(0.80, 0.72, 0.60), rock=(0.62, 0.52, 0.44), grass=(0.56, 0.58, 0.30), scrub=(0.40, 0.52, 0.26),
          olive=(0.50, 0.58, 0.40), pine=(0.28, 0.40, 0.26), cypress=(0.20, 0.32, 0.22), tide=(0.55, 0.50, 0.46))
+
+
+def below(a, b=None):
+    """For `Mesh.hung`: how far a point lies under the line from `a` to `b`, or under `a` alone."""
+    a = np.asarray(a, float)
+    d = np.zeros(3) if b is None else np.asarray(b, float) - a
+    run = max(float(d[:2] @ d[:2]), 1e-9)
+    return lambda p: a[2] + d[2] * min(max(((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / run, 0.0), 1.0) - p[2]
 
 
 def plaster(col, rng):

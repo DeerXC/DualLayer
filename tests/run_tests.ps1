@@ -96,6 +96,7 @@ $tests = @(
     @{ Name = "ledger";    Sources = @("tests\test_ledger.cpp", "src\core\Config.cpp");                                       Flags = @("/O2") },
     @{ Name = "batch";     Sources = @("tests\test_batch.cpp");                                                              Flags = @("/O2") },
     @{ Name = "plants";    Sources = @("tests\test_plants.cpp");                                                             Flags = @("/O2") },
+    @{ Name = "hanging";   Sources = @("tests\test_hanging.cpp");                                                            Flags = @("/O2") },
     @{ Name = "grass";     Sources = @("tests\test_grass.cpp");                                                              Flags = @("/O2") },
     @{ Name = "trimath";   Sources = @("tests\test_trimath.cpp");                                                            Flags = @("/O2") },
     @{ Name = "ripple";    Sources = @("tests\test_ripple.cpp");                                                              Flags = @() },

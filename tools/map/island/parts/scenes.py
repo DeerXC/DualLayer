@@ -10,7 +10,7 @@ import numpy as np
 
 from .. import land as L, spec
 from ..geo import spline
-from ..mesh import P
+from ..mesh import LANTERN, P, below
 from .blocks import stop, stop_top, street_lamp, tone
 from . import goods as G, harbour, looks, stalls, tubs
 
@@ -138,12 +138,13 @@ def paper_lanterns(mesh, x, y, z, rng, **_):
                 mesh.tube(rope[j], rope[j + 1], 0.012, 0.012, (0.35, 0.3, 0.25), n=4, cap=False)
         for j in (3, 5):                                                 # two lanterns in each span, under the rope
             r = rope[j]
-            with mesh.part('cloth', False):
-                mesh.tube(r, (r[0], r[1], r[2] - 0.25), 0.006, 0.006, (0.35, 0.3, 0.25), n=3, cap=False)
-            with mesh.part('lit', False):                                  # round in the middle, gathered at the ends
-                c = colours[(k + j) % 3]
-                mesh.cyl((r[0], r[1]), 0.08, 0.17, r[2] - 0.6, r[2] - 0.42, c, n=8, e=1.0)
-                mesh.cyl((r[0], r[1]), 0.17, 0.08, r[2] - 0.42, r[2] - 0.25, c, n=8, e=1.0)
+            with mesh.hung(LANTERN, None, below(r)):
+                with mesh.part('cloth', False):
+                    mesh.tube(r, (r[0], r[1], r[2] - 0.25), 0.006, 0.006, (0.35, 0.3, 0.25), n=3, cap=False)
+                with mesh.part('lit', False):                              # round in the middle, gathered at the ends
+                    c = colours[(k + j) % 3]
+                    mesh.cyl((r[0], r[1]), 0.08, 0.17, r[2] - 0.6, r[2] - 0.42, c, n=8, e=1.0)
+                    mesh.cyl((r[0], r[1]), 0.17, 0.08, r[2] - 0.42, r[2] - 0.25, c, n=8, e=1.0)
 
 
 def mole_lamp(mesh, x, y, z, rng, **_):

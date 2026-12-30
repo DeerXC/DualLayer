@@ -614,6 +614,10 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p) const
             paint = scene::Paint::None; // the paint stands still in the world: it would slide over a boat that is lifted
         }
     }
+    const auto hung = std::lower_bound(hangs.begin(), hangs.end(), at, [](const Hanging& h, std::uint32_t i) { return h.polygon < i; });
+    const bool swings = hung != hangs.end() && hung->polygon == at;
+    paint = swings ? scene::Paint::None : paint; // as on a boat
+    const std::size_t made = mesh.vertices.size();
     Vec3 n = FanNormal(p);
     const float length = std::sqrt(tri::Dot(n, n));
     if (!(length > 1.0e-9f))
@@ -660,6 +664,11 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p) const
         };
         AddSide(mesh, p, n, true, painted(n));
         AddSide(mesh, p, back, false, painted(back));
+    }
+    for (std::size_t i = made; swings && i < mesh.vertices.size(); ++i) // three corners a side
+    {
+        mesh.vertices[i].uv[0] = kHangsFrom * static_cast<float>(hung->kind) + hung->free[(i - made) % 3];
+        mesh.vertices[i].uv[1] = hung->way;
     }
     ++mesh.objects;
 }

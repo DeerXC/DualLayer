@@ -6,11 +6,12 @@ fruit and flowers are of the role flower and those of cloth of the role trim, th
 other roles an orange was a grey stone.
 """
 import math
+from contextlib import nullcontext
 
 import numpy as np
 
 from .blocks import tone
-from ..mesh import P
+from ..mesh import BACKED, CLOTH, LANTERN, P, below      # (the kinds also for who calls valance)
 
 PLANK, CRATE, CRATE_BLUE = (0.62, 0.45, 0.30), (0.66, 0.50, 0.33), (0.44, 0.56, 0.62)     # the counter's boards; the crates' raw wood and the faded blue of the fish crates
 WICKER, SACK, ROPE = (0.72, 0.56, 0.33), (0.78, 0.68, 0.50), (0.80, 0.68, 0.48)
@@ -371,26 +372,36 @@ def bolt(at, long, r, col):
             at.bar('trim', (s * 0.5 * long, 0.0, r), (s * (0.5 * long + 0.003 * (k + 1)), 0.0, r), share * r, (tone(col, 0.7), CREAM)[k], n=12)
 
 
-def barrel_lantern(at, r, col=LAMP_PAPER, long=1.25, lit=False):
-    """A lantern of coloured paper hung from the frame's origin: a barrel between two dark rings, a tassel. `lit`: its paper shines (a glass of the lamps, no light of its own)."""
+def barrel_lantern(at, r, col=LAMP_PAPER, long=1.25, lit=False, hangs=False):
+    """A lantern of coloured paper hung from the frame's origin: a barrel between two dark rings, a tassel. `lit`: its paper shines (a glass of the lamps, no light of its own); `hangs`: it swings in the wind."""
     h = 2 * r * long
-    at.bar('iron', (0.0, 0.0, 0.0), (0.0, 0.0, -0.12), 0.006, P['dark'], n=3)
-    shape = [(0.5, 0.0), (0.86, 0.16), (1.0, 0.38), (1.0, 0.62), (0.86, 0.84), (0.5, 1.0)]
-    for k, ((a, s), (b, t)) in enumerate(zip(shape, shape[1:])):
-        at.lathe('lit' if lit else 'trim', 0.0, 0.0, ((a * r, -0.12 - h * (1.0 - s)), (b * r, -0.12 - h * (1.0 - t))), col, n=12)
-    for w in (-0.12, -0.12 - h):
-        at.lathe('iron', 0.0, 0.0, ((0.52 * r, w - 0.015), (0.52 * r, w + 0.015), (0.0, w + 0.015)), P['dark'], n=12)
-    at.bar('trim', (0.0, 0.0, -0.13 - h), (0.0, 0.0, -0.24 - h), 0.012, GOLD, n=4, r1=0.02)
+    with at.mesh.hung(LANTERN, None, below(at.pt(0.0, 0.0, 0.0))) if hangs else nullcontext():
+        at.bar('iron', (0.0, 0.0, 0.0), (0.0, 0.0, -0.12), 0.006, P['dark'], n=3)
+        shape = [(0.5, 0.0), (0.86, 0.16), (1.0, 0.38), (1.0, 0.62), (0.86, 0.84), (0.5, 1.0)]
+        for (a, s), (b, t) in zip(shape, shape[1:]):
+            at.lathe('lit' if lit else 'trim', 0.0, 0.0, ((a * r, -0.12 - h * (1.0 - s)), (b * r, -0.12 - h * (1.0 - t))), col, n=12)
+        for w in (-0.12, -0.12 - h):
+            at.lathe('iron', 0.0, 0.0, ((0.52 * r, w - 0.015), (0.52 * r, w + 0.015), (0.0, w + 0.015)), P['dark'], n=12)
+        at.bar('trim', (0.0, 0.0, -0.13 - h), (0.0, 0.0, -0.24 - h), 0.012, GOLD, n=4, r1=0.02)
 
 
-def valance(at, wide, long, count, colours, parts=4):
-    """Cloth in `count` round scallops along a board or an awning, from u -wide/2 to wide/2 at the frame's origin, `long` at the middle of each."""
-    for k in range(count):
-        for j in range(parts):
-            f0, f1 = j / parts, (j + 1) / parts
-            (u0, d0), (u1, d1) = ((-0.5 * wide + wide * (k + f) / count, long * (0.45 + 0.55 * math.sin(math.pi * f))) for f in (f0, f1))
-            out0, out1 = -0.03 * math.sin(math.pi * f0), -0.03 * math.sin(math.pi * f1)
-            at.quad('trim', (u0, 0.0, 0.0), (u1, 0.0, 0.0), (u1, out1, -d1), (u0, out0, -d0), colours[k % len(colours)])
+def sewn(a, b, reach=0.35):
+    """As `below` a line from a to b, for a cloth whose ends are sewn to the next one: held at them, whole from `reach` metres on."""
+    under, a, b = below(a, b), np.asarray(a, float), np.asarray(b, float)
+    return lambda p: under(p) * min(1.0, math.dist(p[:2], a[:2]) / reach, math.dist(p[:2], b[:2]) / reach)
+
+
+def valance(at, wide, long, count, colours, parts=4, hangs=None, corners=False):
+    """Cloth in `count` round scallops along a board or an awning, from u -wide/2 to wide/2 at the frame's origin, `long` at the middle of each. `hangs`: CLOTH or BACKED (mesh.py), it moves in the wind;
+    `corners`: its ends are sewn to the cloth round the corner."""
+    a, b, way = at.pt(-0.5 * wide, 0.0, 0.0), at.pt(0.5 * wide, 0.0, 0.0), at.axes @ np.array([0.0, -1.0, 0.0])
+    with at.mesh.hung(hangs, way, (sewn if corners else below)(a, b)) if hangs else nullcontext():
+        for k in range(count):
+            for j in range(parts):
+                f0, f1 = j / parts, (j + 1) / parts
+                (u0, d0), (u1, d1) = ((-0.5 * wide + wide * (k + f) / count, long * (0.45 + 0.55 * math.sin(math.pi * f))) for f in (f0, f1))
+                out0, out1 = -0.03 * math.sin(math.pi * f0), -0.03 * math.sin(math.pi * f1)
+                at.quad('trim', (u0, 0.0, 0.0), (u1, 0.0, 0.0), (u1, out1, -d1), (u0, out0, -d0), colours[k % len(colours)])
 
 
 def card(at, col=(0.95, 0.93, 0.86)):

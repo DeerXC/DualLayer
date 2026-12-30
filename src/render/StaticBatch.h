@@ -6,7 +6,7 @@
 //            per-object constant buffer would have carried. So the model shader treats a baked polygon exactly as an
 //            object drawn alone. Then the colour and the glow after the storm (the vertex shader takes them in that state), and
 //            the place in the occlusion map of the hand-made town (scene/TownBake.h AddArt): -1 for everything else,
-//            which the shader reads as no occlusion; the middle of the boat for the polygons of one (kRidesFrom).
+//            which the shader reads as no occlusion; the middle of the boat for the polygons of one (kRidesFrom), how it hangs for what moves in the wind (kHangsFrom).
 // Cells:     the triangles of a batch are sorted by the square of the ground their centre lies in (SortIntoCells), and
 //            each square keeps its range of indices and the box round its triangles. The batch is still one vertex and
 //            one index buffer; the renderer draws only the ranges whose box the camera (or the shadow box) can see
@@ -41,7 +41,7 @@ struct BatchVertex
     float color[4];  ///< linear rgb before the storm; a: 1 = part of the city (the tint and the weathering), 0 = its own colour
     float params[4]; ///< x: the material code (scene/SceneData.h), y: shine strength, z: shininess, w: glow before the storm
     float colorB[4]; ///< linear rgb after the storm; a: the glow after it
-    /// In the occlusion map (0 .. 1); -1: none of it; a boat's: kRidesFrom + x and z of its middle.
+    /// In the occlusion map (0 .. 1); -1: none of it; a boat's: kRidesFrom + x and z of its middle; what hangs: kHangsFrom for each kind + metres to what holds it, and the way it faces.
     float uv[2] = {-1.0f, -1.0f};
 };
 static_assert(sizeof(BatchVertex) == 80, "the batched input layout (render/ModelsShaders.cpp) assumes 80 bytes per vertex");
@@ -53,10 +53,32 @@ inline constexpr float kRidesFrom = -1000.0f;
 inline constexpr float kRideHigh = 4.5f;  ///< UNITS: metres: a boat rises less than this (test_style.cpp TestSurge) ...
 inline constexpr float kRideAside = 4.0f; ///< ... and no point of it, the head of the stage's mast last, moves farther to a side
 
+// What hangs in the wind (shaders/hanging.hlsli HangMove) carries in the same place its kind, 1 to 10, and how far it is from what holds it.
+// KEEP IN SYNC: HANG_FROM there.
+inline constexpr float kHangsFrom = 1000.0f;
+
+/// Whether the shader moves the vertex with the wind.
+inline bool Hangs(const BatchVertex& v)
+{
+    return v.uv[0] > 0.5f * kHangsFrom;
+}
+
+/// How far the wind may take the vertex: twice its way to what holds it, as a pennant drawn against the wind goes round to the other side of its mast.
+inline float HangReach(const BatchVertex& v)
+{
+    return Hangs(v) ? 2.0f * std::fmod(v.uv[0], kHangsFrom) + 0.1f : 0.0f;
+}
+
+/// Whether what hangs is on the boats of the stage, and rides with them (HANG_ON_STAGE there).
+inline bool HangsOnStage(const BatchVertex& v)
+{
+    return v.uv[0] > 5.5f * kHangsFrom;
+}
+
 /// Whether the shader may lift the vertex with the surge.
 inline bool Rides(const BatchVertex& v)
 {
-    return v.uv[0] < 0.5f * kRidesFrom;
+    return v.uv[0] < 0.5f * kRidesFrom || HangsOnStage(v);
 }
 
 /// One square of the ground in a batch: its triangles are indices [firstIndex, firstIndex + indexCount), and every one
@@ -91,7 +113,7 @@ struct BatchMesh
 struct ShapeVertex
 {
     float position[3]; ///< UNITS: metres, world space
-    float ride[2];     ///< the uv of a boat's vertex (kRidesFrom); 0 for all others
+    float ride[2];     ///< the uv of the vertex of a boat or of what hangs (kRidesFrom, kHangsFrom); 0 for all others
 };
 static_assert(sizeof(ShapeVertex) == 20, "the input layout of the shape (render/ModelsShaders.cpp) assumes 20 bytes per vertex");
 
@@ -137,8 +159,8 @@ inline BatchShape ShapeOf(const BatchMesh& mesh)
     for (std::size_t i = 0; i < mesh.vertices.size(); ++i)
     {
         const BatchVertex& from = mesh.vertices[i];
-        const bool rides = Rides(from);
-        const ShapeVertex v{{from.position[0], from.position[1], from.position[2]}, {rides ? from.uv[0] : 0.0f, rides ? from.uv[1] : 0.0f}};
+        const bool moves = Rides(from) || Hangs(from);
+        const ShapeVertex v{{from.position[0], from.position[1], from.position[2]}, {moves ? from.uv[0] : 0.0f, moves ? from.uv[1] : 0.0f}};
         std::size_t at = batch_detail::HashOf(v) & (table.size() - 1);
         while (table[at] != kFree && std::memcmp(&shape.vertices[table[at]], &v, sizeof(v)) != 0)
         {
@@ -226,11 +248,12 @@ inline void SortIntoCells(BatchMesh& mesh, float size)
             const std::uint32_t index = mesh.indices[order[i].second * 3u + static_cast<std::uint32_t>(k)];
             sorted.push_back(index);
             const float* p = mesh.vertices[index].position;
-            const bool rides = Rides(mesh.vertices[index]); // the box holds what the surge can make of it
+            const bool rides = Rides(mesh.vertices[index]); // the box holds what the surge and the wind can make of it
+            const float swings = HangReach(mesh.vertices[index]);
             for (int a = 0; a < 3; ++a)
             {
-                cell.lo[a] = std::min(cell.lo[a], p[a] - (rides ? kRideAside : 0.0f));
-                cell.hi[a] = std::max(cell.hi[a], p[a] + (rides ? (a == 1 ? kRideHigh : kRideAside) : 0.0f));
+                cell.lo[a] = std::min(cell.lo[a], p[a] - swings - (rides ? kRideAside : 0.0f));
+                cell.hi[a] = std::max(cell.hi[a], p[a] + swings + (rides ? (a == 1 ? kRideHigh : kRideAside) : 0.0f));
             }
         }
         cell.indexCount += 3;
