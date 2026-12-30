@@ -544,14 +544,33 @@ def crates(b, M, x, y, z, ang, rng, n=4):
 
 
 def net_heap(b, M, x, y, z, rng, r=0.7):
-    """A heap of drying net with its cork floats: soft lumps, flattened, and a row of floats along its edge."""
-    for _ in range(14):
-        o = Vector((rng.gauss(0, 0.45), rng.gauss(0, 0.3), 0.0)) * r
-        s = rng.uniform(0.18, 0.32) * r / 0.7
-        b.sphere(M["net"], (x + o.x, y + o.y, z + s * 0.4), s, subdiv=2)
-    for k in range(9):
-        a = k / 9 * 2 * math.pi
-        b.sphere(M["float"], (x + math.cos(a) * r * 0.9, y + math.sin(a) * r * 0.6, z + 0.1), 0.07, subdiv=1)
+    """A heap of drying net, as those of the fair (island/parts/goods.py heaped_net): one low mound in folds, its meshes over it as two families of cords, and the
+    head rope round its foot with the corks on it. A heap of plain lumps read as boulders."""
+    turns, rings, high = 28, 5, 0.42 * r
+    lean = rng.uniform(0.0, 2 * math.pi)
+
+    def point(f, a, up=0.0):
+        """The point of the mound at the share f of its radius and the angle a: the folds are deeper toward the foot."""
+        out = f * r * (1.0 + 0.10 * math.sin(3 * a + lean) + 0.05 * math.sin(7 * a))
+        return (x + out * math.cos(a), y + 0.65 * out * math.sin(a), z + 0.02 + up + high * (1.0 - f ** 2.2) * (1.0 + 0.22 * f * math.sin(9 * a + 4 * f)))
+    step = 2 * math.pi / turns
+    for i in range(rings):
+        for k in range(turns):
+            foot = [point((i + 1) / rings, q * step) for q in (k, k + 1)]
+            top = [point(i / rings, q * step) for q in (k + 1, k)] if i else [point(0.0, 0.0)]
+            b.quad(M["net"], foot + top)
+    for k in range(-6, 7):                                                    # the cords: straight over the mound both ways, so that the meshes cross its top too
+        d = 0.15 * k
+        reach = math.sqrt(1.0 - d * d)
+        for turn in (0.6, 0.6 + math.pi / 2):
+            line = [(d * math.cos(turn) - e * math.sin(turn), d * math.sin(turn) + e * math.cos(turn)) for e in (reach * (q / 4 - 1) for q in range(9))]
+            line = [point(math.hypot(u, v), math.atan2(v, u), 0.012) for u, v in line]
+            for p, q in zip(line, line[1:]):
+                b.tube(M["rope"], p, q, 0.008, n=3)
+    for k in range(turns):
+        b.tube(M["rope"], point(1.03, k * step, 0.01), point(1.03, (k + 1) * step, 0.01), 0.016, n=5)
+        if k % 3 == 0:
+            b.sphere(M["float"], point(1.03, k * step, 0.03), 0.05, subdiv=1)
 
 
 def bench(b, M, x, y, z, ang, wide=1.6):
