@@ -152,8 +152,8 @@ def fair_things(mesh):
     for k, (x, y, what, awning, foot) in enumerate(spec.SQUARE_STALLS):
         stalls.fair_stall(mesh, x, y, spec.SQUARE_Z, what, awning, np.random.default_rng(60 + k), *spec.SQUARE_COUNTER, foot=foot)
     rng = np.random.default_rng(35)
-    for c in spec.SLIP_CRATES:
-        crate_stack(mesh, (c['x'], yf(c['x']) + c['off']), c['turn'], c['size'], spec.QUAY_Z, spec.QUAY_Z + c['high'], rng)
+    c = spec.SLIP_CRATES
+    crate_stack(mesh, (c['x'], yf(c['x']) + c['off']), c['turn'], c['size'], spec.QUAY_Z, spec.QUAY_Z + c['high'], rng)
 
 
 def hung(mesh, faces, ground):

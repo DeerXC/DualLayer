@@ -188,7 +188,7 @@ CRATE_STACK = dict(size=(0.8, 0.9, 0.55), slats=3, gap=0.06, board=0.022, batten
 # a crate at most about this long, deep and high (the block is cut into whole ones); the boards on a side, the gap between them and their thickness; the width of its `batten`s, the most a crate stands in from its place
 # in the block and is turned in it (degrees); the parts of the kinds (slats, planks in a frame, a low fish crate); the boards of a lid; the parts of the two woods and of the faded blue; the cloth thrown over an edge (wide, hanging)
 ROOF_CRATE = dict(at=(38.6, -16.4), size=(0.9, 0.9), high=0.66, turn=0.3)                 # one crate left on the shed roofs (one layer of CRATE_STACK)
-SLIP_CRATES = [dict(x=40.5, off=1.2, size=(1.2, 1.2), high=1.2, turn=0.3), dict(x=44.0, off=1.6, size=(1.2, 1.2), high=1.2, turn=0.3)]   # A: two blocks of them by the slipway, `off` from the face of the quay
+SLIP_CRATES = dict(x=44.0, off=1.6, size=(1.2, 1.2), high=1.2, turn=0.3)   # A: a block of them beside the head of the slipway, `off` from the face of the quay: the slipway stays open to the water
 # the stalls of the fair (parts/stalls.py, DESIGN 6.5), from the middle of the counter: `wide`; `stock` the low box of goods at its end (its middle along and across, its size, its height: under a
 # step, 0.45, so it is walked over); `lip` how far the top stands out, `cloth` the scallops along it; the awning's `front` and `back` rail (across, high), its posts' half width, how far it
 # reaches `over` them, the number of its `stripes`, how far it sags, the scallops at its end; `tray` the share of the counter's depth that the leaning trays take, `lean` their slope
@@ -390,7 +390,7 @@ DOOR_LAMPS = dict(aside=1.5, height=2.5, arm=0.35, out=2.0, reach=3.0, range=9.0
 # ROOM_LAMPS): the church. On the festival night the quay's lamps at the x of `festival_dark` are out from the start, so the glowing sea at the quay's
 # foot is seen beside darker stone; the one at x 4 burns: it is the middle of the first picture of that night. An empty tuple lights them all. In the evening the string at the x of `strings_dark` gives no light of its own: a street
 # lamp stands 2.3 m from it. The stage's two lamps burn on the festival night alone (STAGE lamps).
-LAMP_NIGHTS = dict(storm_lit=('nave', 'sanctuary', 'radio'), festival_dark=(-18.0, 15.0, 26.0), strings_dark=(14.0,))
+LAMP_NIGHTS = dict(storm_lit=('nave', 'sanctuary', 'radio'), festival_dark=(-18.0, 16.4, 24.0), strings_dark=(14.0,))
 # The candles of the church (parts/church.py; docs/DESIGN.md 6.11, 10.6): they stand there in every state and burn in the storm night alone, when people shelter there; the evening's
 # lamps are as many as the shader takes, and these are none of them. `rows`: (x, y, height over the floor) of each candle on a ledge: the altar's cloth, the sill of the
 # painted niche, the sill of the niche by the door, where the person of the shelter stands. `stands`: the candlesticks on the floor before the altar, the same way. `brackets`: the x of the candles on the long walls, between the
@@ -406,10 +406,12 @@ CHURCH_CANDLES = dict(rows=((-52.35, 4.15, 1.06), (-52.2, 4.4, 1.06), (-52.2, 5.
 # what the people who shelter in the church have brought (parts/church.py nave_shelter), in the storm night: a crate with blankets in the corner by the door, a bedroll beside it, and a
 # blanket over the back of the last pew: their middles (x, y)
 SHELTER = dict(crate=(-39.95, 8.02), roll=(-40.72, 8.16), pew=(-43.1, 5.6))
-# what stands before the houses of the quay row and stops a body: (kind, the house, the middle along its front from the front's middle, metres out of the front, how long). The art draws them
-# (art/harbour/look.py quay_props), the generator makes their bodies (parts/harbour.py quay_bodies), QUAY_BODY deep and high; a heap of net is walked over
-QUAY_THINGS = (('bench', 'quay_west', 1.17, 0.35, 1.1), ('crates', 'quay_store', -1.63, 0.55, 1.82), ('bench', 'quay_pier', 1.72, 0.35, 1.05), ('crates', 'quay_east', 2.92, 0.55, 1.82))
-QUAY_BODY = dict(bench=(0.5, 0.96), crates=(0.4, 0.96))   # UNITS: metres: the crates are drawn 0.5 m high, and the ground rises to 0.45 m round those of the quay's east end
+# what stands before the houses of the quay row (parts/harbour.py quay_things): (kind, the house, the middle along its front from the front's middle, metres out of the front, how long). The art draws the
+# benches (art/harbour/look.py quay_props), the generator the rest and what stops a body: `bench` and `crates` how deep and how high; a heap of `net` (half as long, half as wide, high) is walked over
+QUAY_THINGS = (('bench', 'quay_west', 1.17, 0.35, 1.1), ('crates', 'quay_store', -1.63, 0.55, 1.3), ('net', 'quay_store', 1.75, 0.8, 0.7),
+               ('bench', 'quay_pier', 1.72, 0.35, 1.05), ('crates', 'quay_east', 2.92, 0.55, 1.3), ('net', 'quay_east', 0.9, 1.1, 0.7))
+QUAY_BODY = dict(bench=(0.5, 0.96), crates=(0.5, 0.96), net=(0.45, 0.29))   # UNITS: metres
+QUAY_COILS = dict(xs=(-20.0, 6.0, 38.5), aside=(0.75, 0.35), r=0.36, turns=3, thick=0.028)   # a coil of rope beside the bollards at these x
 STEP, BLOCK = 0.45, 1.0      # UNITS: metres: a body walks up STEP (src/scene/Player.h stepHeight); goods and furniture that are drawn no higher than that stop it with a body BLOCK high (blocks.stop)
 BENCH = dict(body=(1.8, 0.5, 0.96), back=(0.7, 1.1, 1.5, 1.9), aside=(0.0, -0.6, 0.6, -1.2, 1.2, -1.8, 1.8), level=0.15, near=0.6)   # UNITS: metres: an overlook's bench: what of it stops a body (long, deep, high), the places tried behind its point and to a side, the most the ground under its legs and seat differs, and how near the overlook's height it lies
 # the father's bench in the storm night (finds.py `keeper bench night`): blown down to the upper north lane, still upright, at the lane's upper edge and turned a little across it, its seat
@@ -458,7 +460,7 @@ STUDY_VIEWS = dict(terrain=TERRAIN_VIEWS)
 ART = dict(harbour=dict(baked='art/harbour_baked', area=(-31.0, -34.0, 52.0, -6.0), ground=False, houses=('quay_west', 'quay_store', 'quay_pier', 'quay_east', 'corner', 'sea_roof', 'shed1',
                                                                                     'shed2', 'shed3'),
                         arches=('passage_w', 'seastair', 'eaststair'), pieces=('office', 'hut', 'loft'),
-                        bollards=(-20.0, -13.5, -7.0, -0.5, 6.0, 12.5, 19.0, 25.5, 32.0, 38.5), lamps=(-18.0, -7.0, 4.0, 15.0, 26.0, 37.0),
+                        bollards=(-20.0, -13.5, -7.0, -0.5, 6.0, 12.5, 19.0, 25.5, 32.0, 38.5), lamps=(-18.0, -7.0, 4.0, 16.4, 24.0, 33.0),
                         views=dict(hut=(('near', (-21.0, 2.6, -27.0, -0.98)), ('first', ())),
                                    office=(('near', (9.5, 1.0, -29.5, -0.55, 0.12)), ('first', ()), ('ground', (1.6, 1.0, -13.4, -2.85)), ('upper', (4.8, 5.0, -18.2, -0.15, 0.2))),
                                    loft=(('near', (24.29, 5.3, -19.11, 0.1, 0.1)), ('in', (25.15, 5.3, -15.58, 1.05, 0.0))),
@@ -511,8 +513,9 @@ ART_MAP = dict(texel=0.03, texel_of=dict(hall=0.055, fallen=0.065, cottage=0.065
 WINDOWS = dict(join=1.2, night=dict(church=None, tower=None, office=(2.0, -19.15, 6.7)))
 SLIPWAY = dict(x0=40.0, x1=43.4, at=41.5, top=1.0, run=9.2, foot=-1.6)   # the slipway: from x0 to x1, its head 0.2 m inside the quay's face at x `at`, sloping
                                                                     # from `top` down to `foot` over `run` m toward the sea (harbour.slipway_z)
-QUAY_LAMPS = dict(x0=-18.0, x1=44.0, every=11.0, back=3.0, height=2.9)  # the lamps of the quay: from x0 to x1 each `every` m, `back` m in from its
-                                                                    # front, the lantern `height` m over the quay (blocks.street_lamp); their light is harbour.town_lamps
+# the lamps of the quay: at each x of `back`, so many metres in from its front, on the side of the water: the way before the houses stays free, and the one at x 16.4 lights the foot of the sea
+# stair from beside it; the lantern `height` m over the quay (blocks.street_lamp); their light is harbour.town_lamps
+QUAY_LAMPS = dict(back={-18.0: 2.2, -7.0: 2.2, 4.0: 3.0, 16.4: 2.2, 24.0: 2.2, 33.0: 2.2}, height=2.9)
 # the harbour office's radio aerial on the quay (docs/DESIGN.md 8.8; island/parts/aerial.py), the tallest pole there. `foot` (x, y); `length` m along the mast, `radius` of its
 # foot; `split`: the length a body meets, a box of its own; `knot`: how far up the mast the bunting line is tied; `hook`: the line's other end on the corner house (x, y, z);
 # bent toward it: `root` degrees at the foot, `lean` from 1 m up to `stiff` m, where the iron topmast begins, rising to `tip` at the head; the yards (m along the mast, half as long); `lead`: where its wire

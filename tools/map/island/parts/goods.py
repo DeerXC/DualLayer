@@ -20,7 +20,8 @@ APPLE, ORANGE, LEMON, PLUM, TOMATO = (0.80, 0.18, 0.14), (0.95, 0.54, 0.12), (0.
 LEAF, CABBAGE = (0.34, 0.54, 0.24), (0.54, 0.70, 0.34)
 CRUST, CRUMB, CHEESE = (0.80, 0.52, 0.24), (0.90, 0.76, 0.50), (0.94, 0.78, 0.36)
 GLASS_FLOATS = ((0.26, 0.56, 0.54), (0.34, 0.60, 0.42), (0.30, 0.48, 0.66))                 # the blown glass floats of the nets
-CORK, NET = (0.84, 0.50, 0.26), (0.34, 0.44, 0.40)
+CASK = (0.5, 0.36, 0.24)     # the staves of a barrel
+CORK, NET, TANNED = (0.84, 0.50, 0.26), (0.34, 0.44, 0.40), (0.46, 0.36, 0.26)     # corks; a net, and one tanned with bark
 GLAZE = ((0.24, 0.44, 0.62), (0.88, 0.84, 0.74), (0.74, 0.44, 0.28))                        # the potter's: blue, white, bare clay
 BLOOMS = ((0.90, 0.40, 0.52), (0.95, 0.78, 0.30), (0.90, 0.88, 0.84), (0.62, 0.42, 0.74))
 LAMP_PAPER = (1.0, 0.82, 0.48)                                                # a lantern's paper with the light in it: the yellow of the street lamps' glass
@@ -241,6 +242,13 @@ def bowl(at, r, col, fill=None):
 
 def plate(at, r, col=(0.93, 0.91, 0.86)):
     at.lathe('cloth', 0.0, 0.0, ((0.6 * r, 0.0), (r, 0.02), (0.72 * r, 0.012), (0.0, 0.012)), col, n=14)
+
+
+def barrel(at):
+    """A barrel of 0.84 m about the middle of `at`: the staves wider in the middle, the heads under their ends, four hoops."""
+    at.lathe('wood', 0.0, 0.0, ((0.0, -0.36), (0.27, -0.36), (0.27, -0.42), (0.295, -0.42), (0.33, 0.0), (0.295, 0.42), (0.27, 0.42), (0.27, 0.36), (0.0, 0.36)), CASK, n=18)
+    for h in (-0.37, -0.20, 0.15, 0.32):
+        at.lathe('iron', 0.0, 0.0, ((0.338 - 0.083 * abs(h), h), (0.338 - 0.083 * abs(h + 0.05), h + 0.05)), P['dark'], n=18)
 
 
 def coil(at, r, turns, thick, col=ROPE):

@@ -36,12 +36,12 @@ ARCHES = dict(passage_w=dict(o=(-8.111, -20.571), t=(0.992, 0.129), gap=3.068, s
               eaststair=dict(o=(41.323, -22.523), t=(0.978, -0.207), gap=5.641, spring=5.713, top=9.234, eaves=(5.3, 7.8), sides=(0.4, 0.4)))
 ARCH_DEPTH, ARCH_OVERLAP, ARCH_ZBOT = 2.0, 0.2, 0.7          # spec.PROCIDA lane_arch: how far back from the front, into the houses each side; its foot
 
-# the props of the quay (harbour.py: a bollard every 6.5 m from x -20 to 44, 0.7 m in from the face; spec.QUAY_LAMPS: every 11 m from x -18 to 44, 3 m in,
+# the props of the quay (harbour.py: a bollard every 6.5 m from x -20 to 44, 0.7 m in from the face; spec.QUAY_LAMPS: at these x, so far in,
 # the lantern 2.9 m up); the face is y = -26 - 0.0035 (x - 11)^2 (terrain.quay_face)
 BOLLARDS = (-20.0, -13.5, -7.0, -0.5, 6.0, 12.5, 19.0, 25.5, 32.0, 38.5)
 BOLLARD_IN = 0.7
-LAMPS = (-18.0, -7.0, 4.0, 15.0, 26.0, 37.0)
-LAMP_IN, LAMP_H = 3.0, 2.9
+LAMPS = {-18.0: 2.2, -7.0: 2.2, 4.0: 3.0, 16.4: 2.2, 24.0: 2.2, 33.0: 2.2}
+LAMP_H = 2.9
 
 # the rail of passage_w, the stair under its arch to the lower lane: the stair's heights at the foot and the top (its line is spec.PASSAGE_W), the width between the houses, the posts' distance; `rail`: the share of the run it goes up, into the end of the wall that holds the lane
 PASSAGE = dict(z0=1.00, z1=6.985, width=2.8, post=0.62, rail=0.78)

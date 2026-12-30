@@ -219,9 +219,9 @@ class ArtTest(unittest.TestCase):
         self.assertEqual(P.BOLLARDS, tuple(float(x) for x in np.arange(-20, 44, 6.5)))
         self.assertEqual(P.BOLLARDS, piece["bollards"])
         spots = harbour.lamp_spots()
-        self.assertEqual(P.LAMPS, tuple(x for x, _y in spots))
-        self.assertEqual(P.LAMPS, piece["lamps"])
-        self.assertTrue(all(abs(y - P.quay_face(x) - P.LAMP_IN) < 1e-6 for x, y in spots))
+        self.assertEqual(P.LAMPS, spec.QUAY_LAMPS['back'])
+        self.assertEqual(tuple(P.LAMPS), piece["lamps"])
+        self.assertTrue(all(abs(y - P.quay_face(x) - P.LAMPS[x]) < 1e-6 for x, y in spots))
         q = spec.QUAY_LAMPS
         self.assertEqual(P.LAMP_H, q["height"])
         way = next(w for w in t["ways"] if w["id"] == "passage_w")

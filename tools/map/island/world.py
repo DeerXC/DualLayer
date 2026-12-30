@@ -282,7 +282,7 @@ def objects(t, blds, sh, art=None):
     harbour.pier_and_harbour(m, skip_bollards=art_replaces('bollards'))
     with m.collider():
         harbour.sea_gate(m)
-    harbour.quay_bodies(m)
+    harbour.quay_things(m)
     harbour.roof_stair_body(m)
     seagate.light_glass(m)
     harbour.quay_stone(m)

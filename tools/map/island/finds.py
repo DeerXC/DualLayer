@@ -75,7 +75,7 @@ def harbour():
     a(F('quay wreck w', 'story', *q(-14.3, 5.3), 'B', 'the fish stall, its counter thrown on its back against the wall, its awning down, the trays in a line where the water left them', prop='stall_wreck', goods='fish', awning='red', alone=True))
     a(F('quay wreck m', 'story', *q(31.0, 5.3), 'B', 'the stall of fried fish, thrown down, its pan and plates gone', prop='stall_wreck', goods='fried', awning='blue', alone=True))
     a(F('quay wreck e', 'story', *q(20.5, 5.3), 'B', 'the stall of nets and floats: the counter on its back, its nets round it', prop='stall_wreck', goods='nets', awning='gold', alone=True))
-    a(F('quay barrels', 'story', *q(38.5, 5.7), 'A', 'barrels of the fair', prop='barrels', alone=True))
+    a(F('quay barrels', 'story', *q(39.4, 2.1), 'A', 'barrels of the fair, set down by the crane', prop='barrels', alone=True))
     a(F('quay barrels night', 'story', *q(38.5, 5.7), 'B', 'one of the barrels, on its side against the wall; the sea has the others', prop='barrel_down', alone=True))
     # ---- the west quay: the lock keeper, the gate, the hut
     a(F('waiting boats', 'story', *q(-16.0, 1.6), 'AB', 'three rings for the lines of boats in the stone of the west quay', prop='rings'))
@@ -95,7 +95,7 @@ def harbour():
     a(F('sea roof garden', 'story', 20.3, -13.2, 'AB', 'a bench, a telescope on a post, planters (A); the same, wild (B)', on='roof:sea_roof', prop='planters', wild=None))
     a(F('sea roof bench', 'story', 21.6, -12.0, 'AB', 'a bench facing the stair', on='roof:sea_roof', prop='bench', against_wall=True))
     # ---- the slipway, the crane, the east
-    a(F('slip', 'story', 41.7, -30.6, 'AB', "the old cradle: the fair's crates (A), the rails running into the water (B)", prop='cradle'))
+    a(F('slip', 'story', 41.7, -30.6, 'AB', "the old cradle: its rails running into the water", prop='cradle'))
     a(F('crane', 'landmark', 37.4, -26.2, 'AB', 'the crane of the slipway'))
     a(F('east stair cat', 'story', 42.0, -23.4, 'AB', 'the lamp at the foot of the east stair: a cat on the step (A); its saucer (B)', prop='cat_saucer'))
     # ---- the warehouse lane

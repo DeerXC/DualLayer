@@ -106,7 +106,7 @@ HOUSES[2].joined[1] = ARCHES[1].top - PAD                  # store's west end
 HOUSES[3].joined[-1] = ARCHES[2].top - PAD
 
 # the palette is the kit's (kit.py), shared by every area
-from kit import (PAINT, DOOR, GLASS, STONE, ROPE, LAMP_GLASS, CRATE, CRATE_B, NET, FLOAT, BENCH, STEP, STEP_NOSE,  # noqa: E402
+from kit import (PAINT, DOOR, GLASS, STONE, ROPE, LAMP_GLASS, CRATE, BENCH, STEP, STEP_NOSE,  # noqa: E402
                  TILE, TILE_DARK, IRON, IRON_GREY, POT, CLOTHS)
 
 
@@ -117,8 +117,8 @@ def materials():
              tile_b=kit.flat("tile_b", TILE_DARK), roof_under=kit.flat("roof_under", TILE_DARK, both=True), pot=kit.flat("pot", POT),
              iron=kit.flat("iron", IRON), iron_grey=kit.flat("iron_grey", IRON_GREY),
              step=kit.flat("step", STEP), step_nose=kit.flat("step_nose", STEP_NOSE),
-             rope=kit.flat("rope", ROPE), lamp_glass=kit.flat("lamp_glass", LAMP_GLASS), crate=kit.flat("crate", CRATE),
-             crate_b=kit.flat("crate_b", CRATE_B), net=kit.flat("net", NET), float=kit.flat("float", FLOAT), bench=kit.flat("bench", BENCH))
+             rope=kit.flat("rope", ROPE), lamp_glass=kit.flat("lamp_glass", LAMP_GLASS), sign_ground=kit.flat("boards_sign", (0.93, 0.89, 0.78)), crate=kit.flat("crate", CRATE),
+             bench=kit.flat("bench", BENCH))
     for name, colour in CLOTHS.items():
         M[name] = kit.flat(name, colour, both=True)
     return M
@@ -214,6 +214,7 @@ def shop_front(b, M, house, arches, rng):
     for s in (-1, 1):
         b.tube(M["iron"], (cu + s * (r + 0.3), -1.5, aw1), (cu + s * (r + 0.3), 0.0, aw0 + 0.1), 0.012, n=5)
     kit.wall_lamp(b, M, house.w / 2 - 0.6, g)
+    kit.hanging_sign(b, M, -house.w / 2 + 0.6, g - 0.45, "cup")
 
 
 def store_front(b, M, house, arches, doors, rng):
@@ -236,6 +237,7 @@ def store_front(b, M, house, arches, doors, rng):
     kit.potted(b, M, du + dw / 2 + 0.35, -0.3, 0.0, 0.18)
     b.box(M["trim"], cu - r - 0.2, cu + r + 0.2, -0.02, 0.0, spring + r + 0.45, spring + r + 0.85)    # a board over the arch, for the store's name
     kit.wall_lamp(b, M, cu + r + 0.5, house.ground_h)
+    kit.hanging_sign(b, M, house.w / 2 - 0.3, house.ground_h - 0.45, "boat")
 
 
 def bands(b, M, house, gaps):
@@ -349,9 +351,9 @@ def build_arch(M, A):
     wide = {side: A.hw[side] if crown_line(A, side) else inner for side in (-1, 1)}
     foot = PAD                                                                                         # the arch opens on the quay
     kit.arch_ring(b, dict(M, paint=tone), 0.0, A.gap, spring, rng, foot=foot + 1.2)
-    for s_ in (-1, 1):                                                                                 # the jambs' foot of stone, where the lane wears them
-        b.box(M["stone"], s_ * r - (0.3 if s_ > 0 else 0), s_ * r + (0.3 if s_ < 0 else 0), -0.03, 0.0, foot - 0.2, foot + 1.2)
     B, C, Q = P["base"], P["course"], P["quoin"]
+    for s_ in (-1, 1):                                                                                 # the jambs' foot of stone, where the lane wears them
+        b.box(M["stone"], min(s_ * (r - 0.02), s_ * inner), max(s_ * (r - 0.02), s_ * inner), -B["out"] - 0.02, 0.45, foot - 0.2, foot + 1.2)
     kit.base_course(b, M["base"], -inner, inner, B["out"], plan.ARCH_ZBOT, foot + B["h"], [(-r, r, plan.ARCH_ZBOT, crown)])
     if crown + 0.5 < top - 0.15:
         b.box(M["course"], -wide[-1], wide[1], -C["out"], 0.0, crown + 0.32, crown + 0.32 + C["h"])     # a string course over the crown, where there is room
@@ -410,51 +412,33 @@ def in_front(house, u, out):
 
 
 ROPED = (12.5, 32.0)               # the bollards with a line down to the water; those that hold a boat have its ropes from the island (spec.BERTHS)
-COILED = (-20.0, 6.0, 38.5)        # a coil of rope beside these
 
 
 def quay_props():
-    """Where the props of the quay stand: (kind, x, y, extra). The bollards and the lamps are the plan's; the rest stands within 1.5 m of a front, out of
-    the way along the quay."""
-    west, store, pier, east = HOUSES
-    things = {house: (kind, u, off, long) for kind, house, u, off, long in spec.QUAY_THINGS}
-
-    def thing(house):                                                                                    # (the crates are drawn from the middle of their first pile, 0.62 m apart)
-        kind, u, off, long = things[house.tag]
-        return (kind, *in_front(house, u - (0.62 if kind == "crates" else 0.0), off), (house.angle, long) if kind == "bench" else house.angle)
+    """Where the props of the quay stand that are drawn here: (kind, x, y, extra). The bollards and the lamps are the plan's; the benches stand against the fronts (spec.QUAY_THINGS; its crates and nets, and
+    the coils of rope, are the generator's: parts/harbour.py quay_things)."""
     out = [("bollard", x, plan.quay_face(x) + plan.BOLLARD_IN, None) for x in plan.BOLLARDS]
-    out += [("lamp", x, plan.quay_face(x) + plan.LAMP_IN, None) for x in plan.LAMPS]
-    out.append(thing(west))                                                                            # under the studio's curtained window
-    out.append(thing(store))
-    out.append(("net",) + in_front(store, -0.35, 1.0) + (None,))
-    out.append(thing(pier))                                                                           # between the shop's arch and the bank beside the sea stair
-    out.append(thing(east))
-    out.append(("net",) + in_front(east, 0.9, 1.1) + (None,))
+    out += [("lamp", x, plan.quay_face(x) + back, None) for x, back in plan.LAMPS.items()]
+    for kind, tag, u, off, long in spec.QUAY_THINGS:
+        house = next(h for h in HOUSES if h.tag == tag)
+        if kind == "bench":
+            out.append((kind, *in_front(house, u, off), (house.angle, long)))
     return out
 
 
 def build_quay(M):
-    """The props of the quay along the row: the bollards (a line from two of them to the water, a coil of rope by three) and the lamps;
-    benches against the shop and the cafe, fish crates and heaps of net before the two boat stores."""
-    rng = random.Random(53)
+    """The bollards (a line from two of them to the water), the lamps and the benches of the quay."""
     both, past, round_ = (kit.Builder(Matrix.Identity(4)) for _ in range(3))
-    z = PAD
     for kind, x, y, extra in quay_props():
         if kind == "bollard":
-            kit.bollard(round_, M, x, y, z, rope=(-math.pi / 2 - 0.25) if x in ROPED else None)
-            if x in COILED:
-                kit.coil(round_, M, x + 0.75, y + 0.35, z)
+            kit.bollard(round_, M, x, y, PAD, rope=(-math.pi / 2 - 0.25) if x in ROPED else None)
         elif kind == "lamp":
-            kit.quay_lamp(both, M, x, y, z, plan.LAMP_H)
-        elif kind == "bench":
-            kit.bench(past, M, x, y, z, *extra)
-        elif kind == "crates":
-            kit.crates(past, M, x, y, z, extra, rng, n=5)
-        elif kind == "net":
-            kit.net_heap(past, M, x, y, z, rng)
+            kit.quay_lamp(both, M, x, y, PAD, plan.LAMP_H)
+        else:
+            kit.bench(past, M, x, y, PAD, *extra)
     both.objects("quay")
     round_.objects("quay_r", smooth=("iron", "iron_grey", "rope"))
-    past.objects("quay_a", smooth=("net", "float"))
+    past.objects("quay_a")
 
 
 # The pieces of the slice: tools/art/export.py writes each into a file of its own with its own occlusion map, and bakes only those it is asked for

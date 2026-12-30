@@ -136,8 +136,7 @@ GLASS = (0.10, 0.12, 0.15)
 STONE = (0.74, 0.70, 0.63)
 ROPE = (0.78, 0.68, 0.50)
 LAMP_GLASS = (0.98, 0.86, 0.55)    # lit
-CRATE, CRATE_B = (0.62, 0.48, 0.32), (0.44, 0.56, 0.62)
-NET, FLOAT = (0.46, 0.50, 0.44), (0.82, 0.52, 0.30)
+CRATE = (0.62, 0.48, 0.32)
 BENCH = (0.30, 0.42, 0.34)
 STEP = (0.66, 0.63, 0.58)          # the grey stone of the steps (the slipways of Portofino)
 STEP_NOSE = (0.76, 0.73, 0.67)     # their noses, worn paler
@@ -266,6 +265,39 @@ def wall_lamp(b, M, u, g):
     b.tube(M["iron"], (u, -0.6, g - 0.4), (u, -0.6, g - 0.48), 0.012)
     b.tube(M["iron"], (u, -0.6, g - 0.85), (u, -0.6, g - 0.5), 0.14, n=6, r2=0.08)
     b.sphere(M["paint"], (u, -0.6, g - 0.78), 0.08)
+
+
+def _arc(r, a0, a1, n, middle=(0.0, 0.0)):
+    return [(middle[0] + r * math.cos(math.radians(a0 + (a1 - a0) * k / n)), middle[1] + r * math.sin(math.radians(a0 + (a1 - a0) * k / n))) for k in range(n + 1)]
+
+
+# what a hanging sign shows, by its shape alone: flat outlines (along the board, up) in metres from its middle
+SIGNS = dict(cup=(((-0.13, 0.08), (-0.10, -0.08), (-0.06, -0.11), (0.06, -0.11), (0.10, -0.08), (0.13, 0.08)), ((-0.19, -0.13), (0.19, -0.13), (0.15, -0.16), (-0.15, -0.16)),
+                  tuple(_arc(0.075, -80, 80, 6, (0.115, 0.0)) + _arc(0.045, 80, -80, 6, (0.115, 0.0)))),
+             boat=(((-0.24, -0.05), (0.24, -0.05), (0.17, -0.15), (-0.16, -0.15)), ((-0.012, -0.05), (0.012, -0.05), (0.012, 0.17), (-0.012, 0.17)), ((0.03, -0.02), (0.18, -0.02), (0.03, 0.15)),
+                   ((-0.03, -0.02), (-0.03, 0.12), (-0.13, -0.02))),
+             anchor=(((-0.015, -0.13), (0.015, -0.13), (0.015, 0.13), (-0.015, 0.13)), ((-0.08, 0.07), (0.08, 0.07), (0.08, 0.095), (-0.08, 0.095)),
+                     tuple(_arc(0.16, 200, 340, 10, (0.0, 0.0)) + _arc(0.125, 340, 200, 10, (0.0, 0.0))), tuple(_arc(0.035, 0, 360, 10, (0.0, 0.15))[:-1])))
+
+
+def hanging_sign(b, M, u, z, shape):
+    """The sign of a trade on an iron arm, square to the front, so that who comes along the quay from either side sees it: a pale board in a frame of the house's trim, and on both faces the outline of SIGNS."""
+    out, long, high, t = 0.62, 0.62, 0.44, 0.03
+    top = z + 0.5 * high
+    b.tube(M["iron"], (u, 0.0, top + 0.16), (u, -out - 0.5 * long, top + 0.16), 0.018, n=6)
+    b.tube(M["iron"], (u, 0.0, top - 0.16), (u, -out + 0.5 * long, top + 0.16), 0.012, n=6)
+    for s in (-0.2, 0.2):
+        b.tube(M["iron"], (u, -out + s, top), (u, -out + s, top + 0.16), 0.009, n=5)
+    b.box(M["trim"], u - t, u + t, -out - 0.5 * long, -out + 0.5 * long, z - 0.5 * high, top)
+    b.box(M["sign_ground"], u - t - 0.006, u + t + 0.006, -out - 0.5 * long + 0.035, -out + 0.5 * long - 0.035, z - 0.5 * high + 0.035, top - 0.035)
+    bm = b.bm(M["trim"])
+    for points in SIGNS[shape]:
+        ends = [[bm.verts.new((u + s * (t + 0.018), -out + v, z + w)) for v, w in points] for s in (-1, 1)]
+        for e, ring in enumerate(ends):
+            bm.faces.new(ring if e else ring[::-1])
+        for k in range(len(points)):
+            q = (k + 1) % len(points)
+            bm.faces.new((ends[0][k], ends[0][q], ends[1][q], ends[1][k]))
 
 
 # ---------------------------------------------------------------------------------------------------- parts
@@ -501,16 +533,6 @@ def bollard(b, M, x, y, z, rope=None, rng=None):
         rope_along(b, M["rope"], pts, 0.028)
 
 
-def coil(b, M, x, y, z, r=0.36, turns=5):
-    """A coil of rope laid down on the stone, a flat spiral with a second layer on its outer turns, and its loose end."""
-    for k in range(turns):
-        rope_ring(b, M["rope"], x + 0.008 * (k % 2), y - 0.006 * (k % 3), z + 0.028, r - 0.057 * k, 0.028)
-    for k in range(2):
-        rope_ring(b, M["rope"], x - 0.012, y + 0.01 * k, z + 0.076, r - 0.03 - 0.057 * k, 0.028)
-    pts = [Vector((x + r * math.cos(a) + 0.25 * t, y - r * math.sin(a) - 0.12 * t * t, z + 0.028)) for t, a in ((k / 9, 0.5 * k / 9) for k in range(10))]
-    rope_along(b, M["rope"], pts, 0.028)
-
-
 def quay_lamp(b, M, x, y, z, height):
     """A lamp of the quay as the harbour's are cast (blocks.street_lamp of the generator): a plinth, a round post narrowing upward, a collar, a lantern of four
     panes wider at its top, a pointed cap and a knob; here with a scroll under the collar and a ladder bar for the lamplighter."""
@@ -527,50 +549,6 @@ def quay_lamp(b, M, x, y, z, height):
     b.tube(M["iron"], (x, y, top + 0.42), (x, y, top + 0.47), 0.2, n=4)
     b.tube(M["iron"], (x, y, top + 0.47), (x, y, top + 0.7), 0.25, n=4, r2=0.01)
     b.tube(M["iron"], (x, y, top + 0.68), (x, y, top + 0.8), 0.025, n=5, r2=0.012)
-
-
-def crates(b, M, x, y, z, ang, rng, n=4):
-    """Fish crates of slatted wood stacked two or three high, each a little turned on the one under it."""
-    rot = Matrix.Rotation(ang, 4, "Z")
-    for k in range(n):
-        col, row = divmod(k, 2) if n > 2 else (k, 0)
-        lift = row * 0.27
-        c = Matrix.Translation((x, y, z)) @ rot @ Matrix.Translation((col * 0.62, 0.0, lift)) @ Matrix.Rotation(rng.uniform(-0.12, 0.12), 4, "Z")
-        mat = M["crate"] if rng.random() < 0.6 else M["crate_b"]
-        for (cx, cy, sx, sy) in ((0.0, -0.19, 0.58, 0.02), (0.0, 0.19, 0.58, 0.02), (-0.28, 0.0, 0.02, 0.38), (0.28, 0.0, 0.02, 0.38)):
-            for zz in (0.04, 0.13, 0.21):
-                b.cube(mat, c @ Matrix.Translation((cx, cy, zz)), (sx, sy, 0.06))
-        b.cube(mat, c @ Matrix.Translation((0.0, 0.0, 0.012)), (0.56, 0.36, 0.024))
-
-
-def net_heap(b, M, x, y, z, rng, r=0.7):
-    """A heap of drying net, as those of the fair (island/parts/goods.py heaped_net): one low mound in folds, its meshes over it as two families of cords, and the
-    head rope round its foot with the corks on it. A heap of plain lumps read as boulders."""
-    turns, rings, high = 28, 5, 0.42 * r
-    lean = rng.uniform(0.0, 2 * math.pi)
-
-    def point(f, a, up=0.0):
-        """The point of the mound at the share f of its radius and the angle a: the folds are deeper toward the foot."""
-        out = f * r * (1.0 + 0.10 * math.sin(3 * a + lean) + 0.05 * math.sin(7 * a))
-        return (x + out * math.cos(a), y + 0.65 * out * math.sin(a), z + 0.02 + up + high * (1.0 - f ** 2.2) * (1.0 + 0.22 * f * math.sin(9 * a + 4 * f)))
-    step = 2 * math.pi / turns
-    for i in range(rings):
-        for k in range(turns):
-            foot = [point((i + 1) / rings, q * step) for q in (k, k + 1)]
-            top = [point(i / rings, q * step) for q in (k + 1, k)] if i else [point(0.0, 0.0)]
-            b.quad(M["net"], foot + top)
-    for k in range(-6, 7):                                                    # the cords: straight over the mound both ways, so that the meshes cross its top too
-        d = 0.15 * k
-        reach = math.sqrt(1.0 - d * d)
-        for turn in (0.6, 0.6 + math.pi / 2):
-            line = [(d * math.cos(turn) - e * math.sin(turn), d * math.sin(turn) + e * math.cos(turn)) for e in (reach * (q / 4 - 1) for q in range(9))]
-            line = [point(math.hypot(u, v), math.atan2(v, u), 0.012) for u, v in line]
-            for p, q in zip(line, line[1:]):
-                b.tube(M["rope"], p, q, 0.008, n=3)
-    for k in range(turns):
-        b.tube(M["rope"], point(1.03, k * step, 0.01), point(1.03, (k + 1) * step, 0.01), 0.016, n=5)
-        if k % 3 == 0:
-            b.sphere(M["float"], point(1.03, k * step, 0.03), 0.05, subdiv=1)
 
 
 def bench(b, M, x, y, z, ang, wide=1.6):

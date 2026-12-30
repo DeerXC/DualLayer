@@ -12,9 +12,8 @@ from .. import land as L, spec
 from ..geo import spline
 from ..mesh import P
 from .blocks import stop, stop_top, street_lamp, tone
-from . import fair, goods as G, harbour, looks, stalls, tubs
+from . import goods as G, harbour, looks, stalls, tubs
 
-NET, CORK = (0.46, 0.36, 0.26), (0.62, 0.46, 0.30)     # a net tanned with bark, and its corks
 WARM = (1.0, 0.78, 0.46)
 TARRED = (0.28, 0.2, 0.14)
 WATER = (0.24, 0.42, 0.44)
@@ -169,29 +168,15 @@ def stall_wreck(mesh, x, y, z, rng, goods='fish', awning='red', **_):
 
 def barrel_down(mesh, x, y, z, rng, **_):
     """A barrel on its side, as the water left it."""
-    at = G.At(mesh, (x, y + 0.2, z + 0.32), 0.35, 0.5 * math.pi)
-    col = (0.5, 0.36, 0.24)
     stop(mesh, x, y + 0.2, z, 0.7, 0.9, ang=0.35)
-    at.lathe('wood', 0.0, 0.0, ((0.0, -0.40), (0.27, -0.40), (0.295, -0.42), (0.33, 0.0), (0.295, 0.42), (0.27, 0.40), (0.0, 0.40)), col, n=16)
-    for h in (-0.36, -0.18, 0.14, 0.32):
-        at.lathe('iron', 0.0, 0.0, ((0.325 - 0.07 * abs(h), h), (0.335 - 0.07 * abs(h + 0.05), h + 0.05)), P['dark'], n=16)
+    G.barrel(G.At(mesh, (x, y + 0.2, z + 0.32), 0.35, 0.5 * math.pi))
 
 
 def barrels(mesh, x, y, z, rng, **_):
-    col = (0.5, 0.36, 0.24)
-    for k in range(3):
-        px = x + 0.7 * (k % 2) - 0.35
-        py = y + 0.6 * (k // 2)
+    for u, v in ((-0.35, 0.0), (0.35, 0.0), (-0.35, 0.6)):
         with mesh.part('wood'), mesh.collider():
-            mesh.cyl((px, py), 0.34, 0.3, z, z + 0.85, col, n=10)
-        belly = lambda h: 0.33 - 0.035 * abs(h / 0.425 - 1.0)                                 # wider in the middle, in two bands that meet under a hoop: more of them, each lit flat, met the shade in a stair
-        with mesh.part('wood', False):
-            for h0, h1 in ((0.0, 0.425), (0.425, 0.85)):
-                mesh.cyl((px, py), belly(h0), belly(h1), z + h0, z + h1, col, n=18, cap=False)
-            mesh.cyl((px, py), 0.293, 0.293, z + 0.7, z + 0.82, tone(col, 0.85), n=18)         # the head lies under the ends of the staves
-        with mesh.part('iron', False):                                                      # round hoops, a hair outside the staves
-            for h in (0.05, 0.21, 0.4, 0.59, 0.75):
-                mesh.cyl((px, py), belly(h) + 0.006, belly(h + 0.05) + 0.006, z + h, z + h + 0.05, P['dark'], n=18, cap=False)
+            mesh.cyl((x + u, y + v), 0.34, 0.3, z, z + 0.85, G.CASK, n=10)
+        G.barrel(G.At(mesh, (x + u, y + v, z + 0.42), rng.uniform(0.0, math.pi)))
 
 
 def mooring_ring(mesh, x, y, z):
@@ -221,8 +206,6 @@ def cradle(mesh, x, y, z, rng, **_):
             ya, yb = y + 3.3, y - 1.7
             mesh.box((x + sx, ya, harbour.slipway_z(ya) + 0.04), (0.1, 0.1, 0.08), 0.0, (0.3, 0.26, 0.24))            # the stop at the head of the rail
             mesh.line([(x + sx, yy, harbour.slipway_z(yy) + 0.04) for yy in np.linspace(ya, yb, 6)], 0.045, (0.3, 0.26, 0.24), n=4, cap=True)
-    for k in range(2):
-        fair.crate_stack(mesh, (x - 1.6 + 3.2 * k, y + 3.2), 0.0, (1.1, 1.1), z, z + 1.1, rng)
 
 
 def cat_saucer(mesh, x, y, z, rng, **_):
@@ -300,7 +283,7 @@ def trough(mesh, x, y, z, rng, soil=None, **_):
 
 def net_mender(mesh, x, y, z, rng, **_):
     """The net on the deck of the pier and the box its mender sits on. (A flat sheet as wide as the pier hid its planks and stood out past its edge.)"""
-    G.heaped_net(mesh, (x - 0.05, y + 0.25, z), 0.0, (0.42, 0.72, 0.23), rng, NET, CORK)
+    G.heaped_net(mesh, (x - 0.05, y + 0.25, z), 0.0, (0.42, 0.72, 0.23), rng, G.TANNED, G.CORK)
     box(mesh, 'wood', x + 0.2, y - 0.8, z, 0.5, 0.5, 0.45, tone(P['wood'], 0.8), solid=False)
 
 

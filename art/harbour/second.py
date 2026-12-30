@@ -173,6 +173,8 @@ def shed(M, S):
         b.tube(M["pot"], (u, 0.1, top - 0.12), (u, -0.45, top - 0.2), 0.06, n=6)
     b.box(M["trim"], -0.5, 0.5, -0.02, 0.0, spring + r + 0.25, spring + r + 0.6)                       # a board over the arch for the owner's name
     kit.wall_lamp(b, M, -r - 0.55, kit.LAMP_Z)
+    if S.name == "shed3":                                                                               # the ship's chandler by the crane
+        kit.hanging_sign(b, M, r + 0.6, kit.LAMP_Z - 0.3, "anchor")
     cu, cz = r + 0.45, PAD + 0.95                                                                        # an iron ring to moor to, beside the doors
     pts = [(cu + 0.11 * math.cos(2 * math.pi * k / 10), -0.05, cz + 0.11 * math.sin(2 * math.pi * k / 10)) for k in range(11)]
     for a, c in zip(pts, pts[1:]):

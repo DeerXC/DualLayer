@@ -340,11 +340,12 @@ class BenchTest(unittest.TestCase):
     """What a body meets of the benches of the overlooks and of the things before the quay row (spec.BENCH, spec.QUAY_THINGS)."""
 
     def bodies(self, make):
-        """The outlines of the solid blocks that `make` puts into a mesh, twelve triangles each."""
+        """The outlines of the solid blocks that `make` puts into a mesh."""
         m = Mesh()
         make(m)
         V, _c, _e, _k, _s, _r, solid = m.arrays()
-        return [MultiPoint(b[:, :2]).convex_hull for b in V[solid == COLLIDER].reshape(-1, 36, 3)]
+        sides = unary_union([MultiPoint(b[:, :2]).convex_hull.buffer(0.01, join_style='mitre') for b in V[solid == COLLIDER]])
+        return list(sides.geoms)
 
     def test_every_bench_stops_a_body_and_leaves_its_overlook_free(self):
         t, _blds = kept.world()
@@ -354,8 +355,8 @@ class BenchTest(unittest.TestCase):
             self.assertTrue(all(b.distance(Point(o['xy'])) > 0.4 for b in found))                    # the body's radius is 0.35 m
 
     def test_the_things_of_the_quay_leave_it_open(self):
-        found = self.bodies(harbour.quay_bodies)
-        self.assertEqual(len(found), len(spec.QUAY_THINGS))
+        found = self.bodies(harbour.quay_things)
+        self.assertEqual(len(found), sum(kind != 'net' for kind, *_ in spec.QUAY_THINGS))
         for b in found:
             self.assertTrue(all(y > terrain.quay_face(x) + 5.0 for x, y in b.exterior.coords))
 

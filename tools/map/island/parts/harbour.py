@@ -8,9 +8,10 @@ from .. import lots, terrain as T, spec
 from ..geo import spline
 from ..mesh import P, plaster
 from ..solids import gate, hut as HS, office as OS
-from . import quayside
+from . import goods, quayside
 from .blocks import bollard, emit_block, emit_furniture, street_lamp, timber_pile, tone
 from .boats import POST, cleats, moored, rope, tangent, turns
+from .fair import crate_stack
 from .houses import KIND_PLASTER, drawn, windows
 
 yf = T.quay_face
@@ -50,15 +51,25 @@ def gangway(mesh, g, za, zb, piles=True):
             mesh.tube((p[0], p[1], p[2]), (p[0] + u[0] * 0.12, p[1] + u[1] * 0.12, p[2]), 0.06, 0.06, P['dark'], n=6)
 
 
-def quay_bodies(mesh):
-    """What stops a body of the benches and the crates that the art draws before the houses of the quay row (spec.QUAY_THINGS)."""
+def quay_things(mesh):
+    """What stands before the houses of the quay row (spec.QUAY_THINGS): the crates, the heaps of net and what stops a body of the benches, which the art draws; and the coils of rope by the bollards."""
     ends = {tag: (x0, x1) for x0, x1, _kind, _n, _roof, extra in lots.QUAY_ROW for tag in [extra.get('tag')]}
-    with mesh.part('wood'), mesh.collider():
-        for kind, house, u, out, long in spec.QUAY_THINGS:
-            along, into, front = lots.quay_frame(0.5 * sum(ends[house]))
-            x, y = front + u * along - out * into
-            deep, high = spec.QUAY_BODY[kind]
-            mesh.box((x, y, QUAY_Z + 0.5 * high), (long, deep, high), math.atan2(along[1], along[0]), P['wood'])
+    rng = np.random.default_rng(53)
+    for kind, house, u, out, long in spec.QUAY_THINGS:
+        along, into, front = lots.quay_frame(0.5 * sum(ends[house]))
+        x, y = front + u * along - out * into
+        deep, high = spec.QUAY_BODY[kind]
+        turn = math.atan2(along[1], along[0])
+        if kind == 'net':
+            goods.heaped_net(mesh, (x, y, QUAY_Z), turn, (long, deep, high), rng, goods.TANNED, goods.CORK)
+        elif kind == 'crates':
+            crate_stack(mesh, (x, y), turn, (long, deep), QUAY_Z, QUAY_Z + high, rng)
+        else:
+            with mesh.part('wood'), mesh.collider():
+                mesh.box((x, y, QUAY_Z + 0.5 * high), (long, deep, high), turn, P['wood'])
+    c = spec.QUAY_COILS
+    for x in c['xs']:
+        goods.coil(goods.At(mesh, (x + c['aside'][0], yf(x) + 0.7 + c['aside'][1], QUAY_Z)), c['r'], c['turns'], c['thick'])
 
 
 def roof_stair_body(mesh):
@@ -257,8 +268,7 @@ def slipway_z(y):
 
 def lamp_spots():
     """(x, y) of each lamp of the quay (spec.QUAY_LAMPS)."""
-    q = spec.QUAY_LAMPS
-    return [(float(x), yf(x) + q['back']) for x in np.arange(q['x0'], q['x1'], q['every'])]
+    return [(x, yf(x) + back) for x, back in spec.QUAY_LAMPS['back'].items()]
 
 
 def lamps(mesh, skip=()):
