@@ -12,10 +12,22 @@ from .materials import hex_colour
 ROLE = {M.ROLE_ID["plaster"]: M.ROLE_ID["limewash"], M.ROLE_ID["wood"]: M.ROLE_ID["wood_in"]}
 
 # the rooms with four walls, and the passage under the hall of the market, open at both ends but under a roof
-ROOMS = [*entered_rooms(), Room("market passage", hall.CX - hall.AW / 2, hall.Y0, hall.CX + hall.AW / 2, hall.Y1, hall.Z0)]
+ROOMS = [*entered_rooms(), Room("market passage", hall.CX - hall.AW / 2, hall.Y0, hall.CX + hall.AW / 2, hall.Y1, hall.Z0, 4.8)]
 HEIGHTS = np.linspace(0.0, spec.LIGHT["top"], 40)      # over the floor of the lighthouse, whose round wall leans in
 
 SPOTS = np.array([(a, b, 8 - a - b) for a in range(9) for b in range(9 - a)]) / 8.0 * 0.96 + 0.04 / 3.0      # the points of a triangle that are asked, none on its edge
+
+
+def rooms_walked():
+    """Every room a body walks in, for the follow camera (docs/DESIGN.md 3.7, src/scene/Town.h RoomAt): ROOMS, the cellar under the bell stair and the three round rooms of the lighthouse."""
+    x0, x1, y0, y1 = spec.BELLSTAIR["room"]
+    out = [*ROOMS, Room("cellar", x0, y0, x1, y1, spec.BELLSTAIR["floor"], spec.BELLSTAIR["roof"] - spec.BELLSTAIR["floor"])]
+    (x, y), light = spec.LIGHTHOUSE, spec.LIGHT
+    low, high = light["room"]
+    walls = [lighthouse.radius(foot) - light["wall"] for foot in (0.0, low)] + [spec.LANTERN["r"] - 0.35]      # the lamp room has panes, thinner than the wall that a doorway goes through
+    for name, foot, ceiling, r in zip(("lighthouse", "keeper's room", "lamp room"), (0.0, low, light["top"]), (light["ground"], high, light["top"] + 5.0), walls):
+        out.append(Room(name, x - r, y - r, x + r, y + r, light["floor"] + foot, ceiling - foot, True))
+    return out
 
 
 def looks_in(tris, normals):

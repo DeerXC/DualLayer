@@ -370,6 +370,7 @@ def make_town(record=None):
     out.lamps += [(x, z, y, r, colour, i, f, lit_in(dark)) for (x, y, z, r, colour, i, f, dark) in (studio.safelight(),)]                  # but the red one of the darkroom
     out.lamps += [(x, z, y, r, accent("A"), i, f, lit_in(dark)) for (x, y, z, r, i, f, dark) in houses.court_lights(blds)]
     out.lamps = [(*lamp, world.in_a_room(blds, lamp[0], lamp[2], lamp[1])) for lamp in out.lamps]
+    out.rooms = [(r.name, r.round, r.x0, r.y0, r.x1, r.y1, r.floor, r.high) for r in indoors.rooms_walked()]
     out.places = places_of(t)
     out.streets = streets_of(t)
     out.things = things_of(t, blds, mats)

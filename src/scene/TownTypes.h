@@ -8,6 +8,7 @@
 #include "scene/SceneData.h"
 #include "scene/TriMesh.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <string>
@@ -16,7 +17,7 @@
 namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 37;
+inline constexpr std::uint32_t kVersion = 38;
 /// The occlusion map of the art meshes (tools/map/dlt.py ART_MAP), written beside the town file by the map tool.
 inline constexpr char kArtMap[] = "data/town_ao.dds";
 /// The maps of the sculpted rock (art/rock/bake.py bakes them): its normals in the frame of the texture; its paint and the sky it sees. An art mesh of the
@@ -64,6 +65,39 @@ struct Hanging
     std::uint8_t kind = 0; ///< 1 a cloth, 2 one with something behind it, 3 on a cord, 4 a board, 5 a pennant; 5 more on the boats of the stage
     float way = 0.0f;      ///< radians from +z toward +x, and whole turns: a number of its own
     float free[3] = {};    ///< UNITS: metres
+};
+
+/// A room a body walks in (version 38), inside its walls: square to the axes, or the circle in that square. UNITS: metres.
+struct Room
+{
+    std::string name;
+    std::uint8_t round = 0; ///< 1: the circle
+    float x0 = 0.0f;
+    float z0 = 0.0f;
+    float x1 = 0.0f;
+    float z1 = 0.0f;
+    float floor = 0.0f;
+    float high = 0.0f; ///< its highest ceiling over the floor
+
+    /// Whether `at` is in it, or in a door of it: `margin` metres into the walls all round.
+    bool Holds(const Vec3& at, float margin) const
+    {
+        if (at.y < floor || at.y > floor + high)
+        {
+            return false;
+        }
+        if (round != 0)
+        {
+            return std::hypot(at.x - 0.5f * (x0 + x1), at.z - 0.5f * (z0 + z1)) < 0.5f * (x1 - x0) + margin;
+        }
+        return at.x > x0 - margin && at.x < x1 + margin && at.z > z0 - margin && at.z < z1 + margin;
+    }
+
+    /// The shortest of its three sides.
+    float Narrowest() const
+    {
+        return std::min({x1 - x0, z1 - z0, high});
+    }
 };
 
 struct Place

@@ -4,12 +4,13 @@
 //         she was not drawn in one direction of five, and a whole turn moved the camera 2 m in and out.
 // Cut:    what lies between the camera and the inner face of that wall is cut away by the near plane of the projection (Cut), as the open
 //         side of a doll's house is. So the camera may be behind a wall for a moment, too, and need not jump before it.
-// Outside: nothing is kept behind a wall, because the hollow inside of the hill lies there: the camera comes in as near as the free way, faster, and
+// Outside: under the open sky nothing is kept behind a wall, because the hollow inside of the hill lies there: the camera comes in as near as the free way, faster, and
 //         the view swings up to find room (scene/TownPlayer.h RiseFor). Where she stands with her back to a wall there is none, however far it swings:
 //         the eye then goes up the face of the wall (Over), on a circle about her head, and she stays whole in the lower half of the picture.
 // Moves:  a spring without overshoot (critically damped): its speed never jumps, in or out. It goes out only when the way has been free for
 //         kWait, or a row of doors and pillars would pump it.
-// Rooms:  under a low ceiling it stays at kRoom at most, so that there is less to pull in when she turns.
+// Rooms:  what is a room the plan says (scene/Town.h RoomAt), one answer for all of it. In one that is low or narrow it stays at kRoom at most, so that there is
+//         less to pull in when she turns.
 // Plain maths, no Windows: tested without a window (tests/test_boom.cpp). UNITS: metres, seconds.
 #pragma once
 
@@ -24,7 +25,8 @@ class Boom
   public:
     static constexpr float kLeast = 1.2f;   ///< her head and shoulders fill half the picture's height there. TUNE: 1.0 .. 1.5
     static constexpr float kRoom = 2.3f;    ///< TUNE: 1.8 .. 3
-    static constexpr float kCeiling = 3.2f; ///< a ceiling lower than this over her head makes a room; a nave is no such room
+    static constexpr float kCover = 3.2f;   ///< outdoors, what hangs lower than this over her head stops the view on its way up: a wall is cut there as in a room
+    static constexpr float kNarrow = 5.0f;  ///< a room with a side or a ceiling shorter than this is low or narrow; the nave is not
     static constexpr float kIn = 0.12f;     ///< the time of the spring on the way in. TUNE: 0.08 .. 0.2
     static constexpr float kInOpen = 0.05f; ///< the same outside, where nothing may be cut for long. TUNE: 0.03 .. 0.08
     static constexpr float kOut = 0.35f;    ///< and on the way out. TUNE: 0.25 .. 0.6
@@ -44,7 +46,7 @@ class Boom
     }
 
     /// One frame. `clear`: the way that is free behind her; `most`: how far the player has set the camera, or kRoom.
-    /// `room`: she is under a ceiling, and the walls may be cut.
+    /// `room`: the walls may be cut, as in a room.
     float Update(float clear, float most, bool room, float dt)
     {
         const float goal = std::clamp(clear, room ? std::min(kLeast, most) : 0.0f, most);

@@ -1,4 +1,4 @@
-"""dlt.py - the file of the town that the game loads (data/town.dlt, version 37): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
+"""dlt.py - the file of the town that the game loads (data/town.dlt, version 38): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
 
 The format is the one of `src/scene/Town.h`. This module has no other dependency than NumPy, so the map tool can write a town for the game (`dlmap build`, `dlmap play`) without
 the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
@@ -56,6 +56,8 @@ Little-endian, every number a float32 unless said otherwise:
     hangs (version 36: what moves in the wind, docs/DESIGN.md 6.13, shaders/hanging.hlsli, island/mesh.py Mesh.hung): triangles (u32), 21 bytes each (HANGING), in the order of the polygons: the polygon (u32),
         how it hangs (u8: 1 a cloth, 2 one with something behind it, 3 a thing on a cord, 4 a board, 5 a pennant, 6 a sail; HANG_ON_STAGE more on the boats of the stage), the way it faces (radians from +z toward
         +x, and whole turns: a number of its own), and for each of its three vertices the metres to what holds it
+    rooms (version 38: the rooms a body walks in, docs/DESIGN.md 3.7, town/indoors.py walked): rooms (u8, under MAX_ROOMS), each its name, round (u8: 1 the circle in the square), x0, z0, x1, z1, the height of
+        its floor and of its highest ceiling over that floor (float32)
 """
 import math
 import os
@@ -67,7 +69,7 @@ import numpy as np
 from island.parts import pieces
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 37
+VERSION = 38
 MAX_PARTS = 32                   # the parts of the look of one box (src/scene/Town.h ThingPart)
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER, FOOTING, SHELL = 0, 1, 2, 3, 4, 5, 6      # COLLIDER (version 12): the solid of a piece that a hand-made mesh draws
 EVENING, STORM, NOON, FESTIVAL = 1, 2, 4, 8      # the prop states, bits of a mask (src/scene/SceneData.h)
@@ -82,6 +84,7 @@ MAX_RULE_NAMES, MAX_FACTS, MAX_RULES = 64, 8, 256   # the table of the rules of 
 MAX_PLANT_SHAPES, MAX_PLANTS = 64, 65536           # the prototypes of the plants, and the plants
 MAX_SQUARES, MAX_TUFTS = 4096, 65536
 MAX_AFLOAT = 64
+MAX_ROOMS = 64
 HANGING = np.dtype([("polygon", "<u4"), ("kind", "u1"), ("way", "<f4"), ("free", "<f4", 3)])          # a triangle that hangs in the wind
 HANG_KINDS, HANG_ON_STAGE, HANG_FREE = 6, 6, 20.0      # the kinds; what is added on the boats of the stage; metres from what holds it (src/scene/TownTypes.h)
 GRASS_TUFT = np.dtype([("foot", "<f4", 3), ("height", "<f4"), ("normal", "i1", 3), ("tone", "i1"), ("facing", "u1"), ("lean", "u1"), ("radius", "u1"), ("order", "u1"), ("seed", "<u4")])
@@ -139,6 +142,7 @@ class TownFile:
         self.plant_shapes = []       # (name, material of the wood, tied to a wall (0, 1), how pale its leaves are underneath (0..255), vertices (n, 10), triangles (m, 3), how many are solid): the prototypes, in the game's axes
         self.plants = []             # (prototype, states, material of the leaves, of the flowers, foot (3), yaw, size)
         self.grass = (np.zeros(0, np.uint32), np.zeros(0, GRASS_TUFT))      # (how many tufts each square has, the tufts), as town/tufts.py cooks them
+        self.rooms = []              # (name, round, x0, z0, x1, z1, floor, height of the ceiling): each room a body walks in
         self.afloat = []             # (x, z, first polygon, polygons): each boat that rides the surge, its triangles added one after the other
         self.hangs = []              # arrays of HANGING, their polygons rising: what moves in the wind (`hang`)
         self.art_map = None          # the path of the occlusion map of the art meshes (town/dds.py), copied beside the town file by `write`
@@ -261,6 +265,11 @@ class TownFile:
         hangs = np.concatenate([np.zeros(0, HANGING), *self.hangs])
         hangs = hangs[np.argsort(hangs["polygon"], kind="stable")]
         out += struct.pack("<I", len(hangs)) + hangs.tobytes()
+        if len(self.rooms) >= MAX_ROOMS:
+            raise DltError("%d rooms" % len(self.rooms))
+        out += struct.pack("<B", len(self.rooms))
+        for name, is_round, *box in self.rooms:
+            out += _name(name) + struct.pack("<B6f", is_round, *box)
         return bytes(out)
 
     def write(self, path):
@@ -523,11 +532,18 @@ def read(path_or_bytes, geometry=False):
     if n and ((np.diff(hangs["polygon"].astype(np.int64)) <= 0).any() or hangs["polygon"][-1] >= kinds.sum() or not np.isfinite(hangs["way"]).all()
               or not ((hangs["kind"] >= 1) & (hangs["kind"] <= HANG_KINDS + HANG_ON_STAGE)).all() or not ((hangs["free"] >= 0) & (hangs["free"] < HANG_FREE)).all()):
         raise DltError("a triangle that hangs in the wind as the game refuses it (its order, its kind, the way it faces or a length)")
+    n = r.unpack("<B")[0]
+    if n >= MAX_ROOMS:
+        raise DltError("%d rooms" % n)
+    rooms = [(r.name(), *r.unpack("<B6f")) for _ in range(n)]
+    for name, is_round, x0, z0, x1, z1, _floor, high in rooms:
+        if is_round > 1 or not (x0 < x1 and z0 < z1 and high > 0):
+            raise DltError("the room %s has no extent" % name)
     if r.left():
         raise DltError("the town file has bytes after its end")
     out.update(materials=materials, colours=colours, places=places, streets=streets, polygons=int(kinds.sum()), kinds=kinds.tolist(), masks=masks[1:].tolist(), triangles_only=tri_only,
                things=things, lamps=n_lamps, plan=(cell, x0, z0, nx, nz), plan_sheet=sheet.reshape(nz, nx), art=n_art, art_triangles=art_triangles, shots=shots, ground=ground, shore=shore,
-               rules=tuple(rule_names) + (rules,), plant_shapes=plant_shapes, plants=plants, grass=(squares, tufts), afloat=afloat, hangs=hangs, bytes=len(data))
+               rules=tuple(rule_names) + (rules,), plant_shapes=plant_shapes, plants=plants, grass=(squares, tufts), afloat=afloat, hangs=hangs, rooms=rooms, bytes=len(data))
     if geometry:
         out.update(soup=soup, art_meshes=art_meshes, lamp_list=lamp_list, box_list=box_list)
     return out

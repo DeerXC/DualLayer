@@ -744,8 +744,10 @@ void TownSession::PlaceEye(const Frame& frame)
         m_moments.PushOut(turnsRound, kPivotRoom, frame.solidState);
         Vec3 pivot = m_talkView.Middle({turnsRound.x, eye.y, turnsRound.z}, m_talk.Running(), m_talk.At(), frame.dt);
         pivot.y -= s.pivotDrop;
-        float ceiling = 0.0f;
-        const bool room = m_moments.FloorAt(pivot.x, pivot.z, pivot.y + follow::Boom::kCeiling, pivot.y, frame.solidState, ceiling);
+        const town::Room* room = m_town.RoomAt(pivot); // by the plan: the ceiling of the nave is out of reach, and an arch has one
+        // a wall is cut in a room, and outdoors under an awning, an arch or low eaves, where the view has no room to go up to
+        float cover = 0.0f;
+        const bool cuts = room != nullptr || m_moments.FloorAt(pivot.x, pivot.z, pivot.y + follow::Boom::kCover, pivot.y, frame.solidState, cover);
         // how far the wall pulls the camera in along the player's own view, eased: the swing and the lens follow it
         // (docs/DESIGN.md 3.7). Measured along the player's view and not the swung one, so that swinging up never
         // changes the measure that made it swing.
@@ -757,7 +759,7 @@ void TownSession::PlaceEye(const Frame& frame)
         m_fovDeg = follow::FovDeg(s, m_pull);
         // no swing at her eye; on the way there it goes with the camera
         float rise = playerPitch - follow::ViewPitch(s, playerPitch, m_pull);
-        if (!room && levelClear < kRoomWanted) // outside no wall is cut: over her head there is room
+        if (!cuts && levelClear < kRoomWanted) // under the sky no wall is cut: over her head there is room
         {
             rise = std::max(rise, town::RiseFor(m_moments, level, yaw, playerPitch, kRoomWanted, playerPitch - kLowestView, frame.solidState, left));
         }
@@ -775,10 +777,11 @@ void TownSession::PlaceEye(const Frame& frame)
         {
             m_way.Reset(m_boom);
         }
-        m_boom = m_way.Update(clear, room ? std::min(s.distance, follow::Boom::kRoom) : s.distance, room, frame.dt);
+        const bool narrow = room != nullptr && room->Narrowest() < follow::Boom::kNarrow;
+        m_boom = m_way.Update(clear, narrow ? std::min(s.distance, follow::Boom::kRoom) : s.distance, cuts, frame.dt);
         m_cut = follow::Boom::Cut(m_boom, clear);
         Vec3 at = town::Along(centre, direction, -m_boom);
-        float over = room ? 0.0f : follow::Boom::Over(m_boom, -viewPitch);
+        float over = cuts ? 0.0f : follow::Boom::Over(m_boom, -viewPitch);
         if (over > 0.0f)
         {
             over = town::CameraClearDistance(m_moments, at, {0.0f, -1.0f, 0.0f}, over, frame.solidState, left); // up to the eaves

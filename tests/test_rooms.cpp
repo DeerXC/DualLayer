@@ -5,6 +5,7 @@
 // pitches and the start and the farthest distance of the wheel. A view has left the room when the camera is off the filled
 // floor and the straight line from her head to it goes through something solid. A view through an open door is
 // counted and printed only; one over the sill of a window has left the room too.
+// Which places are a room is asked of the plan (Town.h RoomAt): all of the filled floor of a room, nothing under the open sky and nothing under an arch.
 // Prints the worst places of each room. Returns 1 when a check fails.
 
 #include "check.h"
@@ -209,6 +210,70 @@ void TestRooms(const town::Moments& m, int state)
         CHECK(windows * 1000 < views); // a rail thinner than a step of the camera's march is not felt
     }
 }
+
+/// Every place of a room is in it, whatever hangs over that place, and the camera asks one room for all of them.
+void TestInside(const town::TownData& data, const town::Moments& m, int state)
+{
+    CHECK(data.rooms.size() == 12);
+    for (const town::Room& room : data.rooms)
+    {
+        const Vec3 middle{0.5f * (room.x0 + room.x1), room.floor, 0.5f * (room.z0 + room.z1)};
+        int inside = 0;
+        int other = 0;
+        int past = 0; // filled out through a door: under the porch, on the gallery
+        for (const Vec3& feet : Places(m, {room.name.c_str(), middle.x, middle.y, middle.z}, state))
+        {
+            const town::Room* at = data.RoomAt({feet.x, feet.y + kPivot, feet.z});
+            const bool within = feet.x > room.x0 && feet.x < room.x1 && feet.z > room.z0 && feet.z < room.z1;
+            inside += at == &room;
+            other += at != nullptr && at != &room;
+            past += at == nullptr;
+            CHECK(at != nullptr || !within || room.round != 0);
+        }
+        std::printf("  the room %s, state %d: %d places in it, %d in another, %d past its door\n", room.name.c_str(), state, inside, other, past);
+        CHECK(inside >= 4 && other == 0);
+    }
+}
+
+/// Under the open sky nothing is a room, over the whole island; nor is an arch, a porch or a passage under a house.
+void TestOutside(const town::TownData& data, const town::Moments& m, int state)
+{
+    constexpr float kFar = 60.0f; // UNITS: metres from the middle of the town
+    int places = 0;
+    int wrong = 0;
+    int roofed = 0;
+    for (float x = -kFar; x <= kFar; x += kCell)
+    {
+        for (float z = -kFar; z <= kFar; z += kCell)
+        {
+            float y = 0.0f;
+            if (!m.FloorAt(x, z, 80.0f, 0.5f, state, y)) // the highest: nothing over it
+            {
+                continue;
+            }
+            const town::Room* at = data.RoomAt({x, y + kPivot, z});
+            float under = 0.0f;
+            if (m.FloorAt(x, z, y - 0.6f, 0.5f, state, under)) // a roof, where nobody walks, may lie lower than the ridge of its room
+            {
+                roofed += data.RoomAt({x, under + kPivot, z}) == nullptr;
+                continue;
+            }
+            ++places;
+            wrong += at != nullptr;
+            if (at != nullptr && wrong <= 5)
+            {
+                std::printf("    taken for the room %s: %.2f %.2f %.2f\n", at->name.c_str(), static_cast<double>(x), static_cast<double>(y), static_cast<double>(z));
+            }
+        }
+    }
+    std::printf("  under the sky, state %d: %d places, %d taken for a room; under something and no room: %d\n", state, places, wrong, roofed);
+    CHECK(places > 20000 && wrong == 0 && roofed > 100);
+    CHECK(data.RoomAt({-37.5f, 24.6f + kPivot, 3.6f}) == nullptr);  // the porch of the church
+    CHECK(data.RoomAt({-9.0f, 3.0f + kPivot, -15.4f}) == nullptr);  // the stair under the house on its arch
+    CHECK(data.RoomAt({15.0f, 8.3f + kPivot, -5.0f}) == nullptr);   // before the hall of the market
+    CHECK(data.RoomAt({-6.5f, 58.4f + kPivot, 14.0f}) == nullptr);  // the gallery of the lighthouse
+    CHECK(data.RoomAt({0.0f, 16.0f + kPivot, 0.0f}) == nullptr);
+}
 } // namespace
 
 int main()
@@ -226,6 +291,11 @@ int main()
     town::Things things;
     things.Init(t);
     things.ApplyTo(moments);
+    for (const int state : {dl::scene::kStateNoon, dl::scene::kStateStorm})
+    {
+        TestInside(t, moments, state);
+        TestOutside(t, moments, state);
+    }
     TestRooms(moments, dl::scene::kStateNoon);
     TestRooms(moments, dl::scene::kStateStorm);
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);

@@ -147,7 +147,7 @@ inline bool TownData::Parse(const unsigned char* data, std::size_t size, std::st
     startState = start;
     ok = ok && ParseMaterials(r) && ParsePlaces(r) && ParseStreets(r) && ParsePolygons(r) && ParseThings(r) &&
          ParseLamps(r) && ParsePlan(r) && ParseArt(r) && ParseShots(r) && ParseGround(r) && ParseShore(r) &&
-         ParseRules(r) && ParsePlants(r) && ParseGrass(r) && ParseAfloat(r) && ParseHangs(r) && NamesResolve();
+         ParseRules(r) && ParsePlants(r) && ParseGrass(r) && ParseAfloat(r) && ParseHangs(r) && ParseRooms(r) && NamesResolve();
     if (!ok)
     {
         error = "the town file is cut short or damaged";
@@ -574,6 +574,21 @@ bool TownData::ParseHangs(R& r)
             ok = ok && free >= 0.0f && free < 20.0f;
         }
         hangs.push_back(h);
+    }
+    return ok;
+}
+
+template <class R>
+bool TownData::ParseRooms(R& r)
+{
+    std::uint8_t n = 0;
+    bool ok = r.U8(n) && n < 64;
+    for (int i = 0; ok && i < n; ++i)
+    {
+        Room room;
+        ok = r.Name(room.name) && r.U8(room.round) && room.round <= 1 && r.F32(room.x0) && r.F32(room.z0) && r.F32(room.x1) && r.F32(room.z1) && r.F32(room.floor) &&
+             r.F32(room.high) && room.x0 < room.x1 && room.z0 < room.z1 && room.high > 0.0f;
+        rooms.push_back(room);
     }
     return ok;
 }

@@ -1101,6 +1101,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The burning lamp of the lighthouse is its lens from near and a lantern full of light from the town, with no brown ring (2026-12-31, DESIGN 7.13, `town::AddLantern`).
 - With her back to a wall outside Nagi stays in the picture: the camera goes up along the wall, 1.2 m from her head (2026-12-31, DESIGN 3.7, `Boom::Over`).
 - The room at the foot of the bell tower limed over an ochre dado, its stair in lighter oak, and no stones of the church in it (2026-12-31, DESIGN 6.12, `art/church/tower.py`).
+- What is a room for the follow camera is said by the plan: twelve rooms in the town file (version 38), so that in the radio room, the nave and the lamp room the view no longer swings to straight above her (2026-12-31, DESIGN 3.7)
 
 ## m1-models (done, 2026-11-17)
 

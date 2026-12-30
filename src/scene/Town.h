@@ -37,7 +37,8 @@
 //            as the renderer uploads them.
 // Afloat:    version 32: the boats that ride the surge of the opening (docs/DESIGN.md 5.1): their middles
 //            and polygons.
-// Hangs:     version 36: what moves in the wind (docs/DESIGN.md 6.13, shaders/hanging.hlsli): its triangles in rising order; the last section of the file.
+// Hangs:     version 36: what moves in the wind (docs/DESIGN.md 6.13, shaders/hanging.hlsli): its triangles in rising order.
+// Walked:    version 38: the rooms a body walks in (docs/DESIGN.md 3.7): whether the camera may cut a wall is asked of them (RoomAt); the last section of the file.
 // Rooms:     version 34: a lamp that hangs inside the walls of a house says so (docs/DESIGN.md 6.6, scene/Lamps.h).
 // Solid:     BuildMesh gives the TriMesh of the island: its solid, terrain and collider polygons.
 // Plain data and plain maths, no Windows, no Direct3D: tested without a window (tests/test_town.cpp).
@@ -93,6 +94,7 @@ class TownData
     std::vector<Plant> plants;           ///< the plants (version 26)
     GrassField grass;                    ///< the grass (version 27)
     std::vector<Afloat> afloat;          ///< the boats that ride the surge (version 32)
+    std::vector<Room> rooms;             ///< the rooms a body walks in (version 38)
     std::vector<Hanging> hangs;          ///< what moves in the wind, by rising polygon (version 36)
 
     /// The boat that has a polygon over or under (x, z), nullptr: none. Who stands there rides with it (app/TownSessionPeople.cpp).
@@ -162,6 +164,24 @@ class TownData
     bool ParseAfloat(Reader& r);
     template <class Reader>
     bool ParseHangs(Reader& r);
+
+    /// The rooms a body walks in (version 38): fewer than 64, each a name and an extent.
+    template <class Reader>
+    bool ParseRooms(Reader& r);
+
+    /// The room `at` is in, a point of the body over its feet, or null: outdoors, and under an arch or the eaves. A doorway counts to its room.
+    const Room* RoomAt(const Vec3& at) const
+    {
+        constexpr float kDoor = 0.4f; // UNITS: metres: the walls are 0.4 to 0.6 thick
+        for (const Room& room : rooms)
+        {
+            if (room.Holds(at, kDoor))
+            {
+                return &room;
+            }
+        }
+        return nullptr;
+    }
 
     /// The place of the plan called `name`, or null.
     const Place* PlaceOf(const std::string& name) const
