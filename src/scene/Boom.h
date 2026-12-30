@@ -11,6 +11,7 @@
 //         kWait, or a row of doors and pillars would pump it.
 // Rooms:  what is a room the plan says (scene/Town.h RoomAt), one answer for all of it. In one that is low or narrow it stays at kRoom at most, so that there is
 //         less to pull in when she turns.
+// Things: what stands or hangs before the wall is cut with it (kThings): cut at the wall's face, a coat on its hook or a cupboard stood in halves before her.
 // Plain maths, no Windows: tested without a window (tests/test_boom.cpp). UNITS: metres, seconds.
 #pragma once
 
@@ -32,6 +33,7 @@ class Boom
     static constexpr float kOut = 0.35f;    ///< and on the way out. TUNE: 0.25 .. 0.6
     static constexpr float kWait = 0.2f;    ///< how long the way has to be free. TUNE: 0.1 .. 0.5
     static constexpr float kFace = 0.31f;   ///< from the end of the free way to the face of the wall: the ball of the camera and one step (scene/TownPlayer.h)
+    static constexpr float kThings = 0.5f;  ///< as far before the wall as furniture and what hangs there reach. TUNE: 0.3 .. 0.7
     static constexpr float kFromHead = 1.2f;   ///< outside the eye keeps this far from her head, over it if not behind it, as kLeast in a room. TUNE: 0.9 .. 1.3
     static constexpr float kInPicture = 0.50f; ///< UNITS: radians: her head is no further than this under the middle of the picture; half the lens is 0.6 there
     static constexpr float kRises = 6.0f;      ///< UNITS: metres a second: what the eye rises or sinks at most. TUNE: 3 .. 8
@@ -79,10 +81,13 @@ class Boom
         return m_length;
     }
 
-    /// How much is cut away before a camera `away` from her with a free way of `clear`: 0 when nothing stands between.
-    static float Cut(float away, float clear)
+    /// How much is cut away before a camera `away` from her with a free way of `clear`: 0 when nothing stands between. The part before the wall grows
+    /// with the depth in it, so that nothing goes from the picture in one frame. `nearer`: how much nearer to the camera her body is than the point it
+    /// turns round, which trails her: stepping back toward the camera she would lose her face.
+    static float Cut(float away, float clear, float nearer = 0.0f)
     {
-        return std::clamp(away - clear - kFace, 0.0f, std::max(0.0f, away - kBody));
+        const float inWall = std::max(0.0f, away - clear - kFace);
+        return std::min(inWall + std::min(inWall, kThings), std::max(0.0f, away - std::max(0.0f, nearer) - kBody));
     }
 
   private:

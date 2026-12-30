@@ -558,7 +558,7 @@ cbuffer Slim : register(b9)
 
 void PSTownHole(VSOut input, out uint samples : SV_Coverage)
 {
-    float through = input.knobs.x < -0.5 ? 0.0 : SeeThrough(input.worldPosition, normalize(input.worldNormal), eye, contact.xyz);
+    float through = input.knobs.x < -0.5 ? 0.0 : SeeThrough(input.worldPosition, normalize(input.worldNormal), eye, contact.xyz, saturate((lens.x - SSR_NEAR) / 0.3));
     for (int i = 0; i < SEE_SLIM && slimB[i].w > 0.0; ++i)
     {
         through = max(through, SeeSlim(input.worldPosition, slimA[i].xyz, slimA[i].w, slimB[i].xyz, slimB[i].w));

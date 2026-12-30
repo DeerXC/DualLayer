@@ -779,7 +779,8 @@ void TownSession::PlaceEye(const Frame& frame)
         }
         const bool narrow = room != nullptr && room->Narrowest() < follow::Boom::kNarrow;
         m_boom = m_way.Update(clear, narrow ? std::min(s.distance, follow::Boom::kRoom) : s.distance, cuts, frame.dt);
-        m_cut = follow::Boom::Cut(m_boom, clear);
+        const float nearer = (pivot.x - eye.x) * direction.x + (pivot.z - eye.z) * direction.z;
+        m_cut = follow::Boom::Cut(m_boom, clear, nearer);
         Vec3 at = town::Along(centre, direction, -m_boom);
         float over = cuts ? 0.0f : follow::Boom::Over(m_boom, -viewPitch);
         if (over > 0.0f)

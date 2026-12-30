@@ -232,7 +232,7 @@ float PlantLeft(float3 p)
         return 1.0;
     }
     const float3 toEye = normalize(eye - p);
-    return 1.0 - max(SeeThrough(p, toEye, eye, contact.xyz), SeeThrough(p, toEye, eye, contact.xyz - float3(0.0, LEGS_DOWN, 0.0)));
+    return 1.0 - max(SeeThrough(p, toEye, eye, contact.xyz, 0.0), SeeThrough(p, toEye, eye, contact.xyz - float3(0.0, LEGS_DOWN, 0.0), 0.0));
 }
 
 // Whether the camera follows the traveller (Models::SeesThrough): 1, or 0 in a set view.

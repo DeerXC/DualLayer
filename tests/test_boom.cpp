@@ -67,8 +67,15 @@ int main()
     CHECK(boom.Length() < 0.4f + Boom::kFace && boom.Length() >= 0.4f);
     // the cut: nothing before a free way; up to the wall; never into her
     CHECK(Boom::Cut(2.0f, 2.0f) == 0.0f && Boom::Cut(1.2f, 3.0f) == 0.0f);
-    CHECK(std::fabs(Boom::Cut(3.0f, 1.0f) - (2.0f - Boom::kFace)) < 1.0e-4f);
+    CHECK(std::fabs(Boom::Cut(3.0f, 1.0f) - (2.0f - Boom::kFace + Boom::kThings)) < 1.0e-4f); // with what stands before the wall
+    for (float clear = 1.2f; clear > 0.0f; clear -= 0.01f)
+    {
+        const float step = Boom::Cut(1.2f, clear - 0.01f) - Boom::Cut(1.2f, clear);
+        CHECK(step >= 0.0f && step < 0.021f); // no jump where the cut begins or where it reaches the things
+    }
     CHECK(std::fabs(Boom::Cut(1.2f, -1.0f) - (1.2f - Boom::kBody)) < 1.0e-4f && Boom::Cut(0.2f, 0.0f) == 0.0f);
+    // stepping back toward the camera she is before the point it turns round: less is cut, by as much; walking away changes nothing
+    CHECK(std::fabs(Boom::Cut(1.2f, -1.0f, 0.28f) - (0.92f - Boom::kBody)) < 1.0e-4f && Boom::Cut(1.2f, -1.0f, -0.28f) == Boom::Cut(1.2f, -1.0f));
     // her back to a wall outside: from any short way the eye is kFromHead from her head once the view has swung down, and her head stays in the picture
     for (int k = 0; k <= 30; ++k)
     {

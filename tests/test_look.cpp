@@ -900,7 +900,7 @@ void TestNightBlue()
 void TestSeeThrough()
 {
     const float3 from(0.0f, 1.9f, -3.0f), feet(0.0f, 0.0f, 0.0f);
-    const auto on = [&](float x, float y, float z) { return SeeThrough(float3(x, y, z), float3(0.0f, 0.0f, -1.0f), from, feet); };
+    const auto on = [&](float x, float y, float z) { return SeeThrough(float3(x, y, z), float3(0.0f, 0.0f, -1.0f), from, feet, 0.0f); };
     CHECK(Near(on(0.0f, 1.45f, -1.5f), 1.0f - SEE_LEFT, 1.0e-4f));  // halfway, before her chest
     CHECK(Near(on(0.0f, 1.8f, -2.6f), 1.0f - SEE_LEFT, 1.0e-4f));   // close to the camera: the same hole on the screen
     CHECK(on(0.55f, 1.45f, -1.5f) == 0.0f && on(0.0f, 2.6f, -1.5f) == 0.0f); // beside her, over her head
@@ -913,12 +913,16 @@ void TestSeeThrough()
     for (int k = 0; k <= 20; ++k)
     {
         const float3 wall(0.35f, 1.2f, -3.0f + 0.15f * static_cast<float>(k));
-        CHECK(SeeThrough(wall, float3(1.0f, 0.0f, 0.0f), from, feet) < 0.12f);
+        CHECK(SeeThrough(wall, float3(1.0f, 0.0f, 0.0f), from, feet, 0.0f) < 0.12f);
     }
     // a table before her legs stays
     CHECK(on(0.0f, 0.75f, -0.9f) == 0.0f);
     CHECK(on(0.0f, 1.0f, -0.2f) == 0.0f && on(0.0f, 1.0f, 2.0f) == 0.0f);   // what she leans on, and what is behind her
-    CHECK(SeeThrough(float3(0.0f, 3.0f, 0.0f), float3(0.0f, 1.0f, 0.0f), float3(0.0f, 5.0f, 0.0f), feet) >= 0.0f); // from straight above: a number
+    CHECK(SeeThrough(float3(0.0f, 3.0f, 0.0f), float3(0.0f, 1.0f, 0.0f), float3(0.0f, 5.0f, 0.0f), feet, 0.0f) >= 0.0f); // from straight above: a number
+    // behind a wall that is cut away, the end of a shelf a hand's breadth before her is glass, from the knee up, and what is beside or behind her is whole
+    const auto cut = [&](float x, float y, float z) { return SeeThrough(float3(x, y, z), float3(0.0f, 0.0f, -1.0f), from, feet, 1.0f); };
+    CHECK(Near(cut(0.0f, 1.0f, -0.2f), 1.0f - SEE_LEFT, 1.0e-4f) && Near(cut(0.1f, 0.6f, -0.25f), 1.0f - SEE_LEFT, 1.0e-4f));
+    CHECK(cut(0.55f, 1.0f, -0.2f) == 0.0f && cut(0.0f, 1.0f, 0.1f) == 0.0f && cut(0.0f, 0.05f, -0.1f) == 0.0f);
     // an even veil: one of four samples in the hole, all of them outside it, and never none at two
     CHECK(SeeSamples(SEE_LEFT, 4) == 1 && SeeSamples(1.0f, 4) == 4 && SeeSamples(SEE_LEFT, 2) == 1 && SeeSamples(0.0f, 4) == 0);
     // from whole to nothing over a few centimetres of her outline, never back

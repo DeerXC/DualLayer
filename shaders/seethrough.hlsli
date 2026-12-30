@@ -13,6 +13,9 @@ static const float SEE_WHOLE = 0.28f; // the hole is whole for a ray that passes
 static const float SEE_EDGE = 0.36f;  // ... and ends here: a clear outline, as that of a pane, and no mist round her
 static const float SEE_BEFORE = 0.35f; // what is nearer to her than this along the ray stays: what she leans on or holds
 static const float SEE_CLEAR = 0.90f; // ... and what is this far before her is seen through whole
+static const float SEE_CUT_LOW = 0.35f;    // with a wall cut away before her (scene/Boom.h Cut) the ends of what stood before it are on her: free from the knee ...
+static const float SEE_CUT_BEFORE = 0.02f; // ... and as near to her as they come; what she leans on is behind the camera then
+static const float SEE_CUT_CLEAR = 0.12f;
 static const float SEE_LEFT = 0.25f;  // the share of the thing that stays in the hole, so that it does not seem to be gone: one sample of a pixel's four
 static const int SEE_SLIM = 8;        // the slim things a picture can leave out at once (render/SlimThings.h kSlimShown)
 
@@ -20,7 +23,8 @@ static const int SEE_SLIM = 8;        // the slim things a picture can leave out
 // the ray of sight from her upright axis, so the hole has her shape on the screen.
 // `n` is the normal of the face: beside her, a face the ray of sight runs along takes no part in it, so the wall of a lane next to the camera
 // stays whole.
-float SeeThrough(float3 p, float3 n, float3 from, float3 feet)
+// `cut`: 0 .. 1, how far a wall before her is cut away.
+float SeeThrough(float3 p, float3 n, float3 from, float3 feet, float cut)
 {
     const float3 ray = p - from;
     const float metres = max(length(ray), 1.0e-4f);
@@ -31,13 +35,13 @@ float SeeThrough(float3 p, float3 n, float3 from, float3 feet)
     const float missX = to.x - dir.x * along;
     const float missZ = to.z - dir.z * along;
     const float height = dir.y * along - to.y; // of that place, over her feet
-    const float missY = max(max(height - SEE_HIGH, 2.0f * (SEE_LOW - height)), 0.0f); // twice as fast below
+    const float missY = max(max(height - SEE_HIGH, 2.0f * (lerp(SEE_LOW, SEE_CUT_LOW, cut) - height)), 0.0f); // twice as fast below
     const float miss = sqrt(missX * missX + missY * missY + missZ * missZ);
     const float hole = 1.0f - smoothstep(SEE_WHOLE, SEE_EDGE, miss);
-    const float before = smoothstep(SEE_BEFORE, SEE_CLEAR, along - metres);
+    const float before = smoothstep(lerp(SEE_BEFORE, SEE_CUT_BEFORE, cut), lerp(SEE_CLEAR, SEE_CUT_CLEAR, cut), along - metres);
     const float beside = smoothstep(0.20f, 0.32f, sqrt(missX * missX + missZ * missZ));
     const float alongFace = 1.0f - smoothstep(0.20f, 0.50f, abs(dot(n, dir)));
-    return hole * before * (1.0f - beside * alongFace) * (1.0f - SEE_LEFT);
+    return hole * before * (1.0f - beside * alongFace * (1.0f - cut)) * (1.0f - SEE_LEFT);
 }
 
 // The same for a slim thing (a post, a beam, a rail: render/SlimThings.h), which goes whole: `a` and `b` the
