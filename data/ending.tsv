@@ -35,7 +35,7 @@ shot	church_voice	-48.9 25.95 4.0	-51.1 25.72 4.42	0 14 0
 figure	suzu	-51.1 24.42 4.4	90	voice
 
 # 2: 20:30, the lamp room: Nagi winds the clockwork (scene/Clockwork.h), Teru and Sora beside her
-shot	lamp_room	-5.1 59.6 15.85	-5.45 59.35 14.2	0 600 0
+shot	lamp_room	-4.95 59.75 15.6	-5.45 59.35 14.2	0 600 0
 figure	teru	-5.56 58.4 12.91	10	lamp
 # she herself and no figure: her hands are on the crank (render/Deeds.h Wind)
 stand	crank	-5.6 58.4 14.2	90 0	

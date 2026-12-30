@@ -165,7 +165,7 @@ def summit():
     vx, vy = spec.KEEPER['view']
     a(F('keeper window', 'view', lxx + vx, lyy + vy, 'AB', "the south window of the keeper's room: the harbour far below", on='keeper_room', district=d))
     a(F('keeper log', 'clue', lx, ly, 'B', "Teru's log, the last line: he went down to look for Sora (8.11)", 'Q4', on='lamp_room', district=d))
-    a(F('great lamp', 'landmark', lxx, lyy, 'AB', 'the great lamp on its stand', on='lamp_room', over=round(sum(spec.LAMP['lens'][1:]) / 2, 2), district=d))
+    a(F('great lamp', 'landmark', lxx, lyy, 'AB', 'the great lamp on its stand', on='lamp_room', over=round(sum(spec.LAMP['rings'][3][:2]) / 2, 2), district=d))
     a(F('gallery view', 'view', lxx + 3.0, lyy, 'AB', 'the gallery of the lighthouse: the whole island and the sea round it (the finale is seen from here)', on='lamp_room', district=d))
     sx, sy = beacon.tower_at(spec.BEACON['walk'][0], spec.BEACON['stair']['end'] + 12.0, 0.0)[:2]
     a(F('beacon landing', 'view', sx, sy, 'AB', 'the landing before the oil store: the sea in the west, the road, the lanes and the harbour far below', on='beacon_landing', district=d))

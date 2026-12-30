@@ -407,38 +407,41 @@ inline int AddHalos(const std::vector<PointLight>& lamps, const float eye[3], fl
     return count;
 }
 
-/// The lens of the lighthouse as it is drawn (art/summit/lighthouse.py: a barrel of seven bands of glass between brass rings): its middle.
-/// KEEP IN SYNC: spec.LIGHTHOUSE, LIGHT_TOP and LAMP (lens) of tools/map/island/spec.py; tests/test_lighting.cpp looks for the glass there.
+/// The middle of the lens of the lighthouse as it is drawn (art/summit/lighthouse.py great_lamp): a beehive of ten rings of glass between rings of brass.
+/// KEEP IN SYNC: spec.LIGHTHOUSE, LIGHT_TOP and LAMP (rings) of tools/map/island/spec.py; tests/test_lighting.cpp looks for the glass there.
 inline constexpr Vec3 kLanternAt{-4.0f, 60.15f, 14.0f}; // UNITS: metres
-inline constexpr int kLanternBands = 7;
-inline constexpr float kLanternBand = 0.1457f;         ///< UNITS: metres from one band to the next
-inline constexpr float kLanternAcross = 0.87f;         ///< UNITS: metres: the widest band, a finger wider than its glass; the outer ones are narrower
 inline constexpr float kLanternNear = 6.0f;            ///< UNITS: metres: an eye nearer than this is in the lamp room or at its door: no glow of the ending's rain round it
 inline constexpr float kLanternFar[2] = {9.0f, 30.0f}; ///< UNITS: metres: up to the first the lens itself is seen; from the second on the light in the panes and the wide glow stand for it. TUNE
 inline constexpr float kLanternHalo[2] = {7.0f, 14.0f}; ///< UNITS: metres across, near and far: seen from the quay, 75 m away. TUNE: at 20 the clear night's blue turned lilac round it
 inline constexpr float kLanternCore[2] = {0.25f, 0.7f};  ///< UNITS: metres: its bright heart, far so large that the posts of the lamp room do not cut it. TUNE
-inline constexpr float kLanternGlow[2] = {1.6f, 3.4f}; ///< TUNE
+inline constexpr float kLanternGlow[2] = {1.6f, 4.0f}; ///< TUNE
 
-// The light of the lens from its middle band outward: the lamp burns behind the middle one, and the prisms over and under it are deeper in colour and weaker. TUNE
-struct BandLight
+/// The light in one ring of the lens: the lamp burns behind the middle one, and the prisms over and under it are deeper in colour and weaker.
+struct LensRing
 {
-    float green, blue, glow; // sRGB, sRGB, strength
+    float foot, head, radius; // UNITS: metres: heights of the island, the wider end of the drawn ring
+    float green, blue, glow;  // sRGB, sRGB, strength: TUNE
 };
-inline constexpr BandLight kBandLight[] = {{0.93f, 0.74f, 2.6f}, {0.89f, 0.62f, 1.7f}, {0.85f, 0.52f, 1.2f}, {0.81f, 0.45f, 0.95f}};
-
-// The crown of prisms over the lens (six rings that lean in, art/summit/lighthouse.py great_lamp): they catch what light goes up, each a little less than the one under it.
-// KEEP IN SYNC: spec.LAMP crown and the head of its lens (tools/map/tests/test_parts.py compares them)
-inline constexpr int kCrownRings = 6;
-inline constexpr float kCrownFoot = 60.71f;               ///< UNITS: metres
-inline constexpr float kCrownHead = 62.02f;               ///< UNITS: metres
-inline constexpr float kCrownRadius[2] = {0.44f, 0.24f};  ///< UNITS: metres: at the foot and at the head
-inline constexpr BandLight kCrownLight[2] = {{0.80f, 0.42f, 0.95f}, {0.76f, 0.36f, 0.62f}}; // TUNE
+// KEEP IN SYNC: spec.LAMP rings (tools/map/tests/test_parts.py compares them)
+inline constexpr LensRing kLens[] = {
+    {59.64f, 59.74f, 0.45f, 0.79f, 0.41f, 0.80f},
+    {59.74f, 59.86f, 0.52f, 0.82f, 0.46f, 1.00f},
+    {59.86f, 60.02f, 0.57f, 0.88f, 0.60f, 1.60f},
+    {60.02f, 60.28f, 0.58f, 0.93f, 0.74f, 2.60f},
+    {60.28f, 60.48f, 0.57f, 0.88f, 0.60f, 1.60f},
+    {60.48f, 60.64f, 0.52f, 0.82f, 0.46f, 1.10f},
+    {60.64f, 60.81f, 0.46f, 0.80f, 0.42f, 0.95f},
+    {60.81f, 60.97f, 0.41f, 0.79f, 0.40f, 0.84f},
+    {60.97f, 61.12f, 0.34f, 0.77f, 0.38f, 0.73f},
+    {61.12f, 61.27f, 0.27f, 0.76f, 0.36f, 0.62f},
+};
+inline constexpr int kLensRings = static_cast<int>(std::size(kLens));
 
 // The clear panes of the lantern (scene::kMatPane). KEEP IN SYNC: spec.LANTERN r, sill, door, head (tools/map/tests/test_parts.py compares them)
-inline constexpr float kPaneAcross = 4.80f;  ///< UNITS: metres: the ring of the glass, and a hundredth more: its drawn sides are flat
-inline constexpr float kPaneFoot = 59.22f;   ///< UNITS: metres: the head of the parapet
-inline constexpr float kPaneHead = 62.50f;   ///< UNITS: metres: the foot of the frieze
-inline constexpr float kPaneDoor = 1.58f;    ///< UNITS: metres: from the foot of the glass to the head of the two doors
+inline constexpr float kPaneAcross = 4.49f;  ///< UNITS: metres: the ring of the glass, and a hundredth more: its drawn sides are flat
+inline constexpr float kPaneFoot = 59.56f;   ///< UNITS: metres: the head of the low wall
+inline constexpr float kPaneHead = 62.65f;   ///< UNITS: metres: the foot of the frieze
+inline constexpr float kPaneDoor = 1.14f;    ///< UNITS: metres: from the foot of the glass to the head of the two doors
 
 /// How far the light of the lantern has gone over from the lens to the panes and the air, for an eye there: 0 near, 1 from the town.
 inline float LanternFar(const float eye[3])
@@ -449,7 +452,7 @@ inline float LanternFar(const float eye[3])
 }
 
 /// The glass of the lantern, in every moment; its glow over 1 is how full of the lamp's light it is while the lamp is `lit`, for the `eye`: from the town, far
-/// below, the parapet hides the lens, and a lit lamp is a lantern full of light; near it the lens is seen through clear glass
+/// below, the low wall hides the lens, and a lit lamp is a lantern full of light; near it the lens is seen through clear glass
 /// (WHY none of the light there: a tenth of it was a yellow fog over the stars). Returns the new count.
 inline int AddPanes(bool lit, const float eye[3], scene::SceneObject* out, int count, int capacity)
 {
@@ -473,13 +476,6 @@ inline int AddPanes(bool lit, const float eye[3], scene::SceneObject* out, int c
     o.glow = 1.0f + (lit ? LanternFar(eye) : 0.0f);
     out[count++] = o;
     return count;
-}
-
-/// How wide band `band` (0 the lowest) of the light is: the barrel of the drawn lens, UNITS: metres.
-inline float LanternAcross(int band)
-{
-    const float m = (static_cast<float>(band) - 3.0f) / 3.5f;
-    return kLanternAcross * (1.0f - 0.22f * m * m);
 }
 
 /// The lamp of the lighthouse burns: a beat or the title says so (`told`), or the picture is the evening's, whose keeper has just lit it
@@ -520,7 +516,7 @@ inline int StormGlow(scene::SceneObject* out, int count)
     return count;
 }
 
-/// The lantern of the lighthouse, lit or dark: while `lit`, a band of light round each band of the lens and each ring of its crown, in every prop state, a small hot heart in
+/// The lantern of the lighthouse, lit or dark: while `lit`, a band of light round each ring of the lens, in every prop state, a small hot heart in
 /// it and the glow in the air; else nothing is added, and the drawn lens is dark glass. The glow is small and weak for an `eye` beside the lamp and wide
 /// from the town (LanternFar). The caller says it every frame. Returns the new count.
 /// WHY objects and no lamp of the shader: in the storm no lamp of the town burns
@@ -529,7 +525,7 @@ inline int StormGlow(scene::SceneObject* out, int count)
 /// `storm`: in the rain of the ending the glow in the air is that of StormGlow in place of the one ball.
 inline int AddLantern(bool lit, const float eye[3], scene::SceneObject* out, int count, int capacity, bool storm = false)
 {
-    if (!lit || out == nullptr || count < 0 || count + kLanternBands + kCrownRings + 1 + (storm ? kStormGlows : 1) > capacity)
+    if (!lit || out == nullptr || count < 0 || count + kLensRings + 1 + (storm ? kStormGlows : 1) > capacity)
     {
         return count;
     }
@@ -538,28 +534,14 @@ inline int AddLantern(bool lit, const float eye[3], scene::SceneObject* out, int
     o.position[2] = kLanternAt.z;
     o.colorSrgb[0] = 1.0f;
     o.shape = scene::ShapeKind::Cylinder;
-    for (int band = 0; band < kLanternBands; ++band)
+    for (const LensRing& ring : kLens)
     {
-        const BandLight& light = kBandLight[band < 3 ? 3 - band : band - 3];
-        o.position[1] = kLanternAt.y + kLanternBand * static_cast<float>(band - 3);
-        o.scale[0] = o.scale[2] = LanternAcross(band);
-        o.scale[1] = kLanternBand - 0.03f; // between two rings
-        o.colorSrgb[1] = light.green;
-        o.colorSrgb[2] = light.blue;
-        o.glow = light.glow;
-        out[count++] = o;
-    }
-    for (int ring = 0; ring < kCrownRings; ++ring)
-    {
-        const float t = static_cast<float>(ring) / kCrownRings;
-        const float high = (kCrownHead - kCrownFoot) / kCrownRings;
-        const auto between = [t](float foot, float head) { return foot + (head - foot) * t; };
-        o.position[1] = kCrownFoot + (static_cast<float>(ring) + 0.5f) * high;
-        o.scale[0] = o.scale[2] = 2.0f * between(kCrownRadius[0], kCrownRadius[0] + (kCrownRadius[1] - kCrownRadius[0]) * t); // as the drawn ring leans in, at its foot
-        o.scale[1] = high - 0.03f;                                                                                           // the brass between two rings stays dark
-        o.colorSrgb[1] = between(kCrownLight[0].green, kCrownLight[1].green);
-        o.colorSrgb[2] = between(kCrownLight[0].blue, kCrownLight[1].blue);
-        o.glow = between(kCrownLight[0].glow, kCrownLight[1].glow);
+        o.position[1] = 0.5f * (ring.foot + ring.head);
+        o.scale[0] = o.scale[2] = 2.0f * ring.radius + 0.01f; // a finger wider than its glass
+        o.scale[1] = ring.head - ring.foot - 0.03f;           // the brass between two rings stays dark
+        o.colorSrgb[1] = ring.green;
+        o.colorSrgb[2] = ring.blue;
+        o.glow = ring.glow;
         out[count++] = o;
     }
     o.shape = scene::ShapeKind::Sphere;

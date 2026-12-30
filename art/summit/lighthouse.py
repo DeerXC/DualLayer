@@ -26,7 +26,8 @@ CX, CY = spec.LIGHTHOUSE
 F = L["floor"]
 TOP = spec.LIGHT_TOP
 N = LH.N
-GLASS_R = 2.35                                                    # the glass wall's radius (lighthouse.lamp_room)
+GLASS_R = spec.LANTERN["r"]                                       # the circle of the panes
+SILL_R = GLASS_R + 0.20                                           # how far out the stones under the low wall of the lantern go
 K, G = spec.KEEPER, spec.LAMP
 LOW, HIGH = L["room"]                                              # the floor and the ceiling of the keeper's room, over F
 # the windows: the side of the tower, the foot over the ground room's floor and the height, whether a room looks out of it
@@ -428,31 +429,21 @@ def great_lamp(b, Mm):
         b.tube(Mm["iron"], polar(r - 0.04, a, z(0.0)), polar(r - 0.04, a, z(0.04)), 0.06, n=8)
         b.tube(Mm["iron"], polar(r - 0.08, a, z(high - 0.26)), polar(r - 0.26, a, z(high - 0.05)), 0.014, n=4)
     turned(b, Mm["iron"], z(high - 0.05), z(high), r, n=24)
-    lens, foot, head = G["lens"]
-    turned(b, Mm["brass"], z(high), z(foot), lens + 0.03, n=24)
-    band = (head - foot) / 7
-    for k in range(7):                                                           # KEEP IN SYNC: src/scene/Lamps.h kLanternAt, LanternAcross
-        h0, h1 = z(foot + band * k), z(foot + band * (k + 1))
-        m = (k + 0.5 - 3.5) / 3.5
-        wide = lens * (1.0 - 0.22 * m * m)
-        b.tube(Mm["lens"], (CX, CY, h0 + 0.012), (CX, CY, h1 - 0.012), wide, n=16)
-        b.tube(Mm["brass"], (CX, CY, h1 - 0.012), (CX, CY, h1 + 0.012), wide + 0.02, n=16)
-    wide, slim, tall = G["crown"]                                                # the crown of prisms: rings of glass that lean in as a beehive, brass between them and up its sides
-    n, low = 6, head + 0.05
-    turned(b, Mm["brass"], z(head + 0.012), z(low), wide + 0.03, n=24)
-    at = lambda t: (wide + (slim - wide) * t * t, low + (tall - low) * t)
-    for k in range(n):
-        (r0, h0), (r1, h1) = at(k / n), at((k + 1) / n)
-        b.tube(Mm["prism%d" % (k % 2)], (CX, CY, z(h0)), (CX, CY, z(h1 - 0.02)), r0 - 0.01, n=24, r2=r1 + 0.01)
-        turned(b, Mm["brass"], z(h1 - 0.02), z(h1 + 0.012), r1 + 0.03, n=24)
-    for k in range(8):
+    rings = G["rings"]                                                           # KEEP IN SYNC: src/scene/Lamps.h kLens
+    turned(b, Mm["brass"], z(high), z(rings[0][0] + 0.012), rings[0][2] + 0.05, n=24)
+    for k, (h0, h1, r0, r1) in enumerate(rings):                                 # a ring of glass, a thinner one of brass over it
+        middle = 2 <= k <= 4
+        b.tube(Mm["lens"] if middle else Mm["prism%d" % (k % 2)], (CX, CY, z(h0 + 0.012)), (CX, CY, z(h1 - 0.012)), r0 - 0.01, n=24, r2=r1 - 0.01)
+        over = max(r1, rings[k + 1][2]) if k + 1 < len(rings) else r1
+        turned(b, Mm["brass"], z(h1 - 0.012), z(h1 + 0.012), over + 0.02, n=24)
+    for k in range(8):                                                           # the brass up its sides, from the foot to the head
         a = math.radians(22.5 + 45 * k)
-        for q in range(n):
-            (r0, h0), (r1, h1) = at(q / n), at((q + 1) / n)
-            b.tube(Mm["brass"], polar(r0 + 0.012, a, z(h0)), polar(r1 + 0.012, a, z(h1)), 0.016, n=6)
+        for h0, h1, r0, r1 in rings:
+            b.tube(Mm["brass"], polar(r0 + 0.006, a, z(h0)), polar(r1 + 0.006, a, z(h1)), 0.014, n=6)
+    tall = rings[-1][1]
     pipe = spec.LANTERN["inner"][1] + spec.LANTERN["inner"][2]
-    turned(b, Mm["brass"], z(tall), z(tall + 0.10), 0.17, n=16)
-    turned(b, Mm["brass"], z(tall + 0.10), z(pipe), 0.07, n=12)                  # the pipe of the lamp's smoke, up to the vent of the dome
+    turned(b, Mm["brass"], z(tall), z(tall + 0.16), 0.20, n=16)
+    turned(b, Mm["brass"], z(tall + 0.16), z(pipe), 0.10, n=12)                  # the pipe of the lamp's smoke, up to the vent of the dome
 
 def clockwork(b, Mm):
     """What holds the parts that move (data/clockwork.tsv): the housing of the clockwork on its foot, the plate on it where the winder's left hand lies, the axle of the crank in its bearing
@@ -524,11 +515,12 @@ def lamp_room(b, Mm, pen):
     hatch(b, Mm)
     gr = L["gallery_r"]
     # (it ends within the wall: from the wall's inner side its edge came through the lime as a broken line)
-    ring_band(b, Mm["joint"], r_in + 0.25, gr - 0.012, TOP - 0.4, TOP - 0.012, n=36)
-    gallery_flags(b, Mm, r_in + 0.3 + FLAGS["joint"], gr)                       # (a joint round the sill of the lantern too)
+    ring_band(b, Mm["joint"], r_in + 0.12, gr - 0.012, TOP - 0.4, TOP - 0.012, n=36)
+    ring_band(b, Mm["joint"], SILL_R - 0.03, r_in + 0.12, TOP - 0.15, TOP - 0.012, n=36)      # (under the joint round the sill)
+    gallery_flags(b, Mm, SILL_R + FLAGS["joint"], gr)                       # (a joint round the sill of the lantern too)
     # the sill of the lantern, over the top of the wall: between the wall and the foot of the glass the sky showed from
     # below, a thin slit all round
-    ring_band(b, Mm["dressed"], GLASS_R * math.cos(math.pi / 18) - 0.05, r_in + 0.3, TOP - 0.12, TOP + 0.006, n=36,
+    ring_band(b, Mm["dressed"], GLASS_R * math.cos(math.pi / 18) - 0.05, SILL_R, TOP - 0.12, TOP + 0.006, n=36,
               inner=True)
     great_lamp(b, Mm)
     clockwork(b, Mm)

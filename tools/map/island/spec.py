@@ -311,25 +311,30 @@ CHURCH_BOARD = dict(c=(-37.82, 2.28), turn=102.0, w=1.16, low=0.82, high=1.77, t
 # --- the lighthouse (docs/DESIGN.md 5.4, 7.13): a ground room behind the door, the keeper's room under the lamp room, a gallery outside it. Nothing is built between the ground
 # room and the keeper's: that climb is a fade. UNITS: metres, heights over the floor of the ground room, `floor`; `top` the floor of the lamp room, `ground` the ceiling of the ground
 # room, `room` the floor and the ceiling of the keeper's room, `slab` the thickness of the three floors; `climb` how far before the rungs her feet stand at the ladder; `log` the place of the keeper's log in the lamp room: from the axis, degrees round it
-LIGHT = dict(floor=40.0, r0=4.2, wall=0.6, top=18.4, ground=3.4, room=(14.8, 18.0), slab=0.4, climb=0.40, door_deg=0.0, gallery_r=3.7, foot=((-21.0, 4.70), (-12.0, 4.62), (-9.0, 4.58), (-4.0, 4.46)), log=(1.9, 215.0))
+LIGHT = dict(floor=40.0, r0=4.2, wall=0.5, top=18.4, ground=3.4, room=(14.8, 18.0), slab=0.4, climb=0.40, door_deg=0.0, gallery_r=3.65, foot=((-21.0, 4.70), (-12.0, 4.62), (-9.0, 4.58), (-4.0, 4.46)),
+             shaft=((-1.0, 4.28), (0.0, 4.20), (1.5, 4.035), (3.0, 3.87), (5.0, 3.65), (7.5, 3.385), (11.0, 3.12), (18.4, 2.83)), log=(1.9, 215.0))
 # The keeper's room and the way up from it. UNITS: metres from the tower's axis (east, north). A ladder stands upright, its rungs run north and south: `x` the plane of its rungs, whose
 # climber looks east; `y` its middle, `stile` from there to the middle of each stile, `thick` a stile, `rung` from one rung to the next, `over` how far the stiles go on over the upper floor,
 # `free` what stays empty round a stile for her hands. The hatch lies before the rungs (x0, x1, y0, y1), and the climber steps off between the stiles onto the floor behind them. `up`: the ladder of the ground room, before a trap that stays shut.
 # `shaft`: half a side of the casing that the clock's weight runs down in, on the axis; the bed and the table (x0, x1, y0, y1, height); `trap`: the shut trap in the
 # room's floor under the way up from the ground, with a rail on three sides of it, open to the west; `rise`: where she stands before it, coming up (data/links.tsv); `view`: where a body stands at the south window
 KEEPER = dict(ladder=dict(x=0.40, y=-1.45, stile=0.21, thick=0.04, rung=0.24, over=0.95, free=0.06), hatch=(-0.40, 0.40, -1.85, -1.05), up=dict(x=-2.70, y=0.0), shaft=0.25,
-              bed=(-0.95, 0.95, 1.50, 2.26, 0.50), table=(-2.15, -1.60, -0.05, 0.95, 0.76), trap=(1.40, 2.15, -0.38, 0.38), rise=(0.95, 0.35), view=(-0.35, -1.95))
-# The great lamp of the lamp room and its clockwork. UNITS: metres from the axis (east, north) and over the floor of the lamp room. The lens (its radius, foot and head) stands on an open iron
+              bed=(-0.95, 0.95, 1.42, 2.18, 0.50), table=(-2.15, -1.60, -0.05, 0.95, 0.76), trap=(1.40, 2.15, -0.38, 0.38), rise=(0.95, 0.35), view=(-0.35, -1.95))
+# The great lamp of the lamp room and its clockwork. UNITS: metres from the axis (east, north) and over the floor of the lamp room. The lens (`rings`) stands on an open iron
 # stand, `r` round and `high`, so that the weight on the axis is seen as it goes down through the hole in the floor (`hole` half its side). `crank`: the free end of the axle, which points west;
 # a turn of `arm` round it, the handle `handle` long; `case`: the housing of the clockwork that bears the axle (x0, x1, y0, y1, foot, head), lower than the crank, which is looked at over it;
 # `hold`: the iron plate on the housing where her left hand lies: north of the axle, over the floor. `weight`: its upper end, where the rope is tied, when it is wound up, how far it goes down from there, its
 # radius and height. `drum`: the rope hangs from its side to the weight on the axis, so its axle lies `y` = `r` north of that (`r` to the middle of the rope), at
-# `high`, along the axle of the crank; `half` its length. `crown`: the prisms over the lens (their radius at the foot and at the head, the height of the head), which throw down and out what light goes up; never lit of their own: the
-# parapet hides the lens from the town, and they are what is seen of the great lamp from there.
-LAMP = dict(r=0.50, high=1.20, hole=0.16, lens=(0.42, 1.24, 2.26), crown=(0.44, 0.24, 3.62), crank=dict(at=(-1.18, 0.20, 1.12), arm=0.16, handle=0.12), hold=(0.27, 1.18),
+# `high`, along the axle of the crank; `half` its length. `rings`: the glass of the lens from
+# its foot up, each (foot, head, radius at the foot, radius at the head): two rings of prisms, the three of the bull's eye belt, the widest, and five rings of prisms that lean in as a beehive.
+# KEEP IN SYNC: src/scene/Lamps.h kLens, the light that burns in them (test_parts.py LanternTest).
+LAMP = dict(r=0.50, high=1.20, hole=0.16, 
+            rings=((1.24, 1.34, 0.39, 0.45), (1.34, 1.46, 0.48, 0.52), (1.46, 1.62, 0.55, 0.57), (1.62, 1.88, 0.58, 0.58), (1.88, 2.08, 0.57, 0.55),
+                   (2.08, 2.24, 0.52, 0.49), (2.24, 2.41, 0.46, 0.43), (2.41, 2.57, 0.41, 0.36), (2.57, 2.72, 0.34, 0.29), (2.72, 2.87, 0.27, 0.21)),
+            crank=dict(at=(-1.18, 0.20, 1.12), arm=0.16, handle=0.12), hold=(0.27, 1.18),
             case=(-1.12, -0.72, 0.00, 0.50, 0.50, 0.92),
             weight=dict(top=0.90, travel=0.85, r=0.11, high=0.42), drum=dict(y=0.074, high=1.04, r=0.074, half=0.075))
-# the biscuit tin of the photos on the gallery (parts/lighthouse.py; docs/DESIGN.md 5.1, beat 8), under the eave against the parapet of the lamp room: `at` = (metres from the tower's
+# the biscuit tin of the photos on the gallery (parts/lighthouse.py; docs/DESIGN.md 5.1, beat 8), against the low wall of the lamp room: `at` = (metres from the tower's
 # axis, degrees round it from the east), between the place where the night's story starts and the spot of N1; long, deep, high
 TIN_BOX = dict(at=(2.52, -68.0), size=(0.34, 0.25, 0.12))
 LIGHT_TOP = LIGHT['floor'] + LIGHT['top']               # the floor of the lamp room, 18.4 m over the door
@@ -352,7 +357,7 @@ LIGHT_TOP = LIGHT['floor'] + LIGHT['top']               # the floor of the lamp 
 # `skirt`: the highest ground against the shaft where the stair is not (degrees, height); `reach`: how far out the ground is held under it; `store`: the shut door of the oil store on the
 # landing (degrees, half a width, how high its head springs)
 # `portal`: the stone arch round the door: half its opening, the height it springs from, the depth of its ring, how far it stands out of the wall, the bars of the fanlight;
-# `bands`: the string courses on the shaft (foot, how high, how far out); `bare`: where the lime is off its stones (degrees, half a width in degrees, the foot, how many courses), clear of the windows and the bands;
+# `bands`: the string courses on the shaft (foot, how high, how far out); `seam`: the one that closes the bare stone under the stair against the lime over it (how high, how far out);
 # `rubble`: the loose stones at the feet of the piers (degrees, metres from the axis, their size)
 # `plinth`: the plain course at the foot of the shaft: its two parts beside the door (from, to), how far out, how high
 BEACON = dict(court=((318.0, 6.2), (340.0, 6.2), (344.0, 5.0), (373.5, 5.0), (375.0, 7.2), (398.0, 7.4), (410.0, 7.3), (420.0, 6.9), (430.0, 6.45), (444.0, 6.0)), walls=((318.0, 340.0, -9.0), (375.0, 444.0, -5.5)),
@@ -361,7 +366,7 @@ BEACON = dict(court=((318.0, 6.2), (340.0, 6.2), (344.0, 5.0), (373.5, 5.0), (37
               oil=((57.5, 4.62), (61.5, 4.66)), rope=(68.0, 4.80),
               stair=dict(r=5.95, inner=5.72, bed=4.0, top=318.0, foot=226.0, end=174.0, end_wall=0.30, over=8.0, flags=338.0, low=-5.1, steps=30, parapet=(0.93, 1.07), sill=0.12, wide=((174.0, 0.35), (182.0, 0.35), (192.0, 0.0))), walk=(5.13, 1.1),
               arches=((211.0, 1.24), (241.33, 1.20), (272.0, 1.20), (302.67, 1.20)), crown=(0.12, 0.28),
-              feet=((174.0, 199.06, -12.0), (222.94, 229.77, -12.0), (252.89, 260.44, -11.4), (283.56, 291.11, -9.7), (314.23, 318.0, -8.0)), foot=dict(steps=3, high=0.35, wider=0.08),
+              feet=((174.0, 199.06, -12.0), (222.94, 229.77, -12.0), (252.89, 260.44, -11.4), (283.56, 291.11, -15.9), (314.23, 318.0, -11.4)), foot=dict(steps=3, high=0.35, wider=0.08),
               rock=((166.0, -14.9, 5.6, -10.5, 6.0, -5.3), (176.0, -15.4, 6.0, -10.5, 6.55, -7.0), (185.0, -16.2, 5.6, -11.3, 6.45, -8.8), (191.0, -17.0, 5.20, -13.4, 6.20, -12.0),
                     (197.0, -17.4, 5.20, -13.7, 6.35, -12.0), (211.0, -18.1, 5.15, -13.4, 5.90, -11.7), (226.0, -19.1, 5.15, -14.0, 6.35, -12.0), (241.0, -20.0, 5.25, -14.6, 5.90, -11.1),
                     (256.5, -21.1, 5.85, -15.4, 6.35, -11.4),
@@ -370,17 +375,18 @@ BEACON = dict(court=((318.0, 6.2), (340.0, 6.2), (344.0, 5.0), (373.5, 5.0), (37
               skirt=((84.0, 0.0), (100.0, -1.4), (134.0, -4.4), (176.0, -5.8), (194.0, -10.0)), reach=9.0, plinth=((14.0, 84.0), (320.0, 346.0), 0.14, 0.70), store=(215.0, 0.50, 1.62),
               portal=dict(half=0.73, spring=2.4, ring=0.34, out=0.20, rays=5), windows=((260.0, 0.36, 15.75, 16.45), (160.0, 0.36, 15.75, 16.45), (260.0, 0.37, 6.6, 7.5), (215.0, 0.37, 5.0, 5.9), (22.0, 0.37, 6.6, 7.5)),
               bands=((4.10, 0.24, 0.09), (12.60, 0.24, 0.09)),
-              bare=((308.0, 14.0, 1.3, 5), (62.0, 12.0, 4.8, 5), (290.0, 13.0, 8.2, 6), (190.0, 13.0, 9.4, 5), (118.0, 14.0, 5.6, 6), (232.0, 11.0, 13.6, 4), (20.0, 12.0, 13.4, 4)),
+              seam=(0.22, 0.08),
               rubble=((203.0, 5.30, 0.62), (207.5, 5.62, 0.36), (219.0, 5.25, 0.50), (233.0, 5.60, 0.44), (236.5, 5.20, 0.70), (249.0, 5.55, 0.52), (263.5, 5.35, 0.66), (267.5, 5.70, 0.38), (280.0, 5.40, 0.48),
                       (294.5, 5.65, 0.60), (299.0, 5.95, 0.40), (311.0, 5.75, 0.55)))
-# the lantern over the lamp room. UNITS: metres from the axis and over the floor of the lamp room; degrees round the axis. `r`: the circle of the panes, `sill` the head of the parapet,
-# `door` the heads of its two doors and the one ring across the posts, `head` the foot of the frieze; `posts`: their azimuths (a door between the first and the last, one in the middle; none stands on the way of a look from the north or the south through the lens), `post`
-# how deep and how wide; `frieze`: its inner and outer radius and its head; `eave`: the rim of the roof (radius, foot); `dome`: the foot of the copper (radius, height) and its rise, `inner` the same
-# of the vault under it, `eye` the radius where both end; `vent`: the drum on it (radius, height)
-LANTERN = dict(r=2.35, sill=0.82, door=2.4, head=4.10, posts=(20.0, 66.0, 114.0, 160.0, 200.0, 246.0, 294.0, 340.0), post=(0.16, 0.14),
-               frieze=(2.26, 2.42, 4.52), eave=(2.64, 4.64), dome=(2.50, 4.84, 2.95), inner=(2.26, 4.52, 2.55), eye=0.42, vent=(0.42, 0.50),
-               # the ring of arches that bears the gallery: how many (one over each window of the keeper's room), the radius of its face, half an opening, the corbels' foot, the spring, the top; the lip of the gallery
-               ring=dict(n=18, r=3.66, half=0.44, foot=-1.98, spring=-1.34, top=-0.56, lip=3.93),
+# the lantern over the lamp room. UNITS: metres from the axis and over the floor of the lamp room; degrees round the axis. `r`: the circle of the panes, `sill` the head of the low wall that bears them,
+# `door` the heads of its two doors and the lower ring across the posts, `ring` the upper one, `head` the head of the glass; `posts`: their azimuths (a door between the first and the last, one in the middle; none stands on the way of a look from the north or the south through the lens), `post`
+# how deep and how wide; `eave`: the gutter from the head of the glass out to the rim of the roof, (radius, height); `dome`: the foot of the copper (radius, height) and its rise, `inner` the same
+# of the vault under it, `eye` the radius where both end; `vent`: the drum on it (radius, height), `ball` the radius of the ball over that.
+LANTERN = dict(r=2.20, sill=1.16, door=2.30, ring=3.28, head=4.25, posts=(20.0, 66.0, 114.0, 160.0, 200.0, 246.0, 294.0, 340.0), post=(0.12, 0.085),
+               eave=((2.26, 4.23), (2.32, 4.36), (2.46, 4.40), (2.46, 4.47), (2.40, 4.49)), dome=(2.40, 4.48, 2.55), inner=(2.12, 4.33, 2.36), eye=0.36, vent=(0.36, 0.34), ball=0.34,
+               # what bears the gallery, (radius, height) from the shaft up to its lip: a band of stone round the head of the shaft, over the windows of the keeper's room, and over it the moulded edge on slender brackets: how many, how wide, their outline
+               cornice=((2.78, -1.34), (2.99, -1.32), (2.99, -1.02), (3.06, -1.00), (3.06, -0.91), (2.78, -0.90), (2.78, -0.40), (3.52, -0.40), (3.55, -0.31), (3.62, -0.25), (3.69, -0.21), (3.69, -0.02), (3.40, -0.02)),
+               brackets=dict(n=12, wide=0.36, line=((2.74, -0.94), (3.00, -0.94), (3.07, -0.80), (3.23, -0.63), (3.44, -0.52), (3.54, -0.40), (2.74, -0.40))),
                # the rail of the gallery: the azimuth of its first post, how many, the heights of its thin bars and of its hand rail
                rail=dict(first=10.0, n=18, bars=(0.34, 0.67), high=1.0))
 

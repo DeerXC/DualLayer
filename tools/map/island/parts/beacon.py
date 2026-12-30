@@ -1,5 +1,5 @@
 """The outside of the lighthouse as the body meets it (docs/DESIGN.md 7.13; the lines: solids/beacon.py): the walls of the court, the stair round the west side on its arches, the bench,
-the ring of arches under the gallery, the lantern, and the rock that bears the piers. The tower itself is parts/lighthouse.py.
+the brackets under the gallery, the lantern, and the rock that bears the piers. The tower itself is parts/lighthouse.py.
 """
 import functools
 import math
@@ -220,29 +220,6 @@ def portal(mesh):
             mesh.tube(on(0.0, spring, 0.14), on(half * math.cos(t), spring + half * math.sin(t), 0.14), 0.025, 0.025, TEAL, n=4)
 
 
-def gallery_ring(mesh):
-    """The ring of small round arches on corbels that bears the gallery, and the moulded edge over it. Drawn only: no body comes there."""
-    R, top = spec.LANTERN['ring'], spec.LIGHT_TOP
-    r, half, bed, n = R['r'], R['half'], 2.98, R['n']
-    foot, spring, head = top + R['foot'], top + R['spring'], top + R['top']
-    turn = 360.0 / n
-    def on(rad, a, u, z):
-        return S.tower_at(rad, a + math.degrees(u / r), z)
-    with mesh.part('stone', False):
-        for k in range(n):
-            a = turn * k
-            for i in range(8):
-                t0, t1 = math.pi * i / 8, math.pi * (i + 1) / 8
-                (u0, z0), (u1, z1) = ((half * math.cos(t), spring + half * math.sin(t)) for t in (t0, t1))
-                mesh.quad(on(r, a, u1, z1), on(r, a, u0, z0), on(r, a, u0, head), on(r, a, u1, head), PALE, 0, 0.8)
-                mesh.quad(on(r, a, u0, z0), on(r, a, u1, z1), on(bed, a, u1, z1), on(bed, a, u0, z0), tone(PALE, 0.8), 0, 0.8)
-            b, w = a + 0.5 * turn, 0.5 * turn - math.degrees(half / r)
-            swept(mesh, bar_section(bed, r, spring, head), b - w, b + w, PALE, ends=True)
-            swept(mesh, lambda d: ((bed + 0.12, foot), (0.5 * (bed + r), foot + 0.14), (r, foot + 0.40), (r, spring), (bed, spring), (bed, foot)), b - w, b + w, tone(PALE, 0.95))
-        lip = R['lip']
-        swept(mesh, lambda d: ((r + 0.05, head), (r + 0.07, head + 0.12), (r + 0.17, head + 0.17), (lip, head + 0.31), (lip, top - 0.02), (3.4, top - 0.02), (3.4, head)), 0.0, 360.0, PALE, ends=False)
-
-
 def revolved(mesh, profile, col, inward=False):
     """A surface of revolution on the tower's axis from the foot of `profile` ((radius, height), ..) to its head, its faces out or `inward`."""
     turn = S.cuts(0.0, 360.0)
@@ -259,8 +236,29 @@ def vault(foot, low, rise, eye, n=24):
     return [(foot * math.cos(last * k / n), low + rise * math.sin(last * k / n)) for k in range(n + 1)]
 
 
+def gallery_edge(mesh):
+    """What bears the gallery: a ring of stone round the neck of the shaft, slender brackets over it, and the moulded edge they carry. Drawn only: no body comes there."""
+    L, top = spec.LANTERN, spec.LIGHT_TOP
+    K = L['brackets']
+    with mesh.part('stone', False):
+        revolved(mesh, [(r, top + z) for r, z in L['cornice']], PALE)
+        half = 0.5 * K['wide']
+        for k in range(K['n']):
+            a = 360.0 * (k + 0.5) / K['n']
+            side = [[S.tower_at(r, a + math.degrees(u / r), top + z) for r, z in K['line']] for u in (-half, half)]
+            for p in range(len(K['line'])):
+                q = (p + 1) % len(K['line'])
+                mesh.quad(side[0][p], side[0][q], side[1][q], side[1][p], tone(PALE, 0.95), 0, 0.8)
+            for line in (side[0][::-1], side[1]):                                              # its two cheeks, fans from the corner at the wall under the slab
+                for p in range(len(line)):
+                    corner = line[-1] if line is side[1] else line[0]
+                    tri = (corner, line[p], line[(p + 1) % len(line)])
+                    if min(math.dist(tri[m], tri[m - 1]) for m in range(3)) > 1e-4:
+                        mesh.tri(*tri, tone(PALE, 0.95), 0, 0.8)
+
+
 def lantern_house(mesh):
-    """The lantern: a parapet, eight posts with one ring across them, a frieze, and a ribbed dome of copper over a ribbed vault, with its vent, a ball and a
+    """The lantern: a low wall, eight posts with two rings across them, a gutter, and a ribbed dome of copper, half a ball over a ribbed vault, with its vent, a ball and a
     lightning rod. A door stands open on the east and on the west. The clear panes are drawn
     by the game (src/scene/Lamps.h AddPanes): the glass of the town is dark and whole, and here the lens and the sky are seen through it."""
     L, top = spec.LANTERN, spec.LIGHT_TOP
@@ -274,33 +272,37 @@ def lantern_house(mesh):
     half = len(posts) // 2
     with mesh.part('stone', False):
         for a, b in ((posts[0], posts[half - 1]), (posts[half], posts[-1])):
-            around((r - 0.11, r + 0.01, 0.0, L['sill'] - 0.10, PALE), a, b)
-            around((r - 0.15, r + 0.07, L['sill'] - 0.10, L['sill'], tone(PALE, 1.06)), a, b)
+            around((r - 0.11, r + 0.13, 0.0, 0.14, tone(PALE, 0.95)), a, b)
+            around((r - 0.11, r + 0.07, 0.14, L['sill'] - 0.10, PALE), a, b)
+            around((r - 0.15, r + 0.15, L['sill'] - 0.10, L['sill'], tone(PALE, 1.06)), a, b)
     with mesh.part('iron', False):
         for k, a in enumerate(posts):
             foot = 0.0 if k % half in (0, half - 1) else L['sill']                             # the four beside a door stand on the floor
             mesh.box(S.tower_at(r - 0.02, a, top + 0.5 * (foot + L['head'])), (deep, wide, L['head'] - foot), math.radians(a), FRAME)
-        around((r - 0.08, r + 0.04, L['door'], L['door'] + 0.10, FRAME))
-        f0, f1, fz = L['frieze']
-        around((f0, f1, L['head'], fz, FRAME))
-    (er, ez), (dr, dz, rise), eye = L['eave'], L['dome'], L['eye']
+        for ring in (L['door'], L['ring']):
+            around((r - 0.06, r + 0.035, ring, ring + 0.06, FRAME))
+        around((L['inner'][0] - 0.02, L['eave'][0][0], L['head'], L['eave'][1][1], FRAME))
+        revolved(mesh, up(L['eave']), FRAME)
+    (dr, dz, rise), eye = L['dome'], L['eye']
     skin, under = up(vault(dr, dz, rise, eye)), up(vault(*L['inner'], eye))
     crown, (vr, vz) = skin[-1][1], L['vent']
-    with mesh.part('roof'):
-        revolved(mesh, up([(f1, fz - 0.02), (f1 + 0.10, fz + 0.03), (er - 0.05, ez - 0.02), (er, ez), (er, ez + 0.10), (dr + 0.03, dz)]) + skin, COPPER)
-        revolved(mesh, [(vr, crown - 0.05), (vr, crown + vz), (vr + 0.17, crown + vz + 0.02), (vr + 0.17, crown + vz + 0.08), (0.24, crown + vz + 0.26), (0.10, crown + vz + 0.36)], COPPER)
+    # WHY trim: a surface of the role roof is drawn with courses of tiles, which on the copper were blocks with a jagged edge
+    with mesh.part('trim'):
+        revolved(mesh, skin, COPPER)
+        revolved(mesh, [(vr, crown - 0.05), (vr, crown + vz), (vr + 0.10, crown + vz + 0.02), (vr + 0.10, crown + vz + 0.07), (0.14, crown + vz + 0.17), (0.07, crown + vz + 0.24)], COPPER)
         revolved(mesh, under, VAULT, inward=True)
-    with mesh.part('roof', False):
+    with mesh.part('trim', False):
         for a in posts:                                                                        # a rib on each post, over the copper and under the vault
-            for line, out, thick, col in ((skin, 0.01, 0.045, tone(COPPER, 0.86)), (under, -0.02, 0.04, RIB)):
+            for line, out, thick, col in ((skin, 0.01, 0.040, tone(COPPER, 0.86)), (under, -0.02, 0.035, RIB)):
                 mesh.line([S.tower_at(q + out, a, z) for q, z in line], thick, col, n=6)
         for k in range(12):                                                                    # the slots of the vent
-            mesh.box(S.tower_at(vr, 30.0 * k, crown + 0.5 * vz), (0.02, 0.07, 0.6 * vz), math.radians(30.0 * k), tone(COPPER, 0.45))
+            mesh.box(S.tower_at(vr, 30.0 * k, crown + 0.5 * vz), (0.02, 0.06, 0.6 * vz), math.radians(30.0 * k), tone(COPPER, 0.45))
     with mesh.part('iron', False):
         revolved(mesh, [(eye - 0.10, under[-1][1] - 0.06), (eye + 0.04, under[-1][1] - 0.10), (eye + 0.06, under[-1][1] + 0.02)], BRASS)
-        ball = crown + vz + 0.62
-        revolved(mesh, [(0.32 * math.cos(t), ball + 0.32 * math.sin(t)) for t in (math.pi * (k / 8 - 0.5) for k in range(9))], BRASS)
-        mesh.tube(S.tower_at(0.0, 0.0, ball), S.tower_at(0.0, 0.0, ball + 1.95), 0.05, 0.015, FRAME, n=6)
+        b = L['ball']
+        ball = crown + vz + 0.20 + b
+        revolved(mesh, [(b * math.cos(t), ball + b * math.sin(t)) for t in (math.pi * (k / 8 - 0.5) for k in range(9))], BRASS)
+        mesh.tube(S.tower_at(0.0, 0.0, ball), S.tower_at(0.0, 0.0, ball + 1.90), 0.045, 0.014, FRAME, n=6)
 
 
 def gallery_rail(mesh):
@@ -322,7 +324,7 @@ def outside(mesh):
     """All of it but the lantern, which stands with the lamp room (parts/lighthouse.py)."""
     oil_stair(mesh)
     court_walls(mesh)
-    gallery_ring(mesh)
+    gallery_edge(mesh)
     portal(mesh)
     keepers_things(mesh)
 

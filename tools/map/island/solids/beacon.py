@@ -1,5 +1,5 @@
 """The outside of the lighthouse (DESIGN 7.13; spec.BEACON, spec.LANTERN): the court before its door, the stair on arches down round the west side to the landing and the
-door of the oil store, the rock that bears its piers, the ring of small arches under the gallery and the lantern.
+door of the oil store, the rock that bears its piers, the brackets under the gallery and the lantern.
 
 Everything is turned round the axis of the tower, so a point is (radius, degrees, height): degrees from the east, counter-clockwise, heights over the sea. The generator
 (parts/beacon.py) emits these lines as solids; the art draws its stones on the same ones.

@@ -35,8 +35,37 @@ class LanternTest(unittest.TestCase):
         self.assertAlmostEqual(lamps_h("kPaneHead"), top + L["head"], places=3)
         self.assertAlmostEqual(lamps_h("kPaneFoot") + lamps_h("kPaneDoor"), top + L["door"], places=3)
         self.assertAlmostEqual(0.49 * lamps_h("kPaneAcross"), L["r"], delta=0.01)
-        self.assertAlmostEqual(lamps_h("kCrownFoot"), top + spec.LAMP["lens"][2] + 0.05, places=3)
-        self.assertAlmostEqual(lamps_h("kCrownHead"), top + spec.LAMP["crown"][2], places=3)
+
+    def test_the_light_burns_in_every_ring_of_the_lens(self):
+        """The rings lie on one another and lean in from the belt of the middle, the widest; the game's table has each of them, as wide as its wider end."""
+        text = (Path(__file__).resolve().parents[3] / "src/scene/Lamps.h").read_text(encoding="utf-8")
+        table = re.search(r"kLens\[\] = \{(.*?)\n\};", text, re.S).group(1)
+        lit = [tuple(map(float, re.findall(r"([\d.]+)f", row))) for row in table.strip().splitlines()]
+        rings, top = spec.LAMP["rings"], spec.LIGHT_TOP
+        self.assertEqual(len(lit), len(rings))
+        for (foot, head, r, *_), (z0, z1, r0, r1) in zip(lit, rings):
+            for a, b in ((foot, top + z0), (head, top + z1), (r, max(r0, r1))):
+                self.assertAlmostEqual(a, b, places=3)
+        for under, over in zip(rings, rings[1:]):
+            self.assertEqual(under[1], over[0])
+        for ring in rings[4:]:
+            self.assertGreater(ring[2], ring[3])
+        self.assertAlmostEqual(float(re.search(r"kLanternAt\{[-\d.]+f, ([\d.]+)f", text).group(1)), top + 0.5 * sum(rings[3][:2]), places=3)
+
+    def test_the_dome_and_the_glass_show_from_the_town(self):
+        """Over the edge of the gallery half of the glass, over the gutter two thirds of the dome's rise, for an eye on the quay and on the mole (DESIGN 7.13); the band under the gallery clears the windows."""
+        L, top = spec.LANTERN, spec.LIGHT_TOP
+        (r, low, rise), lip = L["dome"], max(q for q, _ in L["cornice"])
+        for x, y, z in ((38.0, -23.5, 2.6), (15.0, -43.0, 3.0)):
+            away = math.dist((x, y), spec.LIGHTHOUSE)
+            hidden = (top - z) / (away - lip) * (away - L["r"]) - (top - z)
+            self.assertLess(hidden - L["sill"], 0.5 * (L["head"] - L["sill"]))
+            self.assertGreater(math.sin(math.atan(rise * away / (r * (top + low - z)))), 0.66)
+        head = max(spring + half + 0.24 for _, half, _, spring in spec.BEACON["windows"])
+        self.assertGreater(spec.LIGHT["top"] + min(z for _, z in L["cornice"]), head)
+
+    def test_a_door_is_as_wide_on_both_sides(self):
+        L = spec.LANTERN
         self.assertEqual(L["posts"][0], -(L["posts"][-1] - 360.0))                       # a door is as wide on both sides of the east
 
 
@@ -780,11 +809,11 @@ class NightThingsTest(unittest.TestCase):
                     self.assertLessEqual(abs(w) + 0.5 * sw, 0.5 * (B["high"] - B["low"]))
 
     def test_the_tin_box(self):
-        """On the gallery between the parapet and the rail, under the eave (2.65 m); shut in one box, open in two, all in the storm night, no line of text."""
+        """On the gallery between the parapet and the rail, shut in one box, open in two, all in the storm night, no line of text."""
         thing, = lighthouse.tin_things()
         self.assertEqual((thing["text"], [(b[0], b[1]) for b in thing["boxes"]]), ("", [(0, "B"), (1, "B"), (1, "B")]))
         (r, _deg), (_long, deep, _high) = spec.TIN_BOX["at"], spec.TIN_BOX["size"]
-        self.assertGreater(r - 0.5 * deep, 2.35)
+        self.assertGreater(r - 0.5 * deep, spec.LANTERN["r"] + 0.15)
         self.assertLessEqual(r + 0.5 * deep, 2.65)
         for box in thing["boxes"]:
             self.assertLessEqual(len(box[6]), 32)
@@ -835,10 +864,10 @@ class LighthouseRoomsTest(unittest.TestCase):
         self.assertAlmostEqual(D["x"], x1)
         self.assertAlmostEqual(D["y"], 0.5 * (y0 + y1))
         self.assertLess(y1 + 0.04, -spec.LAMP["r"])
-        self.assertLess(math.hypot(x0, y0), 2.35 * math.cos(math.pi / 18))
+        self.assertLess(math.hypot(x0, y0), spec.LANTERN["r"] * math.cos(math.pi / 18))
         self.assertGreaterEqual(min(y1 - D["y"], D["y"] - y0) - D["stile"] - 0.5 * D["thick"], D["free"])
         self.assertAlmostEqual(lighthouse.hatch()[1] - x1 - 0.5 * D["thick"], D["free"])
-        self.assertLess(math.hypot(lighthouse.hatch()[1] + self.BODY, D["y"]) + self.BODY, 2.35 * math.cos(math.pi / 18))
+        self.assertLess(math.hypot(lighthouse.hatch()[1] + self.BODY, D["y"]) + self.BODY, spec.LANTERN["r"] * math.cos(math.pi / 18))
 
     def test_the_ladder_is_whole_steps(self):
         """The lamp room's floor is its last step, and a cycle of the climb is two of them; she stands in the hatch's opening and steps off to a floor that holds her."""

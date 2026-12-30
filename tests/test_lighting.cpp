@@ -1013,8 +1013,7 @@ void TestBoatLights()
     CHECK(placed);
 }
 
-/// The lantern of the lighthouse (AddLantern): dark adds nothing; lit, its bands lie on the glass the town draws there and hide none of
-/// the rings; the panes and the halo are for an eye outside; a full table is left as it is.
+/// The lantern of the lighthouse (AddLantern): dark adds nothing; lit, its rings of light lie on the glass the town draws there; the panes and the halo are for an eye outside; a full table is left as it is.
 void TestLantern()
 {
     namespace tn = dl::town;
@@ -1028,13 +1027,13 @@ void TestLantern()
     CHECK(tn::AddLantern(false, quay, table, 3, 32) == 3);
     CHECK(tn::AddGroundLamp({14.0f, 8.3f, -7.0f}, table, 3, 11) == 11 && tn::AddGroundLamp({}, table, 4, 11) == 4); // all of the father's lamp or nothing
     CHECK(table[3].position[1] - 0.5f * table[3].scale[1] == 8.3f && table[4].glow > 0.0f);                      // it stands on the ground, and its glass glows
-    constexpr int kLens = tn::kLanternBands + tn::kCrownRings;
+    constexpr int kLens = tn::kLensRings;
     // near and far the same lights; on the gallery the glow in the air is small and weak, from the quay it is wide
     CHECK(tn::AddLantern(true, gallery, table, 3, 32) == 5 + kLens);
     const dl::scene::SceneObject beside = table[4 + kLens];
     CHECK(tn::AddLantern(true, quay, table, 3, 32) == 5 + kLens);
     CHECK(beside.scale[0] < 0.6f * table[4 + kLens].scale[0] && beside.glow < 0.5f * table[4 + kLens].glow);
-    CHECK(table[6].glow > table[5].glow && table[5].glow > table[4].glow && table[4].glow > table[3].glow); // the lens is brightest in its middle
+    CHECK(table[6].glow > table[5].glow && table[5].glow > table[4].glow && table[4].glow > table[3].glow && table[6].glow > table[7].glow); // the lens is brightest in its middle
     CHECK(table[3 + kLens + 1].checker == dl::scene::kMatHaloOver);
     CHECK(tn::AddLantern(true, quay, table, 3, 4 + kLens) == 3);
     // in the storm of the ending: layers, each wider and weaker than the one before, and nothing that covers the sky
@@ -1045,40 +1044,39 @@ void TestLantern()
         CHECK(table[k].checker == dl::scene::kMatHalo);
     }
 
-    // the panes: there with the lamp dark or lit, from the parapet to a head over the doors, round the lens; a full table is left as it is
+    // the panes: there with the lamp dark or lit, from the low wall to a head over the doors, round the lens; a full table is left as it is
     CHECK(tn::AddPanes(true, gallery, table, 3, 32) == 4 && table[3].glow == 1.0f); // clear beside the lens
     CHECK(tn::AddPanes(true, quay, table, 3, 32) == 4 && table[3].glow == 2.0f);    // full of light from the town
     CHECK(tn::AddPanes(false, quay, table, 3, 32) == 4 && table[3].glow == 1.0f && tn::AddPanes(true, quay, table, 3, 3) == 3);
     CHECK(table[3].checker == dl::scene::kMatPane && dl::scene::IsHalo(table[3].checker));
     CHECK(tn::kPaneFoot + tn::kPaneDoor < tn::kPaneHead);
 
-    // the drawn lens: the glass of the art round the axis of the tower at the height of each band, inside the light and close under it
+    // the drawn lens: the glass of the art round the axis of the tower at the height of each ring, inside the light and close under it
     const tn::TownData& t = Town();
     int found = 0;
-    for (int band = 0; band < tn::kLanternBands; ++band)
+    for (const tn::LensRing& ring : tn::kLens)
     {
-        const float z = tn::kLanternAt.y + tn::kLanternBand * static_cast<float>(band - 3);
         float widest = 0.0f;
         for (const tn::ArtMesh& m : t.art)
         {
-            if (t.materials[m.material].name.find("glass") == std::string::npos)
+            const std::string& name = t.materials[m.material].name; // the belt is glass, the prisms are trim; the brass between them is iron
+            if (name.find("glass") == std::string::npos && name.find("trim") == std::string::npos)
             {
                 continue;
             }
             for (const tn::ArtVertex& v : m.vertices)
             {
                 const float r = std::hypot(v.position.x - tn::kLanternAt.x, v.position.z - tn::kLanternAt.z);
-                if (std::fabs(v.position.y - z) < 0.5f * tn::kLanternBand && r < 1.0f)
+                if (v.position.y > ring.foot && v.position.y < ring.head && r < 1.0f)
                 {
                     widest = std::max(widest, r);
                 }
             }
         }
-        const float light = 0.5f * tn::LanternAcross(band);
-        found += widest > 0.0f && light >= widest && light - widest < 0.1f ? 1 : 0;
+        found += widest > 0.0f && ring.radius >= widest && ring.radius - widest < 0.05f ? 1 : 0;
     }
-    std::printf("  lantern: %d of %d bands of light lie on the drawn lens\n", found, tn::kLanternBands);
-    CHECK(found == tn::kLanternBands);
+    std::printf("  lantern: %d of %d rings of light lie on the drawn lens\n", found, tn::kLensRings);
+    CHECK(found == tn::kLensRings);
 }
 
 void TestHalos()

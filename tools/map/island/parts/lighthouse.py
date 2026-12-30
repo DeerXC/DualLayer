@@ -3,7 +3,7 @@
 Three rooms stand over one another in it. A door in the east face, where the lighthouse road ends, opens on a ground room with a closed ceiling; under the lamp room is the keeper's room
 (spec.KEEPER), and nothing is built between the two: that climb is a fade. A ladder goes from the keeper's room through a hatch into the lamp room, which has the great lamp on an open iron stand
 (spec.LAMP; dark: the finale lights it), a glass wall with two doors to the gallery, and the gallery ring outside it with a rail. The walls are one solid surface, outside and in, tapering
-from 4.2 m at the foot to 3.0 m at the gallery.
+on one curve from 4.2 m at the foot to 2.8 m at the gallery (spec.LIGHT `shaft`).
 """
 import math
 
@@ -17,20 +17,19 @@ from .blocks import tone
 
 STONE = (0.80, 0.72, 0.60)   # the warm dressed stone of the frames, the gallery and the stair
 LIME = (0.92, 0.89, 0.82)    # the white lime of the shaft
-DARK = (0.36, 0.31, 0.27)    # the bare stone of the shaft behind the arches, which lies in their shade
+DARK = tuple(0.66 * c for c in STONE)      # the bare stone of the shaft behind the arches, of one family with them, which lies in their shade
 N = 18                       # sides of the tower (one side is the door: 1.46 m)
 FINE = 4                     # how many each of them is cut into outside
 
 
 def radius(z):
-    """The outer radius at a height z over the floor of the ground room (4.2 m at the floor, 3.0 m at the lamp room, wider down into the crag)."""
-    L = spec.LIGHT
-    low = L['foot']
-    return float(np.interp(z, [*(h for h, _ in low), -1.0, 3.0, 9.0, 11.0, L['top']], [*(r for _, r in low), L['r0'], 3.9, 3.4, 3.3, 3.0]))
+    """The outer radius at a height z over the floor of the ground room: a slope that eases upward, wider down into the crag."""
+    knots = (*spec.LIGHT['foot'], *spec.LIGHT['shaft'])
+    return float(np.interp(z, [h for h, _ in knots], [r for _, r in knots]))
 
 
 def levels():
-    return [*(h for h, _ in spec.LIGHT['foot']), -1.0, 0.0, 2.4, 3.0, 9.0, 11.0, 13.0, 16.0, spec.LIGHT['top']]
+    return sorted({*(h for h, _ in (*spec.LIGHT['foot'], *spec.LIGHT['shaft'])), 2.4, 13.0, 16.0})
 
 
 def face_triangles(a, b, c, d):
@@ -38,10 +37,16 @@ def face_triangles(a, b, c, d):
     return [t for t in ((a, b, c), (a, c, d)) if min(math.dist(t[k], t[k - 1]) for k in range(3)) > 1e-4]
 
 
+def seam(deg):
+    """How high over the floor the bare stone of the shaft ends and the lime begins: under the walk of the stair, at the floor where there is no stair."""
+    deg %= 360.0
+    return beacon.S.line(deg) - spec.LIGHT['floor'] - 0.12 if 60.0 < deg < 340.0 else 0.0
+
+
 def shaft_side(p, b0, b1, za, zb):
-    """A strip of the shaft's outside between two angles and two heights, `p` its points: the triangles of its lower part, which is bare stone under the walk of the stair (V3: dark behind
+    """A strip of the shaft's outside between two angles and two heights, `p` its points: the triangles of its lower part, which is bare stone under the walk of the stair (darker than
     the arches; white there read as sky), and the height at each angle where that part ends."""
-    m0, m1 = (min(zb, max(za, beacon.S.line(math.degrees(b) % 360.0) - spec.LIGHT['floor'] - 0.12)) if 60.0 < math.degrees(b) % 360.0 < 340.0 else min(zb, max(za, 0.0)) for b in (b0, b1))
+    m0, m1 = (min(zb, max(za, seam(math.degrees(b)))) for b in (b0, b1))
     return face_triangles(p(radius(za), b0, za), p(radius(za), b1, za), p(radius(m1), b1, m1), p(radius(m0), b0, m0)), m0, m1
 
 
@@ -111,34 +116,21 @@ def shaft_openings(mesh):
 
 
 def shaft_accents(mesh):
-    """What breaks the plain lime of the shaft, drawn on it: two string courses of dressed stone, and a few ragged places where the lime has come off the stones under it (spec.BEACON `bands`, `bare`)."""
-    f = spec.LIGHT['floor']
-    def patch(a, b, z0, z1, out, col):
-        """A stone in the round wall between two angles and two heights, its face `out` of it, with its edges."""
-        def at(d, z, q):
-            return beacon.S.tower_at(radius(z) + q, d, f + z)
-        n = max(1, round((b - a) / 5.0))
-        turn = [a + (b - a) * k / n for k in range(n + 1)]
+    """What breaks the plain lime of the shaft, drawn on it: string courses of dressed stone in two steps (spec.BEACON `bands`), and one that follows the walk of the stair, where the lime meets the bare stone (`seam`)."""
+    f, turn = spec.LIGHT['floor'], [5.0 * k for k in range(73)]
+    def course(foot, high, out, col, turn=turn):
+        """A ring of stone `out` of the round wall, `foot` its lower edge at an azimuth, with its edges."""
+        def at(d, up, q):
+            return beacon.S.tower_at(radius(foot(d) + up) + q, d, f + foot(d) + up)
         for p, q in zip(turn, turn[1:]):
-            mesh.quad(at(p, z0, out), at(q, z0, out), at(q, z1, out), at(p, z1, out), col, 0, 0.7)
-            mesh.quad(at(p, z1, out), at(q, z1, out), at(q, z1, -0.02), at(p, z1, -0.02), col, 0, 0.7)
-            mesh.quad(at(q, z0, out), at(p, z0, out), at(p, z0, -0.02), at(q, z0, -0.02), col, 0, 0.7)
-        if b - a < 359.0:
-            mesh.quad(at(a, z0, -0.02), at(a, z0, out), at(a, z1, out), at(a, z1, -0.02), col, 0, 0.7)
-            mesh.quad(at(b, z0, out), at(b, z0, -0.02), at(b, z1, -0.02), at(b, z1, out), col, 0, 0.7)
-    rng = np.random.default_rng(41)
+            for (u0, r0), (u1, r1) in (((0.0, -0.02), (0.0, out)), ((0.0, out), (high, out)), ((high, out), (high, -0.02))):
+                mesh.quad(at(p, u0, r0), at(q, u0, r0), at(q, u1, r1), at(p, u1, r1), col, 0, 0.7)
     with mesh.part('stone', False):
         for foot, high, out in spec.BEACON['bands']:
-            patch(0.0, 360.0, foot, foot + 0.6 * high, 0.6 * out, STONE)
-            patch(0.0, 360.0, foot + 0.6 * high, foot + high, out, tone(STONE, 1.05))
-        for deg, half, foot, rows in spec.BEACON['bare']:
-            for k in range(rows):
-                reach = half * math.sqrt(max(0.1, 1.0 - ((k + 0.5) / rows * 2 - 1) ** 2))              # an oval of stones, each course ending where it likes
-                d, end = deg - reach * rng.uniform(0.7, 1.1), deg + reach * rng.uniform(0.7, 1.1)
-                while d < end:
-                    wide = rng.uniform(5.0, 9.0)
-                    patch(d, d + wide - 0.35, foot + 0.36 * k, foot + 0.36 * k + 0.335, 0.03, tone(STONE, rng.choice((0.86, 0.94, 1.0))))
-                    d += wide
+            course(lambda _d: foot, 0.6 * high, 0.6 * out, STONE)
+            course(lambda _d: foot + 0.6 * high, 0.4 * high, out, tone(STONE, 1.05))
+        high, out = spec.BEACON['seam']
+        course(lambda d: seam(d) - 0.5 * high, high, out, STONE, [a for a in turn if 60.0 < a < 340.0])
 
 
 def strips(r, holes=(), cuts=None):
@@ -254,8 +246,8 @@ def lamp_room(mesh):
     beacon.lantern_house(mesh)
     G = spec.LAMP                                                                                            # the great lamp: a lens on an open stand, dark: the finale lights it. A body meets it as one drum
     with mesh.part('iron'), mesh.collider():
-        mesh.cyl((x, y), G['r'], G['r'], top, top + G['lens'][2], P['dark'], n=14)
-        mesh.cyl((x, y), G['crown'][0], G['crown'][1], top + G['lens'][2], top + G['crown'][2], P['dark'], n=14)       # over her head: the camera alone meets it
+        mesh.cyl((x, y), G['r'], G['r'], top, top + G['rings'][4][1], P['dark'], n=14)
+        mesh.cyl((x, y), G['rings'][5][2], G['rings'][-1][3], top + G['rings'][5][0], top + G['rings'][-1][1], P['dark'], n=14)       # its prisms, over her head: the camera alone meets them
         x0, _x1, y0, y1, _foot, _head = G['case']
         upright(mesh, x0, -G['r'] + 0.05, y0, y1, top, top + G['hold'][1] + 0.05, P['dark'])                     # the housing of the clockwork and its axle (the crank itself turns: data/clockwork.tsv)
         hole_rail(mesh, hatch(), hatch()[0], top)                                                                 # open at the ladder

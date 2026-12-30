@@ -1109,6 +1109,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - What is a room for the follow camera is said by the plan: twelve rooms in the town file (version 38), so that in the radio room, the nave and the lamp room the view no longer swings to straight above her (2026-12-31, DESIGN 3.7)
 - A wall cut away before the camera takes the furniture and what hangs there with it, and what is left on her outline is glass (2026-12-31, DESIGN 3.7)
 - Nothing heavy reaches out over nothing: the check `borne`, and piers with arches under the keeper's cottage and the west corner of the church (2026-12-31, DESIGN 7.10, 7.13, `island/borne.py`, `parts/underpin.py`).
+- The lighthouse in the proportions of a masonry tower: a shaft on one curve, slender brackets under the gallery, a lower lantern and dome, a beehive lens (2026-12-31, DESIGN 7.13 The lighthouse).
 
 ## m1-models (done, 2026-11-17)
 
