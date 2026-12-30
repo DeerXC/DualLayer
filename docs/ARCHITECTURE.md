@@ -525,6 +525,7 @@ The sum has a closed form (an arctangent), scaled so a ray straight through the 
 A post or a body in front of a lamp ends the sum before it reaches the lamp, so the glow is never drawn over it; the glow fades to 0 at the sphere's rim.
 A lamp that flickers moves its light and its halo together (`LampFlicker`).
 The glow of a street lamp is only added to the picture. The lighthouse's (`kMatHaloOver`, made by `AddLantern` only) also dims the sky behind the lamp by its alpha (blend state ONE, INV_SRC_ALPHA), because its orange added to the deep blue of the clear night is violet; what stands before the lamp, its own panes among them, is not dimmed.
+The clear panes of the lighthouse's lantern (`kMatPane`, `PanePS`) go through the same pass, before its glow: they read the same depth and are blended by the same state, and no strength of a set of light touches them.
 Covering the ground behind street lamps too was tried and rejected: dirty yellow discs with dark rings.
 
 ### GPU time

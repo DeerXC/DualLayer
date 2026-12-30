@@ -47,7 +47,7 @@
 // Glass:   the glass of a window (knobs.x 1, src/scene/SceneData.h kMatGlass; docs/DESIGN.md 6.11, 6.12) is lit warm when its draw
 //          (knobs.y, a hash of the window's place) is under the share of the set of light (cbuffer Frame windows); otherwise it
 //          shows a dark room, on some a curtain, and mirrors a part of the sky, more in a slanted band (lighting.hlsli GlassMirror). A glass that glows of its own (the church at the
-//          storm night) keeps its glow.
+//          storm night) keeps its glow. The panes of the lighthouse's lantern are clear (kMatPane, atmosphere.hlsli PanePS): blended over the picture.
 // Ground:  the terrain (knobs.x -1, scene/SceneData.h kMatGround) takes its colour from the map of the kinds of ground (t7, b6: ground.hlsli GroundAlbedo,
 //          docs/DESIGN.md 7.13), not from its vertices.
 // Paint:   a surface of the town that is made of plaster, stone, wood, tile, enamel or iron has the kind in the fraction of knobs.x and the direction of its
@@ -183,7 +183,7 @@ struct VSOut
 #include "masonry.hlsli"    // the stones of a dry-stone wall (MasonryAt)
 #include "rockface.hlsli"   // the beds, cracks and lichen of the natural rock (RockfaceAt)
 #include "scenelight.hlsli" // the style of the frame, the shadow of the sun or the moon, the lamps (Style, ShadowAt, LampsAt)
-#include "atmosphere.hlsli" // the shafts, the sky on a ray, the fog, the halos (SkyContent, SceneFog, HaloPS, ThroughAir)
+#include "atmosphere.hlsli" // the shafts, the sky on a ray, the fog, the halos, clear panes (SkyContent, SceneFog, HaloPS, PanePS, ThroughAir)
 #include "seawaves.hlsli"   // the waves of the sea: the swell that moves its grid, the waves of the coast, the foam of the crests
 #include "hanging.hlsli"    // what hangs in the open: flags, awnings, lanterns (HangMove)
 #include "surge.hlsli"      // the bank of water that runs over the quay in the opening (SurgeHeight, SurgeFoam)
@@ -375,6 +375,10 @@ float4 ScenePS(VSOut input, bool solid)
     const float2 wallAcross = float2(dot(ddx(input.worldPosition).xz, float2(-n.z, n.x)), ddx(input.worldPosition.y));
     const float2 wallDown = float2(dot(ddy(input.worldPosition).xz, float2(-n.z, n.x)), ddy(input.worldPosition.y));
 
+    if (!solid && input.knobs.x > 8.5)
+    {
+        return PanePS(input);
+    }
     if (!solid && input.knobs.x > 6.5)
     {
         return HaloPS(input);

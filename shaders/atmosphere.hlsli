@@ -1,6 +1,6 @@
 // atmosphere.hlsli - the air between the eye and a surface, and the sky behind it: the light shafts (a march
 //                    through the shadow map: LightShafts), the colour of the sky on a ray (SkyGradient, AtmosphereColour, SkyContent,
-//                    which the sky and the sea read), the fog (SceneFog, FogColour), the glow of a lit lamp in the air (HaloPS) and all of it
+//                    which the sky and the sea read), the fog (SceneFog, FogColour), the glow of a lit lamp in the air (HaloPS), the clear panes of a lantern (PanePS) and all of it
 //                    over a shaded point (ThroughAir). The clouds and the stars themselves are in shaders/sky.hlsli. Part of
 //                    shaders/models.hlsl, which includes it after cbuffer Object, struct VSOut and the depth of the picture (t4,
 //                    SceneDepthAt): HaloPS reads them.
@@ -214,6 +214,55 @@ float4 HaloPS(VSOut input)
     const float behind = smoothstep(0.0, radius, end - along);
     const float cover = input.knobs.x > 7.5 ? saturate(glow * HALO_COVER) * behind : 0.0;
     return float4(input.tone.rgb * glow, cover);
+}
+
+#define PANE_MIRROR 0.06 // UNITS: 0 .. 1: how much of the sky a clear pane mirrors straight on, in its band of shine and at the most toward its rim. TUNE
+#define PANE_MIRROR_BAND 0.34
+#define PANE_MIRROR_RIM 0.55
+#define PANE_GREY 0.55   // how much of its colour that sky loses: blue on the blue sky behind it is not seen
+#define PANE_BRIGHT 1.25
+#define PANE_SLANT 0.45  // how far the bands lean
+#define PANE_DOOR 0.342  // the sine of 20 degrees: half a door, on the east and on the west (KEEP IN SYNC: spec.LANTERN posts)
+
+// The panes of the lighthouse's lantern (scene/SceneData.h kMatPane, DESIGN 7.13): the glass of an upright ring, drawn on the back faces of the cylinder it
+// fills, with the depth of the picture at t4 as HaloPS has it. WHY worked out here: the ray of sight meets the ring twice, on its near and its far
+// side, and the far glass has to be laid down first; two roots of one quadratic equation give both in their order, with nothing to sort.
+// knobs.y: how high over the foot of the ring its two doors are open.
+float4 PanePS(VSOut input)
+{
+    const float3 toEye = eye - world[3].xyz;
+    const float radius = 0.49 * length(world[0].xyz); // inside the flat sides of the cylinder that is drawn
+    const float halfHigh = 0.5 * length(world[1].xyz);
+    const float3 ray = normalize(input.worldPosition - eye);
+    const float pixel = length(fwidth(ray));
+    const float end = SceneDepthAt(input.position.xy) / max(dot(ray, skyForward.xyz), 1.0e-3);
+    const float a = max(dot(ray.xz, ray.xz), 1.0e-5);
+    const float b = dot(toEye.xz, ray.xz);
+    const float inside = b * b - a * (dot(toEye.xz, toEye.xz) - radius * radius);
+    if (inside <= 0.0)
+    {
+        return 0.0;
+    }
+    float4 glass = 0.0; // its light and how much it covers
+    for (int side = 0; side < 2; ++side)
+    {
+        const float t = (-b + (side == 0 ? 1.0 : -1.0) * sqrt(inside)) / a; // the far side first
+        const float3 at = toEye + ray * t;
+        const bool door = at.y + halfHigh < input.knobs.y && abs(at.z) < PANE_DOOR * radius;
+        if (t <= 0.0 || t > end || abs(at.y) > halfHigh || door)
+        {
+            continue;
+        }
+        const float3 n = float3(at.x, 0.0, at.z) / radius;
+        const float3 mirrored = reflect(ray, n);
+        const float3 sky = AtmosphereColour(normalize(float3(mirrored.x, max(mirrored.y, 0.15), mirrored.z)), 0.0);
+        const float3 shine = lerp(sky, dot(sky, float3(0.2126, 0.7152, 0.0722)), PANE_GREY) * PANE_BRIGHT;
+        const float band = GlassBand(PANE_SLANT * at.y + atan2(at.z, at.x) * radius, 0.0, pixel * t);
+        const float straight = lerp(PANE_MIRROR, PANE_MIRROR_BAND, band);
+        const float share = lerp(straight, PANE_MIRROR_RIM, pow(1.0 - saturate(abs(dot(n, ray))), 5.0));
+        glass = glass * (1.0 - share) + float4(shine * share, share);
+    }
+    return glass * (1.0 - SceneFog(world[3].xyz));
 }
 
 // The air between the eye and a lit point: fog (what is far melts into the background; a thing that

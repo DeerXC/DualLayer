@@ -1040,6 +1040,11 @@ void TestLantern()
         CHECK(table[k].checker == dl::scene::kMatHalo);
     }
 
+    // the panes: there with the lamp dark or lit, from the parapet to a head over the doors, round the lens; a full table is left as it is
+    CHECK(tn::AddPanes(table, 3, 32) == 4 && tn::AddPanes(table, 3, 3) == 3);
+    CHECK(table[3].checker == dl::scene::kMatPane && dl::scene::IsHalo(table[3].checker));
+    CHECK(tn::kPaneFoot + tn::kPaneDoor < tn::kPaneHead && tn::kPaneAcross > tn::kLanternPane[0]);
+
     // the drawn lens: the glass of the art round the axis of the tower at the height of each band, inside the light and close under it
     const tn::TownData& t = Town();
     int found = 0;

@@ -22,6 +22,22 @@ from island.solids import church as CH, cottage, office, parts  # noqa: E402
 from island.solids.parts import Face  # noqa: E402
 
 
+def lamps_h(name):
+    """The number that src/scene/Lamps.h gives a constant of the lighthouse's lantern."""
+    text = (Path(__file__).resolve().parents[3] / "src/scene/Lamps.h").read_text(encoding="utf-8")
+    return float(re.search(r"%s = ([\d.]+)f;" % name, text).group(1))
+
+
+class LanternTest(unittest.TestCase):
+    def test_the_clear_panes_stand_where_the_frame_is_open(self):
+        L, top = spec.LANTERN, spec.LIGHT_TOP
+        self.assertAlmostEqual(lamps_h("kPaneFoot"), top + L["sill"], places=3)
+        self.assertAlmostEqual(lamps_h("kPaneHead"), top + L["head"], places=3)
+        self.assertAlmostEqual(lamps_h("kPaneFoot") + lamps_h("kPaneDoor"), top + L["door"], places=3)
+        self.assertAlmostEqual(0.49 * lamps_h("kPaneAcross"), L["r"], delta=0.01)
+        self.assertEqual(L["posts"][0], -(L["posts"][-1] - 360.0))                       # a door is as wide on both sides of the east
+
+
 def public_seats():
     """The places in the public's boats: (boat, feet x, y, z, the way they look in radians from east): two on a thwart, facing the bow."""
     out = []

@@ -499,7 +499,7 @@ void Models::DrawThings(ID3D11DeviceContext* context, const Picture& picture)
 
 // The halos (sorted out by DrawThings): the glow of each lamp in the air, added over everything. A halo ends its glow at the
 // first surface itself (shaders/atmosphere.hlsli HaloPS), so it reads the depth of the picture at one sample (the copy of
-// CopyForReflection) and needs no depth test. Back faces only.
+// CopyForReflection) and needs no depth test. Back faces only. The clear panes (kMatPane) are blended in the same way.
 void Models::DrawHalos(ID3D11DeviceContext* context, const Picture& picture)
 {
     ID3D11ShaderResourceView* depthRead = m_reflect.depthView.Get();
@@ -517,7 +517,8 @@ void Models::DrawHalos(ID3D11DeviceContext* context, const Picture& picture)
     for (const SceneObject* object : m_halos)
     {
         SceneObject halo = *object;
-        halo.glow = HaloGlow(*object, strength, lightsOut, SailLightOf(picture.scenery));
+        // a pane has no light that goes out: it mirrors the sky of every moment
+        halo.glow = object->checker == scene::kMatPane ? object->glow : HaloGlow(*object, strength, lightsOut, SailLightOf(picture.scenery));
         if (halo.glow > 0.0f)
         {
             DrawObject(context, halo, m_drawCalls);

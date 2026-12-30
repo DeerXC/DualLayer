@@ -4,7 +4,7 @@
 // Moving:   TorchLamp every frame (Models::SetMovingLamps).
 // Halos:    AddHalos gives a soft glowing sphere (scene::kMatHalo) for every lamp near the camera, to be drawn over the
 //           picture: a lit lamp is a light in the air as well as on the walls (docs/DESIGN.md 6.3).
-// Lighthouse: AddLantern the light in its lens and the glow round it, drawn while the caller says it burns (docs/DESIGN.md 5.1 beat 7, 5.4).
+// Lighthouse: AddPanes the clear glass of its lantern; AddLantern the light in its lens and the glow round it, drawn while the caller says it burns (docs/DESIGN.md 5.1 beat 7, 5.4).
 // Boats:    AddBoatLights the lamps of the boats that come home over the storm's sea, until they strike the reef (5.1 beat 7).
 // Going out: OutMoment of render/IslandLights.h for each lamp (TownLamps), and in the vertices of the baked town for the
 //           glass of the lamps and the windows (TimeLights): the glass goes dark with its lamp.
@@ -419,6 +419,34 @@ inline constexpr float kLanternPaneAt = 59.98f;        ///< UNITS: metres: the m
 inline constexpr float kLanternHalo = 14.0f;           ///< UNITS: metres across: seen from the quay, 75 m away. TUNE: at 20 the clear night's blue turned lilac round it
 inline constexpr float kLanternCore = 0.6f;            ///< UNITS: metres: its bright heart, so large that the bars of the lamp room do not cut it. TUNE
 inline constexpr float kLanternGlow = 2.8f;            ///< TUNE
+
+// The clear panes of the lantern (scene::kMatPane). KEEP IN SYNC: spec.LANTERN r, sill, door, head (tools/map/tests/test_parts.py compares them)
+inline constexpr float kPaneAcross = 4.80f;  ///< UNITS: metres: the ring of the glass, and a hundredth more: its drawn sides are flat
+inline constexpr float kPaneFoot = 59.22f;   ///< UNITS: metres: the head of the parapet
+inline constexpr float kPaneHead = 62.50f;   ///< UNITS: metres: the foot of the frieze
+inline constexpr float kPaneDoor = 1.58f;    ///< UNITS: metres: from the foot of the glass to the head of the two doors
+
+/// The glass of the lantern, in every moment. Returns the new count.
+inline int AddPanes(scene::SceneObject* out, int count, int capacity)
+{
+    if (out == nullptr || count < 0 || count >= capacity)
+    {
+        return count;
+    }
+    scene::SceneObject o{};
+    o.shape = scene::ShapeKind::Cylinder;
+    o.checker = scene::kMatPane;
+    o.position[0] = kLanternAt.x;
+    o.position[1] = 0.5f * (kPaneFoot + kPaneHead);
+    o.position[2] = kLanternAt.z;
+    o.scale[0] = o.scale[2] = kPaneAcross;
+    o.scale[1] = kPaneHead - kPaneFoot;
+    o.shineStrength = kPaneDoor;
+    o.shininess = kNeverOut;
+    o.glow = 1.0f;
+    out[count++] = o;
+    return count;
+}
 
 /// How wide band `band` (0 the lowest) of the light is: the barrel of the drawn lens, UNITS: metres.
 inline float LanternAcross(int band)

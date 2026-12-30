@@ -120,7 +120,7 @@ inline constexpr float kTorusMajor = 0.8f; // UNITS: metres, from the centre of 
 inline constexpr float kTorusMinor = 0.3f; // UNITS: metres, the radius of the tube
 
 // Materials: `checker` also says how a surface is drawn (shaders/models.hlsl). -1 the ground (kMatGround), 0 a plain
-// surface (its paint in the fraction, PaintCode), 1 the glass of a window (kMatGlass), 2 the glass of a lamp (kMatLamp), 3 dry stone (kMatMasonry), 4 the sea, 7 a halo, 8 one that covers. KEEP IN SYNC: the shader compares with these numbers.
+// surface (its paint in the fraction, PaintCode), 1 the glass of a window (kMatGlass), 2 the glass of a lamp (kMatLamp), 3 dry stone (kMatMasonry), 4 the sea, 7 a halo, 8 one that covers, 9 clear panes. KEEP IN SYNC: the shader compares with these numbers.
 inline constexpr float kMatGround = -1.0f; ///< the ground: its colour from the map of its kinds (render/GroundMap.h), not its own
 inline constexpr float kMatGlass =
     1.0f; ///< a window's glass (DESIGN 6.11, 6.12): lit warm or mirroring the sky; its shine strength holds its draw (WindowDraw)
@@ -132,6 +132,8 @@ inline constexpr float kMatSea =
 inline constexpr float kMatHalo =
     7.0f; ///< a soft glow round a lamp: a sphere added to the picture, its `glow` the strength (docs/DESIGN.md 6.3)
 inline constexpr float kMatHaloOver = 8.0f; ///< a halo that also covers what is behind it: the lighthouse, whose glow stands on the sky
+inline constexpr float kMatPane =
+    9.0f; ///< the panes of the lighthouse's lantern (DESIGN 7.13): a ring of clear glass, blended over what is behind it; its shine strength is how high its doors are
 
 /// What a surface of the town is made of (docs/DESIGN.md 6.2): the shader paints each kind in its own way (shaders/paintwork.hlsli). KEEP IN SYNC:
 /// the order of its table PAINT_KINDS, PAINT_ROOF, PAINT_ROCK and PAINT_SCULPTED.
@@ -191,7 +193,7 @@ inline float WindowDraw(int window)
 /// of the clear night are lit (looked at and chosen, DESIGN 6.11); this number takes up the change. 6: the six windows the harbour office lost with its back wall in the bank.
 constexpr int kFirstWindow = 6;
 
-/// A halo is drawn after the water, added to what is behind it (kMatHaloOver also covers it), not lit, and casts no shadow.
+/// A halo is drawn after the water, added to what is behind it (kMatHaloOver also covers it), not lit, and casts no shadow; so are clear panes (kMatPane).
 constexpr bool IsHalo(float checker)
 {
     return checker > 6.5f;
