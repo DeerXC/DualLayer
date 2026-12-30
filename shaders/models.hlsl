@@ -455,7 +455,7 @@ float4 ScenePS(VSOut input, bool solid)
         const float seen = kind == PAINT_LIMEWASH ? lerp(open, 1.0, PAINT_ROOM_LIGHT) : open;
         surface.occlusion = input.uv.x >= 0.0 ? OcclusionSteps(seen, styleArt.y, styleArt.z, styleArt.w) : 1.0;
         surface.rim = city ? styleToon.w : 1.0;
-        surface.ndlWidth = ndlWidth;
+        surface.ndlWidth = kind == PAINT_SCULPTED ? max(ndlWidth, SCULPTED_EDGE) : ndlWidth;
         surface.wet = 1.0;
         surface.open = 1.0;
         surface.joint = 0.0;

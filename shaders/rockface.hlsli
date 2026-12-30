@@ -144,6 +144,9 @@ Paint RockfaceAt(float x, float y, float z, float ny, float gx, float gz, float 
 #define SCULPTED_WARM 0.22f      // how much warmer the palest edge is than the deepest hollow
 #define SCULPTED_BACK_WARM 0.24f // and how much warmer that side: the light comes off the pale stone across the cut
 #define SCULPTED_SHADE 1.35f     // how much lighter the side away from the sun or the moon is: the light thrown back by the pale stone across
+// The least change of the cosine to the sun that its steps are drawn for. The change over a pixel is taken from the coarse mesh, the light from the map of
+// normals, which turns faster: without a least width a step ran along the texels of the map as saw teeth, at 0.12 the planes of the stone were lost.
+#define SCULPTED_EDGE 0.035f
 Paint SculptedPaint(float tone, float facing)
 {
     Paint o;

@@ -1033,6 +1033,21 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Sora walks on the ground again at noon, along the lanes as they are now, and waits off the ways: in the yard over the east court, on the beach, in the corner of the church square (2026-12-30, DESIGN 3.15, `data/sora.tsv`).
 - Props without a use are gone (washing posts in two lanes, a gate without a fence, a net before a door, a nest of white balls); the trough, the cut stone, the candles, the rope and the nets of the sheds are made as what they are (2026-12-30, `island/finds.py`, `island/parts/scenes.py`).
 - The last hairpin of the cliff path is drawn as two wide corners, so its steps go round the post and no earth stands over them (2026-12-30, `island/ways.py`).
+- The plaster of the houses is calm, with few large patches and a warm band at the foot; violet and blue walls are paler (2026-12-30, DESIGN 6.2, `shaders/paintwork.hlsli`).
+- The houses in the hill stand on a foot of laid stone (2026-12-30, DESIGN 7.13, `houses.hill_feet`).
+- The ways have a worn middle, and their shade is no longer black (2026-12-30, DESIGN 6.2, 7.13, `ground.worn`, `sky_light_bounce_flat`).
+- The paving of the square and the courts is one family of stone (2026-12-30, DESIGN 7.13, `art/market/ground.py`, `land.FLAGGED`).
+- Poles and trunks are a grey brown (2026-12-30).
+- Free poles, nets and single boards are gone from the streets: low walls round the shed roof, a wall with a gate across the arch lane, fewer lines of bunting (2026-12-30, DESIGN 6.12, `spec.ROOF_WALLS`, `LANE_GATE`).
+- One form for every wayside shrine; a well with water, a trough with a pump and a mason's place that read as what they are (2026-12-30, `parts/scenes.py`).
+- The stalls and barrels of the quay lie thrown against the houses in the storm night (2026-12-30, DESIGN 9, `stalls.thrown`).
+- The gables of the net loft in boards with battens; the line over the mule road hangs over the eye (2026-12-30, `art/harbour/loft.py`, `data/washing.tsv`).
+- Shuttered windows, two doors and two lanterns on the bare walls of the lanes (2026-12-30, DESIGN 6.12, `parts/streetside.py`).
+- In the evening a lantern hangs at the prop under the cracked lintel and one stands where Suzu practises (2026-12-30, DESIGN 10.2, `lintel.masons_lantern`, `stage.practice_light`).
+- The studio has the one red door of the quay (2026-12-30, DESIGN 10.2, `spec.QUAY_LOOK`).
+- No grass between the slabs of the market square after the storm (2026-12-30, DESIGN 6.13).
+- The rock near a way without slanting stripes or saw teeth at the edge of the light (2026-12-30, DESIGN 7.13, `art/rock/bake.py`, `SCULPTED_EDGE`).
+- The heaps of net on the quay show their meshes, a head rope and corks (2026-12-30, `art/harbour/kit.py` net_heap).
 
 ## m1-models (done, 2026-11-17)
 

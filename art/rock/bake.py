@@ -85,8 +85,8 @@ def paint_at(q, n, convex, wide, sky):
     turn = min(max(ease(0.10, 0.42, convex) + 0.8 * ease(0.5, 1.6, abs(wide)), 0.0), 1.0)
     much = turn * ease(0.35, 0.55, drift(q[0] / 0.3, q[1] / 0.3, q[2] / 0.3, 6) + 0.35 * turn)
     tone = 0.5 + 0.12 * (drift(q[0] / 1.3, q[1] / 1.3, q[2] / 0.9, 9) - 0.5)
-    tone += much * ((np.floor(one * 4) / 3 - 0.5) * 0.18 + (np.floor(two * 3) / 2 - 0.5) * 0.09)
-    tone += 0.20 * ease(0.16, 0.38, convex + 0.22 * (two - 0.5) + 0.10 * (drift(q[0] / 0.4, q[1] / 0.4, q[2] / 0.4, 7) - 0.5))
+    tone += much * ((np.floor(one * 4) / 3 - 0.5) * 0.09 + (np.floor(two * 3) / 2 - 0.5) * 0.05)
+    tone += 0.20 * ease(0.16, 0.38, convex + 0.08 * (two - 0.5) + 0.16 * (drift(q[0] / 0.4, q[1] / 0.4, q[2] / 0.4, 7) - 0.5))
     return tone - 0.13 * ease(0.10, 0.40, -convex) - 0.06 * ease(0.4, 2.0, -wide) - 0.06 * ease(0.0, 0.6, 1 - sky)
 
 
