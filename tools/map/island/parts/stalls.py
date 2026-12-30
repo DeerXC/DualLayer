@@ -10,6 +10,7 @@ import numpy as np
 
 from .. import spec
 from ..geo import spline
+from ..mesh import BACKED, LANTERN, below
 from . import goods as G
 from .blocks import stop, tone
 
@@ -84,9 +85,9 @@ def counter(at, wide, deep, high, colour, rng):
     for k in range(4):
         a, b = -v - out + (2 * v + 2 * out) * k / 4, -v - out + (2 * v + 2 * out) * (k + 1) / 4
         at.box('wood', -u - out + 0.012 * (k % 2), u + out - 0.012 * ((k + 1) % 2), a + 0.004, b - 0.004, high - 0.05, high, G.shade(G.PLANK, rng))
-    G.valance(at.sub(0.0, -v - out - 0.004, high - 0.012), wide + 2 * out, S['cloth'], 9, (colour, G.CREAM), hangs=G.BACKED)
+    G.valance(at.sub(0.0, -v - out - 0.004, high - 0.012), wide + 2 * out, S['cloth'], 9, (colour, G.CREAM), hangs=BACKED)
     for s in (-1, 1):
-        G.valance(at.sub(s * (u + out + 0.004), 0.0, high - 0.012, s * math.pi / 2), deep + 2 * out, S['cloth'], 4, (colour, G.CREAM), hangs=G.BACKED)
+        G.valance(at.sub(s * (u + out + 0.004), 0.0, high - 0.012, s * math.pi / 2), deep + 2 * out, S['cloth'], 4, (colour, G.CREAM), hangs=BACKED)
 
 
 def awning_roof(at, wide, colour, lamp):
@@ -113,17 +114,17 @@ def awning_roof(at, wide, colour, lamp):
         for j in range(parts):
             (va, wa), (vb, wb) = top(j / parts), top((j + 1) / parts)
             at.quad('trim', (p, va, wa), (q, va, wa), (q, vb, wb), (p, vb, wb), (colour, G.CREAM)[k % 2])
-    G.valance(at.sub(0.0, *top(0.0)), 2 * half, S['scallop'], n, (colour, G.CREAM), hangs=G.BACKED, corners=True)          # (the rail is a hand behind it)
+    G.valance(at.sub(0.0, *top(0.0)), 2 * half, S['scallop'], n, (colour, G.CREAM), hangs=BACKED, corners=True)          # (the rail is a hand behind it)
     for s in (-1, 1):                                                          # the awning's sides hang a hand over the rails
         for j in range(parts):
             (va, wa), (vb, wb) = top(j / parts), top((j + 1) / parts)
-            corner, under = at.pt(s * half, *top(0.0)), G.below(at.pt(s * half, va, wa), at.pt(s * half, vb, wb))
-            with at.mesh.hung(G.BACKED, at.axes @ np.array([float(s), 0.0, 0.0]), lambda p: under(p) * min(1.0, math.dist(p[:2], corner[:2]) / 0.35), own=at.pt(s * half, 0.0, 0.0)):
+            corner, under = at.pt(s * half, *top(0.0)), below(at.pt(s * half, va, wa), at.pt(s * half, vb, wb))
+            with at.mesh.hung(BACKED, at.axes @ np.array([float(s), 0.0, 0.0]), lambda p: under(p) * min(1.0, math.dist(p[:2], corner[:2]) / 0.35), own=at.pt(s * half, 0.0, 0.0)):
                 at.quad('trim', (s * half, va, wa), (s * half, vb, wb), (s * half, vb, wb - 0.12), (s * half, va, wa - 0.12), (colour, G.CREAM)[j % 2])
     for s in (-1, 1):                                                          # a small lit lantern of the fair at each end of the front rail: a row of them hid the goods
         G.barrel_lantern(at.sub(s * (u - 0.2), v0 + 0.02, w0 - 0.08), 0.075, long=1.1, lit=True, hangs=True)
     if lamp:
-        with at.mesh.hung(G.LANTERN, None, G.below(at.pt(0.0, v0 + 0.02, w0 - 0.08))):
+        with at.mesh.hung(LANTERN, None, below(at.pt(0.0, v0 + 0.02, w0 - 0.08))):
             at.bar('iron', (0.0, v0 + 0.02, w0 - 0.08), (0.0, v0 + 0.02, w0 - 0.2), 0.006, (0.12, 0.11, 0.12), n=3)
             for w in (w0 - 0.475, w0 - 0.215):
                 at.lathe('iron', 0.0, v0 + 0.02, ((0.055, w), (0.055, w + 0.018), (0.0, w + 0.018)), (0.12, 0.11, 0.12))

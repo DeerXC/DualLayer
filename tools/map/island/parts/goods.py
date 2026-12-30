@@ -11,7 +11,7 @@ from contextlib import nullcontext
 import numpy as np
 
 from .blocks import tone
-from ..mesh import BACKED, CLOTH, LANTERN, P, below      # (the kinds also for who calls valance)
+from ..mesh import LANTERN, P, below
 
 PLANK, CRATE, CRATE_BLUE = (0.62, 0.45, 0.30), (0.66, 0.50, 0.33), (0.44, 0.56, 0.62)     # the counter's boards; the crates' raw wood and the faded blue of the fish crates
 WICKER, SACK, ROPE = (0.72, 0.56, 0.33), (0.78, 0.68, 0.50), (0.80, 0.68, 0.48)

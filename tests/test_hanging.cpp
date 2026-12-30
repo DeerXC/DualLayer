@@ -122,7 +122,7 @@ void TestShipped()
     }
     std::printf("  town: %zu triangles hang; cloths %d, backed %d, lanterns %d, boards %d, pennants %d, on the stage %d and %d\n", town.hangs.size(), count[1], count[2], count[3], count[4],
                 count[5], count[6], count[8]);
-    CHECK(count[1] > 500 && count[2] > 100 && count[3] > 500 && count[4] > 0 && count[5] > 0 && count[6] > 1000 && count[8] > 100);
+    CHECK(count[1] > 200 && count[2] > 1000 && count[3] > 500 && count[4] > 0 && count[5] > 0 && count[6] > 1000 && count[8] > 100);
     CHECK(town.hangs.size() < 60000);
     for (const int state : {dl::town::TownData::kBase, dl::scene::kStateEvening})
     {

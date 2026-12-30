@@ -17,7 +17,7 @@ from .. import spec
 from ..solids import hut as HS
 from . import goods as G
 from .aerial import rag
-from ..mesh import BOARD, below
+from ..mesh import BACKED, BOARD, below
 from .blocks import timber_pile, tone
 from .harbour import TAR
 from .looks import CUBE, CYLINDER
@@ -104,7 +104,7 @@ def awning(at):
         for j in range(parts):
             (va, wa), (vb, wb) = top(j / parts), top((j + 1) / parts)
             at.quad('trim', (p, va, wa), (q, va, wa), (q, vb, wb), (p, vb, wb), (G.BLUE, G.CREAM)[k % 2])
-    G.valance(at.sub(0.5 * (u0 + u1), *top(0.0)), u1 - u0, S['scallop'], n, (G.BLUE, G.CREAM), hangs=G.BACKED, corners=True)
+    G.valance(at.sub(0.5 * (u0 + u1), *top(0.0)), u1 - u0, S['scallop'], n, (G.BLUE, G.CREAM), hangs=BACKED, corners=True)
     at.bar('wood', (u0, -out + 0.03, w0 - 0.03), (u1, -out + 0.03, w0 - 0.03), 0.035, POLE, n=6)
     at.box('wood', u0, u1, -0.05, 0.0, w1 - 0.1, w1 + 0.02, POLE)
     for u in (u0 + 0.05, u1 - 0.05):
