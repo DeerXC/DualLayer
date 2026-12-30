@@ -46,7 +46,7 @@ figure	gou	28.55 9.92 -3.7	250	mason
 # 4: the cottage on the summit, the box on the child's bed
 stand	home	4.7 34.8 7.9	252 -17	
 # the father's note on the table (spec.HOME note), from over its lower edge
-shot	note_close	5.7 35.88 8.49	5.74 35.57 8.7	0.6 3.8 0.6
+shot	note_close	5.35 35.88 7.24	5.39 35.57 7.45	0.6 3.8 0.6
 shot	box_close	4.46 35.66 7.93	3.8 35.3 7.6	0.5 6 0.6
 stand	tin_box	3.8 35.25 7.6	80 0	
 

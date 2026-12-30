@@ -1,5 +1,5 @@
 """The keeper's cottage's solids (DESIGN 8.11; spec.COTTAGE, spec.COTTAGE_PAD): its footing, the four walls with the door in the north one (from the
-keeper's path), the floor, the child's bed and desk, the two tie beams, the roof of each moment and the two windows of the south wall.
+keeper's path), the floor, the furniture that stops a body, the two tie beams, the roof of each moment and the window of the south wall.
 
 parts/headland.py cottage emits them as the cottage's collider; art/summit/cottage.py draws on them. The cottage is square to the island's axes: u runs east
 from its middle, v north from the outer face of its south wall; heights are over the sea.
@@ -45,15 +45,9 @@ def cottage_walls():
             cottage_box("plaster", "over door", d0, d1, D - WALL, D, FLOOR + C["door_h"], EAVE)]
 
 
-def child_furniture(moment):
-    """What stands in the room and stops the body (spec.COTTAGE, each u0, u1, v0, v1, top over the floor): the child's iron bed along the west wall,
-    and in A the wooden desk under the south wall's east window, a wardrobe in the north-east corner and a shelf on the west wall. In B both stand under the sky: the iron bed rusts and stands, the raw desk
-    has rotted to stubs. The supper table of the finds is a prop."""
-    out = []
-    for what in ("bed", "desk", "wardrobe", "shelf") if moment == "A" else ("bed",):
-        u0, u1, v0, v1, top = C[what]
-        out.append(cottage_box("wood", what, u0, u1, v0, v1, FLOOR, FLOOR + top))
-    return out
+def cottage_furniture():
+    """What stands in the room and stops the body (spec.COTTAGE, each u0, u1, v0, v1, top over the floor). The supper table of the finds is a prop."""
+    return [cottage_box("wood", what, *C[what][:4], FLOOR, FLOOR + C[what][4]) for what in ("bed", "shelf", "dresser", "stove")]
 
 
 def ties():
@@ -74,11 +68,5 @@ def cottage_roof(moment):
 
 
 def cottage_windows():
-    """The two windows of the south wall toward the sea: each (u of its middle, width, sill z, top z)."""
+    """The two lights of the window of the south wall toward the sea: each (u of its middle, width, sill z, top z)."""
     return [(u, C["win_w"], FLOOR + C["sill"], FLOOR + C["win_top"]) for u in C["windows"]]
-
-
-def slate():
-    """Sora's slate on the south wall, wiped clean: u0, u1, sill z, top z, on the wall's inner face."""
-    u0, u1, z0, z1 = C["slate"]
-    return u0, u1, FLOOR + z0, FLOOR + z1

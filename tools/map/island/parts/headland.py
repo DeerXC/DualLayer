@@ -1,6 +1,6 @@
 """Two places of the church headland and the summit (docs/DESIGN.md 7.14, 8.11):
 
-    the cottage     Nagi's home on the summit, a room that is walked: a door on the north side from the keeper's path, Sora's bed and desk; what is read in it is parts/home.py
+    the cottage     Nagi's home on the summit, a room that is walked: a door on the north side from the keeper's path, the table under the window, Sora's bed; what is read in it is parts/home.py
     the bell stair  a flight of steps that goes down from the cemetery path into a trench, a landing at its foot, and the fair's crates stacked across the back of a stone cellar
                     under a mound
 """
@@ -72,14 +72,14 @@ def cellar(mesh):
 
 def cottage(mesh):
     """The keeper's cottage as a room that is walked (docs/DESIGN.md 8.11, 7.2): its solids (solids/cottage.py: the footing, the walls with the door
-    on the north, the child's bed and desk, the roof) in the plan's colours, the tie beams and the two windows the plan paints. Under the
+    on the north, the furniture, the roof) in the plan's colours, the tie beams and the window the plan paints. Under the
     hand-made art (spec.ART summit pieces 'cottage') they are its collider and art/summit/cottage.py draws it."""
     col = PLASTER
     with mesh.part('plaster'):
         for b in CS.cottage_walls():
             emit_block(mesh, b, col)
     with mesh.part('wood'):
-        for b in CS.child_furniture('A'):
+        for b in CS.cottage_furniture():
             emit_furniture(mesh, b, tone(P['wood'], 0.8))
     rc = P['roof'][1]
     with mesh.part('roof'):
@@ -89,9 +89,6 @@ def cottage(mesh):
         for v in CS.ties():
             emit_block(mesh, CS.cottage_box('wood', 'tie', -CS.HALF, CS.HALF, v - spec.TIE / 2, v + spec.TIE / 2, CS.EAVE, CS.EAVE + spec.TIE),
                        tone(P['wood'], 0.7))
-    with mesh.part('plaster', False):                                                # the slate on the south wall
-        u0, u1, z0, z1 = CS.slate()
-        mesh.box((CS.cottage_x(0.5 * (u0 + u1)), CS.cottage_y(CS.WALL) + 0.03, 0.5 * (z0 + z1)), (u1 - u0, 0.06, z1 - z0), 0, (0.2, 0.22, 0.22))
     with mesh.part('glass', False):
         yy = CS.cottage_y(0.0) - 0.02
         for u, w, z0, z1 in CS.cottage_windows():

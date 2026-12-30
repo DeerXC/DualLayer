@@ -21,20 +21,21 @@ FIRST_FRAME_YAW = -0.937          # radians from north (the game's +z) toward ea
 FIRST_FRAME_PITCH = 0.37          # radians, looking up a little: the figure whole and the shaft of the lighthouse in the follow camera's 55 degrees at the start distance of 3 m (0.36 suited 4 m; 0.45 brought the whole tower in, but sank the camera behind the deck; docs/DESIGN.md 3.7)
 START_QUAY = (14.0, -23.0)         # the quay near the start, where the route solver begins
 
-COTTAGE = dict(c=(5.5, 8.5), w=6.0, d=4.6, wall=3.0, ties=(1.2, 3.2),   # the keeper's cottage on the summit; its walls' height, and its two tie beams (v from the south wall)
+COTTAGE = dict(c=(5.5, 8.5), w=6.0, d=4.6, wall=3.0, ties=(1.55, 3.05),   # the keeper's cottage on the summit; its walls' height, and its two tie beams (v from the south wall)
                thick=0.4, footing=1.2, door=(-0.7, 0.7), door_h=2.3,   # (island/solids/cottage.py; u east from its middle, v north from its south face, heights over its floor)
-               bed=(-2.5, -1.1, 0.6, 2.0, 0.45), desk=(1.5, 2.5, 0.6, 1.5, 0.75),   # the child's bed and desk: u0, u1, v0, v1, top
-               wardrobe=(2.05, 2.6, 2.6, 3.8, 2.0), shelf=(-2.6, -2.2, 2.5, 3.8, 1.5),   # A: a wardrobe as tall as the door, a shelf of books and toys (raw wood: gone in B)
+               bed=(-2.55, -1.5, 0.5, 2.45, 0.5), shelf=(-2.6, -2.28, 2.75, 3.75, 1.0),   # what stops the body in the room, each u0, u1, v0, v1, top: the bed on the west wall, the low shelf past its foot,
+               dresser=(2.12, 2.6, 2.05, 3.15, 0.9), stove=(2.04, 2.56, 3.42, 3.98, 0.8),   # the dresser and the stove on the east wall. The table is a find ('cottage table')
                over=0.4, rise=1.5, fallen=0.6,          # the roof: its overhang, the ridge's rise over the eave; in B the north slope's foot on the wall, over the eave
-               windows=(-1.5, 1.5), win_w=0.8, sill=1.0, win_top=2.1, slate=(-0.8, 0.8, 1.0, 2.0))   # the south windows; the slate between them
+               windows=(-0.04, 0.94), win_w=0.88, sill=0.95, win_top=2.15,      # the window over the table: two lights in the south wall with a post between them
+               dado=0.82, pegs=((-1.88, 1.62), (-1.52, 1.62), (-1.14, 1.12)))   # the painted foot of the walls; the pegs by the door (u, height over the floor), the last for a child
 # What tells of the family in that room (parts/home.py, DESIGN 8.11). `hooks`: the board of key hooks on the north wall beside the door: the first hook this far east of the door's middle, the `step` from hook to hook, their
 # `count`, how `high` over the floor; the top of the board `over` them, the height of the `board` and what it stands out past the end hooks (`margin`); the hook that is `empty` in every state (from 0; its bunch is only a trace, without a tag); the `bunches` (keys, the colour of the tag, size) and
 # how far before the wall the reader stands. `drawing`: Sora's over the bed: its lower left corner on the west wall (from the south wall, over the floor), the length of the `piece`s a line is drawn in, a factor on the lines'
 # `thick`ness, the place of the handle (off the wall, from the south wall). `note`: Teru's, on the table of the finds ('cottage table'): the place, the height of the table's cloth, its size, its turn (degrees). `supper`: the middle of that table, and the two places at it from there
 HOME = dict(hooks=dict(step=0.17, count=5, high=1.55, over=0.06, board=0.30, margin=0.10, empty=2, bunches=((2, 'green', 1.0), (1, '', 1.05), (3, '', 1.35), (2, 'ochre', 1.0), (1, '', 0.9)), stand=1.05, **{'from': 0.98}),
             drawing=dict(at=(0.36, 0.86), piece=0.045, thick=1.15, reader=(1.75, 1.0), seed=11),
-            note=dict(at=(5.74, 8.70), high=0.772, size=(0.15, 0.21), turn=-14.0),
-            supper=dict(at=(6.3, 9.0), father=(-0.36, -0.2), child=(0.0, 0.2)))
+            note=dict(at=(5.39, 7.45), high=0.772, size=(0.15, 0.21), turn=-14.0),
+            supper=dict(at=(5.95, 7.75), father=(-0.36, -0.2), child=(0.0, 0.2)))
 # The grammar of the prototype (DESIGN 6.9, 6.12; parts/procida.py). The houses of the quay row follow it as the style frame, before every house does. UNITS: metres.
 PROCIDA = dict(kinds=('house', 'warehouse'),
                reach=4.0,                    # a terrace is lots.clear_roofs' margin over the walkable ground within this: what a body that runs off an edge crosses, and a little
