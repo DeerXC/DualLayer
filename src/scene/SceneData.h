@@ -133,7 +133,7 @@ inline constexpr float kMatHalo =
     7.0f; ///< a soft glow round a lamp: a sphere added to the picture, its `glow` the strength (docs/DESIGN.md 6.3)
 inline constexpr float kMatHaloOver = 8.0f; ///< a halo that also covers what is behind it: the lighthouse, whose glow stands on the sky
 inline constexpr float kMatPane =
-    9.0f; ///< the panes of the lighthouse's lantern (DESIGN 7.13): a ring of clear glass, blended over what is behind it; its shine strength is how high its doors are
+    9.0f; ///< the panes of the lighthouse's lantern (DESIGN 7.13): a ring of clear glass, blended over what is behind it; its shine strength is how high its doors are, its glow over 1 how full of the lamp's light it is
 
 /// What a surface of the town is made of (docs/DESIGN.md 6.2): the shader paints each kind in its own way (shaders/paintwork.hlsli). KEEP IN SYNC:
 /// the order of its table PAINT_KINDS, PAINT_ROOF, PAINT_ROCK and PAINT_SCULPTED.

@@ -35,6 +35,8 @@ class LanternTest(unittest.TestCase):
         self.assertAlmostEqual(lamps_h("kPaneHead"), top + L["head"], places=3)
         self.assertAlmostEqual(lamps_h("kPaneFoot") + lamps_h("kPaneDoor"), top + L["door"], places=3)
         self.assertAlmostEqual(0.49 * lamps_h("kPaneAcross"), L["r"], delta=0.01)
+        self.assertAlmostEqual(lamps_h("kCrownFoot"), top + spec.LAMP["lens"][2] + 0.05, places=3)
+        self.assertAlmostEqual(lamps_h("kCrownHead"), top + spec.LAMP["crown"][2], places=3)
         self.assertEqual(L["posts"][0], -(L["posts"][-1] - 360.0))                       # a door is as wide on both sides of the east
 
 

@@ -1028,22 +1028,29 @@ void TestLantern()
     CHECK(tn::AddLantern(false, quay, table, 3, 32) == 3);
     CHECK(tn::AddGroundLamp({14.0f, 8.3f, -7.0f}, table, 3, 11) == 11 && tn::AddGroundLamp({}, table, 4, 11) == 4); // all of the father's lamp or nothing
     CHECK(table[3].position[1] - 0.5f * table[3].scale[1] == 8.3f && table[4].glow > 0.0f);                      // it stands on the ground, and its glass glows
-    CHECK(tn::AddLantern(true, gallery, table, 3, 32) == 3 + tn::kLanternBands);
-    CHECK(tn::AddLantern(true, quay, table, 3, 32) == 5 + tn::kLanternBands);
-    CHECK(table[3 + tn::kLanternBands + 1].checker == dl::scene::kMatHaloOver);
-    CHECK(tn::AddLantern(true, quay, table, 3, 4 + tn::kLanternBands) == 3);
+    constexpr int kLens = tn::kLanternBands + tn::kCrownRings;
+    // near and far the same lights; on the gallery the glow in the air is small and weak, from the quay it is wide
+    CHECK(tn::AddLantern(true, gallery, table, 3, 32) == 5 + kLens);
+    const dl::scene::SceneObject beside = table[4 + kLens];
+    CHECK(tn::AddLantern(true, quay, table, 3, 32) == 5 + kLens);
+    CHECK(beside.scale[0] < 0.6f * table[4 + kLens].scale[0] && beside.glow < 0.5f * table[4 + kLens].glow);
+    CHECK(table[6].glow > table[5].glow && table[5].glow > table[4].glow && table[4].glow > table[3].glow); // the lens is brightest in its middle
+    CHECK(table[3 + kLens + 1].checker == dl::scene::kMatHaloOver);
+    CHECK(tn::AddLantern(true, quay, table, 3, 4 + kLens) == 3);
     // in the storm of the ending: layers, each wider and weaker than the one before, and nothing that covers the sky
-    CHECK(tn::AddLantern(true, quay, table, 3, 32, true) == 4 + tn::kLanternBands + tn::kStormGlows);
-    CHECK(tn::AddLantern(true, quay, table, 3, 5 + tn::kLanternBands, true) == 3);
-    for (int k = 4 + tn::kLanternBands; k < 4 + tn::kLanternBands + tn::kStormGlows; ++k)
+    CHECK(tn::AddLantern(true, quay, table, 3, 32, true) == 4 + kLens + tn::kStormGlows);
+    CHECK(tn::AddLantern(true, quay, table, 3, 5 + kLens, true) == 3);
+    for (int k = 4 + kLens; k < 4 + kLens + tn::kStormGlows; ++k)
     {
         CHECK(table[k].checker == dl::scene::kMatHalo);
     }
 
     // the panes: there with the lamp dark or lit, from the parapet to a head over the doors, round the lens; a full table is left as it is
-    CHECK(tn::AddPanes(table, 3, 32) == 4 && tn::AddPanes(table, 3, 3) == 3);
+    CHECK(tn::AddPanes(true, gallery, table, 3, 32) == 4 && table[3].glow == 1.0f); // clear beside the lens
+    CHECK(tn::AddPanes(true, quay, table, 3, 32) == 4 && table[3].glow == 2.0f);    // full of light from the town
+    CHECK(tn::AddPanes(false, quay, table, 3, 32) == 4 && table[3].glow == 1.0f && tn::AddPanes(true, quay, table, 3, 3) == 3);
     CHECK(table[3].checker == dl::scene::kMatPane && dl::scene::IsHalo(table[3].checker));
-    CHECK(tn::kPaneFoot + tn::kPaneDoor < tn::kPaneHead && tn::kPaneAcross > tn::kLanternPane[0]);
+    CHECK(tn::kPaneFoot + tn::kPaneDoor < tn::kPaneHead);
 
     // the drawn lens: the glass of the art round the axis of the tower at the height of each band, inside the light and close under it
     const tn::TownData& t = Town();

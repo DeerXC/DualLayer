@@ -303,7 +303,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
     }
     m_gpu.models.SetMovingLamps(m_movingLamps);
     const LightingSettings& light = m_gpu.models.Lighting();
-    drawn = town::AddPanes(table, drawn, kDrawCapacity); // before the glow, which lies over it
+    drawn = town::AddPanes(lantern, eyeAt, table, drawn, kDrawCapacity); // before the glow, which lies over it
     drawn = town::AddLantern(lantern, eyeAt, table, drawn, kDrawCapacity, beam);
     if (fathers)
     {

@@ -193,7 +193,7 @@ float3 FogColour(float3 worldPos)
 // HaloScatter sums the light the air scatters along the ray up to the first surface, so a post, a wall or the traveller in front of
 // the lamp is never covered; `core` (knobs.y) metres more let the lamp's own glass and frame not hide its heart. It fades to 0 at the
 // sphere's rim, is added to the picture (that of the lighthouse also covers it, by its alpha), and lost in the fog like everything far away. knobs.w is its strength.
-#define HALO_COVER 3.0 // how fast a covering glow hides what is behind it: at a third of full strength it is all hidden. TUNE: at 6 a brown ring stands on the clear sky
+#define HALO_COVER 1.3 // how fast a covering glow hides what is behind it. TUNE: at 3 the sky was gone where the glow was still weak, and a brown ring stood round it
 float4 HaloPS(VSOut input)
 {
     const float3 centre = world[3].xyz;                // row vectors: the last row of the world matrix is the place
@@ -227,7 +227,11 @@ float4 HaloPS(VSOut input)
 // The panes of the lighthouse's lantern (scene/SceneData.h kMatPane, DESIGN 7.13): the glass of an upright ring, drawn on the back faces of the cylinder it
 // fills, with the depth of the picture at t4 as HaloPS has it. WHY worked out here: the ray of sight meets the ring twice, on its near and its far
 // side, and the far glass has to be laid down first; two roots of one quadratic equation give both in their order, with nothing to sort.
-// knobs.y: how high over the foot of the ring its two doors are open.
+// knobs.y: how high over the foot of the ring its two doors are open. knobs.w over 1: how full of the light of the lamp the panes are, brightest at the
+// height of the lens and weaker toward the dome.
+#define PANE_LAMP 0.93       // UNITS: metres over the foot of the ring: the middle of the lens
+#define PANE_LAMP_FALL 2.0   // UNITS: metres: how far over it the light in the glass falls to a third. TUNE
+#define PANE_LAMP_HOT 3.0    // how bright the glass full of light is there. TUNE
 float4 PanePS(VSOut input)
 {
     const float3 toEye = eye - world[3].xyz;
@@ -260,7 +264,10 @@ float4 PanePS(VSOut input)
         const float band = GlassBand(PANE_SLANT * at.y + atan2(at.z, at.x) * radius, 0.0, pixel * t);
         const float straight = lerp(PANE_MIRROR, PANE_MIRROR_BAND, band);
         const float share = lerp(straight, PANE_MIRROR_RIM, pow(1.0 - saturate(abs(dot(n, ray))), 5.0));
+        const float over = (at.y + halfHigh - PANE_LAMP) / PANE_LAMP_FALL;
+        const float full = saturate(input.knobs.w - 1.0) * exp(-over * over);
         glass = glass * (1.0 - share) + float4(shine * share, share);
+        glass = glass * (1.0 - full) + float4(input.tone.rgb * (lerp(0.8, PANE_LAMP_HOT, exp(-2.0 * over * over)) * full), full);
     }
     return glass * (1.0 - SceneFog(world[3].xyz));
 }
