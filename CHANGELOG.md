@@ -1046,8 +1046,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - In the evening a lantern hangs at the prop under the cracked lintel and one stands where Suzu practises (2026-12-30, DESIGN 10.2, `lintel.masons_lantern`, `stage.practice_light`).
 - The studio has the one red door of the quay (2026-12-30, DESIGN 10.2, `spec.QUAY_LOOK`).
 - No grass between the slabs of the market square after the storm (2026-12-30, DESIGN 6.13).
-- The rock near a way without slanting stripes or saw teeth at the edge of the light (2026-12-30, DESIGN 7.13, `art/rock/bake.py`, `SCULPTED_EDGE`).
-- The heaps of net on the quay show their meshes, a head rope and corks (2026-12-30, `art/harbour/kit.py` net_heap).
+- A terrace goes on as a slope of grass past the end of its wall (2026-12-30, DESIGN 7.13, `terraces.ease`).
 
 ## m1-models (done, 2026-11-17)
 

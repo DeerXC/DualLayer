@@ -3,6 +3,7 @@ a shaded foot, standing on the lower tread and holding the upper one. The height
 solid built over that step, so the body stands on its cap; a step over 1.35 m is a wall to it (DESIGN 7.4).
 
     plan           the pieces of wall: the lines of the steps (terrain.terrace), kept where the step is a ledge, no way or house has cut it and none is near
+    ease           the ground eased to a slope where a step goes on past the end of its wall
     near           the ground near the walls (what an olive keeps clear of)
     slide          the ground's vertices near a wall pulled in plan to its face or its back, so the step of the ground lies inside the wall
     terrace_walls  the walls as triangles
@@ -11,6 +12,7 @@ The numbers are land.TERRACE_WALL. The tiers of the capes (5 m, terrain.tiers) a
 """
 import numpy as np
 import shapely
+from scipy.ndimage import distance_transform_edt, gaussian_filter, maximum_filter, minimum_filter
 from shapely.geometry import LineString
 from shapely.ops import unary_union
 
@@ -69,6 +71,21 @@ def plan(t, blds):
             if b - a >= 2 and np.hypot(*np.diff(q, axis=0).T).sum() >= c['length']:
                 out.append(dict(p=q, top=top[a:b], low=low[a:b]))
     return out
+
+
+def ease(t, pieces):
+    """The ground t['Hc'] eased to a slope of grass where a step has no wall (beside a way or a house, or too short for one): past the end of its wall the step went on as a bare face a cell
+    wide. Smoothed over `ease` m within `ease_reach` m of the line of the step, fading over the outer half of it; the ways, the houses, the ground along a wall and any place where the
+    ground falls more than `ease_most` m (a cliff, the narrow terraces of the steep hillside) stay as they are."""
+    c, H = L.TERRACE_WALL, t['Hc']
+    walls = unary_union([LineString(pc['p']).buffer(c['ease_reach'], cap_style='flat') for pc in pieces + t['cut_walls']])
+    bare = unary_union([LineString(line) for line, _rise in t['steps']]).difference(walls)
+    away = distance_transform_edt(~shapely.contains_xy(bare.buffer(T.RES), T.GX, T.GY)) * T.RES
+    size = 2 * int(round(c['ease_reach'] / T.RES)) + 1
+    free = ~(t['kept'] | t['footprint'] | t['hole']) & t['land'] & ~shapely.contains_xy(walls, T.GX, T.GY)
+    free &= maximum_filter(H, size) - minimum_filter(H, size) <= c['ease_most']
+    share = np.clip(2.0 * (1.0 - away / c['ease_reach']), 0.0, 1.0) * free
+    H += share * (gaussian_filter(H, c['ease'] / T.RES) - H)
 
 
 def near(pieces, reach):

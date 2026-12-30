@@ -463,6 +463,8 @@ TERRACE_WALL = dict(front=0.3, back=0.3, batter=0.1, foot=0.3, shade=0.3, cap=0.
                     # the ground's vertices within `slide` m of a wall are pulled in plan to its face or its back, so the step of the ground lies inside the wall: the
                     # grid of 0.5 m puts the step anywhere within 0.71 m of the line (a cell's diagonal); on a level tread the pull changes no height that is seen
                     slide=0.75,
+                    # a step without a wall is a slope (terraces.ease): smoothed over `ease` m within `ease_reach` m of its line, where the ground falls no more than `ease_most` m
+                    ease=0.9, ease_reach=2.0, ease_most=2.2,
                     # the cap is of slabs about `slab` m long, laid up to `uneven` m out of line, their edges broken `chamfer` m wide, each in a tone between the two of `slab_tone`
                     slab=0.85, uneven=0.012, chamfer=0.022, slab_tone=(0.94, 1.05),
                     plant=0.8,                    # a plant stands at least this far from the line of a wall (parts/planting.py): clear of its face and its cap

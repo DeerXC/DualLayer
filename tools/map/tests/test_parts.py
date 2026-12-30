@@ -16,8 +16,8 @@ from shapely.ops import unary_union  # noqa: E402
 import kept  # noqa: E402
 from island import land, lots, spec, terrain, world  # noqa: E402
 from island.geo import spline  # noqa: E402
-from island.mesh import COLLIDER, Mesh  # noqa: E402
-from island.parts import aerial, blocks, boats, church, edges, favours, ferry, goods, harbour, home, lighthouse, lintel, looks, pieces as close, radio_room, scenes, sea_watch, stage, stalls, studio, wreck  # noqa: E402
+from island.mesh import COLLIDER, ROLE_ID, Mesh  # noqa: E402
+from island.parts import aerial, blocks, boats, church, edges, favours, ferry, goods, harbour, home, lighthouse, lintel, looks, pieces as close, radio_room, scenes, sea_watch, stage, stalls, studio, terraces, wreck  # noqa: E402
 from island.solids import church as CH, cottage, office, parts  # noqa: E402
 from island.solids.parts import Face  # noqa: E402
 
@@ -1127,6 +1127,22 @@ class StopTest(unittest.TestCase):
             reach = unary_union([MultiPoint(t[:, :2]).convex_hull for t in tri[body]]).buffer(0.02)
             self.assertTrue(all(reach.covers(Point(p)) for p in low[:, :2]), name)
             self.assertGreaterEqual(tri[body][:, :, 2].max(), spec.BLOCK, name)
+
+
+class TerraceEndTest(unittest.TestCase):
+    def test_a_step_is_a_slope_past_the_end_of_its_wall(self):
+        """A step of 1.5 m along y = 0 with a wall on its left half: past the wall no cell is steeper than 45 degrees, along the wall and on the ways nothing moves."""
+        step = np.where(terrain.GY > 0.0, 1.5, 0.0)
+        none = np.zeros(step.shape, bool)
+        kept_ground = (terrain.GX > 8.0) & (terrain.GX < 10.0)
+        t = dict(Hc=step.copy(), steps=[([(-12.0, 0.0), (12.0, 0.0)], 1.5)], cut_walls=[], kept=kept_ground, footprint=none, hole=none, land=~none)
+        terraces.ease(t, [dict(p=np.array([(-12.0, 0.0), (0.0, 0.0)]))])
+        rise = np.abs(np.diff(t["Hc"], axis=0)) / terrain.RES
+        past = (terrain.GX[0] > 0.5) & (terrain.GX[0] < 7.5)
+        near = np.abs(terrain.GY[1:, 0]) < 1.0
+        self.assertLess(rise[near][:, past].max(), 1.0)
+        still = ((terrain.GX > -11.5) & (terrain.GX < -0.5)) | kept_ground
+        np.testing.assert_array_equal(t["Hc"][still], step[still])
 
 
 class SceneTest(unittest.TestCase):

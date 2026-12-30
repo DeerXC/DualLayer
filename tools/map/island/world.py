@@ -60,6 +60,7 @@ def build_world():
     t['cut_walls'] = cutwalls.hold(t)                                         # the walls that hold the banks beside the ways, the ground fitted to them (DESIGN 7.13)
     setback.cut_back(t, blds)                                                 # room for the rock where a cliff stands close to a way (DESIGN 7.13)
     t['terrace_walls'] = terraces.plan(t, blds)                               # the walls of the terraces on their steps (DESIGN 7.13), and the ground's vertices
+    terraces.ease(t, t['terrace_walls'])                                      # a step goes on as a slope past the end of its wall
     t['slide'] = carve.way_slide(t, terraces.slide(t, t['terrace_walls'] + t['cut_walls']))         # pulled into them, and to the edges of the ways (ground.triangles)
     T.cut_terraces(t)
     t['floors'] = floors.lay_floors(t, blds)                                     # the flags and the grass of the courts (land.COURT_FLOORS)
