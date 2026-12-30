@@ -52,6 +52,7 @@ STAIR_KIND = dict(
                 spread=(0.2, 0.05, 0.35)),
     beacon=dict(tread='quay', edge='quay', riser='quay', worn=0.022, flag=(0.5, 0.75)),        # round the lighthouse, in the warm stone of its parapet
     timber=dict(tones=(0.86, 0.95, 1.0, 1.08), spread=(0.0, 0.0, 0.0), reach=0.0, rail_from=2),
+    keeperstair=dict(tones=(1.55, 1.65, 1.75, 1.85)),       # over its kind: timber bleached by sun and salt, the light way up between dark walls
     seastair=dict(tread='quay', edge='quay', riser='quay', riser_tone=1.0, tones=(1.02, 1.08, 1.12, 1.16)))       # over its kind: the pale stone of the quay, one bright way up from it        # (`rail_from`: the tread, from the foot, beside which its rails begin)
 # UNITS: metres: the walls beside a kind of stair: `thick` as the solid (edges.plan_stairs_walls), courses, which go with the coping, no stone at an open end thinner than `sliver`, the blocks' length, joint, the tone and the shade of the `mortar` in it, chamfer and how far they stand out, the share of `stone_b`; the coping: its slabs' length,
 # thickness, how far it stands out (`lip`) and lies over the wall's top (`seat`); the post at each end, `over` the wall's top, with `tufts` of grass at its foot, and `base`: how much wider, from and to, the stone at the foot of a post in the steps is, and how far it stands over the highest of them;
