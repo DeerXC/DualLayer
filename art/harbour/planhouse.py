@@ -119,8 +119,8 @@ def body(Mm, house, rng):
     return placed
 
 
-def door(b, Mm, u, z, w, h, wide=False):
-    """A door at the back of its hole: leaves of the trim (planks for a store), a frame of stone and a step."""
+def door(b, Mm, u, z, w, h, foot, wide=False):
+    """A door at the back of its hole: leaves of the trim (planks for a store), a frame of stone and a step, which goes down to `foot`, the lowest ground of the house."""
     rng = random.Random(int(u * 100) + int(z * 10))
     if wide:
         kit.plank_doors(b, Mm, Mm["door"], u - w / 2, u + w / 2, REVEAL + 0.12, z, z + h, rng)
@@ -132,7 +132,7 @@ def door(b, Mm, u, z, w, h, wide=False):
     for (u0, u1, z0, z1) in ((u - w / 2 - 0.16, u - w / 2, z, z + h + 0.16), (u + w / 2, u + w / 2 + 0.16, z, z + h + 0.16),
                              (u - w / 2, u + w / 2, z + h, z + h + 0.16)):
         b.box(Mm["stone"], u0, u1, -0.04, 0.0, z0, z1)
-    b.box(Mm["step"], u - w / 2 - 0.1, u + w / 2 + 0.1, -0.30, REVEAL + 0.12, z - 0.12, z + 0.02)
+    b.box(Mm["step"], u - w / 2 - 0.1, u + w / 2 + 0.1, -0.30, REVEAL + 0.12, min(z - 0.12, foot), z + 0.02)
 
 
 def eave_faces(house):
@@ -405,7 +405,7 @@ def build_house(house):
             state = None if not house.shutters else "shut" if (k + house.seed) % 5 == 3 else "open"
             window(b, Mm, u, z, w, h, state, rng, box=k in house.boxes)
         else:
-            door(b, Mm, u, z, w, h, wide=(kind == "store"))
+            door(b, Mm, u, z, w, h, house.foot, wide=(kind == "store"))
     for face, (_fm, length) in faces.items():
         doors = [(u - w / 2, u + w / 2, z, z + h) for f, kind, u, z, w, h in placed if f == face and kind != "window"]
         bands(builders[face], Mm, house, face, length, doors)
