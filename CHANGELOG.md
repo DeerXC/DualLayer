@@ -1093,6 +1093,9 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The sea gate has a leaf of planks in place of its grille and stands by the hour: open at noon, let down by two metres from the evening on, shut in the night of a mended aerial (2026-12-30, DESIGN 7.13, `spec.GATE_RAISED`).
 - One line of pennants over the bend of the lighthouse road; the lower one hung before the eye (2026-12-30, `data/washing.tsv`).
 - The coils of rope on the quay lie flat, and no crates stand behind the fish stall (2026-12-30, `goods.coil`, `spec.QUAY_THINGS`).
+- The wall under the look-out and the hill at the west end of the market square each in two steps with a bed of green between; the hollow under the court of the lighthouse filled, its parapet gone; the rock baked for them (2026-12-31, DESIGN 7.10, `land.CUT_WALL` placed, `land.HOLLOWS`).
+- The shades over the market square taken down again, the house at its end free (2026-12-31, DESIGN 7.10).
+- The wide doors of the boat store in a dark blue (2026-12-31, DESIGN 7.10, `art/harbour/look.py`).
 - Two shades of canvas over the way into the market square in the place of its four lines of pennants, and the bread stall 1 m farther in (2026-12-30, DESIGN 7.10, `spec.SHADES`).
 - The sea stair in pale treads between darker walls, without pennants across it, and a deep awning at the start of the quay (2026-12-30, DESIGN 7.10, `land.STAIR_KIND`, `art/harbour/look.py`).
 - The church square: a taller pine at its mouth, no pennants and no pole before the sea (2026-12-30, DESIGN 7.10).
