@@ -258,7 +258,7 @@ def hill_feet(mesh, t, blds, faces):
     solid = unary_union([b['poly'] for b in blds]).buffer(p['gap'] / 2, join_style='mitre').buffer(-p['gap'] / 2, join_style='mitre')
     backs = [dict(t=tuple(a['t']), c=tuple(a['o'] + a['n'] * a['depth'] / 2 + a['t'] * (a['sides'][1] - a['sides'][0]) / 2), front=tuple(-a['n']), w=a['gap'] + sum(a['sides']), d=a['depth'],
                   pad=blds[0]['pad']) for a in t['arches'] if a['kind'] != 'wall']                        # the houses over the lanes stand on the quay as their neighbours do
-    for b in [b for b in blds if not b.get('plinth')] + backs:
+    for b in [b for b in blds if not b.get('plinth') and b.get('tag') not in p['none']] + backs:
         segs = [list(seg) for seg in plinth_line(H, b, None)]
         kept = []
         for (w0, f0, w1, f1, g0, g1, *_rest) in segs:

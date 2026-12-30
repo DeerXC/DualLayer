@@ -1052,6 +1052,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - No thin posts, hanging pieces or torn patches left of the rock beside walls and ways (2026-12-30, DESIGN 7.13, `art/rock/field.py` waste, shreds).
 - The heaps of net on the quay show their meshes, a head rope and corks (2026-12-30, `art/harbour/kit.py` net_heap).
 - One wall holds the bank beside the keeper's stair, where a rock was wedged between two (2026-12-30, DESIGN 7.13, `land.CUT_WALL` placed).
+- No grass on the floor of the market hall, thin joints in the walls beside the stairs, a shuttered window in the arch of the east stair (2026-12-30, DESIGN 6.12, 7.13).
 
 ## m1-models (done, 2026-11-17)
 

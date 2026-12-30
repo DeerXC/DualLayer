@@ -116,6 +116,8 @@ def kinds(t):
         paint(unary_union([q for q, *_ in t['floors'][0] if court.contains(q)]).buffer(0.12), 'lane')
         mouth = spec.BEACON['paved']['mouth']
         paint(Polygon([beacon.tower_at(r, d, 0.0)[:2] for r, turn in ((spec.LIGHT['r0'], np.linspace(*mouth[:2], 7)), (mouth[2] - 1.0, np.linspace(*mouth[1::-1], 7))) for d in turn]), 'earth')
+    (hx, hy), hw, hd = spec.HALL['c'], spec.HALL['w'], spec.HALL['d']                    # the floor of the hall is the ground itself: grass and rock showed along the foot of its walls
+    paint(box(hx - hw / 2, hy - hd / 2, hx + hw / 2, hy + hd / 2), 'paving')
     if 'floors' in t:                                # the strips of grass at the houses of the courts
         paint(t['floors'][1], 'grass')
     if 'cliffs' in t:                                # the faces of the cliffs are drawn by this map (town): rock all over, whatever lies at their top

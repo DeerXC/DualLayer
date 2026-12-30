@@ -533,8 +533,8 @@ UNDER_HOUSE = dict(front=1.2, rim=0.75, sill=0.6, hump=0.3)
 # the wall not deeper than `flat` m behind the stone's back; `run` segments together or none, and none where the ground stays under `least` m over the floor; its top at least `over` m over the ground, its foot `sunk` m under the ground.
 PLINTH = dict(height=0.6, rise=0.6, slack=0.15, out=0.12, step=0.5, door=0.7, deep=2.5, rock_out=0.35, rock_batter=0.08, rock_max=1.0,
               ledge=1.12, foot=0.92, way=0.32,
-              before=0.05, flat=0.07, sunk=0.3, run=5, over=0.5, least=1.5, gap=0.6)
-# and none in a gap between two houses narrower than `gap` m
+              before=0.05, flat=0.07, sunk=0.3, run=5, over=0.5, least=1.5, gap=0.6, none=('shed3',))
+# and none in a gap between two houses narrower than `gap` m, nor at the houses `none`, by their tag: beside the east stair it stood as a square of masonry on the plaster, over the wall of the stair
 # where a lane crosses a flight that climbs on through it: beside the flight the lane falls to the treads over `ease` m (carve.ease_crossings)
 CROSSING = [dict(flight='seastair', lane='lowlane', ease=1.5)]
 # where a way passes a house closer than that margin, the cut dug a slot between the way's edge and the wall, metres under the way; ground within `way` m of the edge
