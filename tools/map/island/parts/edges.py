@@ -25,8 +25,35 @@ def grave_wall_plan():
     return Polygon([tuple(c + u + n), tuple(c + u - n), tuple(c - u - n), tuple(c - u + n)])
 
 
+def grave(mesh, x, y, z, turn, kind):
+    """A grave of spec.GRAVES on the ground at z: a stone with a round head, or a low cross, on a foot; before one that is visited (`+`) a jar of flowers. Its block stops a body."""
+    wide, thick, high, sunk = spec.GRAVES['size']
+    at, stone = G.At(mesh, (x, y, z), turn), tone(P['stone'], 1.05)
+    with mesh.part('stone'), mesh.collider():
+        mesh.box((x, y, z + 0.5 * high), (wide, 2 * thick, high), turn, stone)
+    at.box('stone', -0.62 * wide, 0.62 * wide, -thick, thick, -sunk, 0.12, tone(stone, 0.9))
+    if kind[0] == 'x':
+        at.box('stone', -0.09, 0.09, -0.45 * thick, 0.45 * thick, 0.12, high, stone)
+        at.box('stone', -0.42 * wide, 0.42 * wide, -0.45 * thick, 0.45 * thick, 0.60 * high, 0.60 * high + 0.18, stone)
+    else:
+        r, v = 0.5 * wide, 0.5 * thick
+        spring = high - r
+        at.box('stone', -r, r, -v, v, 0.12, spring, stone)
+        head = [(r * math.cos(a), spring + r * math.sin(a)) for a in np.linspace(0.0, math.pi, 11)]
+        for (u0, w0), (u1, w1) in zip(head, head[1:]):
+            at.quad('stone', (0.0, -v, spring), (u0, -v, w0), (u1, -v, w1), (0.0, -v, spring), stone)
+            at.quad('stone', (0.0, v, spring), (u1, v, w1), (u0, v, w0), (0.0, v, spring), stone)
+            at.quad('stone', (u0, -v, w0), (u0, v, w0), (u1, v, w1), (u1, -v, w1), stone)
+    if kind.endswith('+'):
+        for s in (-1, 1):                                                                 # on the side of the path
+            at.lathe('stone', 0.3 * wide * s, thick + 0.12, ((0.045, 0.0), (0.055, 0.14), (0.0, 0.14)), (0.72, 0.42, 0.30), n=10)
+            for k in range(7):
+                a = 2.4 * k
+                at.ball('flower', 0.3 * wide * s + 0.055 * math.cos(a), thick + 0.12 + 0.055 * math.sin(a), 0.21 + 0.03 * (k % 3), (0.045, 0.045, 0.04), (0.93, 0.52, 0.60) if k % 2 else (0.96, 0.93, 0.86), n=6)
+
+
 def cemetery(mesh, H, rng, t):
-    """A low wall round the graves, in short pieces that follow the ground and stop at the cliff; sixteen headstones; the piece at the turn of the path that holds the
+    """A low wall round the graves, in short pieces that follow the ground and stop at the cliff; the headstones (spec.GRAVES); the piece at the turn of the path that holds the
     grave candles, its top over the path (the path's height at its nearest point), its foot under the lower of the path and the ground."""
     wall = tuple(np.array(P['stone']) * 0.95)
     c = spec.CHURCH                                                                   # the line of the east side runs through the church: no piece stands in the nave
@@ -48,12 +75,8 @@ def cemetery(mesh, H, rng, t):
                 if free[k] and ((k and free[k - 1]) or (k + 1 < n and free[k + 1])):
                     mesh.box((x, y, T.height_at(H, x, y) + 0.5), (1.55, 0.5, 1.3), math.atan2(y1 - y0, x1 - x0), wall)
     with mesh.part('stone'):
-        for k in range(16):
-            x = -61 + (k % 4) * 2.6 + rng.uniform(-0.3, 0.3); y = 1.5 + (k // 4) * 2.6 + rng.uniform(-0.3, 0.3)
-            hs = spec.HEADSTONE                                                       # a headstone stands in the ground under both its ends: none where
-            ends = [float(T.surface(H, x + sg * hs['size'][0] / 2, y)) for sg in (-1, 1)]   # the ground falls away under it (one hung over the cliff)
-            if on_land(x, y) and abs(ends[0] - ends[1]) <= hs['steep']:
-                mesh.box((x, y, min(ends) + hs['size'][2] / 2 - hs['sunk']), hs['size'], 0, tuple(np.array(P['stone']) * 1.05))
+        for x, y, turn, kind in spec.GRAVES['at']:
+            grave(mesh, x, y, min(float(T.surface(H, x + s * spec.GRAVES['size'][0] / 2, y)) for s in (-1, 1)), math.radians(turn), kind)
         g = spec.GRAVE_WALL
         path = next(w for w in t['ways'] if w['id'] == 'cemetery')
         pz = float(path['z'][int(np.argmin(np.hypot(*(np.asarray(path['p']) - g['c']).T)))])
