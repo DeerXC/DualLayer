@@ -143,6 +143,9 @@ def ferry_art():
 HALF, UP, DOWN = dlt.EVENING | dlt.FESTIVAL | dlt.SAIL_HALF, dlt.FESTIVAL | dlt.SAIL_UP, dlt.INTACT | dlt.SAIL_DOWN      # the looks of the sail, each in the states that show it (src/scene/SceneData.h SailIn)
 
 
+STILL = (0.0,) * 5                                  # of the everyday swell nothing: people stand and sit on the stage and in the boats of its public
+
+
 def of_the_stage(out, mats, put):
     """The stage of the festival (parts/stage.py) before the storm: its boats and the public's, each a run of polygons that rides the surge as one body, and the lanterns. `put`: of_the_night."""
     def shining(lights, states, on_stage=False):
@@ -192,7 +195,7 @@ def of_the_stage(out, mats, put):
         stage.rigging(m, look)
         put(m, states, on_stage=True)
     shining(stage.lit_sail(), UP, on_stage=True)
-    out.afloat.append((*stage.middle(), first, out.triangle_count() - first))
+    out.afloat.append((*stage.middle(), first, out.triangle_count() - first, *STILL))
     for k in range(len(spec.STAGE_PUBLIC["boats"])):
         first = out.triangle_count()
         m = M.Mesh()
@@ -206,7 +209,7 @@ def of_the_stage(out, mats, put):
         lit.hangs, m.hangs = [], []                          # the boat's own rolling swings them enough, and a vertex carries one of the two
         put(m, UP)
         shining([(tuple(spec.STAGE_PUBLIC["glow"] * c for c in stage.LANTERN), False, lit)], UP)
-        out.afloat.append((*stage.public_place(k)[0], first, out.triangle_count() - first))
+        out.afloat.append((*stage.public_place(k)[0], first, out.triangle_count() - first, *STILL))
 
 
 def of_the_night(out, mats, t, by_moment):
@@ -224,12 +227,11 @@ def of_the_night(out, mats, t, by_moment):
         out.add_triangles(tris, np.broadcast_to(np.asarray(states, np.uint8), len(V))[kept], kinds[kept], mats.many(role, C)[kept])
         return kept
     for make, states in ((church.nave_shelter, dlt.STORM), (studio.mud_line, dlt.STORM), (home.pale_trace, dlt.INTACT),
-                         (harbour.fair_ropes, dlt.INTACT | dlt.NIGHT_MENDED), (wreck.sail, dlt.NIGHT_BROKEN),
                          (functools.partial(lintel.propped_lintel, t=t), dlt.INTACT), (stage.solids, dlt.INTACT), (stage.ashore, dlt.INTACT), (stage.quay_benches, dlt.INTACT), (stage.made_ready, HALF), (stage.broken, dlt.STORM), (fish_shop.awning_whole, dlt.INTACT)):
         m = M.Mesh()
         make(m)
         put(m, states)
-    for make, states in ((harbour.berthed, dlt.NIGHT_MENDED), (wreck.boat, dlt.NIGHT_BROKEN), (stage.lost_hulls, dlt.STORM), (stage.washed_up, dlt.STORM)):
+    for make, states in ((stage.thrown_hull, dlt.STORM), (stage.washed_up, dlt.STORM)):
         m = M.Mesh()
         make(m)
         put(m, states, drawn_kind=dlt.SHELL)
@@ -239,16 +241,23 @@ def of_the_night(out, mats, t, by_moment):
         put(m, states)
     for moment, m in by_moment.items():
         put(m, states_of(moment), dlt.SOLID)
-    m, runs = M.Mesh(), []
-    for boat, nightly in harbour.day_boats():                              # each a run of polygons of its own: it rides the surge of the opening as one body
-        start = len(m.V)
-        harbour.float_all(m, [boat])
-        runs.append((boat, dlt.INTACT | (dlt.NIGHT_MENDED if nightly else 0), len(m.V) - start))
-    first = out.triangle_count()
-    kept = put(m, np.concatenate([np.full(n, states, np.uint8) for _boat, states, n in runs]), drawn_kind=dlt.SHELL)
-    ends = np.cumsum(kept)[np.cumsum([n for _boat, _states, n in runs]) - 1]
-    for (boat, _states, _n), a, b in zip(runs, [0, *ends[:-1]], ends):
-        out.afloat.append((boat[1], boat[2], first + int(a), int(b - a)))
+
+    def afloat(make, states, x, y, share, rope=(0.0,) * 4, **how):
+        """What `make` builds as a run of polygons of its own, which rides the water as one body with its middle at (x, y); `rope`: x, y of its end on the stone and of its end on that body."""
+        m, first = M.Mesh(), out.triangle_count()
+        make(m)
+        put(m, states, **how)
+        out.afloat.append((x, y, first, out.triangle_count() - first, share, *map(float, rope)))
+    nights = [(boat, dlt.INTACT | (dlt.NIGHT_MENDED if nightly else 0)) for boat, nightly in harbour.day_boats()] + [(boat, dlt.NIGHT_MENDED) for boat in harbour.berths()]
+    for boat, states in nights:
+        afloat(functools.partial(harbour.float_all, boats=[boat]), states, *boat[1:3], harbour.swell(boat[0]), drawn_kind=dlt.SHELL)
+    for ropes, states in ((harbour.fair_ropes(), dlt.INTACT | dlt.NIGHT_MENDED), (harbour.berth_ropes(), dlt.NIGHT_MENDED)):
+        for boat, stone, end, make in ropes:
+            afloat(make, states, *boat[1:3], harbour.swell(boat[0]), (*stone[:2], *end[:2]))
+    for make, kind in ((wreck.boat, dlt.SHELL), (wreck.sail, dlt.OVERLAY)):
+        afloat(make, dlt.NIGHT_BROKEN, *spec.WRECK['at'][:2], spec.WRECK['swell'], drawn_kind=kind)
+    for make, hull, x, y, share in stage.adrift():
+        afloat(make, dlt.STORM, x, y, share, drawn_kind=dlt.SHELL if hull else dlt.OVERLAY)
     of_the_stage(out, mats, put)
     for part, colour in enumerate(church.FLAME):                           # a flame's own colours: in the one accent of what shines it was lost on a wall that a candle lights
         V = to_game(church.nave_flames(part).arrays()[0])

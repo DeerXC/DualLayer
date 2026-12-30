@@ -50,6 +50,14 @@ static_assert(sizeof(BatchVertex) == 80, "the batched input layout (render/Model
 // the place of `uv`, which a polygon has no other use for, x moved by kRidesFrom so that it is told from a place in the
 // map and from "none". KEEP IN SYNC: SURGE_RIDES_FROM there.
 inline constexpr float kRidesFrom = -1000.0f;
+inline constexpr float kRideSteps = 32.0f; ///< the swell takes a vertex in so many steps, each kRidesFrom more. KEEP IN SYNC: SURGE_STEPS there
+
+/// uv.x of a vertex of the boat whose middle has this x, which takes `share` (0 .. 1) of the swell.
+inline float RideAt(float x, float share)
+{
+    return kRidesFrom * (1.0f + std::floor(share * kRideSteps + 0.5f)) + x;
+}
+
 inline constexpr float kRideHigh = 4.5f;  ///< UNITS: metres: a boat rises less than this (test_style.cpp TestSurge) ...
 inline constexpr float kRideAside = 4.0f; ///< ... and no point of it, the head of the stage's mast last, moves farther to a side
 

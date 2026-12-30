@@ -551,7 +551,9 @@ bool TownData::ParseAfloat(R& r)
     for (std::uint32_t i = 0; ok && i < n; ++i)
     {
         Afloat a;
-        ok = r.F32(a.x) && r.F32(a.z) && r.U32(a.first) && r.U32(a.count) && std::isfinite(a.x) && std::isfinite(a.z) &&
+        ok = r.F32(a.x) && r.F32(a.z) && r.U32(a.first) && r.U32(a.count) && r.F32(a.share) && r.Floats(a.from, 2) && r.Floats(a.to, 2) &&
+             std::fabs(a.x) < 0.5f * std::fabs(kRidesFrom) && std::isfinite(a.z) && a.share >= 0.0f && a.share <= 1.0f && std::isfinite(a.from[0]) &&
+             std::isfinite(a.from[1]) && std::isfinite(a.to[0]) && std::isfinite(a.to[1]) &&
              a.first <= polygons.size() && a.count <= polygons.size() - a.first;
         afloat.push_back(a);
     }

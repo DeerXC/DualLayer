@@ -31,6 +31,8 @@
 #include "render/MeshData.h"
 #include "render/Planes.h"
 #include "render/SeaEnergy.h"
+#include "scene/BeatPlaces.h"
+#include "scene/Swell.h"
 #include "scene/TownEffects.h"
 
 #include <algorithm>
@@ -1317,30 +1319,72 @@ void TestSurge()
                 static_cast<double>(lifted), static_cast<double>(thrown), static_cast<double>(leaned));
     CHECK(lifted > SURGE_RISE && lifted < dl::kRideHigh - 0.3f && thrown < 0.35f);
     CHECK(leaned > 0.2f && leaned <= SURGE_LEAN + 1.0e-4f);
+    // the share of it in uv.x of a vertex, beside the middle of the boat
+    for (const float share : {0.0f, 0.5f, 1.0f})
+    {
+        const float2 held = RideShare(dl::RideAt(-16.4f, share));
+        CHECK(Near(held.x, -16.4f, 0.01f) && held.y == share);
+    }
     // the everyday swell: the boats at their moorings heave and roll a little, under 9 degrees also in the storm; the three of the stage
-    // and its public (tools/map/island/spec.py STAGE, STAGE_PUBLIC), on which people stand and sit, never move
+    // and its public (tools/map/island/spec.py STAGE, STAGE_PUBLIC), on which people stand and sit, never move; the two at the pier take half
     int still = 0;
     int tied = 0;
     float rolls = 1.0f;
     float most = 0.0f;
     for (const dl::town::Afloat& boat : ShippedTown()->afloat)
     {
+        if (boat.Rope())
+        {
+            continue;
+        }
         float own = 0.0f;
         float storm = 0.0f;
         for (int k = 0; k < 600; ++k)
         {
             const float t = 0.1f * static_cast<float>(k);
-            const float3 calm = SwellRide(boat.x, boat.z, t, float3(0.05f, 24.0f, 0.35f));
-            const float3 rough = SwellRide(boat.x, boat.z, t, float3(0.15f, 32.0f, 0.61f));
+            const float3 calm = boat.share * SwellRide(boat.x, boat.z, t, float3(0.05f, 24.0f, 0.35f));
+            const float3 rough = boat.share * SwellRide(boat.x, boat.z, t, float3(0.15f, 32.0f, 0.61f));
             own = std::max(own, std::hypot(calm.y, calm.z));
             storm = std::max(storm, std::hypot(rough.y, rough.z));
         }
         still += own == 0.0f ? 1 : 0;
-        tied += own > 0.0f && own < 0.015f ? 1 : 0; // the two at the pier, whose ropes stand still
-        rolls = own < 0.015f ? rolls : std::min(rolls, own);
+        tied += boat.share == 0.5f && (ShippedTown()->polygons[boat.first].states & dl::scene::kFestival) != 0 ? 1 : 0; // those of the day
+        rolls = boat.share < 1.0f ? rolls : std::min(rolls, own);
         most = std::max(most, storm);
     }
     std::printf("  the swell leans a boat by a slope of %.3f at least, %.3f at most in the storm\n", static_cast<double>(rolls), static_cast<double>(most));
+    // the lamps of the boats called back: each on a boat of the storm night, and carried by the CPU as the shader carries its mast
+    dl::beats::BeatPlaces places;
+    std::string error;
+    CHECK(places.Load("data/ending.tsv", error));
+    float apart = 0.0f;
+    float swings = 0.0f;
+    for (int i = 1; i <= 4; ++i)
+    {
+        const dl::beats::Standing* lamp = places.FindStand("boat_lamp_" + std::to_string(i));
+        const dl::town::Afloat* boat = lamp != nullptr ? dl::town::MooredNear(ShippedTown()->afloat, lamp->feet.x, lamp->feet.z) : nullptr;
+        CHECK(boat != nullptr);
+        if (boat == nullptr)
+        {
+            continue;
+        }
+        CHECK(ShippedTown()->polygons[boat->first].states == dl::scene::StateBit(dl::scene::kNightMended));
+        for (int k = 0; k < 200; ++k)
+        {
+            const float t = 17.0f * static_cast<float>(k); // to the end of the hour of the clock
+            const dl::Vec3 p = lamp->feet;
+            const float3 rise = SwellRide(boat->x, boat->z, t, float3(0.15f, 32.0f, 0.61f));
+            const float3 up = normalize(float3(-rise.y, 1.0f, -rise.z));
+            const float3 axis(up.z, 0.0f, -up.x);
+            const float3 once = cross(axis, float3(p.x - boat->x, p.y, p.z - boat->z));
+            const float3 at = float3(p.x, p.y + rise.x, p.z) + once + cross(axis, once) * (1.0f / (1.0f + up.y));
+            const dl::Vec3 q = dl::town::OnTheSwell(p, *boat, t, {0.15f, 32.0f, 0.61f});
+            apart = std::max(apart, length(at - float3(q.x, q.y, q.z)));
+            swings = std::max(swings, std::hypot(q.x - p.x, q.y - p.y, q.z - p.z));
+        }
+    }
+    std::printf("  a lamp on a mast moves by %.2f m at most, %.4f m from where the shader has the mast\n", static_cast<double>(swings), static_cast<double>(apart));
+    CHECK(apart < 0.002f && swings > 0.2f && swings < 0.8f);
     CHECK(still == 3 && tied == 2 && rolls > 0.03f && most < 0.16f);
 }
 

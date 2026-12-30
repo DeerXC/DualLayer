@@ -1259,28 +1259,36 @@ void TestMirrored()
 void TestAfloat()
 {
     const town::TownData& t = Town();
-    CHECK(t.afloat.size() == 12 + 1 + 2); // the harbour's boats, the stage, the boats of its public
+    // the harbour's boats and those called back in the storm night, their ropes, the wreck and its sail, what is adrift in that night, the stage and the boats of its public
+    CHECK(t.afloat.size() == 12 + 4 + 4 + 8 + 2 + 9 + 1 + 2);
+    int ropes = 0;
+    int still = 0;
+    const town::Afloat* stage = nullptr;
     std::size_t sides = 0; // the corners of the triangles of the boats: a shell's from one side, any other's from both
     std::size_t shells = 0;
     float nearest = 1.0e9f;
     float farthest = 0.0f;
     for (const town::Afloat& a : t.afloat)
     {
-        CHECK(a.count > 300);
+        ropes += a.Rope() ? 1 : 0;
+        still += a.share == 0.0f ? 1 : 0;
+        stage = stage == nullptr && a.share == 0.0f ? &a : stage;
+        CHECK(a.count >= 6);
+        CHECK(!a.Rope() || (a.ShareAt(a.from[0], a.from[1]) == 0.0f && a.ShareAt(a.to[0], a.to[1]) == a.share && a.share > 0.0f)); // held by the stone, going with the boat
+        CHECK(a.Rope() || a.ShareAt(a.x + 3.0f, a.z) == a.share);
         for (std::uint32_t i = a.first; i < a.first + a.count; ++i)
         {
             const town::Polygon& p = t.polygons[i];
-            const bool sail = dl::scene::SailOf(p.states) != 0u; // a look of the sail rides with its boat
-            CHECK((sail || (p.states & dl::scene::kFestival) != 0) && p.states != dl::scene::kAllStates);
+            CHECK(p.states != dl::scene::kAllStates);
             const bool shell = p.kind == town::Kind::Shell;
-            CHECK(shell || p.kind == town::Kind::Overlay);
+            CHECK(shell || p.kind == town::Kind::Overlay || p.kind == town::Kind::Collider); // (the wreck stops a foot, which its stir does not reach)
             sides += (shell ? 3u : 6u) * (p.count - 2u);
             shells += shell ? 1u : 0u;
             for (int k = 0; k < p.count; ++k)
             {
                 const Vec3& v = t.vertices[p.first + static_cast<std::uint32_t>(k)];
                 farthest = std::max(farthest, std::hypot(v.x - a.x, v.z - a.z));
-                nearest = std::min(nearest, t.shore.MetresAt(v.x, v.z));
+                nearest = a.Rope() || a.share < 0.5f ? nearest : std::min(nearest, t.shore.MetresAt(v.x, v.z)); // a rope comes ashore, and a wreck lies against the mole
             }
         }
     }
@@ -1288,7 +1296,8 @@ void TestAfloat()
                 t.afloat.size(), static_cast<double>(farthest),
                 static_cast<double>(nearest));
     CHECK(farthest < 7.5f && nearest > 0.1f); // the stage reaches farthest and lies nearest the stone
-    CHECK(shells > 12u * 3000u);
+    CHECK(shells > 16u * 3000u);
+    CHECK(ropes == 12 && still == 3 && stage != nullptr);
     std::size_t riding = 0;
     for (const int state : {town::TownData::kBase, dl::scene::kStateFestival})
     {
@@ -1317,7 +1326,7 @@ void TestAfloat()
     {
         const town::Afloat* boat = t.BoatAt(f.feet.x, f.feet.z);
         CHECK((boat != nullptr) == (f.with == "afloat" || f.with == "stage" || f.with == "player"));
-        CHECK(boat == nullptr || (boat == &t.afloat[12]) == (f.with == "stage" || f.with == "player"));
+        CHECK(boat == nullptr || (boat == stage) == (f.with == "stage" || f.with == "player"));
         aboard += boat != nullptr ? 1 : 0;
     }
     CHECK(aboard == 5);

@@ -627,13 +627,13 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p) const
     BatchVertex look = LookOf(m, Painted(m.name), params);
     scene::Paint paint = p.kind == Kind::Terrain ? scene::Paint::None : PaintOf(m);
     const std::uint32_t at = static_cast<std::uint32_t>(&p - polygons.data());
+    const Afloat* rides = nullptr;
     for (const Afloat& a : afloat)
     {
         // a boat: no polygon takes the occlusion map, so its place there says which water lifts it
         if (at >= a.first && at - a.first < a.count)
         {
-            look.uv[0] = kRidesFrom + a.x;
-            look.uv[1] = a.z;
+            rides = &a;
             paint = scene::Paint::None; // the paint stands still in the world: it would slide over a boat that is lifted
         }
     }
@@ -687,6 +687,12 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p) const
         };
         AddSide(mesh, p, n, true, painted(n));
         AddSide(mesh, p, back, false, painted(back));
+    }
+    for (std::size_t i = made; rides != nullptr && i < mesh.vertices.size(); ++i)
+    {
+        BatchVertex& v = mesh.vertices[i];
+        v.uv[0] = RideAt(rides->x, rides->ShareAt(v.position[0], v.position[2]));
+        v.uv[1] = rides->z;
     }
     for (std::size_t i = made; swings && i < mesh.vertices.size(); ++i) // three corners a side
     {

@@ -17,7 +17,7 @@
 namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 38;
+inline constexpr std::uint32_t kVersion = 39;
 /// The occlusion map of the art meshes (tools/map/dlt.py ART_MAP), written beside the town file by the map tool.
 inline constexpr char kArtMap[] = "data/town_ao.dds";
 /// The maps of the sculpted rock (art/rock/bake.py bakes them): its normals in the frame of the texture; its paint and the sky it sees. An art mesh of the
@@ -49,13 +49,28 @@ struct Material
 };
 
 /// A boat that rides the surge of the opening (version 32; shaders/surge.hlsli SurgeRide): the middle of its waterline
-/// and the polygons it is made of, `count` from `first` on.
+/// and the polygons it is made of, `count` from `first` on; since version 39 also how much of the everyday swell moves it, and the ropes of a
+/// boat, each a run of its own.
 struct Afloat
 {
     float x = 0.0f;
     float z = 0.0f;
     std::uint32_t first = 0;
     std::uint32_t count = 0;
+    float share = 0.0f;  ///< 0: still (the stage), 1: all of the swell (shaders/surge.hlsli SwellRide)
+    float from[2] = {}; ///< UNITS: metres: a rope's end on the stone (x, z), which stands still ...
+    float to[2] = {};   ///< ... and its end on the boat; both the same: a boat
+
+    bool Rope() const { return from[0] != to[0] || from[1] != to[1]; }
+
+    /// The share of the swell at (px, pz): the boat's own, on a rope growing from none on the stone.
+    float ShareAt(float px, float pz) const
+    {
+        const float dx = to[0] - from[0];
+        const float dz = to[1] - from[1];
+        const float along = Rope() ? ((px - from[0]) * dx + (pz - from[1]) * dz) / (dx * dx + dz * dz) : 1.0f;
+        return share * (along < 0.0f ? 0.0f : along > 1.0f ? 1.0f : along);
+    }
 };
 
 /// A triangle that hangs in the wind (version 36; shaders/hanging.hlsli HangMove): how, the way it faces, and how far its corners are from what holds it.

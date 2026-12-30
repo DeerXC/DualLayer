@@ -257,8 +257,9 @@ bool RideSurge(float2 ride, inout float3 position, inout float3 normal)
     const bool boat = ride.x < 0.5 * SURGE_RIDES_FROM;
     if (boat)
     {
-        const float2 middle = float2(ride.x - SURGE_RIDES_FROM, ride.y);
-        const float3 rise = SurgeRide(middle.x, middle.y, seaEnergy.z) + SwellRide(middle.x, middle.y, time, seaParams.yzw);
+        const float2 held = RideShare(ride.x);
+        const float2 middle = float2(held.x, ride.y);
+        const float3 rise = SurgeRide(middle.x, middle.y, seaEnergy.z) + held.y * SwellRide(middle.x, middle.y, time, seaParams.yzw);
         const float3 up = normalize(float3(-rise.y, 1.0, -rise.z));
         // (0, 1, 0) x up: v + axis x v + axis x (axis x v) / (1 + up.y) turns the one onto the other
         const float3 axis = float3(up.z, 0.0, -up.x);

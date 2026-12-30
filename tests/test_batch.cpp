@@ -134,7 +134,7 @@ void TestShape()
     AddTriangle(m, 0.0f, 0.0f);
     for (std::size_t i = 6; i < 9; ++i)
     {
-        m.vertices[i].uv[0] = dl::kRidesFrom + 2.0f;
+        m.vertices[i].uv[0] = dl::RideAt(2.0f, 0.0f);
         m.vertices[i].uv[1] = 3.0f;
     }
     AddTriangle(m, 0.0f, 0.0f);

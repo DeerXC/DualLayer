@@ -614,6 +614,9 @@ class StageTest(unittest.TestCase):
         m = Mesh()
         stage.broken(m)
         stage.washed_up(m)
+        for make, hull, _x, _y, _share in stage.adrift():
+            if not hull:
+                make(m)
         V = m.arrays()[0].reshape(-1, 3)
         plan = [Point(*p[:2]) for p in V[V[:, 2] > 0.3]]
         view = LineString([(4.0, -28.3), (-9.0, -33.5)]).buffer(1.2)

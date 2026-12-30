@@ -1,6 +1,7 @@
 """The harbour: the pier, the gangway to the mole, the bollards, the slipway and its crane, the mole, the boats, the lamps of the quay and the lights of the
 town; the sea gate; the harbour office and the lock keeper's hut, the two rooms of the harbour that are walked (docs/DESIGN.md 8.8).
 """
+import functools
 import math
 import numpy as np
 
@@ -252,19 +253,21 @@ def day_boats():
     return [(boat, boat[0] not in spec.BERTHS) for boat in day_spots(range(len(BOAT_SPOTS) + len(spec.FAIR_BOATS)))]
 
 
-def fair_ropes(mesh):
-    """The ropes of the fair's boats, tied to the heads of the pier's piles."""
-    for boat in day_spots(FAIR):
-        for pile, line, end in pier_moorings(*boat):
-            tie(mesh, pile, PILE_TURN, line, end, spec.ROPE['slack'])
+def fair_ropes():
+    """The ropes of the fair's boats, tied to the heads of the pier's piles: (the boat, where the rope leaves what stands, where it meets the boat, what builds it)."""
+    return [(boat, line[0], line[-1], functools.partial(tie, post=pile, radius=PILE_TURN, line=line, end=end, sag=spec.ROPE['slack']))
+            for boat in day_spots(FAIR) for pile, line, end in pier_moorings(*boat)]
 
 
-def berthed(mesh):
-    """The boats of spec.BERTHS in the storm night, called back in time: along the quay, each held by two ropes."""
-    float_all(mesh, berths())
-    for boat in berths():
-        for post, line, end in zip(spec.BERTHS[boat[0]][2:], moorings(*boat), cleats(*boat[1:])):
-            tie(mesh, (post, yf(post) + 0.7, line[0][2]), spec.ROPE['round'], line, end, spec.ROPE['sag'])
+def berth_ropes():
+    """The ropes of the boats that were called back in time (spec.BERTHS), two for each, as fair_ropes: what lies on the quay lies still, up to the edge of the coping."""
+    return [(boat, line[-2], line[-1], functools.partial(tie, post=(post, yf(post) + 0.7, line[0][2]), radius=spec.ROPE['round'], line=line, end=end, sag=spec.ROPE['sag']))
+            for boat in berths() for post, line, end in zip(spec.BERTHS[boat[0]][2:], moorings(*boat), cleats(*boat[1:]))]
+
+
+def swell(number):
+    """The share of the everyday swell that the boat of this number takes (shaders/surge.hlsli SwellRide)."""
+    return spec.FAIR_SWELL if number in FAIR else 1.0
 
 
 def slipway_z(y):

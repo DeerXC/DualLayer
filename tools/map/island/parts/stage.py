@@ -7,6 +7,7 @@ The boats, the floor and the gangway stand in every state before the storm; the 
 
 The stage's own frame: s along the two boats toward the quay, n toward the public, z over the water.
 """
+import functools
 import math
 import types
 
@@ -560,10 +561,20 @@ def lost_hull(m, w, solid=False):
     set_down(m, local, w)
 
 
-def lost_hulls(m):
-    """The four boats of the storm night, drawn as the fishing boats are."""
-    for name in ("sail", "sunk", "capsized", "thrown"):
-        lost_hull(m, STORM[name], solid=name == "thrown")
+def thrown_hull(m):
+    """The boat of the public that the storm threw on the quay; solid."""
+    lost_hull(m, STORM["thrown"], solid=True)
+
+
+def adrift():
+    """What the storm night has left of the stage on the water, each a body of its own on the swell: (what builds it, whether it is a hull, x, y, the share of the swell it takes)."""
+    out = []
+    for name in ("sail", "sunk", "capsized"):
+        x, y, _z = STORM[name]["at"]
+        out.append((functools.partial(lost_hull, w=STORM[name]), True, x, y, STORM[name]["swell"]))
+    out.append((torn_sail, False, *STORM["sail"]["at"][:2], STORM["sail"]["swell"]))
+    out.append((raft, False, *STORM["raft"][:2], 1.0))
+    return out + [(functools.partial(loose_board, board=b), False, *b[:2], 1.0) for b in STORM["boards"] if b[2] < 0.0]
 
 
 def torn_sail(m):
@@ -639,8 +650,15 @@ def wrack(m):
                 m.quad(outer[j], outer[i], inner[i], inner[j], tone(k["look"][(i // 3 + e) % len(k["look"])], (0.7, 0.9, 1.1)[e]))
 
 
-def driftwood(m):
-    """A piece of the floor adrift on its bearers and the loose boards, on the water and on the quay."""
+def loose_board(m, board):
+    """A board of the floor, on the water or on the quay."""
+    k, (x, y, z, long, turn) = STORM["boards"].index(board), board
+    with m.part("wood", False):
+        m.box((x, y, z), (long, 0.2, S["plank"]), math.radians(turn), tone(PLANK, 0.8 + 0.05 * (3 * k % 5)))
+
+
+def raft(m):
+    """A piece of the floor adrift on its bearers."""
     x, y, sea, turn, longs = STORM["raft"]
     t = math.radians(turn)
     wide = 0.24
@@ -650,8 +668,6 @@ def driftwood(m):
         for k, long in enumerate(longs):
             b = wide * (k - 0.5 * (len(longs) - 1))
             m.box((x - b * math.sin(t), y + b * math.cos(t), sea + 0.125), (long, wide - 0.015, S["plank"]), t, tone(PLANK, (0.95, 0.85, 1.0, 0.9)[k % 4]))
-        for k, (bx, by, z, long, turn) in enumerate(STORM["boards"]):
-            m.box((bx, by, z), (long, 0.2, S["plank"]), math.radians(turn), tone(PLANK, 0.8 + 0.05 * (3 * k % 5)))
 
 
 def fallen_lantern(m, x, y, turn, press):
@@ -750,9 +766,10 @@ def washed_up(m):
 
 
 def broken(m):
-    """What the storm night has left of the stage (spec.STAGE_STORM) beside its hulls."""
-    torn_sail(m)
-    driftwood(m)
+    """What the storm night has left of the stage (spec.STAGE_STORM) on the quay, beside the hull."""
+    for board in STORM["boards"]:
+        if board[2] > 0.0:
+            loose_board(m, board)
     washed_crates(m)
     for lantern in STORM["lanterns"]:
         fallen_lantern(m, *lantern)

@@ -11,6 +11,7 @@
 #include "render/Projection.h"
 #include "scene/Lamps.h"
 #include "scene/Prompts.h"
+#include "scene/Swell.h"
 #include "scene/TownEffects.h"
 
 #include <DirectXMath.h>
@@ -291,11 +292,15 @@ void TownSession::BuildDrawTable(const Frame& frame)
         town::BeamLight(kBeamStart + m_clock.Beam(), eyeAt, m_movingLamps);
     }
     LightDoorLantern();
+    const float* swell = m_gpu.models.LightingOf(m_gpu.models.Target()).swell;
+    const town::Swell sea{swell[0], swell[1], swell[2] * 0.017453293f};
     for (int i = 0; i < 4 && m_mastLamps >= 0.0f; ++i)
     {
         if (const beats::Standing* lamp = m_endPlaces.FindStand("boat_lamp_" + std::to_string(i + 1)); lamp != nullptr)
         {
-            town::MastLamp(lamp->feet, town::MastLampShare(i, m_mastLamps), m_movingLamps);
+            const town::Afloat* boat = town::MooredNear(m_town.afloat, lamp->feet.x, lamp->feet.z);
+            const Vec3 at = boat != nullptr ? town::OnTheSwell(lamp->feet, *boat, m_gpu.models.Time(), sea) : lamp->feet;
+            town::MastLamp(at, town::MastLampShare(i, m_mastLamps), m_movingLamps);
         }
     }
     Vec3 fathersLamp;
