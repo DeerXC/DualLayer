@@ -52,15 +52,15 @@ STAIR_KIND = dict(
                 spread=(0.2, 0.05, 0.35)),
     beacon=dict(tread='quay', edge='quay', riser='quay', worn=0.022, flag=(0.5, 0.75)),        # round the lighthouse, in the warm stone of its parapet
     timber=dict(tones=(0.86, 0.95, 1.0, 1.08), spread=(0.0, 0.0, 0.0), reach=0.0))
-# UNITS: metres: the walls beside a kind of stair: `thick` as the solid (edges.plan_stairs_walls), courses, which go with the `slope` or lie level, no stone thinner than `sliver`, the blocks' length, joint, chamfer and how far they stand out, the share of `stone_b`; the coping: its slabs' length,
+# UNITS: metres: the walls beside a kind of stair: `thick` as the solid (edges.plan_stairs_walls), courses, which go with the coping, no stone at an open end thinner than `sliver`, the blocks' length, joint, the tone and the shade of the `mortar` in it, chamfer and how far they stand out, the share of `stone_b`; the coping: its slabs' length,
 # thickness, how far it stands out (`lip`) and lies over the wall's top (`seat`); the post at each end, `over` the wall's top, with `tufts` of grass at its foot, and `base`: how much wider, from and to, the stone at the foot of a post in the steps is, and how far it stands over the highest of them;
-# two walls of a side whose ends are nearer than `corner` meet in one post, and a wall shorter than `stub` beside another is that post (flights.jointed)
+# two walls of a side whose ends are nearer than `corner` meet in one post, and a wall shorter than `stub` beside another is that post (flights.jointed); a post stands too where a wall comes to a stretch no steeper than `level` and at least `landing` m long (flights.at_landings)
 STAIR_WALL = dict(
-    all=dict(thick=0.30, slope=False, sliver=0.14, tufts=4, course=(0.17, 0.27), long=(0.32, 0.62), joint=0.008, chamfer=0.008, relief=(0.004, 0.009), rough=0.003, cool=0.3, stone='block', stone_b='block_b', tones=(0.88, 0.95, 1.0, 1.06),
-             cap=0.10, cap_long=(0.75, 1.15), cap_stone='cap', cap_tone=1.0, lip=0.05, seat=-0.01, corner=0.6, stub=0.7, pier=0.44, pier_course=0.3, pier_cap=0.09, pier_over=0.24, base=(0.08, 0.2, 0.05)),
+    all=dict(thick=0.30, sliver=0.07, tufts=4, course=(0.17, 0.27), long=(0.32, 0.62), joint=0.008, mortar=(0.95, 0.88), chamfer=0.008, relief=(0.004, 0.009), rough=0.003, cool=0.3, stone='block', stone_b='block_b', tones=(0.88, 0.95, 1.0, 1.06),
+             cap=0.10, cap_long=(0.75, 1.15), cap_stone='cap', cap_tone=1.0, lip=0.05, seat=-0.01, corner=0.6, stub=0.7, landing=2.0, level=0.12, pier=0.44, pier_course=0.3, pier_cap=0.09, pier_over=0.24, base=(0.08, 0.2, 0.05)),
     beacon=dict(thick=0.23, lip=0.06, cap=0.13, seat=0.0, cap_long=(0.7, 1.0), cap_stone='quay', cap_tone=1.06),
-    rock=dict(slope=True, course=(0.18, 0.34), long=(0.3, 0.9), joint=0.017, chamfer=0.02, relief=(0.008, 0.02), rough=0.006, stone='rough', stone_b='rough_b', cap=0.13, cap_long=(0.4, 0.8), cap_stone='rough', cap_tone=1.08, lip=0.03),
-    garden=dict(slope=True, course=(0.16, 0.3), long=(0.3, 0.7), joint=0.017, chamfer=0.025, relief=(0.008, 0.02), rough=0.006, stone='rough', stone_b='rough_b', cap=0.12, cap_long=(0.4, 0.8), cap_stone='rough', cap_tone=1.08, lip=0.03))
+    rock=dict(course=(0.18, 0.34), long=(0.3, 0.9), joint=0.012, chamfer=0.012, relief=(0.005, 0.012), rough=0.004, stone='rough', stone_b='rough_b', cap=0.13, cap_long=(0.4, 0.8), cap_stone='rough', cap_tone=1.08, lip=0.03),
+    garden=dict(course=(0.16, 0.3), long=(0.3, 0.7), joint=0.012, chamfer=0.012, relief=(0.005, 0.012), rough=0.004, stone='rough', stone_b='rough_b', cap=0.12, cap_long=(0.4, 0.8), cap_stone='rough', cap_tone=1.08, lip=0.03))
 # UNITS: metres: where the drawn ground lies lower beside a wall near a corner (flights.bank_low): how far from the face, how far from the corner that is whole, where it ends, the longest edge of a triangle there
 BANK_STRIP = dict(wide=0.5, full=1.6, long=3.2, cell=0.2)
 # the shade of the corners of these stones (parts/stonework.py seen): rays over a relief of `cell` m, the metres out along each, what is lost by a ray that goes down, how much all of it counts
@@ -624,11 +624,11 @@ GROUND = dict(
     banks=((28.8, -9.6, 33.4, -3.6), (26.2, -5.4, 27.2, -2.9), (-16.6, 27.6, -10.0, 32.0)),      # (the last: the brim of the look-out over the keeper's stair)
     # and where the paving of a way wider than its steps lay bare beside them, in points: grey sand like the quay's stone; grass stood there as two green wedges (the foot of the little stair to the shed roofs)
     beside_steps=((33.2, -15.45, 34.45, -13.8), (36.45, -15.45, 38.4, -13.8)),
+    before_doors=(((44.3, -24.8), (44.1, -23.0), (49.6, -24.3), (49.2, -26.0)),),      # paving before a house where the paving of the quay ends short of its door: grass came up to the sill of the east store
     bank_under=0.1,        # metres: the grass of a bank goes this far under the ends of the steps
     pave_wider=0.15,       # metres: paving and the stone of a stair reach this far past the edge of their way
     stair_ends=0.6,        # metres: ... and the stone of a stair ends this far before the ends of its way
     earth_narrower=0.2,    # metres: an earth path is this much narrower than its way on each side
-    before_doors=(((44.3, -24.8), (44.1, -23.0), (49.6, -24.3), (49.2, -26.0)),),      # paving before a house where the paving of the quay ends short of its door: grass came up to the sill of the east store
     # the ways outside the town, of earth (the olive path, the mule, church and lighthouse roads, the paths to the cliffs, the upper north way and the ways at the graves); the `lanes` that run through the courts are of grey sand like
     # them, every other way is paved
     earth=('olive', 'muleroad', 'churchroad', 'lighthouseroad', 'cliffpath_n', 'keeperpath', 'm_ruin', 'northup', 'cemetery', 'upperarch_s', 'upperarch_n'),

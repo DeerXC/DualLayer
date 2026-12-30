@@ -467,15 +467,6 @@ class Run:
         out.bends, out.kinks = ([v - s0 for v in vs if s0 + 0.02 < v < s1 - 0.02] for vs in (self.bends, self.kinks))
         return out
 
-    def passes(self, z):
-        """Where the top of the wall passes the height z."""
-        out = []
-        for i in range(len(self.s) - 1):
-            a, b = self.top[i], self.top[i + 1]
-            if (a - z) * (b - z) < 0:
-                out.append(self.s[i] + (self.s[i + 1] - self.s[i]) * (z - a) / (b - a))
-        return [v for k, v in enumerate(out) if k == 0 or v - out[k - 1] > 0.25]
-
     def along(self, s):
         e = 0.05
         return unit(self.at(min(s + e, self.s[-1])) - self.at(max(s - e, 0.0)))
@@ -527,6 +518,27 @@ def jointed(runs, w):
     return [(side, run, tuple(joined)) for side, run, joined in walls if run is not None], posts
 
 
+def at_landings(walls, w):
+    """(walls, posts) as jointed gives them, with a post where a wall goes from a slope to a level stretch of `landing` m or more: the courses go with the coping, and there they turned in the middle of a face."""
+    out, posts = [], []
+    for side, run, joined in walls:
+        flat = np.abs(np.diff(run.top) / np.diff(run.s)) <= w['level']
+        ends, i = [], 0
+        while i < len(flat):
+            j = i
+            while j < len(flat) and flat[j]:
+                j += 1
+            if j > i and run.s[j] - run.s[i] >= w['landing']:
+                ends += [run.s[k] for k in (i, j) if min(run.s[k], run.s[-1] - run.s[k]) > w['stub']]
+            i = max(j, i + 1)
+        room, cuts = w['pier'] / 2 - 0.08, [0.0, *ends, run.s[-1]]                       # a wall goes a little into its post
+        for k, (s0, s1) in enumerate(zip(cuts, cuts[1:])):
+            first, last = k == 0, k == len(cuts) - 2
+            out.append((side, run.part(s0 if first else s0 + room, s1 if last else s1 - room) if ends else run, (joined[0] if first else True, joined[1] if last else True)))
+        posts += [(run.at(s), run.along(s), run.height(s), float(run.low)) for s in ends]
+    return out, posts
+
+
 def bank_low(plan, item, treads, ground):
     """The rule of the drawn ground beside the walls of a flight near a corner (jointed), as a function (x, y, z) -> z, or None without a corner. The bank between the two legs of a sharp turn, as steep as a wall,
     crossed the face at a slant and left splinters of stone. Within `wide` m of the face the ground lies no higher than straight out from the wall at that distance: at the edge that is
@@ -568,11 +580,10 @@ def cut_at(cuts, bends, near=0.12):
 
 
 def stair_wall(heap, run, relief, w, rng, bare=()):
-    """The two faces of a wall beside a flight in courses, over a dark core (land.STAIR_WALL); at its `bare` ends (0 the start, 1 the end), which no post closes, the courses go round."""
-    half = w['thick'] / 2
+    """The two faces of a wall beside a flight in courses that go with the coping and are counted down from it, over a core of pale mortar (land.STAIR_WALL); at its `bare` ends (0 the start, 1 the end), which no post closes, the courses go round."""
+    half, mortar = w['thick'] / 2, (w['mortar'][0], [w['mortar'][1]] * 4)
     total = run.s[-1]
-    slope, courses = w['slope'], []
-    z, most = (0.0, (run.top.max() - run.low) + 0.3) if slope else (run.low, run.top.max())
+    courses, z, most = [], 0.0, run.top.max() - run.low + 0.3
     while z < most:
         h = rng.uniform(*w['course'])
         courses.append((z, z + h)); z += h
@@ -591,28 +602,13 @@ def stair_wall(heap, run, relief, w, rng, bare=()):
         for z0, z1 in courses:
             cuts = along_row(total, w['long'], rng, before)
             before = cuts
-            cuts = cut_at(cuts, run.kinks if slope else run.bends + run.passes(z1 + w['sliver']))
+            cuts = cut_at(cuts, run.kinks)
             for s0, s1 in zip(cuts, cuts[1:]):
-                if slope:                                                              # rough stones lie with the slope: the courses are counted down from the coping
-                    m = [run.at(s, side * (half + 0.12)) for s in (s0, (s0 + s1) / 2, s1)]
-                    t0, t1 = run.height(s0), run.height(s1)
-                    if max(t0, t1) - z0 < min(float(relief.at(*q)) for q in m) - 0.25 or max(t0, t1) - z0 < run.low:
-                        continue
-                    add(s0, s1, (t0 - z1, t1 - z1), (t0 - z0, t1 - z0))
-                    continue
-                h0, h1 = run.height(s0), run.height(s1)
-                least = w['sliver']                                                      # no stone thinner than that: the one under it goes up to the coping instead
-                if max(h0, h1) - z0 < least + 0.01 or s1 - s0 < 0.03:
-                    continue
-                if min(h0, h1) < z0 + least and z0 > run.low:                                            # the coping cuts it to a point: it ends where the slope passes its foot
-                    m = s0 + (s1 - s0) * (h0 - z0 - least) / (h0 - h1)
-                    s0, s1 = (s0, m) if h0 > h1 else (m, s1)
-                    h0, h1 = max(h0, z0 + least), max(h1, z0 + least)
-                a, b = (h0, h1) if (h0 + h1) / 2 < z1 + least else (z1, z1)                         # up to the coping, or level where a stone of the next course lies on it
                 m = [run.at(s, side * (half + 0.12)) for s in (s0, (s0 + s1) / 2, s1)]
-                if z1 < min(float(relief.at(*q)) for q in m) - 0.25:
+                t0, t1 = run.height(s0), run.height(s1)
+                if max(t0, t1) - z0 < min(float(relief.at(*q)) for q in m) - 0.25 or max(t0, t1) - z0 < run.low:
                     continue
-                add(s0, s1, (z0, z0), (a, b))
+                add(s0, s1, (t0 - z1, t1 - z1), (t0 - z0, t1 - z0))
         n = len(quads)
         cool = rng.random(n) < w['cool']
         relief_ = rng.uniform(*w['relief'], n)
@@ -621,18 +617,16 @@ def stair_wall(heap, run, relief, w, rng, bare=()):
             heap.blocks(q[pick], o[pick], relief_[pick], w['chamfer'], fam, tn[pick], w['rough'], rng)
         for i in range(len(run.c) - 1):                                                # the core that the joints show
             a, b = run.c[i] + run.n[i] * side * (half - 0.002), run.c[i + 1] + run.n[i + 1] * side * (half - 0.002)
-            heap.face([(*a, run.low), (*b, run.low), (*b, run.top[i + 1]), (*a, run.top[i])], (*(run.n[i] * side), 0.0), w['stone_b'], 0.88, [0.62] * 4)
+            heap.face([(*a, run.low), (*b, run.low), (*b, run.top[i + 1]), (*a, run.top[i])], (*(run.n[i] * side), 0.0), w['stone_b'], *mortar)
     for end in bare:
         s, sign = (0.0, -1) if end == 0 else (total, 1)
         out, top, g = np.r_[run.along(s) * sign, 0.0], run.height(s), w['joint'] / 2
         a, b = run.at(s, -half), run.at(s, half)
-        heights = [(max(top - z1, run.low), top - z0) for z0, z1 in courses] if slope else [(z0, min(z1, top)) for z0, z1 in courses]
-        heights = [(z0, z1) for z0, z1 in heights if z1 - z0 > w['sliver'] / 2]
-        if not slope and heights:
-            heights[-1] = (heights[-1][0], top)
+        heights = [(max(top - z1, run.low), top - z0) for z0, z1 in courses]
+        heights = [(z0, z1) for z0, z1 in heights if z1 - z0 > w['sliver']]
         q = np.array([[(*a, z0 + g), (*b, z0 + g), (*b, z1 - g), (*a, z1 - g)] for z0, z1 in heights])
         heap.blocks(q, np.tile(out, (len(q), 1)), rng.uniform(*w['relief'], len(q)), w['chamfer'], w['stone'], np.array([tones(rng, w) for _ in q]), w['rough'], rng)
-        heap.face([(*a, run.low), (*b, run.low), (*b, top), (*a, top)], out, w['stone_b'], 0.88, [0.62] * 4)
+        heap.face([(*a, run.low), (*b, run.low), (*b, top), (*a, top)], out, w['stone_b'], *mortar)
 
 
 def coping(heap, run, w, rng, ends=(0.0, 0.0)):
@@ -655,7 +649,7 @@ def coping(heap, run, w, rng, ends=(0.0, 0.0)):
         up = unit([*(-u * grade), 1.0])
         p, n = [], []
         for o, dz, no, nz in prof:
-            p.append([(*run.at(s, o), top(s) + w['seat'] + thick + dz + lift - e * (dz > -thick)) for s, e in zip(cols, drop)])
+            p.append([(*run.at(s, o), top(s) + w['seat'] + thick + dz + (lift - e) * (dz > -thick)) for s, e in zip(cols, drop)])
             n.append([unit(np.r_[(run.at(s, 1.0) - run.at(s)), 0.0] * no + up * nz + np.r_[u * t_, 0.0]) for s, t_ in zip(cols, np.r_[-0.6, np.zeros(len(cols) - 2), 0.6])])
         p, n = np.array(p), np.array(n)
         heap.sheet(p, n, w['cap_stone'], tone)
@@ -836,6 +830,8 @@ def stairs_of(t, blds, plan):
                 relief.put(footprint(a + run.n[i] * o, a - run.n[i] * o, b + run.n[i + 1] * o, b - run.n[i + 1] * o),
                            lambda x, y, a=a, u=u, g=(run.top[i + 1] - run.top[i]) / max(long, 1e-9), h=run.top[i]: h + g * ((x - a[0]) * u[0] + (y - a[1]) * u[1]) + 0.05)
         walls, posts = jointed(runs, w)
+        walls, more = at_landings(walls, w)
+        posts = posts + more
         lines = {s: [LineString(r.c) for s_, r, _joined in walls if s_ == s] + [Point(*c).buffer(w['pier'] / 2 - w['thick'] / 2) for c, *_ in posts] for s in (-1, 1)}
         near = lambda pt, side: any(ln.distance(Point(*pt)) < 0.32 for ln in lines[side])
         wide_ = width + 2 * L.STAIR_KIND['all']['spread'][0]                             # (a step that goes on round the posts ends in the open)
