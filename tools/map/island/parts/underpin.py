@@ -1,4 +1,4 @@
-"""What carries a building out over a cliff (docs/DESIGN.md 7.13, spec.UNDERPIN): piers of masonry whose underside rakes back to the rock, and arches between them, of the family of the arches under
+"""What carries a building out over a cliff (docs/DESIGN.md 7.13, spec.UNDERPIN): piers of masonry that stand on the rock or the ground, or rake back to the rock where a way runs under them, and arches between them, of the family of the arches under
 the lighthouse's stair. It stands where the rock ends behind the outer wall of the building and a way runs under the cliff, so that the rock itself cannot come out to the wall.
 The rule `borne` of the audit of sense (island/borne.py) finds the places."""
 import math
@@ -20,8 +20,7 @@ def under_wall(mesh, row, at):
     """The piers and the arches under one wall; `at(u, v, z)` is a point u along the wall, v back into the rock, at a height."""
     top, back = row['top'], row['deep']
     stone, dark = tone(STONE, 0.95), tone(STONE, 0.6)
-    inward, down = row['rake']
-    openings = [(u0, u1) for (_a, u0), (u1, _b) in zip(row['piers'], row['piers'][1:])]
+    openings = [(u0, u1) for (_, u0, _), (u1, _, _) in zip(row['piers'], row['piers'][1:])]
 
     def block(u0, u1, v, z0, z1, front, under):
         """A block from v back into the rock: its front, its two sides and its underside; the rock and the block over it hide the rest."""
@@ -31,9 +30,12 @@ def under_wall(mesh, row, at):
         mesh.quad(at(u0, back, z0), at(u1, back, z0), at(u1, v, z0), at(u0, v, z0), under, 0, 0.8)
 
     with mesh.part('masonry'):
-        for u0, u1 in row['piers']:
-            foot = top - row['plain']
+        for u0, u1, plain in row['piers']:
+            foot = top - plain
             block(u0, u1, 0.0, foot, top, stone, dark)
+            if row['rake'] is None:
+                continue
+            inward, down = row['rake']
             low = foot - down
             mesh.quad(at(u0, inward, low), at(u1, inward, low), at(u1, 0.0, foot), at(u0, 0.0, foot), stone, 0, 0.8)              # the rake
             mesh.quad(at(u0, back, low), at(u0, inward, low), at(u0, 0.0, foot), at(u0, back, foot), stone, 0, 0.8)               # and its two sides
