@@ -10,7 +10,7 @@ from shapely.ops import unary_union
 
 from .geo import place, seeded
 from . import drawn, finds, form, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import aerial, beacon, boulders, chalk, church, clearance, cliffs, cutwalls, edges, fair, favours, fish_shop, flights, floors, harbour, headland, home, houses, landmarks, lighthouse, lintel, planting, procida, sculpted, roofs, scenes, sea_watch, seagate, setback, streetside, terraces, tubs
+from .parts import aerial, beacon, boulders, chalk, church, clearance, cliffs, cutwalls, edges, fair, favours, fish_shop, flights, floors, harbour, headland, home, houses, landmarks, lighthouse, lintel, planting, procida, sculpted, roofs, scenes, sea_watch, seagate, setback, streetside, terraces, tubs, underpin
 from .solids import beacon as solid_beacon
 from .solids.rooms import entered_rooms
 
@@ -286,6 +286,7 @@ def objects(t, blds, sh, art=None):
     beacon.shoulder(m)
     with m.collider():
         headland.cottage(m)
+    underpin.underpin(m)
     home.standing(m)
     with m.collider():
         headland.cellar(m)

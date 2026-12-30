@@ -21,6 +21,7 @@ FIRST_FRAME_YAW = -0.937          # radians from north (the game's +z) toward ea
 FIRST_FRAME_PITCH = 0.37          # radians, looking up a little: the figure whole and the shaft of the lighthouse in the follow camera's 55 degrees at the start distance of 3 m (0.36 suited 4 m; 0.45 brought the whole tower in, but sank the camera behind the deck; docs/DESIGN.md 3.7)
 START_QUAY = (14.0, -23.0)         # the quay near the start, where the route solver begins
 
+COTTAGE_PAD = 34.8           # 3 m higher with the summit (DESIGN 7.13): 4 m hid the lighthouse from the hall lane
 COTTAGE = dict(c=(5.5, 8.5), w=6.0, d=4.6, wall=3.0, ties=(1.55, 3.05),   # the keeper's cottage on the summit; its walls' height, and its two tie beams (v from the south wall)
                thick=0.4, footing=1.2, door=(-0.7, 0.7), door_h=2.3,   # (island/solids/cottage.py; u east from its middle, v north from its south face, heights over its floor)
                bed=(-2.55, -1.5, 0.5, 2.45, 0.5), shelf=(-2.6, -2.28, 2.75, 3.75, 1.0),   # what stops the body in the room, each u0, u1, v0, v1, top: the bed on the west wall, the low shelf past its foot,
@@ -28,6 +29,13 @@ COTTAGE = dict(c=(5.5, 8.5), w=6.0, d=4.6, wall=3.0, ties=(1.55, 3.05),   # the 
                over=0.4, rise=1.5, fallen=0.6,          # the roof: its overhang, the ridge's rise over the eave; in B the north slope's foot on the wall, over the eave
                windows=(-0.04, 0.94), win_w=0.88, sill=0.95, win_top=2.15,      # the window over the table: two lights in the south wall with a post between them
                dado=0.82, pegs=((-1.88, 1.62), (-1.52, 1.62), (-1.14, 1.12)))   # the painted foot of the walls; the pegs by the door (u, height over the floor), the last for a child
+# What carries a building where the cliff ends behind its outer wall (parts/underpin.py, DESIGN 7.13), one row for each wall. `at`: the point of the wall that u is measured from; `turn`: degrees from east to the way u runs, with
+# the wall on its right and the rock on its left; `top`: the underside of the footing. The `piers` (u0, u1) go `deep` m back into the rock, stand plain for `plain` m, and from there their
+# underside goes back to the rock in one rake, `rake` (m in, m down). Between two of them stands an arch, its crown `crown` m under the footing, with a ring of `ring` m. `course`: the height of the pale course under the footing and how far it stands out, over the length `along` (u0, u1)
+UNDERPIN = dict(crown=0.42, ring=0.26, rows=(
+    dict(at=(COTTAGE['c'][0], COTTAGE['c'][1] - COTTAGE['d'] / 2), turn=0.0, top=COTTAGE_PAD - COTTAGE['footing'], piers=((-3.0, -2.15), (-0.42, 0.42), (2.15, 3.0)), deep=3.8, plain=1.9, rake=(2.3, 3.1),
+         along=(-3.0, 3.0), course=(0.14, 0.1)),      # the keeper's cottage, toward the sea
+    dict(at=(-54.05, 5.0), turn=-90.0, top=23.82, piers=((-0.6, 0.2), (2.6, 3.75)), deep=2.2, plain=1.4, rake=(0.45, 1.0), along=(-0.6, 4.1), course=(0.14, 0.08))))      # the corner of the church over the garden path
 # What tells of the family in that room (parts/home.py, DESIGN 8.11). `hooks`: the board of key hooks on the north wall beside the door: the first hook this far east of the door's middle, the `step` from hook to hook, their
 # `count`, how `high` over the floor; the top of the board `over` them, the height of the `board` and what it stands out past the end hooks (`margin`); the hook that is `empty` in every state (from 0; its bunch is only a trace, without a tag); the `bunches` (keys, the colour of the tag, size) and
 # how far before the wall the reader stands. `drawing`: Sora's over the bed: its lower left corner on the west wall (from the south wall, over the floor), the length of the `piece`s a line is drawn in, a factor on the lines'
@@ -377,7 +385,6 @@ LANTERN = dict(r=2.35, sill=0.82, door=2.4, head=4.10, posts=(20.0, 66.0, 114.0,
                rail=dict(first=10.0, n=18, bars=(0.34, 0.67), high=1.0))
 
 # --- the keeper's cottage (the child's room) and the bell stair with the cellar under it (8.11)
-COTTAGE_PAD = 34.8           # 3 m higher with the summit (DESIGN 7.13): 4 m hid the lighthouse from the hall lane
 # a piece of the cemetery wall at the turn of its path, where the grave candles stand (a find): the bank wall of the path that held them went with the bank when the
 # headland was drawn again (DESIGN 7.13). On the inner side of the turn, 1.3 m under the path of the cemetery view (finds.py) and 3 m from it: its top stays under the view
 # to the sea, and it is off the camera's arm (4 m behind the head, the arm when it was placed; the wheel now takes it to 5 m, not looked at since) there: 2.4 m east of it it filled a quarter of the frame. Its centre, the angle of its
