@@ -529,7 +529,7 @@ QUAY_STONE = dict(foot=-0.65, front=0.8, lip=0.05, coping=1.0, proud=0.25, chamf
 # planks, how uneven their `ends`, the low `kerbs` along both sides (metres from the face), the `post`s at its head (from the middle, radius, over the deck). The `roofs` of the sheds: gaps
 # up to twice `close` wide are paved over, `rim` in from the edge. The `crane`: its place, the radius of its
 # stone drum, the heights of the post's `head`, of the jib's `tip` and of the `hook`, how far the jib reaches.
-QUAYSIDE = dict(x=(-22.0, 44.0), back=-0.05, inland=7.6, bridged=1.0, deep=(0.55, 0.95), long=(0.85, 1.55), joint=0.025, least=0.10, worn=0.018, over=0.014, bed=0.86, uneven=0.003, fall=0.06, level=0.05, other=0.22,
+QUAYSIDE = dict(x=(-22.0, 48.5), back=-0.05, inland=7.6, bridged=1.0, deep=(0.55, 0.95), long=(0.85, 1.55), joint=0.025, least=0.10, worn=0.018, over=0.014, bed=0.86, uneven=0.003, fall=0.06, level=0.05, other=0.22,
                 tones=(0.92, 0.97, 1.0, 1.04), edge=(-24.0, 45.5), coping=dict(thick=0.24, long=(0.9, 1.7), hollow=0.02, chipped=0.25, cramped=0.6),
                 face=dict(course=(0.30, 0.42), long=(0.6, 1.25), relief=(0.012, 0.04)),
                 rings=(-17.0, -10.0, 19.5, 22.0, 29.0, 35.5), ring=dict(z=0.62, r=0.13), ladders=(-14.5, 5.2, 24.0), ladder=dict(out=0.14, over=0.45, wide=0.42, foot=-0.6, head=1.75, rung=0.28),
