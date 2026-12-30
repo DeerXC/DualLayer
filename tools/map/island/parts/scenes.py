@@ -375,6 +375,15 @@ def ledger_desk(mesh, x, y, z, rng, ang=0.0, **_):      # (the keyword against_w
     at.box('cloth', -0.34, 0.24, -0.24, 0.14, 0.95, 0.962, cover[0])
     for u0, u1 in ((-0.32, -0.055), (-0.045, 0.22)):
         at.box('plaster', u0, u1, -0.22, 0.12, 0.962, 0.985, paper)
+    scales = at.sub(-0.68, 0.04, 0.95)                                                             # the scales of the market: a foot, a post, the beam, a pan on each side, one lower
+    scales.lathe('trim', 0.0, 0.0, ((0.10, 0.0), (0.10, 0.02), (0.03, 0.04), (0.016, 0.08), (0.016, 0.44), (0.028, 0.46), (0.0, 0.49)), furniture.BRASS, n=18)
+    scales.bar('trim', (-0.20, 0.0, 0.41), (0.20, 0.0, 0.45), 0.012, furniture.BRASS, n=8)
+    for u, w in ((-0.20, 0.41), (0.20, 0.45)):
+        for a in (0.5, 2.6, 4.7):
+            scales.bar('iron', (u, 0.0, w), (u + 0.085 * math.cos(a), 0.085 * math.sin(a), w - 0.26), 0.0025, furniture.IRON, n=4)
+        scales.lathe('trim', u, 0.0, ((0.0, w - 0.285), (0.06, w - 0.28), (0.095, w - 0.255), (0.088, w - 0.255), (0.0, w - 0.272)), furniture.BRASS, n=18)
+    for a in (0.3, 2.4, 4.5):                                                                      # apples on the lower pan
+        scales.lathe('trim', -0.20 + 0.042 * math.cos(a), 0.042 * math.sin(a), ((0.0, 0.135), (0.026, 0.142), (0.037, 0.166), (0.028, 0.192), (0.0, 0.198)), (0.72, 0.24, 0.16), n=12)
 
 
 def sign(mesh, x, y, z, rng, facing=(0.0, -1.0), **_):

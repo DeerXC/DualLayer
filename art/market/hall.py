@@ -8,11 +8,15 @@ the sea.
 import math
 import random
 
+import numpy as np
 from mathutils import Matrix, Vector
 
+import furnish
 import kit
 import plan
+from island import furniture as F
 from island import spec
+from island.parts import goods
 from island.solids import hall as HS
 
 WASH = (0.90, 0.75, 0.54)          # a warm ochre lime, the market's largest wall
@@ -28,7 +32,8 @@ PLANK = (0.62, 0.50, 0.36)         # raw boards: the trestle, the bench's seat, 
 PAPER = (0.90, 0.86, 0.74)         # the notices of the fair and the ledgers' pages
 LANTERNS = ((0.95, 0.89, 0.74), (0.80, 0.24, 0.20), (0.92, 0.70, 0.24), (0.22, 0.42, 0.58))   # the paper of the fair's lanterns (island/parts/goods.py)
 FLAGS = ((0.78, 0.22, 0.20), (0.86, 0.66, 0.24), (0.30, 0.46, 0.68))   # the bunting: red, ochre, blue (the fair's, the one place they are bright)
-LEDGERS = ((0.46, 0.26, 0.22), (0.30, 0.36, 0.30), (0.50, 0.42, 0.30))  # the spines of the ledgers
+LEDGERS = ((0.54, 0.22, 0.16), (0.24, 0.36, 0.44), (0.66, 0.48, 0.22))  # the spines of the ledgers
+WALNUT, RAW = F.Wood(CUPBOARD, (0.56, 0.42, 0.28)), F.Wood((0.54, 0.43, 0.31), PLANK)      # the committee's cupboards; tables and benches of raw boards
 LAMP_PAPER = (1.0, 0.82, 0.48)     # a lantern's paper with the light in it (island/parts/goods.py)
 LIT_WEST = -2.0                    # the fair's lanterns west of this u burn: a warm end of the hall round the committee's supper, the rest still to be lit
 
@@ -46,15 +51,13 @@ def materials():
                 ridge=kit.flat("tile_market_ridge", kit.TERRACOTTA_RIDGE), slate=kit.flat("roof_slate_hall", (0.42, 0.44, 0.47)),
                 wood=kit.flat("boards_hall_A", CUPBOARD),
                 plank=kit.flat("timber_hall_A", PLANK),
-                panel=kit.flat("timber_hall_panel", (0.56, 0.42, 0.28)),
                 paper=kit.flat("cloth_hall_paper_A", PAPER),
                 rope=kit.flat("rope_hall", kit.ROPE),
                 gap=kit.flat("timber_hall_gap", (0.52, 0.39, 0.27)), lamp_paper=kit.flat("lamp_glass_paper", LAMP_PAPER, both=True), dado=kit.flat("trim_hall_dado_A", (0.44, 0.60, 0.60)), rail=kit.flat("trim_hall_rail_A", (0.62, 0.74, 0.72)),
                 night=kit.flat("trim_hall_night", (0.17, 0.26, 0.44), both=True), sea=kit.flat("trim_hall_sea", (0.32, 0.54, 0.68), both=True),
                 **{"floor%d" % k: kit.flat("boards_hall_floor%d" % k, c) for k, c in enumerate(FLOOR)},
                 **{"paper%d" % k: kit.flat("trim_hall_lantern%d" % k, c, both=True) for k, c in enumerate(LANTERNS)},
-                **{"flag%d" % k: kit.flat("trim_hall_flag%d_A" % k, c, both=True) for k, c in enumerate(FLAGS)},
-                **{"ledger%d" % k: kit.flat("cloth_hall_ledger%d_A" % k, c) for k, c in enumerate(LEDGERS)})
+                **{"flag%d" % k: kit.flat("trim_hall_flag%d_A" % k, c, both=True) for k, c in enumerate(FLAGS)})
 
 
 class Hall:
@@ -107,6 +110,10 @@ def arcade(b, Mm, h, rng):
             z = h.sq + 0.5 * k
             b.box(Mm["stone"], s * (r + 0.1) - 0.37, s * (r + 0.1) + 0.37, -0.32, -0.3, z + 0.03, z + 0.47)
     kit.arch_ring(b, dict(Mm, paint=Mm["stone"]), 0.0, h.aw, spring, rng, foot=spring)
+    end = h.d - HS.PASSAGE_END                                           # the walls of the passage painted as high as those of the hall over it
+    for s in (-1, 1):
+        for mat, low, high, out in (("dado", 0.0, DADO, 0.012), ("rail", DADO, DADO + 0.05, 0.035)):
+            b.box(Mm[mat], *sorted((s * r, s * (r - out))), 0.1, end, h.sq + low, h.sq + high)
     pts = kit.arch_points(0.0, spring, r)                                 # the fanlight: glass behind iron bars fanning from the middle
     for (ua, za), (ub, zb) in zip(pts, pts[1:]):
         b.quad(Mm["glass"], [(0.0, 0.28, spring), (ua, 0.28, za), (ub, 0.28, zb)])
@@ -206,16 +213,13 @@ def lantern(b, Mm, u, v, z, r, mat):
 
 def fair_store(b, Mm, h, block):
     """What the committee keeps for the fair: lanterns under the tie beams, two crates of them below the parapet (`block`: u0, u1, v0, v1, the top), the
-    painted cloth of the night and the moon on the east end wall, coils of rope and garlands on pegs."""
-    f, wall = h.floor, h.d - 0.4
+    painted cloth of the night and the moon on the east end wall."""
+    f = h.floor
     under = h.top - spec.TIE
-    k = 0
-    for x in HS.column_xs():
-        for v in (1.35, 2.75, 4.25):
-            if (k * 7) % 5 != 3:                                         # a few of the hooks are bare
-                u = x - spec.HALL["c"][0]                                 # those over the committee's table, at the west end, are lit
-                lantern(b, Mm, u, v, under, (0.17, 0.2, 0.15)[k % 3], "lamp_paper" if u < LIT_WEST else "paper%d" % ((k * 3 + k // 4) % 4))
-            k += 1
+    for k, x in enumerate(HS.column_xs()):                              # over the committee's table, at the west end, three abreast and lit; the rest one by one along the middle
+        u = x - spec.HALL["c"][0]
+        for v in (1.35, 2.75, 4.25) if u < LIT_WEST else (2.75,):
+            lantern(b, Mm, u, v, under, 0.2 if v == 2.75 else 0.16, "lamp_paper" if u < LIT_WEST else "paper%d" % (k % 4))
     u0, u1, v0, v1, top = block
     wide = (u1 - u0) / 2
     for c in range(2):
@@ -243,17 +247,6 @@ def fair_store(b, Mm, h, block):
         for lo_a, hi_a, lo_c, hi_c, mat in ((z0, ha, z0, hc, "sea"), (ha, ha + 0.045, hc, hc + 0.045, "paper0"), (ha + 0.045, z1, hc + 0.045, z1, "night")):
             b.quad(Mm[mat], [(fold(a), a, lo_a), (fold(a), a, hi_a), (fold(c), c, hi_c), (fold(c), c, lo_c)])
     b.tube(Mm["paper0"], (w - 0.085, 3.9, z0 + 1.05), (w - 0.08, 3.9, z0 + 1.05), 0.24, n=20)
-    for j, u in enumerate((3.5, 4.1, 4.7, 5.3)):                         # pegs on the back wall: rope, a garland of flags, rope
-        z = f + 1.95
-        b.tube(Mm["wood"], (u, wall, z), (u, wall - 0.12, z + 0.02), 0.02, n=6)
-        r = 0.2 if j % 2 == 0 else 0.13
-        for ring in range(3):
-            pts = [(u + (r - 0.025 * ring) * math.sin(2 * math.pi * q / 14), wall - 0.05 - 0.02 * ring, z - 1.35 * r + 1.35 * (r - 0.025 * ring) * math.cos(2 * math.pi * q / 14)) for q in range(15)]
-            for p, q in zip(pts, pts[1:]):
-                b.tube(Mm["rope"], p, q, 0.018, n=5)
-        for q in range(7 if j % 2 else 0):
-            s = 0.045 * (q - 3)
-            b.quad(Mm["flag%d" % (q % 3)], [(u + s - 0.07, wall - 0.09 - 0.008 * q, z - 0.05 * (q % 2)), (u + s + 0.07, wall - 0.09 - 0.008 * q, z - 0.05 * (q % 2)), (u + 1.8 * s, wall - 0.09 - 0.008 * q, z - 0.5 - 0.06 * (q % 3))])
 
 
 def roof(b, Mm, h):
@@ -311,105 +304,60 @@ def roof(b, Mm, h):
         b.quad(Mm["stone"], [q0, q1, p1, p0])
 
 
-def room(b, Mm, h, rng):
-    """The fair committee's upper hall (finds: its table and supper): the cupboard of the ledgers, the trestle of
-    the fair's bunting with a coil of rope beside it, the bench along the back wall and the notices of the fair over it, each on its block of
-    island/solids/hall.py."""
+def room(b, Mm, h):
+    """The fair committee's upper hall from the island's one set of furniture (island/furniture.py), each piece on its block of island/solids/hall.py. The table and the supper under the
+    lit lanterns are a prop of the finds. Returns the materials to draw smooth."""
     f = h.floor
-    blocks = {bl.what: bl for bl in HS.committee_furniture("A")}
     cx, y0 = spec.HALL["c"][0], spec.HALL["c"][1] - h.d / 2
+    blocks = {bl.what: bl for bl in HS.committee_furniture("A")}
+    pen, rng = furnish.Pen(b, "hall", (0.0, 0.0, 0.0)), np.random.default_rng(41)
 
-    def local(bl):
-        return bl.x0 - cx, bl.x1 - cx, bl.y0 - y0, bl.y1 - y0, bl.z1 - f
-    u0, u1, v0, v1, top = local(blocks["cupboard"])                                    # the cupboard: a carcass, shelves of ledgers, two doors
-    b.box(Mm["wood"], u0, u1, v0 + 0.06, v1, f, f + top)
-    b.box(Mm["wood"], u0 - 0.04, u1 + 0.04, v0, v1 + 0.0, f + top - 0.08, f + top)
-    b.box(Mm["wood"], u0 + 0.05, u1 - 0.05, v0 + 0.0, v0 + 0.06, f, f + 0.12)        # its plinth
-    for k, z in enumerate((0.45, 0.95, 1.45)):
-        b.box(Mm["plank"], u0 + 0.06, u1 - 0.06, v0 + 0.01, v0 + 0.06, f + z - 0.03, f + z)
-        uu = u0 + 0.1
-        for j in range(9):                                                             # the ledgers standing on it, spines out
-            wdt = rng.uniform(0.05, 0.09)
-            hgt = rng.uniform(0.28, 0.4)
-            b.box(Mm["ledger%d" % ((j + k) % 3)], uu, uu + wdt, v0 + 0.02, v0 + 0.08 + 0.1, f + z, f + z + hgt)
-            uu += wdt + 0.01
-    w = 0.5 * (u1 - u0) - 0.03
-    for s, turn in ((-1, 100), (1, 0)):   # the doors, the left one open
-        hu = u0 + 0.02 if s < 0 else u1 - 0.02
-        a = math.radians(turn)
-        du, dv = (math.cos(a), -math.sin(a)) if s < 0 else (-math.cos(a), -math.sin(a))
-        p, q = (hu, v0 - 0.01), (hu + du * w, v0 - 0.01 + dv * w)
-        b.quad(Mm["wood"], [(p[0], p[1], f + 0.14), (q[0], q[1], f + 0.14), (q[0], q[1], f + top - 0.1), (p[0], p[1], f + top - 0.1)])
-        b.quad(Mm["wood"], [(p[0], p[1], f + top - 0.1), (q[0], q[1], f + top - 0.1), (q[0], q[1], f + 0.14), (p[0], p[1], f + 0.14)])
-        for z_a, z_c in ((0.24, 0.92), (1.04, top - 0.2)):                             # its two raised panels, on both faces
-            lo, hi = (hu + du * 0.09, v0 - 0.01 + dv * 0.09), (hu + du * (w - 0.09), v0 - 0.01 + dv * (w - 0.09))
-            for out in (-0.012, 0.012):
-                ou, ov = -dv * out, du * out
-                face = [(lo[0] + ou, lo[1] + ov, f + z_a), (hi[0] + ou, hi[1] + ov, f + z_a), (hi[0] + ou, hi[1] + ov, f + z_c), (lo[0] + ou, lo[1] + ov, f + z_c)]
-                b.quad(Mm["panel"], face if (out > 0) == (s > 0) else face[::-1])
-    for j in range(3):                                                                 # rolled bills of the fair and a box on its top
-        b.tube(Mm["paper%d" % j], (u0 + 0.12, v0 + 0.16 + 0.13 * j, f + top + 0.05), (u0 + 0.85, v0 + 0.12 + 0.13 * j, f + top + 0.05), 0.05, n=8)
-    b.box(Mm["ledger0"], u1 - 0.46, u1 - 0.06, v0 + 0.08, v1 - 0.06, f + top, f + top + 0.2)
-    u0, u1, v0, v1, top = local(blocks["bench"])                                       # the bench along the back wall
-    b.box(Mm["plank"], u0, u1, v0, v1, f + top - 0.05, f + top)
-    for pu in (u0 + 0.1, u1 - 0.16):
-        b.box(Mm["plank"], pu, pu + 0.06, v0 + 0.05, v1 - 0.05, f, f + top - 0.05)
-    nu0, nu1 = u0 + 0.2, u1 - 0.2                                                      # the notice board of the fair over it
-    wall = h.d - 0.4
-    b.box(Mm["plank"], nu0 - 0.06, nu1 + 0.06, wall - 0.05, wall, f + 1.14, f + 2.16)        # its frame, and the board inside it
-    b.box(Mm["wood"], nu0, nu1, wall - 0.06, wall - 0.05, f + 1.2, f + 2.1)
-    for j in range(3):                                                                 # the notices
-        pu = nu0 + 0.15 + j * 0.6
-        b.box(Mm["paper"], pu, pu + 0.42, wall - 0.075, wall - 0.06, f + 2.0 - 0.6, f + 2.0)
-    u0, u1, v0, v1, top = local(blocks["press"])                                       # the press on the west end wall: a plinth, the body, a cornice, two doors
-    b.box(Mm["wood"], u0, u1 + 0.03, v0 - 0.03, v1 + 0.03, f, f + 0.12)
-    b.box(Mm["wood"], u0, u1, v0, v1, f + 0.12, f + top - 0.08)
-    b.box(Mm["wood"], u0, u1 + 0.05, v0 - 0.05, v1 + 0.05, f + top - 0.08, f + top)
-    vm = 0.5 * (v0 + v1)
-    for (a, c) in ((v0 + 0.06, vm - 0.015), (vm + 0.015, v1 - 0.06)):
-        b.box(Mm["plank"], u1, u1 + 0.02, a, c, f + 0.2, f + top - 0.16)
-        for z_a, z_c in ((0.3, 1.0), (1.12, top - 0.26)):
-            b.box(Mm["panel"], u1 + 0.02, u1 + 0.032, a + 0.09, c - 0.09, f + z_a, f + z_c)
-        b.sphere(Mm["iron"], (u1 + 0.04, vm + (0.07 if a > vm else -0.07), f + 1.06), 0.022)
-    for name in ("form1", "form2"):                                                    # the forms in rows before the committee's table: a board on two ends
-        u0, u1, v0, v1, top = local(blocks[name])
-        b.box(Mm["plank"], u0, u1, v0, v1, f + top - 0.05, f + top)
-        for pv in (v0 + 0.15, v1 - 0.21):
-            b.box(Mm["plank"], u0 + 0.04, u1 - 0.04, pv, pv + 0.06, f, f + top - 0.05)
-    u0, u1, v0, v1, top = local(blocks["stack"])                                       # the spare forms stacked on the east end wall, three high
-    for k in range(3):
-        z = f + (top / 3) * k
-        b.box(Mm["plank"], u0 + 0.05 * (k % 2), u1, v0 + 0.1 * k, v1 - 0.06 * k, z + top / 3 - 0.05, z + top / 3)
-        for pv in (v0 + 0.1 * k + 0.15, v1 - 0.06 * k - 0.21):
-            b.box(Mm["plank"], u0 + 0.08, u1 - 0.04, pv, pv + 0.06, z, z + top / 3 - 0.05)
-    # the fair's bunting strung along the hall under the tie beams
-    for (sv, sz) in ((1.9, 2.85), (3.9, 2.95)):
-        b.tube(Mm["rope"], (-6.4, sv, f + sz), (6.4, sv, f + sz), 0.012, n=4)
-        for k in range(25):
-            fu = -6.1 + 0.5 * k
-            b.quad(Mm["flag%d" % (k % 3)], [(fu, sv, f + sz), (fu + 0.34, sv, f + sz), (fu + 0.17, sv, f + sz - 0.4)])
-    # the trestle of the bunting, folded flags on it
-    u0, u1, v0, v1, top = local(blocks["trestle"])
-    b.box(Mm["plank"], u0, u1, v0, v1, f + top - 0.04, f + top)
-    for pu in (u0 + 0.2, u1 - 0.2):
-        for sv in (-1, 1):
-            b.tube(Mm["plank"], (pu, 0.5 * (v0 + v1), f + top - 0.04), (pu, 0.5 * (v0 + v1) + sv * 0.32, f), 0.03, n=4)
-    for j in range(3):                                                                # three stacks of flags folded on the board, the ends of each stack's string over its edge
-        su, sv, z = u0 + 0.38 + 0.62 * j, 0.5 * (v0 + v1), f + top
-        for q in range((4, 6, 3)[j]):
-            du, dv = rng.uniform(-0.02, 0.02), rng.uniform(-0.02, 0.02)
-            b.box(Mm["flag%d" % ((j + q) % 3)], su - 0.2 + du, su + 0.2 + du, sv - 0.17 + dv, sv + 0.17 + dv, z + 0.035 * q, z + 0.035 * (q + 1) - 0.004)
-        for q in range(0 if j == 1 else 3):
-            a = su - 0.18 + 0.13 * q
-            b.quad(Mm["flag%d" % ((j + q + 1) % 3)], [(a, v0 - 0.012, z - 0.02), (a + 0.12, v0 - 0.012, z - 0.02), (a + 0.06, v0 - 0.016, z - 0.24 - 0.03 * (q % 2))])
-    kit.drape(b, Mm["flag1"], (u0 + 0.75, v0, f + top + 0.02), (u0 + 1.25, v0, f + top + 0.02), (0.0, -1.0), 0.5, rng, folds=1.5, cols=5,
-              rows=3, depth=0.05)
-    cu, cv = u1 + 0.45, 0.5 * (v0 + v1)                                            # a coil of rope on the floor beside it
-    for ring in range(4):
-        pts = [(cu + (0.3 - 0.03 * ring) * math.cos(2 * math.pi * k / 12), cv + (0.3 - 0.03 * ring) * math.sin(2 * math.pi * k / 12), f + 0.03 + 0.05 * ring)
-               for k in range(13)]
-        for a, c in zip(pts, pts[1:]):
-            b.tube(Mm["rope"], a, c, 0.03, n=5)
+    def of(name, ang=0.0):
+        """The frame of a piece that fills the block `name`, its front turned by `ang`, and its size: wide, deep, high."""
+        k = blocks[name]
+        size = (k.x1 - k.x0, k.y1 - k.y0) if ang == 0.0 else (k.y1 - k.y0, k.x1 - k.x0)
+        return pen.sub((k.x0 + k.x1) / 2 - cx, (k.y0 + k.y1) / 2 - y0, f, ang), (*size, k.z1 - f)
+    at, (wide, deep, high) = of("cupboard")                                            # the ledgers of the market, a part of each board
+    for k, (w, clear) in enumerate(F.shelf(at, wide, deep, high, 5, WALNUT)):
+        fill = (0.9, 0.6, 0.8, 0.9, 0.5)[k]
+        u0 = 0.06 - wide / 2 if k % 2 == 0 else wide * (0.5 - fill)
+        F.books(at.sub(0.0, 0.08 - deep / 2, w), u0, u0 + fill * wide - 0.1, 0.92 * clear, rng, deep - 0.16, LEDGERS)
+    at, size = of("press", math.pi / 2)                                                # the press behind the committee's table
+    F.cupboard(at, *size, WALNUT)
+    at, size = of("bench")                                                             # the bench along the back wall, the notices of the fair over it
+    F.plank_seat(at, *size, RAW)
+    k, wall = blocks["bench"], h.d - 0.4
+    u0, u1 = k.x0 - cx + 0.2, k.x1 - cx - 0.2
+    b.box(Mm["plank"], u0 - 0.06, u1 + 0.06, wall - 0.05, wall, f + 1.14, f + 2.16)
+    b.box(Mm["wood"], u0, u1, wall - 0.06, wall - 0.05, f + 1.2, f + 2.1)
+    for j in range(3):
+        a = u0 + 0.12 + 0.5 * j
+        b.box(Mm["paper"], a, a + 0.38, wall - 0.075, wall - 0.06, f + 1.36, f + 1.98)
+        b.box(Mm["flag%d" % j], a + 0.04, a + 0.34, wall - 0.079, wall - 0.075, f + 1.68, f + 1.94)      # a bill of the fair: its picture, a lantern in it, and the lines under it
+        b.tube(Mm["paper0"], (a + 0.19, wall - 0.079, f + 1.81), (a + 0.19, wall - 0.083, f + 1.81), 0.075, n=18)
+        for q in range(4):
+            b.box(Mm["wood"], a + 0.05, a + (0.33, 0.30, 0.33, 0.22)[q], wall - 0.079, wall - 0.075, f + 1.60 - 0.055 * q, f + 1.615 - 0.055 * q)
+    for name in ("form1", "form2"):                                                    # the forms in rows before the committee's table
+        at, size = of(name, math.pi / 2)
+        F.plank_seat(at, *size, RAW)
+    at, (wide, deep, high) = of("trestle")                                             # the bunting that is still to be hung, folded, an end of it over the edge
+    F.table(at, wide, deep, high, RAW)
+    red, ochre, blue = FLAGS
+    for u, colours in ((-0.62, (blue, ochre, red)), (-0.16, (red, blue))):
+        goods.cloth_pile(at.sub(u, 0.04, high), 0.36, 0.32, colours)
+    F.hem(at.sub(0.52, -deep / 2 - 0.004, high + 0.006), 0.40, 0.34, red, "trim")
+    goods.cloth_pile(at.sub(0.52, 0.02, high), 0.40, deep - 0.06, (red,))
+    k = blocks["trestle"]                                                              # two lines of it along the hall under the tie beams, the second still being hung: its end comes down to the table
+    lay = (k.x0 - cx + 0.5, k.y0 - y0 + 0.2, f + high)
+    for line in (((-6.4, 3.9, f + 2.95), (6.4, 3.9, f + 2.95)), ((-6.4, 1.9, f + 2.85), (2.2, 1.9, f + 2.85), (2.9, 2.6, f + 1.9), (3.5, 3.5, f + 1.15), lay)):
+        for p, q in zip(line, line[1:]):
+            p, q = Vector(p), Vector(q)
+            b.tube(Mm["rope"], p, q, 0.012, n=6)
+            n = max(1, round((q - p).length / 0.5))
+            for i in range(n):
+                a, c = p.lerp(q, (i + 0.1) / n), p.lerp(q, (i + 0.8) / n)
+                b.quad(Mm["flag%d" % (i % 3)], [a, c, 0.5 * (a + c) - Vector((0.0, 0.0, 0.4 if p.z == q.z else 0.3))])
+    return furnish.round_names(pen)
 
 
 def stair(b, Mm, h):
@@ -446,11 +394,11 @@ def build():
     b = kit.Builder(h.frame)
     arcade(b, Mm, h, rng)
     loggia(b, Mm, h)
-    room(b, Mm, h, rng)
+    smooth = room(b, Mm, h)
     boarding(b, Mm, h)
     bl = next(q for q in HS.committee_furniture("A") if q.what == "crates")
     cx, y0 = spec.HALL["c"][0], spec.HALL["c"][1] - h.d / 2
     fair_store(b, Mm, h, (bl.x0 - cx, bl.x1 - cx, bl.y0 - y0, bl.y1 - y0, bl.z1 - h.floor))
     roof(b, Mm, h)
     stair(b, Mm, h)
-    b.objects("hall_A")
+    b.objects("hall_A", smooth=smooth)

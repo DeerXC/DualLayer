@@ -228,10 +228,9 @@ HALL_UPPER = dict(floor=16.0, wall=3.2, door=(14.4, 15.6), stair=(15.0, 2.8, 5.2
                   # top over the floor; clear of the door (u within 1.2 of 0) and of the committee's table of the finds (u -5, v 4)
                   furniture=dict(cupboard=(1.6, 3.0, 5.25, 5.8, 2.1), trestle=(3.6, 5.6, 4.3, 5.1, 0.8), bench=(-3.4, -1.3, 5.35, 5.8, 0.45),
                                  # a hall of 13 m is furnished as a meeting room: a tall press on the west end wall behind the committee's
-                                 # table, two forms in rows before it, the spare forms stacked on the east end wall, the crates of its lanterns under the parapet; the way from the door to the
+                                 # table, two forms in rows before it, the crates of its lanterns under the parapet; the way from the door to the
                                  # loggia (u within 1.2 of 0) stays free
-                                 press=(-6.6, -6.05, 1.8, 3.4, 2.3), crates=(3.6, 5.2, 0.52, 1.02, 0.62), form1=(-3.3, -2.9, 1.4, 3.6, 0.45), form2=(-2.2, -1.8, 1.4, 3.6, 0.45),
-                                 stack=(6.0, 6.6, 1.4, 3.6, 1.1)))
+                                 press=(-6.6, -6.05, 1.8, 3.4, 2.3), crates=(3.6, 5.2, 0.52, 1.02, 0.62), form1=(-3.3, -2.9, 1.4, 3.6, 0.45), form2=(-2.2, -1.8, 1.4, 3.6, 0.45)))
 
 # --- the stall stair and its portal (Q2, docs/DESIGN.md 8.10): a stair of 2.6 m between the square and the hall lane, between two houses, with a stone portal at their front
 STALLSTAIR = [(27.4, -8.93), (30.0, 4.2)]   # its foot on the east end of the square, so that with its landing no flight is over the stair grade (GRADE_DEG)
@@ -747,7 +746,7 @@ PIER_LEN = 12.5                                         # the pier is 12.5 m: it
 # the hip roof rises `rise` over the eave to a ridge along u, `ridge` each side of the middle, and overhangs every wall by `eave`: every slope about 40
 # degrees (DESIGN 6.12), (d / 2 + eave) tan 40 high, its ridge (w - d) / 2 each way. Windows (u or v of the
 # middle, width; sill and top over the floor): two in the south wall, one in the east wall by the door, toward the pier (DESIGN 10.6). In the room, blocks
-# that stop the body (u0, u1, v0, v1, top): his bed and his cupboard along the west wall, the stove in the north-east corner, his chest under a south window; the table is a prop (finds 'hut supper').
+# that stop the body (u0, u1, v0, v1, top): his bed and his cupboard along the west wall, the stove on the north wall, clear of the door's leaf, his chest under a south window; the table is a prop (finds 'hut supper').
 HUT = dict(c=(SEA_GATE_X, -23.0), w=5.0, d=4.4, floor=1.6, wall=0.4, wall_h=3.0, plinth=0.5, step=dict(out=0.9, rise=0.3, pad=0.1, ramp=0.5),
            door=(1.6, 2.8), door_h=2.2, lamp=(2.2, 0.6, 2.3), rise=2.2, ridge=0.3, eave=0.4,
            windows=dict(south=((-1.2, 0.8), (1.0, 0.8)), east=((0.9, 0.6),)), sill=1.0, win_top=2.1,
