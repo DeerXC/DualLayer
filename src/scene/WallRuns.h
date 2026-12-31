@@ -2,6 +2,9 @@
 // Method:   the vertices of the masonry are a graph. A side of a triangle joins two of them, and so does a common upright: the same place in plan, on faces that turn less
 //           than kWallTurn. From one vertex of each wall the length is handed on along those joins, a side adding its level length on the wall. So a course runs round a
 //           bend without a break, and a corner begins anew, as a mason's does. A wall that closes on itself has one seam, where the two ways round meet.
+//           Round a bend that leans, the upper side of a face is shorter than the lower one, so the lengths do not add up: two ways to one place differ by centimetres, and
+//           the joints stepped there. So each vertex is then moved, some sweeps long, toward the mean of what its joins ask of it (Jacobi's way to the least squares): the
+//           difference is spread over the faces as a stretch that is not seen.
 // Rejected: the place read on the nearest of four level axes. A wall that bends past the middle between two axes changed its axis from one face to the next, and a wedge
 //           of other stones stood in it.
 // Tests:    tests/test_town.cpp (WallRuns)
@@ -20,6 +23,10 @@ namespace dl::town
 {
 inline constexpr float kWallTurn = 0.77f;      ///< the cosine of the greatest turn (40 degrees) that stones run round
 inline constexpr float kWallUpright = 0.35f;   ///< the least level part of the normal of a face that shows stones
+inline constexpr float kWallSeam = 0.5f;       ///< UNITS: metres: a join that is off by more is the seam of a wall that closes on itself, and stays
+inline constexpr int kWallSweeps = 20;         ///< after 10 the corners that faces share are within 2 mm of one another (7 cm before)
+inline constexpr float kWallStep = 0.6f;       ///< the part of the way to the mean that a sweep goes: below 1, as two neighbours move at once
+inline constexpr float kWallHold = 20.0f;      ///< how much more a join of two vertices at one place counts than a side
 inline constexpr float kUprightCell = 0.06f;   ///< UNITS: metres: two vertices this near in plan stand on one upright: two pieces of a wall that meet need share no corner
 
 /// Writes the place along the wall, in metres, into params[1] of each vertex of the material kMatMasonry.
@@ -29,6 +36,7 @@ inline void GiveWallRuns(BatchMesh& mesh)
     {
         std::uint32_t to;
         float length;
+        float weight;
     };
     const auto stone = [&mesh](std::uint32_t i) { return mesh.vertices[i].params[0] == scene::kMatMasonry; };
     // the level direction along the wall at a vertex, its normal turned by a quarter; zero on a top
@@ -60,8 +68,10 @@ inline void GiveWallRuns(BatchMesh& mesh)
         const float* from = mesh.vertices[a].position;
         const float* to = mesh.vertices[b].position;
         const float length = 0.5f * ((p.x + q.x) * (to[0] - from[0]) + (p.z + q.z) * (to[2] - from[2]));
-        joins[a].push_back({b, length});
-        joins[b].push_back({a, -length});
+        const bool onePlace = std::hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) < kUprightCell;
+        const float weight = onePlace ? kWallHold : 1.0f;
+        joins[a].push_back({b, length, weight});
+        joins[b].push_back({a, -length, weight});
     };
     for (std::size_t k = 0; k + 2 < mesh.indices.size(); k += 3)
     {
@@ -126,9 +136,33 @@ inline void GiveWallRuns(BatchMesh& mesh)
             }
         }
     }
+    std::vector<float> along(mesh.vertices.size(), 0.0f);
     for (const std::uint32_t i : order)
     {
-        mesh.vertices[i].params[1] = run[i];
+        along[i] = run[i];
+    }
+    for (int sweep = 0; sweep < kWallSweeps; ++sweep)
+    {
+        const std::vector<float> before = along;
+        for (const std::uint32_t i : order)
+        {
+            float pull = 0.0f;
+            float weight = 0.0f;
+            for (const Join& j : joins[i])
+            {
+                const float off = before[j.to] - j.length - before[i];
+                if (std::fabs(off) < kWallSeam)
+                {
+                    pull += j.weight * off;
+                    weight += j.weight;
+                }
+            }
+            along[i] += weight > 0.0f ? kWallStep * pull / weight : 0.0f;
+        }
+    }
+    for (const std::uint32_t i : order)
+    {
+        mesh.vertices[i].params[1] = along[i];
     }
 }
 } // namespace dl::town

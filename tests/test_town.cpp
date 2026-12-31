@@ -1377,6 +1377,51 @@ void TestWallRuns()
     CHECK(Near(std::fabs(run(faces - 1, 0, 1) - run(0, 0, 0)), chord * faces, 0.02f));
     CHECK(Near(std::fabs(run(faces, 0, 1) - run(faces, 0, 0)), 4.0f, 1e-3f));
     CHECK(!Near(run(faces - 1, 0, 1), run(faces, 0, 0), 0.05f)); // begun anew at the corner
+
+    // a quarter circle that leans out, 1 m in 5 rows: its top is longer than its foot, and still two faces have one place for a corner they share
+    t.vertices.clear();
+    t.polygons.clear();
+    const int sides = 24;
+    const int rows = 5;
+    const auto corner = [](int side, int row)
+    {
+        const float a = 0.5f * 3.14159265f * static_cast<float>(side) / sides;
+        const float r = 5.0f + 0.2f * static_cast<float>(row);
+        return Vec3{r * std::cos(a), static_cast<float>(row), r * std::sin(a)};
+    };
+    for (int row = 0; row < rows; ++row)
+    {
+        for (int side = 0; side < sides; ++side)
+        {
+            town::Polygon p{};
+            p.kind = town::Kind::Solid;
+            p.first = static_cast<std::uint32_t>(t.vertices.size());
+            p.count = 4;
+            p.states = 0xff;
+            for (const Vec3& v : {corner(side, row), corner(side + 1, row), corner(side + 1, row + 1), corner(side, row + 1)})
+            {
+                t.vertices.push_back(v);
+            }
+            t.polygons.push_back(p);
+        }
+    }
+    const dl::BatchMesh leaning = t.Bake(town::TownData::kBase);
+    float apart = 0.0f;
+    for (std::size_t i = 0; i < leaning.vertices.size(); ++i)
+    {
+        for (std::size_t k = 0; k < i; ++k)
+        {
+            const dl::BatchVertex& a = leaning.vertices[i];
+            const dl::BatchVertex& b = leaning.vertices[k];
+            const bool oneSide = a.normal[0] * b.normal[0] + a.normal[1] * b.normal[1] + a.normal[2] * b.normal[2] > 0.5f;
+            if (oneSide && std::hypot(a.position[0] - b.position[0], a.position[1] - b.position[1], a.position[2] - b.position[2]) < 1e-3f)
+            {
+                apart = std::max(apart, std::fabs(a.params[1] - b.params[1]));
+            }
+        }
+    }
+    std::printf("the corners of a leaning bend: %.4f m apart at most\n", static_cast<double>(apart));
+    CHECK(apart < 0.005f);
 }
 
 int main()
