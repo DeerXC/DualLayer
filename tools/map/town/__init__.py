@@ -231,7 +231,7 @@ def of_the_night(out, mats, t, by_moment):
         m = M.Mesh()
         make(m)
         put(m, states)
-    for make, states in ((stage.thrown_hull, dlt.STORM), (stage.washed_up, dlt.STORM)):
+    for make, states in ((stage.thrown_hull, dlt.STORM), (stage.washed_up, dlt.STORM), (functools.partial(lighthouse.shaft_openings, room=True), dlt.ALL_STATES)):
         m = M.Mesh()
         make(m)
         put(m, states, drawn_kind=dlt.SHELL)

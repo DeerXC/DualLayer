@@ -1127,6 +1127,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - A round mat of straw under the rope of the bell, a string and a rail of oak on the stair of its tower (2026-12-31, DESIGN 9 The rooms).
 - Hooped measures over the counter of the market's passage, a settle under the west window of the upper office (2026-12-31, DESIGN 9 The rooms).
 - The glow of a lamp leaves as the camera comes into it: by the altar at night the candles fogged the whole picture (2026-12-31, `src/scene/Lamps.h` HaloNear).
+- The windows of the keeper's room show the sea, and the casing of the clock's weight before his bed is a box under the ceiling (2026-12-31, DESIGN 7.13).
 
 ## m1-models (done, 2026-11-17)
 

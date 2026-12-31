@@ -512,7 +512,7 @@ class ArtTest(unittest.TestCase):
     def test_lighthouse_is_round(self):
         """DESIGN 6.12: the plan draws the tower with four sides to each of the collider's, all facing out and no two neighbours further apart than one such side turns; its trim
         reaches at most 0.35 m out of the collider where a body walks, and the way in at the door is free of the plan's stones and of the art's."""
-        tris = np.concatenate([lighthouse.skin()[0], self.drawn(lighthouse.shaft_openings, lighthouse.shaft_accents, beacon.portal)])
+        tris = np.concatenate([lighthouse.skin()[0], self.drawn(lighthouse.shaft_openings, lambda mesh: lighthouse.shaft_openings(mesh, room=True), lighthouse.shaft_accents, beacon.portal)])
         (cx, cy), L = spec.LIGHTHOUSE, spec.LIGHT
         r = np.hypot(tris[..., 0] - cx, tris[..., 1] - cy)
         z = tris[..., 2] - L["floor"]

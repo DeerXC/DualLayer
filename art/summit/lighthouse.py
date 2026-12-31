@@ -2,7 +2,7 @@
 stair, the gallery's arches and the lantern, is drawn by the plan (parts/beacon.py). The generator's tower stays the collider of the rooms (a round tower is not made of the plan's boxes): every
 surface the body touches (the walls, the floors, the ladder, the furniture, the gallery) is drawn on its own numbers (spec.LIGHT, KEEPER, LAMP, radius(), strips()).
 
-Three lime-washed rooms: the ground room; the keeper's room with its bed, its table, the casing of the clock's weight, a ladder and two windows that are holes through the wall; up top the lamp room,
+Three lime-washed rooms: the ground room; the keeper's room with its bed, its table, a ladder, the box of the clock's weight under the ceiling and two windows that are holes through the wall; up top the lamp room,
 the great lens on an open iron stand (dark glass: the game lights it, src/scene/Lamps.h AddLantern), and round it the flags of the gallery. The crank, the weight and its rope move, so they are not
 here: data/clockwork.tsv.
 
@@ -117,7 +117,7 @@ class Facet:
 
 def window(b, Mm, side, z0, z1, za, zb):
     """A window of the keeper's room: a hole through the wall, a step wider on the inner side, its reveals of dressed stone, its bars and its sill, with the wall of the room between the
-    heights za and zb round it. The frame and the pane outside are the plan's (parts/lighthouse.py shaft_openings): they face out alone, and a face turned away is not drawn, so the eye
+    heights za and zb round it. The frame and the pane outside are the plan's (parts/lighthouse.py shaft_openings), drawn from their outer side alone, so the eye
     in the room looks out through the hole."""
     f = Facet(side)
     d, half = -L["wall"], WINDOW["room"] / 2
@@ -308,7 +308,7 @@ def watch_board(pen):
 
 
 def keeper_room(b, Mm, pen):
-    """The keeper's room: five large things (the bed, the table, the windows, the casing of the weight, the ladder), and on them a logbook, two cups and a child's drawing. The wall behind the trap stays bare."""
+    """The keeper's room: five large things (the bed, the table, the two windows, the ladder), and on them a logbook, two cups and a child's drawing. The wall behind the trap stays bare."""
     boards(b, Mm, LOW, LH.radius(LOW) - L["wall"] + 0.05)
     r = LH.radius(HIGH) - L["wall"] + 0.05
     boards(b, Mm, HIGH, r, (LH.hatch(),), up=False)
@@ -324,15 +324,16 @@ def keeper_room(b, Mm, pen):
 
 
 def casing(b, Mm):
-    """The casing that the weight runs down in, on the axis: boards between four posts, two iron bands."""
-    s, middle, high = K["shaft"], 0.5 * (LOW + HIGH), HIGH - LOW
+    """The box under the ceiling that the weight comes down into, on the axis: boards between four posts, an iron band, a floor."""
+    s, high = K["shaft"]
+    middle = HIGH - 0.5 * high
+    b.cube(Mm["oak_dark"], Matrix.Translation((CX, CY, F + HIGH - high - 0.02)), (2 * s + 0.06, 2 * s + 0.06, 0.04))
     for turn in range(4):
         t = Matrix.Translation((CX, CY, F)) @ Matrix.Rotation(0.5 * math.pi * turn, 4, "Z")
         for k in range(3):
             b.cube(Mm["oak" if (k + turn) % 2 else "plank"], t @ Matrix.Translation((s - 0.03, 0.14 * (k - 1), middle)), (0.03, 0.138, high))
         b.cube(Mm["oak_dark"], t @ Matrix.Translation((s - 0.03, s - 0.03, middle)), (0.06, 0.06, high))
-        for z in (LOW + 0.45, HIGH - 0.60):
-            b.cube(Mm["iron"], t @ Matrix.Translation((s + 0.002, 0.0, z)), (0.012, 2 * s + 0.016, 0.05))
+        b.cube(Mm["iron"], t @ Matrix.Translation((s + 0.002, 0.0, HIGH - 0.52)), (0.012, 2 * s + 0.016, 0.05))
 
 
 def furnished(pen):
@@ -431,8 +432,9 @@ def great_lamp(b, Mm):
     """The lens on its open stand over the hole that the weight goes down through."""
     z = lambda h: TOP + h
     s, r, high = G["hole"], G["r"], G["high"]
-    well(b, Mm["iron"], -s, s, -s, s, LOW + 0.5, L["top"])
-    b.quad(Mm["iron"], [(CX + u * s, CY + v * s, F + LOW + 0.5) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    low = HIGH - K["shaft"][1] + 0.01                                             # as deep as the box under the ceiling of the room below (casing)
+    well(b, Mm["iron"], -s, s, -s, s, low, L["top"])
+    b.quad(Mm["iron"], [(CX + u * s, CY + v * s, F + low) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
     for q in ((-s - 0.05, -s, -s - 0.05, s + 0.05), (s, s + 0.05, -s - 0.05, s + 0.05), (-s, s, -s - 0.05, -s), (-s, s, s, s + 0.05)):      # its brass rim
         at_axis(b, Mm["brass"], *q, L["top"] - 0.02, L["top"] + 0.02)
     for k in range(4):                                                           # four legs, a foot under each, a brace from each to the plate

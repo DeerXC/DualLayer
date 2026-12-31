@@ -901,7 +901,10 @@ class LighthouseRoomsTest(unittest.TestCase):
         D, low = K["ladder"], spec.LIGHT["room"][0]
         self.assertLess(max(math.hypot(x1 + 0.04, v) for v in (y0 - 0.04, y1 + 0.04)), self.inner(low + D["over"]))
         self.assertTrue(self.BODY < x0 - x < 0.9 and y0 < y < y1)
-        self.assertGreater(x - K["shaft"], self.BODY)
+        _half, down = K["shaft"]
+        weight, slab = spec.LAMP["weight"], spec.LIGHT["slab"]
+        self.assertGreater(slab + down, weight["travel"] + weight["high"] - weight["top"])      # the weight ends in its box, and she walks under it
+        self.assertGreater(spec.LIGHT["room"][1] - down - low, spec.ROOM_LAMPS["clear"])
         self.assertGreater(K["bed"][2] - y, self.BODY)
         self.assertGreater(math.hypot(x - D["x"], y - D["y"]), 1.0)          # neither in the hands' free space nor offered the ladder
         _up, down = (links()[k] for k in ("tower_up", "tower_down"))

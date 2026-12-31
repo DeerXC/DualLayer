@@ -128,13 +128,17 @@ def shell(mesh):
                           (x + ro * math.cos(a), y + ro * math.sin(a), f + 2.4), (x + ri * math.cos(a), y + ri * math.sin(a), f + 2.4), STONE, 0, 0.8)
 
 
-def shaft_openings(mesh):
-    """The door of the oil store on the landing (shut), and the windows: drawn on the shaft, a pane or planks and a frame of stone round them."""
+def shaft_openings(mesh, room=False):
+    """The door of the oil store on the landing (shut), and the windows: drawn on the shaft, a pane or planks and a frame of stone round them. `room`: the two of the keeper's room alone,
+    which are left out else: they are drawn from the outer side only (town.of_the_night), or the pane stands before the view of the room behind it."""
     B = spec.BEACON
     a, half, spring = B['store']
     low = B['stair']['low']
     rows = [(a, half, low, low + spring, TEAL)] + [(*w, P['glass']) for w in B['windows']]
     for deg, w, sill, spring, col in rows:
+        if (sill > spec.LIGHT['room'][0]) != room:
+            continue
+
         def on(u, z, out):
             r = radius(z)
             return beacon.S.tower_at(r + out, deg + math.degrees(u / r), spec.LIGHT['floor'] + z)
@@ -229,7 +233,7 @@ def climb():
 
 
 def lower_rooms(mesh):
-    """The ground room's ceiling with the foot of the ladder under it, and the keeper's room: its floor, the rail round the trap in it, the bed, the table, the casing of the weight, and the ladder up through the hatch."""
+    """The ground room's ceiling with the foot of the ladder under it, and the keeper's room: its floor, the rail round the trap in it, the bed, the table, the box of the weight under the ceiling, and the ladder up through the hatch."""
     L, K = spec.LIGHT, spec.KEEPER
     f = L['floor']
     low, high = (f + z for z in L['room'])
@@ -242,8 +246,8 @@ def lower_rooms(mesh):
         ladder(mesh, K['ladder'], low, spec.LIGHT_TOP + K['ladder']['over'])
         for x0, x1, y0, y1, h in (K['bed'], K['table']):
             upright(mesh, x0, x1, y0, y1, low, low + h, P['wood'])
-        s = K['shaft']
-        upright(mesh, -s, s, -s, s, low, high, P['wood'])
+        s, down = K['shaft']
+        upright(mesh, -s, s, -s, s, high - down, high, P['wood'])
     with mesh.part('iron'):
         hole_rail(mesh, K['trap'], K['trap'][1], low)                                                             # open to the room
 
