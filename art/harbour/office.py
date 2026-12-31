@@ -53,7 +53,7 @@ BELT = ((0.78, 0.24, 0.18), (0.92, 0.90, 0.84))
 LIT = (0.98, 0.80, 0.50)
 RUG = (ACCENT, (0.80, 0.70, 0.52))                                # the rug under the radio's table: field, border
 OAK = F.Wood(WOOD_DARK, WOOD_IN)                                  # the shared furniture in the wood of these rooms, and the desk in the paint of the doors
-RUG_WARM = ((0.56, 0.30, 0.20), RUG[1])                           # ... and of the one before the press
+RUG_WARM = ((0.56, 0.30, 0.20), RUG[1])                           # ... of the one before the press and of the one under the desk below
 TEAL = F.Wood((0.15, 0.36, 0.36), ACCENT, "trim")
 YELLOW = (0.86, 0.66, 0.22)                                       # an oilskin
 FLAGS = ((0.74, 0.25, 0.20), (0.90, 0.87, 0.78), (0.20, 0.34, 0.54), YELLOW)       # the signals
@@ -386,7 +386,7 @@ def rooms(b, Mm, xm):
     # the desk (the plan's): a table with a cupboard under one end, the chair pushed back; the ledger of the day open under the lamp, a shut one, the cup of pens
     k0, k1, v0, v1, _, dz = blk["desk"]
     at, (wide, deep, high) = of("desk")
-    F.rug(at.sub(0.0, 0.45, 0.018), wide + 1.4, deep + 1.7, *RUG)
+    F.rug(at.sub(0.0, 0.45, 0.018), wide + 1.4, deep + 1.7, *RUG_WARM)                 # (on a rug of its own teal the desk was not seen)
     cu = (k0 + k1) / 2
     F.table(at, wide, deep, high, TEAL)
     F.cupboard(at.sub(0.24 - wide / 2, 0.0, 0.0), 0.44, deep - 0.12, high - 0.045, TEAL, doors=1)
@@ -438,8 +438,12 @@ def rooms(b, Mm, xm):
     n0, n1, nz = ev[1] + 0.72, ev[2] - 0.72, PAD + 1.25
     with b.hung(1.0, 0.0, 0.0):
         b.box(Mm["door"], e1 - 0.02, e1, n0, n1, nz, nz + 1.0)
-        for (a, c, z_a, z_c) in ((0.06, 0.4, 0.5, 0.92), (0.46, 0.72, 0.42, 0.9), (0.78, 1.08, 0.55, 0.94), (0.1, 0.5, 0.08, 0.4), (0.6, 1.0, 0.1, 0.34)):
-            b.box(Mm["paper"], e1 - 0.026, e1 - 0.02, n0 + a * (n1 - n0) / 1.16, n0 + c * (n1 - n0) / 1.16, nz + z_a, nz + z_c)
+        # the poster of the ferry, large; the hours of its sailings; one slip. Rejected: five blank sheets of one size, among which nothing was read first
+        for mat, a, c, z_a, z_c, over in (("paper", 0.07, 0.55, 0.10, 0.92, 1), ("chart_sea", 0.10, 0.52, 0.14, 0.44, 2), ("belt_white", 0.17, 0.46, 0.40, 0.50, 3), ("belt_red", 0.21, 0.42, 0.37, 0.41, 4),
+                                          ("belt_white", 0.27, 0.38, 0.50, 0.57, 3), ("belt_red", 0.30, 0.34, 0.57, 0.65, 3), ("door", 0.12, 0.50, 0.78, 0.87, 2),
+                                          ("paper", 0.63, 0.93, 0.46, 0.92, 1), ("belt_red", 0.66, 0.90, 0.83, 0.88, 2), *(("door", 0.66, 0.90 - 0.05 * (k % 2), 0.75 - 0.065 * k, 0.765 - 0.065 * k, 2) for k in range(5)),
+                                          ("chart", 0.70, 0.89, 0.13, 0.34, 1), ("belt_red", 0.785, 0.805, 0.31, 0.33, 2)):
+            b.box(Mm[mat], e1 - 0.02 - 0.003 * over, e1 - 0.02, n1 - c * (n1 - n0), n1 - a * (n1 - n0), nz + z_a, nz + z_c)
     at, size = of("cupboard")
     F.cupboard(at, *size, OAK)
     # two oilskins on pegs by the door
