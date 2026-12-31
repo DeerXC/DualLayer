@@ -21,7 +21,7 @@ colour; town/png.py). The other meshes (leaves, louvres, iron: finer than its pi
 With BLOCKOUT (the .glb of `dlmap export-area`
 for the same area) the town's ground and its other solids occlude too, so the foot of a wall on the quay darkens; the blockout's colliders (the plan's
 shapes of the art itself), its overlay, its water and what stands in some prop states only are left out, and none of it is written into the .glb.
-A material marked "townless" is baked a second time without the BLOCKOUT: only the art occludes its faces.
+A material marked "alone" is baked a second time without the BLOCKOUT and the other pieces: only its own piece occludes its faces.
 """
 import math
 import os
@@ -190,10 +190,10 @@ def joined_copy(objects):
     return joined
 
 
-def bake_occlusion(baked, path, side, town=()):
+def bake_occlusion(baked, path, side, others=()):
     """Bakes the ambient occlusion of the scene into one map `side` pixels square over the "occlusion" UV of `baked` and writes it to `path` (PNG, 8 bits,
-    linear). It is baked without Blender's own margin, and the margin is grown afterwards (bleed). The meshes of a material marked "townless" are baked
-    again over their first values with `town`, the solids of the blockout, hidden."""
+    linear). It is baked without Blender's own margin, and the margin is grown afterwards (bleed). The meshes of a material marked "alone" are baked
+    again over their first values with `others`, the solids of the blockout and the other pieces, hidden."""
     image = bpy.data.images.new("occlusion", side, side, alpha=False, is_data=True)
     image.colorspace_settings.name = "Non-Color"
     empty = np.tile(np.array([EMPTY[0], EMPTY[1], 0.0, 1.0], np.float32), side * side)
@@ -216,8 +216,8 @@ def bake_occlusion(baked, path, side, town=()):
     sc.render.bake.target = "IMAGE_TEXTURES"
     for ob in baked:
         ob.data.uv_layers.active = ob.data.uv_layers["occlusion"]
-    townless = [ob for ob in baked if any(m is not None and m.get("townless", False) for m in ob.data.materials)]
-    for objects, hidden in ((baked, ()), (townless, town)):
+    alone = [ob for ob in baked if any(m is not None and m.get("alone", False) for m in ob.data.materials)]
+    for objects, hidden in ((baked, ()), (alone, others)):
         if not objects:
             continue
         joined = joined_copy(objects)                       # one object: Cycles bakes object by object, each over the whole map
@@ -327,7 +327,7 @@ def main():
         else:
             side, area = side_for(maps, plan.ART_MAP["texel_of"].get(name, plan.ART_MAP["texel"]))
             unwrap(maps, side)
-            bake_occlusion(maps, ao_png, side, town)              # every mesh of the scene occludes; only this piece's are written
+            bake_occlusion(maps, ao_png, side, town + [ob for ob in baked if ob["piece"] != name])      # every mesh of the scene occludes; only this piece's are written
             lap("%s: %d m2, %d px baked" % (name, area, side))
         export_piece(mine + [ob for ob in marks if ob["piece"] == name], glb)
         tris = 0

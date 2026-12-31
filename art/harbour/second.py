@@ -65,8 +65,8 @@ def materials(M):
 def own(M, B):
     """The building's own over the street's materials (6.12): its wash, the tone of its trim a step lighter (painted as the wall: wash_), its one contrast
     of hue (the palette's role trim) and the mouldings of the plain houses (planhouse.mouldings)."""
-    low = kit.flat("wash_low_" + B.name, B.wash)      # the parapets of the roof: baked without the town (tools/art/export.py), so without the lane at the foot of one end. The dark
-    low["townless"] = True                            # band that the game paints where the map darkens toward a foot (paintwork.hlsli PaintSide) is for a high wall: on 0.7 m it was a blot
+    low = kit.flat("wash_low_" + B.name, B.wash)      # the parapets of the roof: baked without their neighbours (tools/art/export.py), so without the lane and the arch house at their ends. The dark
+    low["alone"] = True                               # band that the game paints where the map darkens toward a foot (paintwork.hlsli PaintSide) is for a high wall: on 0.7 m it was a blot
     return dict(M, wash=kit.flat("wash_" + B.name, B.wash), low=low, tone=kit.flat("wash_tone_" + B.name, kit.lighter(B.wash)),
                 trim=kit.flat("trim_" + B.name, B.trim), **planhouse.mouldings(B.name, B.wash))
 

@@ -1149,7 +1149,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The two windows of the warehouse beside the east stair stand clear of the eave, one on each side of the ridge (2027-01-01, `spec.STREETSIDE`).
 - The parapets of the roof terraces have a flat coping of light stone in place of a round one (2027-01-01, DESIGN 7.5).
 - Ivy on a wall grows from the ground as one closed mass, with short thick runners (2027-01-01, DESIGN 6.13).
-- The parapets of the roof terraces have no dark blot at their ends on the lane; a material can be baked without the town (2027-01-01, ARCHITECTURE "Occlusion").
+- The parapets of the roof terraces have no dark blot at their ends on the lane and beside the arch house; a material can be baked without its neighbours (2027-01-01, ARCHITECTURE "Occlusion").
 
 ## m1-models (done, 2026-11-17)
 
