@@ -1042,6 +1042,8 @@ The ground is the generator's everywhere but on the mound of the cellar, a mesh 
 
 Each piece has its own map, baked with Cycles at `spec.ART_MAP` `texel` (about 3 cm a pixel) or at the piece's own coarser `texel_of`.
 The bake sees every piece of the area, and grows each island 16 pixels so small mips do not mix in empty space.
+A material marked `townless` is baked a second time with the ground and the solids of the town hidden (`tools/art/export.py` `bake_occlusion`): the parapets of the roof terraces, 0.7 m high.
+The game paints weathered plaster where the map darkens toward a foot (`paintwork.hlsli` `PaintSide`), and where the lane reached one end of a parapet that band covered most of it. Rejected: a skin without the map over that end, which left a seam and a flat face.
 The cooker packs the maps into one (`data/town_ao.dds`, squares of powers of two in a quadtree), never more than 8192 a side (`spec.ART_MAP`); the lower half is left out when it stays empty.
 It first takes out the grain of the bake (128 rays a pixel leave about 0.02 to 0.04 of noise) with a bilateral filter (`town/art.py` `ungrain`, `spec.ART_MAP` `grain`): a mean of the texels near by, each weighed by its distance and by how close its value is.
 Noise is small steps and averages away; a contact, or the next island two texels off, is a big step, has almost no weight and keeps its edge.

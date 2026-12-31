@@ -65,7 +65,9 @@ def materials(M):
 def own(M, B):
     """The building's own over the street's materials (6.12): its wash, the tone of its trim a step lighter (painted as the wall: wash_), its one contrast
     of hue (the palette's role trim) and the mouldings of the plain houses (planhouse.mouldings)."""
-    return dict(M, wash=kit.flat("wash_" + B.name, B.wash), tone=kit.flat("wash_tone_" + B.name, kit.lighter(B.wash)),
+    low = kit.flat("wash_low_" + B.name, B.wash)      # the parapets of the roof: baked without the town (tools/art/export.py), so without the lane at the foot of one end. The dark
+    low["townless"] = True                            # band that the game paints where the map darkens toward a foot (paintwork.hlsli PaintSide) is for a high wall: on 0.7 m it was a blot
+    return dict(M, wash=kit.flat("wash_" + B.name, B.wash), low=low, tone=kit.flat("wash_tone_" + B.name, kit.lighter(B.wash)),
                 trim=kit.flat("trim_" + B.name, B.trim), **planhouse.mouldings(B.name, B.wash))
 
 
@@ -124,7 +126,7 @@ def walked_house(M, H, reveal, win_w):
     P = plan.WALK_PARAPET                                                                                # the plan's terrace: parapets on the edge's line
     t, ph = P["thick"], P["h"]
     for (u0, u1, v0, v1) in ((-w / 2 - t / 2, w / 2 + t / 2, -t / 2, t / 2), (-w / 2 - t / 2, -w / 2 + t / 2, 0.0, d), (w / 2 - t / 2, w / 2 + t / 2, 0.0, d)):
-        b.box(M["wash"], u0, u1, v0, v1, top, top + ph)
+        b.box(M["low"], u0, u1, v0, v1, top, top + ph)
     c, past = P["coping"], d + 0.03                                                                     # flat slabs as on the walls of the lane; they end past the wall: with both ends
     for (u0, u1, v0, v1) in ((-w / 2 - c, w / 2 + c, -c, c), (-w / 2 - c, -w / 2 + c, c, past), (w / 2 - c, w / 2 + c, c, past)):      # in one plane the two colours shimmered
         b.box(M["stone"], u0, u1, v0, v1, top + ph, top + ph + c)
