@@ -413,7 +413,7 @@ ROOM_LAMPS = dict(hang=2.7, clear=2.15, drop=0.35, reach=12.0, range=7.5, intens
 DOOR_LAMPS = dict(aside=1.5, height=2.5, arm=0.35, out=2.0, reach=3.0, range=9.0, intensity=10.0,
                   doors=(('church door', 'pews', (-39.0, 4.0), (1.0, 0.0)), ('lighthouse door', 'oilskins', (0.6, 14.0), (1.0, 0.0))))
 # The lamps that do not burn on a night (DESIGN 6.11, 10.2; the prop states of the town file). In the storm none does but those of the rooms of `storm_lit` (names of
-# ROOM_LAMPS): the church. On the festival night the quay's lamps at the x of `festival_dark` are out from the start, so the glowing sea at the quay's
+# ROOM_LAMPS): the church; the fire in the stove of the office is no lamp of the town and is not seen from the quay (OFFICE ground_room fire). On the festival night the quay's lamps at the x of `festival_dark` are out from the start, so the glowing sea at the quay's
 # foot is seen beside darker stone; the one at x 4 burns: it is the middle of the first picture of that night. An empty tuple lights them all. In the evening the string at the x of `strings_dark` gives no light of its own: a street
 # lamp stands 2.3 m from it. The stage's two lamps burn on the festival night alone (STAGE lamps).
 LAMP_NIGHTS = dict(storm_lit=('nave', 'sanctuary', 'radio'), festival_dark=(-18.0, 16.4, 24.0), strings_dark=(14.0,))
@@ -749,9 +749,10 @@ OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
               desk=(-0.4, 1.2, 1.8, 2.8), desk_h=0.9,     # x0, x1, depth from the south wall (y0, y1)
               # the two rooms (DESIGN 8.8; solids/office.py rooms(), art/harbour/office.py): blocks that stop the body as (x from, to; depth from the front's
               # face y0, from, to; top over the room's floor), and the lamp of each as (x, depth, height over the floor; harbour.town_lamps). The
-              # ground floor: the desk under the lit lamp, the long table with the signal flags behind it, the stove, a tall shelf on the west wall. The lamp on the table of the upper
+              # ground floor: the desk under the lit lamp, the long table with the signal flags behind it, the stove, a tall shelf on the west wall. `fire`: what the stove gives the room in the storm night, when the power is
+              # out (how far before its door, over the floor, range, strength; too weak for a halo). The lamp on the table of the upper
               # room is not lit: the radio's dial is the light there. The door of each to its reading place stays clear.
-              ground_room=dict(stove=(3.85, 4.55, 6.3, 6.9, 0.9), shelf=(-2.6, -2.15, 5.5, 7.9, 2.1), flags=(-0.6, 1.4, 5.3, 6.1, 0.8), lamp=(0.4, 2.3, 2.0),
+              ground_room=dict(stove=(3.85, 4.55, 6.3, 6.9, 0.9), shelf=(-2.6, -2.15, 5.5, 7.9, 2.1), flags=(-0.6, 1.4, 5.3, 6.1, 0.8), lamp=(0.4, 2.3, 2.0), fire=(0.45, 0.55, 8.0, 4.8),
                                # a bench for those who wait, on the east wall; a tall cupboard on a pier of the north wall: heavy, so both stay in B
                                bench=(5.3, 5.8, 4.5, 6.7, 0.45), cupboard=(2.2, 3.6, 7.6, 8.1, 2.3),
                                chest=(4.65, 5.75, 0.45, 1.05, 0.5)),       # the sea chest in the corner under the front window

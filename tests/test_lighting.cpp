@@ -781,7 +781,7 @@ void TestTownLamps()
         phases = phases || (i > 0 && lights[i].phase != lights[i - 1].phase);
     }
     CHECK(same && phases && windows == 1); // the light that falls out of the radio's window: no flicker, so no glow in the air
-    // what the map says of a room: the three lamps of the harbour office and all that burns through the storm but the light of that window hang in one, the street lamps of the quay do not
+    // what the map says of a room: the three lamps of the harbour office, the fire in its stove and all that burns through the storm but the light of that window hang in one, the street lamps of the quay do not
     int office = 0, open = 0;
     bool roomed = true;
     for (const tn::Lamp& l : t.lamps)
@@ -792,7 +792,7 @@ void TestTownLamps()
         roomed = roomed && (l.room != 0 || (!inOffice && ((l.states & dl::scene::kStorm) == 0 || l.flicker == 0.0f)));
         roomed = roomed && (l.room == 0 || l.at.z > -19.6f || l.at.x < -24.0f); // on the quay only the lock keeper's hut has a room
     }
-    CHECK(office == 3 && open > 10 && roomed);
+    CHECK(office == 4 && open > 10 && roomed);
     // what a lamp does on the ground under it, through the shader maths: a warm pool that the shoulder keeps under 1
     const tn::Lamp* street = t.lamps.empty() ? nullptr : &t.lamps.front();
     CHECK(street != nullptr);
@@ -818,12 +818,13 @@ bool InDarkroom(const float p[3])
     return p[0] > -20.5f && p[0] < -15.0f && p[1] > 1.0f && p[1] < 3.6f && p[2] > -19.0f && p[2] < -14.0f;
 }
 
-/// What stays lit in the storm: the inside of the church, the darkroom that nobody sees then, and the upper room of the harbour office with the dial of its radio.
+/// What stays lit in the storm: the inside of the church, the darkroom that nobody sees then, the upper room of the harbour office with the dial of its radio, and the fire in the stove under it.
 bool StaysLit(const float p[3])
 {
     const bool church = p[0] < -34.0f && p[1] > 24.0f;
     const bool radio = p[0] > -3.0f && p[0] < 6.2f && p[1] > 5.0f && p[1] < 9.6f && p[2] > -21.5f && p[2] < -11.1f; // the room, and the light before its window
-    return church || radio || InDarkroom(p);
+    const bool stove = p[0] > 3.8f && p[0] < 4.6f && p[1] > 1.0f && p[1] < 2.0f && p[2] > -14.0f && p[2] < -13.0f;
+    return church || radio || stove || InDarkroom(p);
 }
 
 void TestLightsGoOut()
@@ -860,7 +861,7 @@ void TestLightsGoOut()
     }
 
     // the lamps of the town: dark from the start are those the map leaves dark on the festival night; at 1 only those that burn
-    // through the storm are left: the two of the church and the radio's; the church's candles burn in the storm alone
+    // through the storm are left: the two of the church and the radio's; the church's candles and the fire in the office's stove burn in the storm alone
     const tn::TownData& t = Town();
     const std::vector<dl::PointLight> lamps = tn::TownLamps(t);
     int dark = 0, stay = 0, storm = 0, candles = 0, sail = 0;

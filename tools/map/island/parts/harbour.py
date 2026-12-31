@@ -290,6 +290,15 @@ def lamps(mesh, skip=()):
         street_lamp(mesh, x, y, spec.QUAY_Z, spec.QUAY_LAMPS['height'], (1.0, 0.8, 0.45))
 
 
+def stove_fire(mesh):
+    """The fire behind the slots of the stove's door (furniture.stove) on the ground floor of the office, in the storm night alone (town/__init__.py of_the_night)."""
+    s0, s1, front, *_ = spec.OFFICE['ground_room']['stove']
+    y = spec.OFFICE['y0'] + front - 0.016
+    for k in (-1, 0, 1):
+        x = 0.5 * (s0 + s1) + 0.13 * (s1 - s0) * k
+        mesh.quad((x - 0.02, y, QUAY_Z + 0.46), (x + 0.02, y, QUAY_Z + 0.46), (x + 0.02, y, QUAY_Z + 0.585), (x - 0.02, y, QUAY_Z + 0.585), (1.0, 0.7, 0.3), e=1.0)
+
+
 def town_lamps():
     """Lights of the town as (x, y, z, range, intensity, flicker, the nights it is dark: spec.LAMP_NIGHTS) (their colour is the warm accent of the palette, island/palette.py): the street lamps, the strings of the fair, the office."""
     out = []
@@ -300,6 +309,8 @@ def town_lamps():
     out.append((*OS.room_lamp('ground_room'), 10.0, 12.0, 0.05, ('storm',)))      # the lamp over the desk of the ground floor
     x, depth, up, reach, strength = O['radio']['light']
     out.append((x, O['y0'] + depth, OS.SILL_Z + up, reach, strength, 0.04, ()))   # the dial of the radio upstairs, in every state (spec.LAMP_NIGHTS storm_lit)
+    (s0, s1, front, *_), (before, up, reach, strength) = (O['ground_room'][k] for k in ('stove', 'fire'))
+    out.append((0.5 * (s0 + s1), O['y0'] + front - before, QUAY_Z + up, reach, strength, 0.12, ('noon', 'evening', 'festival')))      # the fire in the stove of the ground floor
     out.append((*O['radio']['spill'], 0.0, ('noon', 'evening', 'festival')))       # and what of it falls onto the quay, seen when no street lamp burns; without a flicker, as the light of a window (src/scene/Lamps.h)
     return out
 

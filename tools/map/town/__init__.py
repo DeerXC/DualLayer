@@ -260,7 +260,10 @@ def of_the_night(out, mats, t, by_moment):
         afloat(make, dlt.STORM, x, y, share, drawn_kind=dlt.SHELL if hull else dlt.OVERLAY, aboard=dlt.ABOARD_LOST)       # (of them the rags of the sail alone hang)
     of_the_stage(out, mats, put)
     for part, colour in enumerate(church.FLAME):                           # a flame's own colours: in the one accent of what shines it was lost on a wall that a candle lights
-        V = to_game(church.nave_flames(part).arrays()[0])
+        m = church.nave_flames(part)
+        if part == 2:                                                      # (the fire of the stove in the tone of a flame's tip)
+            harbour.stove_fire(m)
+        V = to_game(m.arrays()[0])
         flame = out.add_material("lit flame %d" % part, colour, colour, True, True)
         out.add_triangles(V, np.full(len(V), dlt.STORM, np.uint8), np.full(len(V), dlt.OVERLAY, np.uint8), np.full(len(V), flame, np.uint16))
 
