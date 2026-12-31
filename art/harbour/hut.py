@@ -37,6 +37,7 @@ WOOD = F.Wood((0.42, 0.30, 0.20), (0.56, 0.41, 0.27))
 PAINT = (0.24, 0.34, 0.42)                                       # the blue of his door, indoors: the cupboard's panels, the lamp, the kettle
 BLANKET, STRIPE = (0.42, 0.24, 0.20), (0.74, 0.66, 0.52)
 RUG = ((0.36, 0.42, 0.46), (0.66, 0.60, 0.48))                   # its field, its border
+WHEEL = (0.62, 0.28, 0.20)
 OILSKIN = (0.68, 0.50, 0.10)
 CHART = (0.86, 0.82, 0.70)
 
@@ -65,7 +66,7 @@ def materials(M):
                 ridge=kit.flat("tile_hut_ridge_A", kit.lighter(TILE, 0.2)), trim=kit.flat("trim_hut_A", TRIM), **planhouse.mouldings("hut_A", WASH),
                 timber=kit.flat("timber_hut_A", TIMBER),
                 under=kit.flat("timber_hut_under", (0.20, 0.15, 0.11)), lid=kit.flat("timber_hut_lid", WOOD.board),
-                board=kit.flat("trim_hut_board", PAINT), chart=kit.flat("cloth_hut_chart_A", CHART), ink=kit.flat("cloth_hut_ink", (0.34, 0.38, 0.42)))
+                board=kit.flat("trim_hut_board", PAINT), wheel=kit.flat("trim_hut_wheel", WHEEL), chart=kit.flat("cloth_hut_chart_A", CHART), ink=kit.flat("cloth_hut_ink", (0.34, 0.38, 0.42)))
 
 
 # ---------------------------------------------------------------------------------------------------- the walls
@@ -235,6 +236,16 @@ def room(b, Mm):
     crank = [hung.pt(-0.16, -0.06, w) for w in (0.03, -0.42)]            # on the other peg the crank of the sea gate, which is his work
     for p, q, r in ((crank[0], crank[1], 0.022), (crank[1], hung.pt(-0.38, -0.06, -0.42), 0.022), (hung.pt(-0.38, -0.06, -0.42), hung.pt(-0.38, -0.06, -0.62), 0.03)):
         b.tube(Mm["iron"], p, q, r, n=12)
+    gx, gy, gz, gr = stove.x0 - 1.15, HS.y(D - W), FLOOR + 1.50, 0.46  # the hand wheel of the gate before this one, on two hooks of the north wall, which was bare from the door
+    rim = [(gx + gr * math.cos(math.pi * k / 16), gy - 0.07, gz + gr * math.sin(math.pi * k / 16)) for k in range(33)]
+    for p, q in zip(rim, rim[1:]):
+        b.tube(Mm["wheel"], p, q, 0.036, n=10)
+    for k in range(6):
+        a = math.pi * (k + 0.5) / 3
+        b.tube(Mm["wheel"], (gx, gy - 0.07, gz), (gx + gr * math.cos(a), gy - 0.07, gz + gr * math.sin(a)), 0.024, n=10)
+    b.tube(Mm["iron"], (gx, gy - 0.13, gz), (gx, gy, gz), 0.075, n=16)
+    for s in (-0.24, 0.24):
+        b.box(Mm["iron"], gx + s - 0.015, gx + s + 0.015, gy - 0.12, gy, gz + 0.33, gz + 0.36)
     ridge = EAVE + H["rise"]                                       # the lamp hangs from the ridge over the table
     F.lamp(pen.sub(HS.x(TABLE[0]), HS.y(TABLE[1]), ridge), ridge - FLOOR - 1.95, PAINT)
     return furnish.round_names(pen)

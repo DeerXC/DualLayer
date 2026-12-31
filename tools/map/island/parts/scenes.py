@@ -481,9 +481,13 @@ def lamp_bench(mesh, x, y, z, rng, ang=0.0, **_):
         can.bar('trim', (0.5 * r, -0.03, high + 0.02), (1.15 * r, -0.09, high + 0.13), 0.012, col, n=6, r1=0.007)
 
 
+PEW_OAK = (0.66, 0.47, 0.29)
+
+
 def pews(mesh, x, y, z, rng, **_):
     """The pews of the nave (spec.PEWS): rows across it that face the altar in the west, on both sides of the aisle of the door's line; each a seat on
-    its ends and a back."""
+    its ends and a back, of light oak: in the brown
+    of the doors they lay as one dark mass across the nave at noon."""
     w = spec.PEWS
     c, wall = spec.CHURCH, spec.CHURCH['wall']
     y_s, y_n = c['c'][1] - c['d'] / 2 + wall + w['clear'], c['c'][1] + c['d'] / 2 - wall - w['clear']
@@ -491,10 +495,10 @@ def pews(mesh, x, y, z, rng, **_):
         for a0, a1 in ((y_s, w['aisle'][0]), (w['aisle'][1], y_n)):
             cy, long = (a0 + a1) / 2, a1 - a0
             stop(mesh, cx + 0.02, cy, z, w['deep'] + 0.12, long)
-            box(mesh, 'wood', cx, cy, z + w['seat'] - 0.3, w['deep'], long, 0.3, tone(P['wood'], 0.9), solid=False)
-            box(mesh, 'wood', cx + w['deep'] / 2, cy, z, 0.08, long, w['back'], tone(P['wood'], 0.82), solid=False)
+            box(mesh, 'wood', cx, cy, z + w['seat'] - 0.3, w['deep'], long, 0.3, PEW_OAK, solid=False)
+            box(mesh, 'wood', cx + w['deep'] / 2, cy, z, 0.08, long, w['back'], tone(PEW_OAK, 0.93), solid=False)
             for end in (-1, 1):
-                box(mesh, 'wood', cx + 0.02, cy + end * (long / 2 - 0.04), z, w['deep'] + 0.12, 0.08, w['back'] - 0.2, tone(P['wood'], 0.75), solid=False)
+                box(mesh, 'wood', cx + 0.02, cy + end * (long / 2 - 0.04), z, w['deep'] + 0.12, 0.08, w['back'] - 0.2, tone(PEW_OAK, 0.86), solid=False)
 
 
 def altar(mesh, x, y, z, rng, **_):
