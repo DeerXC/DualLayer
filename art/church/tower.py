@@ -5,7 +5,7 @@ is off; a belfry with two round-headed openings on each face, a cornice on block
 pyramid of terracotta that flares at its foot, a dormer on each side, an iron cross on its tip.
 
 Inside, picture-book as the hut's: walls of lime over an ochre dado as in the nave, a floor of flags (the tally is a prop of the finds), oak landings in
-the corners and flights of steps along the walls round the open well, an iron rail on its open side, up to the belfry's floor and its bell, bronze
+the corners and flights of steps along the walls round the open well, a rail of oak on its open side, up to the belfry's floor and its bell, bronze
 on an oak headstock, its clapper hanging inside; its rope down the middle of the well to where the ringer stands (DESIGN 9, The rooms).
 
 The fair's evening: the door open, the bell bronze.
@@ -29,6 +29,8 @@ XA, XB, YA, YB, TH, W = TS.XA, TS.XB, TS.YA, TS.YB, TS.TH, TS.W
 EAVE = spec.CHURCH_FLOOR + T["top"]
 FLOOR = spec.CHURCH_Z
 ROPE, COAT = (0.70, 0.62, 0.46), (0.28, 0.34, 0.42)
+MAT = dict(r=0.84, braid=0.07, straw=((0.80, 0.66, 0.40), (0.72, 0.57, 0.33)), edge=(0.68, 0.24, 0.20))      # the mat he stands on: a braid of straw sewn round
+# and round, with one round of red; in rings of the grip's three colours it was a target
 GRIP = ((0.68, 0.24, 0.20), (0.88, 0.84, 0.74), (0.24, 0.36, 0.52))      # the wool round the rope
 B = dict(c=spec.BELL_TOWER, w=W)                                   # the plan's building, as parts/tower.py takes it
 SP = spec.SPIRE
@@ -311,6 +313,15 @@ def limed(b, Mm):
         b.box(Mm["stair"], min(ax, cx), max(ax, cx), min(ay, cy), max(ay, cy), top, top + 0.05)
 
 
+def well_string(b, mat, p0, u, run, across, ends, high):
+    """The board along the well's side of a flight, from under its steps to over their noses: without it the ends of the steps were a row of loose blocks. From
+    `p0` along `u` for `run`, between the two offsets `across`, `high` below and over the slope through the heights `ends`."""
+    n = (-u[1], u[0])
+    at = lambda i, j, k: (p0[0] + u[0] * run * i + n[0] * across[j], p0[1] + u[1] * run * i + n[1] * across[j], ends[i] + high[k])
+    for face in ("100 110 111 101", "010 000 001 011", "110 010 011 111", "000 100 101 001", "001 101 111 011", "010 110 100 000"):
+        b.quad(mat, [at(*map(int, corner)) for corner in face.split()])
+
+
 def inside(b, Mm):
     """The flags of the ground room, the landings and the flights of steps with a rail on the well's side, the belfry's floor and parapets."""
     x0, x1, y0, y1 = TP.interior(B)
@@ -340,21 +351,21 @@ def inside(b, Mm):
             ztop = za + (zb - za) * (f0 + f1) / 2
             t = Matrix.Translation((cx_, cy_, ztop - 0.12)) @ Matrix.Rotation(ang, 4, "Z")
             b.cube(Mm["stair_top"], t, (run / n + 0.01, wd, 0.24))
-        nx, ny = -uy, ux                                                      # the stringer under the flight, seen from the well
+        nx, ny = -uy, ux
         a0 = (p0[0] - nx * wd / 2, p0[1] - ny * wd / 2)
         a1 = (p0[0] + nx * wd / 2, p0[1] + ny * wd / 2)
         e0 = (a0[0] + ux * run, a0[1] + uy * run)
         e1 = (a1[0] + ux * run, a1[1] + uy * run)
-        bm = b.bm(Mm["stair"])
-        for q in (((*a1, za - th), (*a0, za - th), (*e0, zb - th), (*e1, zb - th)),):
-            bm.faces.new([bm.verts.new(v) for v in q])
+        b.quad(Mm["stair"], [(*a0, za - th), (*a1, za - th), (*e1, zb - th), (*e0, zb - th)])      # the board under the flight, its face down to who stands below
         mid = (CX, CY)                                                        # the rail: on the side toward the middle of the well
         side = 1 if (nx * (mid[0] - p0[0]) + ny * (mid[1] - p0[1])) > 0 else -1
+        well_string(b, Mm["stair"], p0, (ux, uy), run, (wd / 2 - 0.05, wd / 2 + 0.03), (za, zb), (-th, 0.13))
         ra = (p0[0] + side * nx * (wd / 2 - 0.04), p0[1] + side * ny * (wd / 2 - 0.04))
         re = (ra[0] + ux * run, ra[1] + uy * run)
-        b.tube(Mm["iron"], (*ra, za), (*ra, za + 0.95), 0.025, n=4)
-        b.tube(Mm["iron"], (*re, zb), (*re, zb + 0.95), 0.025, n=4)
-        b.tube(Mm["iron"], (*ra, za + 0.95), (*re, zb + 0.95), 0.02, n=4)
+        for (x, y), z in ((ra, za), (re, zb)):                                # of the oak of the board: thin and of black iron it was the hardest line of the room
+            b.tube(Mm["stair"], (x, y, z), (x, y, z + 0.95), 0.035, n=12)
+            b.sphere(Mm["stair"], (x, y, z + 0.95), 0.045, subdiv=2)
+        b.tube(Mm["stair"], (*ra, za + 0.95), (*re, zb + 0.95), 0.036, n=12)
     zt = TP.landing_z(T["flights"])
     for (a0, a1, b0, b1) in ((x0, x0 + L, y0, y1), (x0 + L, x1, y0, y0 + L), (x0 + L, x1 - L, y0 + L, y1 - L)):
         b.box(Mm["stair"], a0, a1, b0, b1, zt - 0.4, zt - 0.03)
@@ -364,14 +375,18 @@ def inside(b, Mm):
 
 
 def ringer(b):
-    """Where the bell is rung from: the rope down the middle of the well with its striped grip, and the ringer's coat on the west wall. Returns the materials to draw smooth."""
+    """Where the bell is rung from: the rope down the middle of the well with its striped grip, the round mat under it, and the ringer's coat on the west wall. Returns the materials to draw smooth."""
     pen = furnish.Pen(b, "ringer", (CX, CY, FLOOR))
     top = TP.landing_z(T["flights"]) - 0.4 - FLOOR
     pen.bar("cloth", (0.0, 0.0, 0.80), (0.0, 0.0, top), 0.022, ROPE, n=12)
     pen.lathe("trim", 0.0, 0.0, ((0.020, 0.74), (0.050, 0.78), (0.056, 0.83), (0.044, 0.88), (0.022, 0.91)), ROPE, n=14)      # the knot at its end
     for k, colour in enumerate(GRIP * 2):                                     # the woollen grip: a hand's width of each colour
         low = 1.25 + 0.13 * k
-        pen.lathe("trim", 0.0, 0.0, ((0.046, low), (0.060, low + 0.03), (0.060, low + 0.10), (0.046, low + 0.13)), colour, n=16)
+        pen.lathe("trim", 0.0, 0.0, ((0.046, low), (0.060, low + 0.03), (0.060, low + 0.10), (0.046, low + 0.13)), colour, n=24)
+    n = round(MAT["r"] / MAT["braid"])
+    for k in range(n):                                                        # the mat, flat on the floor: nothing to walk round
+        r0, r1 = k * MAT["braid"], (k + 1) * MAT["braid"]
+        pen.lathe("trim", 0.0, 0.0, ((r1, 0.012), (r1, 0.028), (r1 - 0.012, 0.033), (r0 + 0.012, 0.033), (r0, 0.028)), MAT["edge"] if k == n - 2 else MAT["straw"][k % 2], n=48)
     hung = pen.sub(XA + TH + SKIN - CX, 0.35, 1.75, math.pi / 2)
     F.pegs(hung, ((-0.42, 0.0), (0.0, 0.0), (0.42, 0.0)))
     F.coat(hung.sub(0.42, -0.05, 0.0), 1.05, 0.48, COAT)
