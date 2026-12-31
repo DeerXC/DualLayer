@@ -409,7 +409,7 @@ INDOORS = dict(before=0.05, high=9.0, part=0.7, wash="#FFE3C6")
 # (The ground room of the lighthouse has none: the shader has no place for one more lamp in the evening, and the lanterns of its door stand outside.)
 ROOM_LAMPS = dict(hang=2.7, clear=2.15, drop=0.35, reach=12.0, range=7.5, intensity=8.0,
                   rooms=(('office upper', 'office_upper', (1.1, -12.4)), ('hall', 'ledgers', (1.2, 0.8)), ('nave', 'pews', (0.0, 0.0)),
-                         ('sanctuary', 'altar', (1.4, 0.0)), ('keeper room', 'keeper_room', (LIGHTHOUSE[0] + 1.0, LIGHTHOUSE[1] + 0.5))))
+                         ('sanctuary', 'altar', (1.4, 0.0)), ('keeper room', 'keeper_room', (LIGHTHOUSE[0] - 1.45, LIGHTHOUSE[1] + 0.45))))      # (the keeper's: before his table; at the trap it lit a bare wall)
 # The lanterns of the key buildings' doors (parts/scenes.py door_lamps; DESIGN 6.2: a landmark is told by its light, not by a palette of its own): a pair on
 # brackets, one to each side of the door, mounted on the wall that is drawn there. `doors`: a name, the find whose floor the door shares, the middle of the
 # door (x, y) and the wall's outward normal. UNITS: metres: `aside` from the door's middle, `height` over the floor, the bracket

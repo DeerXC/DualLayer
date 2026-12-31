@@ -29,9 +29,9 @@ XA, XB, YA, YB, TH, W = TS.XA, TS.XB, TS.YA, TS.YB, TS.TH, TS.W
 EAVE = spec.CHURCH_FLOOR + T["top"]
 FLOOR = spec.CHURCH_Z
 ROPE, COAT, BOOTS = (0.70, 0.62, 0.46), (0.28, 0.34, 0.42), (0.40, 0.27, 0.17)
-MAT = dict(r=0.84, braid=0.07, straw=((0.80, 0.66, 0.40), (0.72, 0.57, 0.33)), edge=(0.68, 0.24, 0.20))      # the mat he stands on: a braid of straw sewn round
+MAT = dict(r=0.84, braid=0.07, straw=((0.66, 0.53, 0.32), (0.62, 0.49, 0.29)), edge=(0.68, 0.24, 0.20))      # the mat he stands on: a braid of straw sewn round
 # and round, with one round of red; in rings of the grip's three colours it was a target
-GRIP = ((0.68, 0.24, 0.20), (0.88, 0.84, 0.74), (0.24, 0.36, 0.52))      # the wool round the rope
+GRIP = ((0.76, 0.22, 0.17), (0.96, 0.93, 0.85), (0.20, 0.38, 0.62))      # the wool round the rope
 B = dict(c=spec.BELL_TOWER, w=W)                                   # the plan's building, as parts/tower.py takes it
 SP = spec.SPIRE
 # the foot of the middle string course, between two slits of the stair
@@ -47,7 +47,7 @@ DRESSED = (0.86, 0.78, 0.66)
 ROOF = (0.68, 0.40, 0.30)
 OAK = (0.44, 0.32, 0.22)
 BELL = (0.66, 0.46, 0.22)         # bronze
-OAK_IN = (0.60, 0.45, 0.31)       # indoors, where the oak has no rain on it
+OAK_IN = (0.42, 0.30, 0.20)       # indoors, of old oak: as light as the walls, the great slope of the stair was louder than the rope before it
 LINING, DADO = (0.97, 0.89, 0.76), (0.88, 0.76, 0.58)                     # the room's lime, and the ochre foot of it that the nave has too
 SKIN = 0.03                       # how thick the lime lies on the inner walls: the corner stones of the church come 2 cm through the west one
 REVEAL = 0.12                     # from the outer face of the wall to where the lime of the doorway begins
@@ -382,7 +382,7 @@ def ringer(b):
     pen.lathe("trim", 0.0, 0.0, ((0.020, 0.74), (0.050, 0.78), (0.056, 0.83), (0.044, 0.88), (0.022, 0.91)), ROPE, n=14)      # the knot at its end
     for k, colour in enumerate(GRIP * 2):                                     # the woollen grip: a hand's width of each colour
         low = 1.25 + 0.13 * k
-        pen.lathe("trim", 0.0, 0.0, ((0.046, low), (0.060, low + 0.03), (0.060, low + 0.10), (0.046, low + 0.13)), colour, n=24)
+        pen.lathe("trim", 0.0, 0.0, ((0.056, low), (0.074, low + 0.03), (0.074, low + 0.10), (0.056, low + 0.13)), colour, n=24)
     n = round(MAT["r"] / MAT["braid"])
     for k in range(n):                                                        # the mat, flat on the floor: nothing to walk round
         r0, r1 = k * MAT["braid"], (k + 1) * MAT["braid"]
