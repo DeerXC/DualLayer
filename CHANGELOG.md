@@ -1143,6 +1143,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The joints of a stone wall that bends and leans meet from face to face (2026-12-31, `src/scene/WallRuns.h`).
 - The foot of a wall beside a way has no dark peak at its end (2026-12-31, `parts/cutwalls.py` winged).
 - The view goes up to 80 degrees; past 22 the camera stays where it is and the view alone tilts (2026-12-31, DESIGN 3.7, `src/scene/FollowCamera.h`).
+- The bank over the bell stair falls with the ground behind it, without the ridge its level ledge made (2026-12-31, `tools/map/island/land.py` CUT_WALL)
 
 ## m1-models (done, 2026-11-17)
 
