@@ -1146,6 +1146,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The bank over the bell stair falls with the ground behind it, without the ridge its level ledge made (2026-12-31, `tools/map/island/land.py` CUT_WALL)
 - The ground at the foot of the lighthouse court's wall is level with its road; it came up through the wall as a peak (2026-12-31, `tools/map/island/land.py` LEVEL court_wall, HOLLOWS)
 - The posts of the lighthouse court and the church's south-west buttress stand on the ground; a rule finds a post whose foot hangs (2026-12-31, DESIGN 7.10, `island/borne.py` unfooted)
+- The two windows of the warehouse beside the east stair stand clear of the eave, one on each side of the ridge (2027-01-01, `spec.STREETSIDE`).
 
 ## m1-models (done, 2026-11-17)
 

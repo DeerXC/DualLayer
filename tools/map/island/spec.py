@@ -216,7 +216,7 @@ STREETSIDE = (('window', -10.75, -13.9, 9.7, 9.0, dict(colour=0, flowers=0)), ('
               ('window', 12.2, -12.9, 9.9, 0.0, dict(colour=0, shut=True)), ('window', 12.2, -15.1, 9.9, 0.0, dict(colour=0, flowers=2)),           # the wall over the sea stair
               ('window', 8.0, -1.9, 17.3, 180.0, dict(colour=1, shut=True)), ('window', 8.0, 1.2, 17.3, 180.0, dict(colour=1, shut=True)),            # the west gable of the market hall
               ('window', -21.75, -16.4, 13.4, 191.0, dict(colour=0)), ('window', -21.3, -18.6, 13.4, 191.0, dict(colour=0, shut=True)),               # the gable of the west house, over the mule road
-              ('window', 45.9, -15.9, 7.7, 166.0, dict(colour=2, flowers=1)), ('window', 45.3, -18.3, 7.7, 166.0, dict(colour=2, shut=True)),       # the warehouse beside the east stair
+              ('window', 45.42, -17.8, 7.7, 166.0, dict(colour=2, flowers=1)), ('window', 44.85, -20.1, 7.7, 166.0, dict(colour=2, shut=True)),       # the warehouse beside the east stair
               ('door', -59.32, 5.3, 17.66, -8.0, dict(colour=0, wide=1.02, high=2.2, framed=True)), ('door', -0.08, -6.28, 9.14, -90.0, dict(colour=0, wide=0.96, high=2.2, framed=True)),                                 # two doorways that were walled up
               ('window', -10.35, -17.0, 6.2, 9.0, dict(colour=0, shut=True)), ('window', -7.2, -16.3, 6.2, 189.0, dict(colour=1, shut=True)),            # low in the passage, one to each side
               ('window', 8.0, -0.35, 13.9, 180.0, dict(colour=1, flowers=1)), ('window', 18.4, -14.0, 6.35, 180.0, dict(colour=0, shut=True)),        # the hall's lower floor; beside the sea stair
