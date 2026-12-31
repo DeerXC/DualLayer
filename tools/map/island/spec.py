@@ -235,6 +235,7 @@ FAIR_SWELL = 0.5            # the share of the swell that these two take: they l
 ORCHARD = [dict(x0=35.6, x1=44.0, y0=-8.4, y1=-4.4, top=7.7), dict(x0=35.6, x1=44.0, y0=-4.4, y1=-0.4, top=9.4), dict(x0=35.6, x1=44.0, y0=-0.4, y1=2.6, top=11.1)]
 
 HALL_UPPER = dict(floor=16.0, wall=3.2, door=(14.4, 15.6), stair=(15.0, 2.8, 5.2),     # the upper hall: a floor 7.7 m over the square, a loggia on the square, a door and an outside stair on the hall lane
+                  cheek=dict(thick=0.3, high=1.0, past=(0.2, 0.42)),       # the walls beside that stair: over the lane, and how far they go on past its foot and its head, where they hold the stone at its head
                   # the bunting under its tie beams, u from the hall's middle, v in from its front, metres over the floor: the `inner` line, hung; the `front` one behind the loggia, still being hung
                   # (from its second point on its end comes down to the trestle). The flags of the front line stir in the wind that comes in over the parapet, `calm` of what they would in the open
                   bunting=dict(inner=((-6.4, 3.9, 2.95), (6.4, 3.9, 2.95)), front=((-6.4, 1.9, 2.85), (1.4, 1.9, 2.85), (2.0, 2.5, 1.9), (2.6, 3.2, 1.15)), step=0.5, long=0.4, calm=0.8,

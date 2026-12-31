@@ -1130,6 +1130,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The windows of the keeper's room show the sea, and the casing of the clock's weight before his bed is a box under the ceiling (2026-12-31, DESIGN 7.13).
 - Fewer and quieter numbers on the board of the stalls; boots under the ringer's coat (2026-12-31, DESIGN 9 The rooms).
 - The gate over the stair to the upper hall stands back on the walls of the stair, and the shrine of that lane stands whole at the high wall (2026-12-31, DESIGN 6.5).
+- The walls beside the stair to the upper hall are laid stone like those of the lanes, the stone at its head lies between them, and the boards of its gate are level (2026-12-31, DESIGN 6.5).
 - The squid of the coast path dry along the wall and leave the way free (2026-12-31, `data/left.tsv`).
 - The sides of the windows in the keeper's room are limed as its walls, with boards round them (2026-12-31, DESIGN 7.13).
 - In the storm night the stove of the harbour office still burns (2026-12-31, DESIGN 9 The rooms).

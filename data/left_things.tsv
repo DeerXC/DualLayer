@@ -806,20 +806,20 @@ fairgate	thing	both	rod	3f6288	1.15 3.03 0 1.15 3.23 0 0.071 0.07
 fairgate	thing	both	ball	9a4a42	1.15 3.63 0 0.1 0.1 0.1
 fairgate	thing	both	cord	cfc4a8	1.08 3.31 0.05 1.15 3.39 0.075 1.22 3.31 0.05 1.22 3.31 -0.05 1.15 3.39 -0.075 1.08 3.31 -0.05 1.08 3.31 0.05 0.012
 fairgate	thing	both	rod	8a6a45	-1.55 3.35 0 1.55 3.35 0 0.045 0.045
-gatesign	thing	both	box	8a6a45	-1.245 1.93 0.96 0.03 0.27 0.56
-gatesign	thing	both	loft	8a6a45	-1.245 1.93 0.71 0.015 0.214 -1.245 1.93 0.59 0.015 0.114 -1.245 1.93 0.422 0.015 0.004
-gatesign	thing	both	box	e9dfc4	-1.245 1.93 0.96 0.04 0.21 0.5
-gatesign	thing	both	loft	e9dfc4	-1.245 1.93 0.71 0.02 0.175 -1.245 1.93 0.59 0.02 0.09 -1.245 1.93 0.47 0.02 0.004
-gatesign	thing	both	ball	d2493a	-1.245 1.93 0.955 0.054 0.165 0.13
-gatesign	thing	both	ball	2f2a28	-1.245 2.005 0.955 0.05 0.03 0.075
-gatesign	thing	both	ball	2f2a28	-1.245 1.855 0.955 0.05 0.03 0.075
-gatesign	thing	both	box	8a6a45	1.245 1.93 0.96 0.03 0.27 0.56
-gatesign	thing	both	loft	8a6a45	1.245 1.93 0.71 0.015 0.214 1.245 1.93 0.59 0.015 0.114 1.245 1.93 0.422 0.015 0.004
-gatesign	thing	both	box	e9dfc4	1.245 1.93 0.96 0.04 0.21 0.5
-gatesign	thing	both	loft	e9dfc4	1.245 1.93 0.71 0.02 0.175 1.245 1.93 0.59 0.02 0.09 1.245 1.93 0.47 0.02 0.004
-gatesign	thing	both	ball	d2493a	1.245 1.93 0.955 0.054 0.165 0.13
-gatesign	thing	both	ball	2f2a28	1.245 2.005 0.955 0.05 0.03 0.075
-gatesign	thing	both	ball	2f2a28	1.245 1.855 0.955 0.05 0.03 0.075
+fairgate	thing	both	box	8a6a45	-1.245 2.13 0.06 0.03 0.27 0.56
+fairgate	thing	both	loft	8a6a45	-1.245 2.13 -0.19 0.015 0.214 -1.245 2.13 -0.31 0.015 0.114 -1.245 2.13 -0.478 0.015 0.004
+fairgate	thing	both	box	e9dfc4	-1.245 2.13 0.06 0.04 0.21 0.5
+fairgate	thing	both	loft	e9dfc4	-1.245 2.13 -0.19 0.02 0.175 -1.245 2.13 -0.31 0.02 0.09 -1.245 2.13 -0.43 0.02 0.004
+fairgate	thing	both	ball	d2493a	-1.245 2.13 0.055 0.054 0.165 0.13
+fairgate	thing	both	ball	2f2a28	-1.245 2.205 0.055 0.05 0.03 0.075
+fairgate	thing	both	ball	2f2a28	-1.245 2.055 0.055 0.05 0.03 0.075
+fairgate	thing	both	box	8a6a45	1.245 2.13 0.06 0.03 0.27 0.56
+fairgate	thing	both	loft	8a6a45	1.245 2.13 -0.19 0.015 0.214 1.245 2.13 -0.31 0.015 0.114 1.245 2.13 -0.478 0.015 0.004
+fairgate	thing	both	box	e9dfc4	1.245 2.13 0.06 0.04 0.21 0.5
+fairgate	thing	both	loft	e9dfc4	1.245 2.13 -0.19 0.02 0.175 1.245 2.13 -0.31 0.02 0.09 1.245 2.13 -0.43 0.02 0.004
+fairgate	thing	both	ball	d2493a	1.245 2.13 0.055 0.054 0.165 0.13
+fairgate	thing	both	ball	2f2a28	1.245 2.205 0.055 0.05 0.03 0.075
+fairgate	thing	both	ball	2f2a28	1.245 2.055 0.055 0.05 0.03 0.075
 gatelamp	thing	both	cord	4a3322	-1.42 3.33 0 -1.42 3.21 0 0.008
 gatelamp	thing	both	ball	d2493a	-1.42 2.91 0 0.38 0.5 0.38
 gatelamp	thing	both	rod	2f2a28	-1.42 3.135 0 -1.42 3.18 0 0.09 0.075

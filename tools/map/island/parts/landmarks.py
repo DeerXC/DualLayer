@@ -3,10 +3,11 @@
 import math
 import numpy as np
 
-from .. import spec
+from .. import land, spec
 from ..mesh import P, plaster
 from ..solids import hall as HS
-from .blocks import emit_block, emit_furniture
+from . import edges
+from .blocks import emit_block, emit_furniture, tone
 
 def market_hall(mesh, rng, t):
     """The market hall (docs/DESIGN.md 7.5, 7.12): a tall arcade on the square with a short passage that is a dead end (the way `hallin`), over it the upper hall with its loggia on
@@ -65,13 +66,28 @@ def market_hall(mesh, rng, t):
     hall_stair(mesh, t, col)
 
 
+def hall_lane(t):
+    """The height of the hall lane where the outside stair of the hall meets it."""
+    x, _, yb = spec.HALL_UPPER['stair']
+    lane = next(w for w in t['ways'] if w['id'] == 'halllane')
+    return float(lane['z'][int(np.argmin(np.hypot(*(lane['p'] - np.array([x, yb])).T)))])
+
+
 def hall_stair(mesh, t, col):
-    """The outside stair from the hall lane down to the door of the upper hall (a short wedge, 24 degrees), and the cheek walls that hold the hill on each side of it."""
+    """The outside stair from the hall lane down to the door of the upper hall (a short wedge, 24 degrees); the walls beside it are hall_cheeks."""
     u = spec.HALL_UPPER
     x, ya, yb = u['stair']
-    lane = next(w for w in t['ways'] if w['id'] == 'halllane')
-    zl = float(lane['z'][int(np.argmin(np.hypot(*(lane['p'] - np.array([x, yb])).T)))])
+    zl = hall_lane(t)
     with mesh.part('stone'):
         mesh.wedge((x, ya), (x, yb), 2.0, u['floor'], zl, u['floor'] - 1.5, tuple(np.array(P['stone']) * 0.95), tuple(np.array(P['stone']) * 1.1))
-        for sg in (-1, 1):
-            mesh.box((x + sg * 1.15, 0.5 * (ya + yb), 0.5 * (u['floor'] - 1.5 + zl + 1.0)), (0.3, yb - ya + 0.4, zl + 1.0 - (u['floor'] - 1.5)), 0, tuple(np.array(P['stone']) * 0.85))
+
+
+def hall_cheeks(mesh, t):
+    """The two walls that hold the hill on each side of the hall's outside stair, laid and capped as those beside the flights of the lanes (edges.cheek)."""
+    u, c = spec.HALL_UPPER, spec.HALL_UPPER['cheek']
+    x, ya, yb = u['stair']
+    top = hall_lane(t) + c['high']
+    for sg in (-1, 1):
+        at, across = x + sg * (1.0 + 0.5 * c['thick']), np.array([sg, 0.0])
+        ends = [(np.array([at, y]), across) for y in (ya - c['past'][0], yb + c['past'][1])]
+        edges.cheek(mesh, u['floor'] - 1.5, c['thick'], ends, (top, top), tone(P['stone'], 0.95), tone(P['stone'], land.ROAD_WALL['cap_tone']))

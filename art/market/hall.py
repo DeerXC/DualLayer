@@ -45,7 +45,7 @@ def materials():
     key = "hall_A"
     return dict(paint=kit.flat("paint", kit.PAINT), casing=kit.flat("casing", kit.PAINT), glass=kit.flat("glass", kit.GLASS),
                 stone=kit.flat("stone", kit.STONE), iron=kit.flat("iron", kit.IRON), iron_grey=kit.flat("iron_grey", kit.IRON_GREY),
-                pot=kit.flat("pot", kit.POT), cheek=kit.flat("stone_hall_cheek", (0.80, 0.74, 0.64)),      # the stone of the lanes' walls, across from which it stands
+                pot=kit.flat("pot", kit.POT),
                 step=kit.flat("step", kit.STEP), step_nose=kit.flat("step_nose", kit.STEP_NOSE),
                 wash=kit.flat("wash_" + key, WASH), tone=kit.flat("wash_tone_" + key, kit.lighter(WASH)),
                 trim=kit.flat("trim_" + key, TRIM), door=kit.flat("door_" + key, TRIM), base=kit.flat("base_" + key, kit.BASE),
@@ -417,7 +417,7 @@ def room(b, Mm, h):
 
 
 def stair(b, Mm, h):
-    """The outside stair from the upper hall's door up to the hall lane, in steps over the plan's wedge, between two cheek walls with a cap."""
+    """The outside stair from the upper hall's door up to the hall lane, in steps over the plan's wedge; the walls beside it are the town's (landmarks.hall_cheeks)."""
     su, v0, v1 = h.stair
     z0, z1 = h.floor, plan.HALL_LANE_Z
     n = max(1, round((z1 - z0) / 0.17))
@@ -426,18 +426,15 @@ def stair(b, Mm, h):
         za = z0 + (z1 - z0) * (k + 1) / n
         b.box(Mm["step"], su - 1.0, su + 1.0, v0 + k * run, v1, z0 - 1.5, za - 0.04)
         b.box(Mm["step_nose"], su - 1.0, su + 1.0, v0 + k * run - 0.03, v0 + k * run + 0.25, za - 0.04, za)
-    bm = b.bm(Mm["step_nose"])                                                   # the stone at its head: level with the last step on one side, on the other it lies on the lane,
-    across = ((-1.3, 17.03), (-1.0, 17.08), (0.0, 17.25), (1.0, 17.375), (1.3, 17.39), (1.75, 17.39))        # which falls to the west (metres from its middle, its height there): bare rock lay between them, and beside the east wall
+    reach = spec.HALL_UPPER["cheek"]["past"][1]
+    bm = b.bm(Mm["step_nose"])                                                   # the stone at its head, between the walls: level with the last step on one side, on the other
+    across = ((-1.0, 17.05), (0.0, 17.25), (1.0, 17.375))                        # it lies on the lane, which falls to the west (metres from its middle, its height there)
     sill, near, far, foot = ([bm.verts.new((su + u, v, h)) for u, h in row] for v, row in (
-        (v1 - 0.01, [(u, z1 - 0.4) for u, _h in across]), (v1 - 0.01, [(u, z1 + 0.004) for u, _h in across]), (v1 + 0.42, across), (v1 + 0.42, [(u, h - 0.3) for u, h in across])))
+        (v1 - 0.01, [(u, z1 - 0.4) for u, _h in across]), (v1 - 0.01, [(u, z1 + 0.004) for u, _h in across]), (v1 + reach, across), (v1 + reach, [(u, h - 0.3) for u, h in across])))
     for k in range(len(across) - 1):
         bm.faces.new((sill[k], sill[k + 1], near[k + 1], near[k]))
         bm.faces.new((near[k], near[k + 1], far[k + 1], far[k]))
         bm.faces.new((far[k], far[k + 1], foot[k + 1], foot[k]))
-    for s in (-1, 1):
-        u = su + s * 1.15
-        b.box(Mm["cheek"], u - 0.15, u + 0.15, v0 - 0.2, v1 + 0.2, z0 - 1.5, z1 + 1.0)
-        b.box(Mm["cheek"], u - 0.2, u + 0.2, v0 - 0.25, v1 + 0.25, z1 + 1.0, z1 + 1.08)
 
 
 def build():
