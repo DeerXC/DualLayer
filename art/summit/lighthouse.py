@@ -37,6 +37,7 @@ BOARD = 0.8 / 3                       # UNITS: metres: the width of a floor boar
 
 STONE = (0.74, 0.66, 0.55)
 WASH = (0.80, 0.76, 0.68)         # the lime inside
+REVEAL = (1.0, 0.98, 0.93)        # and of the sides of a window: lighter, as the light of the day falls on them, or the hole has no depth
 OAK = (0.52, 0.39, 0.27)          # under the roof
 IRON = (0.13, 0.15, 0.16)         # painted iron
 BRASS = (0.78, 0.60, 0.30)
@@ -80,6 +81,7 @@ def materials():
         lens=kit.flat("glass_lighthouse_lens", LENS, both=True), prism0=kit.flat("trim_lighthouse_prism0", PRISM[0]), prism1=kit.flat("trim_lighthouse_prism1", PRISM[1]),
         door=kit.flat("door_lighthouse", kit.DOOR),
         casing=kit.flat("paint_lighthouse_casing", kit.PAINT),
+        reveal=kit.flat("wash_lighthouse_reveal", REVEAL),
         paper=kit.flat("paint_lighthouse_paper", (0.86, 0.82, 0.70)),
     )
 
@@ -116,7 +118,7 @@ class Facet:
 
 
 def window(b, Mm, side, z0, z1, za, zb):
-    """A window of the keeper's room: a hole through the wall, a step wider on the inner side, its reveals of dressed stone, its bars and its sill, with the wall of the room between the
+    """A window of the keeper's room: a hole through the wall, a step wider on the inner side, its reveals limed, its bars, the boards round it and its sill, with the wall of the room between the
     heights za and zb round it. The frame and the pane outside are the plan's (parts/lighthouse.py shaft_openings), drawn from their outer side alone, so the eye
     in the room looks out through the hole."""
     f = Facet(side)
@@ -129,19 +131,25 @@ def window(b, Mm, side, z0, z1, za, zb):
     room = [f.at(u, z, d) for u, z in ((-half, z0), (half, z0), (half, z1), (-half, z1))]
     out = [wall_at(f.a + t, z) for t, z in ((-turn, z0), (turn, z0), (turn, z1), (-turn, z1))]
     middle = [wall_at(f.a, z0), None, wall_at(f.a, z1), None]                    # the wall outside is round: its foot and its head have a point more
-    for k in range(4):                                                           # the reveals
+    for k in range(4):                                                           # the reveals, a lime of their own, since the wall's is welded and shaded round: in blotched stone they read from the side as a wall behind the bars
         n = (k + 1) % 4
-        b.quad(Mm["dressed"], [p for p in (out[k], middle[k], out[n], room[n], room[k]) if p])
+        edge = tuple(0.5 * (p + q) for p, q in zip(room[k], room[n]))            # each piece reaches the room, or it counts as outdoors (town/indoors.py looks_in)
+        for p, q in ((out[k], out[n]), (out[n], room[n]), (room[k], out[k])):
+            b.quad(Mm["reveal"], [p, q, edge])
+        if middle[k]:
+            b.quad(Mm["dressed"], [out[k], middle[k], out[n]])                   # the sliver to the round of the wall outside
 
     def deep(p, q, share):
         return tuple(x + (y - x) * share for x, y in zip(p, q))
-    pane = [deep(o, r, 0.45) for o, r in zip(out, room)]
+    pane = [deep(o, r, 0.45) for o, r in zip(out, room)]                         # half way in: from beside the window no sky is seen, and the bars alone say what the hole is
     for k in range(4):
         b.tube(Mm["casing"], pane[k], pane[(k + 1) % 4], 0.035, n=4)
     b.tube(Mm["casing"], deep(pane[0], pane[1], 0.5), deep(pane[3], pane[2], 0.5), 0.022, n=4)
     for s in (0.36, 0.70):
         b.tube(Mm["casing"], deep(pane[0], pane[3], s), deep(pane[1], pane[2], s), 0.022, n=4)
     f.slab(b, Mm["dressed"], -half - 0.04, half + 0.04, z0 - 0.06, z0, -L["wall"] - 0.05, -L["wall"] + 0.02)
+    for u0, u1, za, zb in ((-half - 0.06, -half, z0, z1 + 0.06), (half, half + 0.06, z0, z1 + 0.06), (-half, half, z1, z1 + 0.06)):      # the boards round it on the wall
+        f.slab(b, Mm["casing"], u0, u1, za, zb, d - 0.025, d + 0.02)
 
 
 def wall_at(a, z, d=0.0):

@@ -1131,6 +1131,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Fewer and quieter numbers on the board of the stalls; boots under the ringer's coat (2026-12-31, DESIGN 9 The rooms).
 - The gate over the stair to the upper hall stands back on the walls of the stair, and the shrine of that lane stands whole at the high wall (2026-12-31, DESIGN 6.5).
 - The squid of the coast path dry along the wall and leave the way free (2026-12-31, `data/left.tsv`).
+- The sides of the windows in the keeper's room are limed as its walls, with boards round them (2026-12-31, DESIGN 7.13).
 
 ## m1-models (done, 2026-11-17)
 
