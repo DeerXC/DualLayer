@@ -516,6 +516,11 @@ def rooms(b, Mm, xm):
 
     for a, c, zz0, zz1 in ((ud[0] - 0.14, ud[0], sill, sill + O["upper_h"] + 0.14), (ud[1], ud[1] + 0.14, sill, sill + O["upper_h"] + 0.14), (ud[0], ud[1], sill + O["upper_h"], sill + O["upper_h"] + 0.14)):
         b.box(wood, a, c, f0, f0 + 0.07, zz0, zz1)                                # the casing of the door: with none its leaf ran into what stands before it
+    at, (wide, deep, high) = of("settle")                                         # the settle of the watch (the plan's) under the window that looks out: its cushion, the glass left on it
+    F.plank_seat(at, wide, deep, high, OAK)
+    F.pad(at, "cloth", -wide / 2 + 0.04, wide / 2 - 0.04, -deep / 2 + 0.03, deep / 2 - 0.03, high, high + 0.09, ACCENT)
+    for p, q, r, colour in ((0.02, 0.10, 0.060, BRASS), (0.10, 0.40, 0.054, NAVY), (0.40, 0.44, 0.058, BRASS), (0.44, 0.66, 0.042, BRASS), (0.66, 0.70, 0.050, NAVY)):
+        at.bar("iron", (p, 0.3 * p - 0.05, high + 0.15), (q, 0.3 * q - 0.05, high + 0.15), r, colour, n=20)       # covered in dark leather but for its brass ends: all of brass it was a slat
     # the press (the plan's) on the north wall, rolled charts on top
     p0, p1, q0, q1, z0, z1 = blk["press"]
     at, size = of("press")

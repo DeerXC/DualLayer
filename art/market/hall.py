@@ -32,6 +32,7 @@ PLANK = (0.62, 0.50, 0.36)         # raw boards: the trestle, the bench's seat, 
 PAPER = (0.90, 0.86, 0.74)         # the notices of the fair and the ledgers' pages
 LANTERNS = ((0.95, 0.89, 0.74), (0.80, 0.24, 0.20), (0.92, 0.70, 0.24), (0.22, 0.42, 0.58))   # the paper of the fair's lanterns (island/parts/goods.py)
 FLAGS = spec.HALL_UPPER["bunting"]["colours"]                               # the bunting: red, ochre, blue (the fair's, the one place they are bright)
+MEASURE = (0.96, 0.42, 0.07)       # the copper of the measures, fuller than copper is: the cool light of the noon indoors turns a true one to mauve; brass had the tone of the wall
 LEDGERS = ((0.54, 0.22, 0.16), (0.24, 0.36, 0.44), (0.66, 0.48, 0.22))  # the spines of the ledgers
 WALNUT, RAW = F.Wood(CUPBOARD, (0.56, 0.42, 0.28)), F.Wood((0.54, 0.43, 0.31), PLANK)      # the committee's cupboards; tables and benches of raw boards
 SLATE = (0.15, 0.25, 0.30)         # the board of the stalls in the passage
@@ -164,6 +165,27 @@ def stall_board(b, h):
             at.box("trim", u - 0.085, u + 0.085, -0.05, -0.035, w - 0.21, w - 0.02, colour)
             at.box("trim", u - 0.05, u + 0.05, -0.053, -0.05, w - 0.14, w - 0.115, SLATE)                                  # the stroke of its number, too small to read
             at.box("trim", u - 0.05, u + (0.05, 0.02, 0.035)[k % 3], -0.053, -0.05, w - 0.18, w - 0.16, SLATE)
+    return furnish.round_names(pen)
+
+
+def measures(b, h):
+    """The clerk's measures over his counter: a shelf on the wall and on it five of copper, each smaller than the one before. Goods are not kept here, and a measure of the market is
+    what a seller is held to. Returns the materials to draw smooth."""
+    pen = furnish.Pen(b, "hall", (0.0, 0.0, 0.0))
+    at = pen.sub(-h.aw / 2, spec.HALL_COUNTER[1] - (spec.HALL["c"][1] - h.d / 2), h.sq + 1.62, math.pi / 2)
+    with b.hung(-1.0, 0.0, 0.0):
+        at.box("wood", -0.92, 0.92, -0.28, 0.0, -0.05, 0.0, CUPBOARD)
+        for u in (-0.70, 0.70):
+            at.box("wood", u - 0.03, u + 0.03, -0.20, 0.0, -0.22, -0.05, CUPBOARD)
+    u = -0.78
+    for r, high in ((0.135, 0.34), (0.115, 0.28), (0.095, 0.22), (0.077, 0.17), (0.060, 0.12)):
+        u += r
+        at.lathe("trim", u, -0.14, ((r, 0.0), (r, high - 0.03), (r + 0.010, high - 0.02), (r + 0.010, high), (r - 0.008, high), (r - 0.012, 0.35 * high), (0.0, 0.35 * high)), MEASURE, n=28)
+        for w in (0.16, 0.74):                                                    # two hoops and a handle: with none they were flower pots
+            at.lathe("iron", u, -0.14, ((r, w * high), (r + 0.006, w * high + 0.003), (r + 0.006, w * high + 0.022), (r, w * high + 0.025)), F.IRON, n=28)
+        ear = [(u + 0.05 * r, -0.14 - r - 0.55 * r * math.sin(math.pi * k / 8), high * (0.30 + 0.40 * k / 8)) for k in range(9)]
+        at.line("iron", ear, 0.09 * r, F.IRON, n=8)
+        u += r + 0.13
     return furnish.round_names(pen)
 
 
@@ -434,4 +456,4 @@ def build():
     fair_store(b, Mm, h, (bl.x0 - cx, bl.x1 - cx, bl.y0 - y0, bl.y1 - y0, bl.z1 - h.floor))
     roof(b, Mm, h)
     stair(b, Mm, h)
-    b.objects("hall_A", smooth=(*smooth, *stall_board(b, h)))
+    b.objects("hall_A", smooth=(*smooth, *stall_board(b, h), *measures(b, h)))

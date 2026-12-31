@@ -12,6 +12,7 @@ HALL = dict(c=(15.0, -0.3), w=14.0, d=6.2,
             roof=dict(rise=2.6, over_x=0.4, over_y=0.5),   # the gable roof, its ridge along x: its rise over the top of the walls, its overhang at the gables and the eaves
             turret=dict(side=1.8, h=2.6, base=-0.2, spire=(1.5, 2.2), dial=(1.0, 0.9, 1.9)))   # the clock turret on the ridge (y off the middle), its spire
                                                  # (radius at its foot, height), the clock's dial (its width, its foot and its top over the ridge)
+HALL_COUNTER = (13.9, 0.2)          # the middle of the counter in the passage of the hall (finds.py), under the shelf of measures (art/market/hall.py)
 CHURCH_SQUARE = (-33.0, 4.0)
 CHURCH_SQUARE_R = 7.5
 PIER_X = 9.2
@@ -758,6 +759,7 @@ OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
               # the chart drawers on the east one, and the floor left as walks between them; the way in from the upper door (x 4.65 to 5.35) stays free.
               upper_room=dict(table=(2.2, 4.6, 2.4, 3.6, 0.8), press=(-0.85, 1.05, 7.6, 8.1, 2.4), chests=(-2.6, -1.8, 0.9, 2.9, 0.75),
                               ledgers=(-2.6, -2.1, 3.4, 7.4, 2.6), charts=(1.25, 3.05, 7.6, 8.1, 2.4), drawers=(5.15, 5.8, 4.9, 7.3, 0.95),
+                              settle=(-1.7, 0.1, 0.43, 1.0, 0.45),       # a seat for the watch under the west window of the front: that half was bare floor
                               lamp=(4.4, 2.98, 1.02)),
               pitch=40.0, eave_out=0.3,                   # the roof: degrees (PLAIN's, DESIGN 6.12), and how far it overhangs every wall
               windows=((2.8, 1.9, 1.6), (4.6, 1.9, 1.6), (-1.0, 6.0, 1.4), (2.0, 6.0, 1.4)))   # on the south wall: x of the middle, sill over the sea, height; 1.0 wide
