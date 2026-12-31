@@ -732,7 +732,8 @@ void TownSession::PlaceEye(const Frame& frame)
     }
     if (frame.orbit)
     {
-        m_look.Update(yaw, playerPitch, TurnsRound(), m_mouseStill, s.pitchMin, s.pitchMax, frame.dt);
+        // no higher than where she is in the picture: walked on from, the view stays as the look left it, and that was the sky
+        m_look.Update(yaw, playerPitch, TurnsRound(), m_mouseStill, s.pitchMin, follow::OrbitPitch(s.pitchMax), frame.dt);
     }
     m_heldWay.Turned(yaw - m_camera.Yaw(), steps);
     if (frame.orbit)
@@ -748,29 +749,33 @@ void TownSession::PlaceEye(const Frame& frame)
         // a wall is cut in a room, and outdoors under an awning, an arch or low eaves, where the view has no room to go up to
         float cover = 0.0f;
         const bool cuts = room != nullptr || m_moments.FloorAt(pivot.x, pivot.z, pivot.y + follow::Boom::kCover, pivot.y, frame.solidState, cover);
+        const float orbitPitch = follow::OrbitPitch(playerPitch); // looking up, the eye stays over the ground and the view alone goes on
+        const float up = follow::LooksUp(playerPitch);
         // how far the wall pulls the camera in along the player's own view, eased: the swing and the lens follow it
         // (docs/DESIGN.md 3.7). Measured along the player's view and not the swung one, so that swinging up never
         // changes the measure that made it swing.
         const Vec3 level{pivot.x, pivot.y + follow::Lift(s, s.distance, follow::RestFovDeg(s)), pivot.z};
         // no nearer than the camera comes: the swing and the lens would go on moving where it does not
         const float levelClear = std::max(std::min(follow::Boom::kLeast, s.distance),
-                                          town::CameraClearDistance(m_moments, level, follow::Forward(yaw, playerPitch), s.distance, frame.solidState, left));
+                                          town::CameraClearDistance(m_moments, level, follow::Forward(yaw, orbitPitch), s.distance, frame.solidState, left));
         m_pull += (follow::Pull(s, levelClear) - m_pull) * (m_viewPut ? 1.0f : 1.0f - std::exp(-s.pullEase * frame.dt)); // put elsewhere: as it is there
         m_fovDeg = follow::FovDeg(s, m_pull);
         // no swing at her eye; on the way there it goes with the camera
-        float rise = playerPitch - follow::ViewPitch(s, playerPitch, m_pull);
+        float rise = orbitPitch - follow::ViewPitch(s, orbitPitch, m_pull);
         if (!cuts && levelClear < kRoomWanted) // under the sky no wall is cut: over her head there is room
         {
-            rise = std::max(rise, town::RiseFor(m_moments, level, yaw, playerPitch, kRoomWanted, playerPitch - kLowestView, frame.solidState, left));
+            rise = std::max(rise, town::RiseFor(m_moments, level, yaw, orbitPitch, kRoomWanted, orbitPitch - kLowestView, frame.solidState, left));
         }
         const float wanted = rise * (1.0f - AtEye());
         const float most = m_viewPut ? view::kRound : (AtEye() > 0.0f ? kSwingToEye : follow::kSwing) * frame.dt;
-        const float viewPitch = std::max(std::min(s.pitchMin, kLowestView), playerPitch - m_swing - std::clamp(wanted - m_swing, -most, most));
-        m_swing = playerPitch - viewPitch;
+        const float boomPitch = std::max(std::min(s.pitchMin, kLowestView), orbitPitch - m_rise - std::clamp(wanted - m_rise, -most, most));
+        m_rise = orbitPitch - boomPitch;
+        m_swing = m_rise * (1.0f - up); // the swing looks down at her: who looks up is not turned away from the sky
+        const float viewPitch = playerPitch - m_swing;
         // the orbit centre is lifted over the pivot so the head sits under the centre of the frame (the boom of the
         // last frame: the lift is a few centimetres, a frame late is not seen)
         const Vec3 centre{pivot.x, pivot.y + follow::Lift(s, m_boom, m_fovDeg), pivot.z};
-        const Vec3 direction = follow::Forward(yaw, viewPitch);
+        const Vec3 direction = follow::Forward(yaw, boomPitch);
         const float clear =
             town::CameraClearDistance(m_moments, centre, direction, s.distance, frame.solidState, left);
         if (m_boom <= 0.0f || m_viewPut)
@@ -780,9 +785,11 @@ void TownSession::PlaceEye(const Frame& frame)
         const bool narrow = room != nullptr && room->Narrowest() < follow::Boom::kNarrow;
         m_boom = m_way.Update(clear, narrow ? std::min(s.distance, follow::Boom::kRoom) : s.distance, cuts, frame.dt);
         const float nearer = (pivot.x - eye.x) * direction.x + (pivot.z - eye.z) * direction.z;
-        m_cut = follow::Boom::Cut(m_boom, clear, nearer);
-        Vec3 at = town::Along(centre, direction, -m_boom);
-        float over = cuts ? 0.0f : follow::Boom::Over(m_boom, -viewPitch);
+        // looking up, the eye comes out of the wall it may stand in: the near plane tilts with the view and would open the ceiling
+        const float length = m_boom - up * std::max(0.0f, m_boom - clear);
+        m_cut = follow::Boom::Cut(length, clear, nearer);
+        Vec3 at = town::Along(centre, direction, -length);
+        float over = cuts ? 0.0f : follow::Boom::Over(length, -boomPitch);
         if (over > 0.0f)
         {
             over = town::CameraClearDistance(m_moments, at, {0.0f, -1.0f, 0.0f}, over, frame.solidState, left); // up to the eaves
@@ -797,6 +804,7 @@ void TownSession::PlaceEye(const Frame& frame)
     else
     {
         m_pull = 0.0f;
+        m_rise = 0.0f;
         m_swing = 0.0f;
         m_fovDeg = m_fromEye ? photo::kFinderFovDeg : follow::FreeFovDeg(s); // the wheel's lens belongs to the orbit; returning, it is as it was
         m_camera.SetPose(eye, yaw, playerPitch);

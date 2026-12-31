@@ -357,6 +357,26 @@ void TestFollow()
     }
 }
 
+/// Looking up (scene/FollowCamera.h OrbitPitch, LooksUp): the view goes on to nearly straight up, the eye stays over the ground.
+void TestLookUp()
+{
+    using namespace dl;
+    const follow::Settings s;
+    CHECK(s.pitchMax > 1.3f && s.pitchMax < Camera::kMaxPitch);
+    CHECK(follow::OrbitPitch(-0.5f) == -0.5f && follow::LooksUp(-0.5f) == 0.0f);
+    CHECK(follow::LooksUp(follow::kOrbitUp) == 0.0f && Near(follow::LooksUp(s.pitchMax), 1.0f, 0.03f));
+    float swung = -10.0f;
+    for (float pitch = s.pitchMin; pitch <= s.pitchMax; pitch += 0.01f)
+    {
+        const float eye = 1.35f + follow::Lift(s, s.distance, s.fovDeg) - s.distance * std::sin(follow::OrbitPitch(pitch));
+        CHECK(eye > 0.35f); // over feet at 0, more than the ball of the camera
+        // with the largest swing of a wall a mouse that goes up never turns the view down
+        const float view = pitch - 1.48f * (1.0f - follow::LooksUp(pitch));
+        CHECK(view > swung);
+        swung = view;
+    }
+}
+
 /// The wheel's distance (scene/FollowCamera.h Zoom, RestFovDeg): a notch forward is a step closer, held between the near
 /// and the far end; toward the near end the lens narrows and the head rises, and a closer camera shows the figure larger.
 void TestZoom()
@@ -641,6 +661,7 @@ int main()
     TestEyeFollow();
     TestGroundFollow();
     TestFollow();
+    TestLookUp();
     TestZoom();
     TestBeside();
     TestPicture();

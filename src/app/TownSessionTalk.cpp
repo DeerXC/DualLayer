@@ -171,7 +171,7 @@ void TownSession::StepAside(const Frame& frame)
     const Vec3 middle{0.5f * (her.x + at.x), her.y + kHeadHigh, 0.5f * (her.z + at.z)};
     const auto sees = [&](float yaw, float least)
     {
-        const Vec3 forward = follow::Forward(yaw, m_camera.Pitch());
+        const Vec3 forward = follow::Forward(yaw, follow::OrbitPitch(m_camera.Pitch()));
         const float room = town::CameraClearDistance(m_moments, middle, forward, m_viewDistance, frame.solidState, frame.solidState);
         const Vec3 eye = town::Along(middle, forward, -room);
         bool open = room > least;

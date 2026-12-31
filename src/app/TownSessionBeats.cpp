@@ -470,7 +470,7 @@ void TownSession::LetViewGo()
     {
         const follow::Settings s = FollowSettingsFrom(m_config);
         m_followPose.yaw = m_shot.Last().yaw; // from what is on the screen: only the eye goes back to her
-        m_followPose.pitch = std::clamp(m_shot.Last().pitch, s.pitchMin, s.pitchMax);
+        m_followPose.pitch = std::clamp(m_shot.Last().pitch, s.pitchMin, follow::OrbitPitch(s.pitchMax));
         m_camera.SetPose(m_followPose.eye, m_followPose.yaw, m_followPose.pitch);
         m_shot.Release(m_followPose);
     }

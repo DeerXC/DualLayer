@@ -716,6 +716,7 @@ void TownSession::PutBody(const ScenePlay::Place& at)
     m_over = 0.0f;
     m_finderWarm = 0.0f;
     m_pull = 0.0f;
+    m_rise = 0.0f;
     m_swing = 0.0f;
     m_gaitSpeed = 0.0f;
     m_skinSpeed = 0.0f;

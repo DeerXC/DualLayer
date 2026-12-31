@@ -10,6 +10,8 @@
 // Pulled in: how far in the wall pulls the camera along the player's own view (0 none, 1 to the pivot) swings the
 //         boom up by up to `pulledRise` and widens the lens toward `pulledFovDeg`, so that from close the camera looks
 //         down on the whole figure instead of cutting it at the hips.
+// Looking up: the camera goes round her only as far down as kOrbitUp (OrbitPitch); past it the eye stays and the view alone
+//         tilts up, so the ground never stops it and she sinks out of the picture as the sky fills it.
 // Distance: the player sets how far behind the camera rests, with the wheel (Zoom), between nearDistance and
 //         farDistance. Closer than fullDistance the lens and the framing follow the distance on one straight line
 //         (Reach): near, the lens is narrower (nearFovDeg), so she is larger without a wide lens stretching her legs,
@@ -50,7 +52,8 @@ struct Settings
     float pulledRise = 0.55f;   ///< UNITS: radians the boom swings up when pulled all the way in
     float pullEase = 6.0f;      ///< UNITS: 1 / seconds, how fast the swing follows the wall (about 0.3 s to most of it)
     float pitchMin = -0.90f;    ///< UNITS: radians, the lowest the player can look
-    float pitchMax = 0.38f;     ///< UNITS: radians, the highest the player can look
+    float pitchMax = 1.40f;     ///< UNITS: radians, the highest the player can look (80 degrees); the camera itself goes
+                                ///< no lower than kOrbitUp takes it
 };
 
 /// UNITS: metres: the least room between the wheel's near and far ends. WHY: with far == near the wheel moves nothing,
@@ -73,6 +76,22 @@ inline Vec3 Forward(float yaw, float pitch)
 {
     const float cp = std::cos(pitch);
     return {std::sin(yaw) * cp, std::sin(pitch), std::cos(yaw) * cp};
+}
+
+constexpr float kOrbitUp = 0.38f; ///< UNITS: radians: the lowest the eye goes round her, at 3 m about 0.4 m over the ground. TUNE: 0.3 .. 0.4
+constexpr float kLookUp = 1.0f;   ///< UNITS: radians past kOrbitUp over which LooksUp grows to 1. TUNE: 0.6 .. 1
+
+/// The pitch that places the eye for the player's pitch: the same down to kOrbitUp, and that one for all that is higher.
+inline float OrbitPitch(float playerPitch)
+{
+    return std::min(playerPitch, kOrbitUp);
+}
+
+/// How far the player looks past her at what is overhead: 0 while the eye still goes round her, 1 at kLookUp past that. The
+/// swing of a wall and the cut into one frame her, and both fade by it.
+inline float LooksUp(float playerPitch)
+{
+    return std::clamp((playerPitch - kOrbitUp) / kLookUp, 0.0f, 1.0f);
 }
 
 /// How much the wall has pulled the camera in: 0 when the whole distance is clear, 1 when nothing is.
