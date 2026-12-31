@@ -145,6 +145,8 @@ float4 MarchReflection(float3 p, float3 r)
 #define SEA_COAST_FOAM 0.6 // the foam of the storm's crests near the coast: a pale part of white (none by day, 6.6; the clear night has the glow)
 #define SEA_FOAM_NEAR 3.0 // UNITS: metres from the coast: those crests are foam up to here ...
 #define SEA_FOAM_FAR 8.0  // ... and none from here out, where SeaOpenCrests takes over
+#define SEA_BREAKS_FROM 1.2 // UNITS: metres of water: over a bed this shallow those crests break and are foam ...
+#define SEA_BREAKS_TO 2.2   // ... and over one this deep they pass whole: without it white patches ran over the harbour's basin toward the quay's upright wall
 #define SEA_OPEN_LEE 8.0  // UNITS: metres from the coast: the crests of the storm's open sea begin here ...
 #define SEA_OPEN_OUT 16.0 // ... and are whole from here
 #define SEA_FOAM_CUT 0.7  // the crests' foam near the coast is drawn where SeaCrests is over this
@@ -482,7 +484,7 @@ float4 WaterPS(VSOut input, float3 l, float3 v, float viewPixel)
         if (seaDeep.w > 0.0)
         {
             const float crest = SeaCrests(rest.x, rest.y, shore.coast.w, time, seaParams.y, seaParams.z, seaParams.w, viewPixel * length(p - eye));
-            const float near = crest * (1.0 - smoothstep(SEA_FOAM_NEAR, SEA_FOAM_FAR, shore.coast.w));
+            const float near = crest * (1.0 - smoothstep(SEA_FOAM_NEAR, SEA_FOAM_FAR, shore.coast.w)) * (1.0 - smoothstep(SEA_BREAKS_FROM, SEA_BREAKS_TO, shore.depth));
             const float dry = 1.0 - saturate(surge); // the line of the old coast lies under the surge
             shore.foam = max(shore.foam, dry * SEA_COAST_FOAM * AAStep(SEA_FOAM_CUT, near, max(fwidth(near), 1.0e-4)));
             shore.foam = ShoreFroth(shore.foam, p.x, p.z, time);
