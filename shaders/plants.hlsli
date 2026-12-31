@@ -48,7 +48,7 @@ Texture2D leafPicture : register(t21); // rgb: the value of a leaf, near 1; a: l
 #define LEGS_DOWN 0.8     // UNITS: metres: the second hole stands this much under the first
 #define PLANT_CLEAR 0.55 // UNITS: metres
 #define TRUNK_STIFF 0.6   // the bare trunk is thick and stands still up to this part of the height of the crown's underside. At 0 the trunk of a street tree bent like rubber
-#define CORE_DRAWN 0.28  // a gust of the storm presses the leaves together, and the core draws back under them by this part of the crown's radius, or its ball lies bare. At 0.35 the wall shows through the crown
+#define CORE_DRAWN 0.18  // a gust of the storm presses the leaves together, and the core draws back under them by this part of the crown's radius, or its ball lies bare (at 0.10 it does). At 0.28 the balls part, and between them a black hole opens
 #define CORE_VALUE 0.85  // the core is seen between the leaves: a step under them, never a hole
 #define LEAF_THROUGH 0.16 // the part of the sun that comes through the leaves, whichever way they face: a crown has no black side
 #define LEAF_SKY 1.0      // leaves that look up catch this much more of the sky: a crown in the shade keeps a lit top
