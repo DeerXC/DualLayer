@@ -818,13 +818,18 @@ bool InDarkroom(const float p[3])
     return p[0] > -20.5f && p[0] < -15.0f && p[1] > 1.0f && p[1] < 3.6f && p[2] > -19.0f && p[2] < -14.0f;
 }
 
+/// The stove on the ground floor of the harbour office and the light before its door.
+bool InStove(const float p[3])
+{
+    return p[0] > 3.8f && p[0] < 4.6f && p[1] > 1.0f && p[1] < 2.0f && p[2] > -14.0f && p[2] < -13.0f;
+}
+
 /// What stays lit in the storm: the inside of the church, the darkroom that nobody sees then, the upper room of the harbour office with the dial of its radio, and the fire in the stove under it.
 bool StaysLit(const float p[3])
 {
     const bool church = p[0] < -34.0f && p[1] > 24.0f;
     const bool radio = p[0] > -3.0f && p[0] < 6.2f && p[1] > 5.0f && p[1] < 9.6f && p[2] > -21.5f && p[2] < -11.1f; // the room, and the light before its window
-    const bool stove = p[0] > 3.8f && p[0] < 4.6f && p[1] > 1.0f && p[1] < 2.0f && p[2] > -14.0f && p[2] < -13.0f;
-    return church || radio || stove || InDarkroom(p);
+    return church || radio || InStove(p) || InDarkroom(p);
 }
 
 void TestLightsGoOut()
@@ -982,6 +987,17 @@ void TestLightsGoOut()
     }
     std::printf("  lights out: %d vertices of the glass of lamps, %d of windows, %d of them stay\n", glass, windows, church);
     CHECK(signal > 0);
+    // the fire in the stove of the office stands in the batch of the storm alone, and burns while the lamp over the desk beside it is out
+    dl::BatchMesh stormMesh = t.Bake(dl::scene::kStateStorm);
+    tn::TimeLights(stormMesh, lamps);
+    int fire = 0, fireOut = 0;
+    for (const dl::BatchVertex& v : stormMesh.vertices)
+    {
+        const bool lit = v.params[0] == dl::scene::kMatLamp && InStove(v.position);
+        fire += lit ? 1 : 0;
+        fireOut += lit && !(v.params[2] == dl::kNeverOut && v.colorB[3] > 0.0f) ? 1 : 0;
+    }
+    CHECK(fire > 0 && fireOut == 0);
     CHECK(wrong == 0 && glass > 100 && church > 100 && windows > 4 * church);
 }
 

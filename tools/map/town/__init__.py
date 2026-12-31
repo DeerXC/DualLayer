@@ -264,7 +264,7 @@ def of_the_night(out, mats, t, by_moment):
         if part == 2:                                                      # (the fire of the stove in the tone of a flame's tip)
             harbour.stove_fire(m)
         V = to_game(m.arrays()[0])
-        flame = out.add_material("lit flame %d" % part, colour, colour, True, True)
+        flame = out.add_material("lit flame %d" % part, colour, colour, True, True)      # KEEP IN SYNC: BurnsByItself in src/scene/TownBake.h
         out.add_triangles(V, np.full(len(V), dlt.STORM, np.uint8), np.full(len(V), dlt.OVERLAY, np.uint8), np.full(len(V), flame, np.uint16))
 
 
@@ -274,7 +274,7 @@ def of_the_night(out, mats, t, by_moment):
             m = M.Mesh()
             seagate.signal_glass(m, lens)
             V = to_game(m.arrays()[0])
-            glass = out.add_material("lit signal %d" % lens, colour, colour, True, True) if lit else mats.plain("signal %d" % lens, colour)      # KEEP IN SYNC: IsSignalLight in src/scene/TownBake.h
+            glass = out.add_material("lit signal %d" % lens, colour, colour, True, True) if lit else mats.plain("signal %d" % lens, colour)      # KEEP IN SYNC: BurnsByItself in src/scene/TownBake.h
             out.add_triangles(V, np.full(len(V), states, np.uint8), np.full(len(V), dlt.OVERLAY, np.uint8), np.full(len(V), glass, np.uint16))
 
 

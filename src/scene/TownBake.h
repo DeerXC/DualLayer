@@ -229,10 +229,11 @@ inline bool IsSailLight(const Material& m)
     return m.name.rfind("lit sail", 0) == 0;
 }
 
-/// The signal of the closed harbour: oil lamps of their own, which no lamp of the street takes along when it goes out. KEEP IN SYNC: of_the_night in tools/map/town/__init__.py.
-inline bool IsSignalLight(const Material& m)
+/// What burns by itself, so no lamp of the town takes it along when the power goes: the oil lamps of the closed harbour's signal, the flames of the candles and of the
+/// stove (a weak lamp has no halo, and LampOf in scene/Lamps.h would give its glass to another). KEEP IN SYNC: of_the_night in tools/map/town/__init__.py
+inline bool BurnsByItself(const Material& m)
 {
-    return m.name.rfind("lit signal", 0) == 0;
+    return m.name.rfind("lit signal", 0) == 0 || m.name.rfind("lit flame", 0) == 0;
 }
 
 inline bool TownData::IsMasonry(const Material& m)
@@ -257,7 +258,7 @@ inline BatchVertex TownData::LookOf(const Material& m, bool painted, const float
     {
         v.params[2] = kSailMoment;
     }
-    if (IsSignalLight(m))
+    if (BurnsByItself(m))
     {
         v.params[2] = kNeverOut;
     }
