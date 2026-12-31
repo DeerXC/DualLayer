@@ -349,14 +349,18 @@ def keepers_things(mesh):
 
 def shoulder(mesh):
     """The base that bears the piers, one body of laid stone in large faces: from beside the road up to the seats of the feet (spec.BEACON `rock`)."""
-    rows = [[S.tower_at(r, d, S.FLOOR + z) for r, z in ((r0, z0), (r0, z1), (r1, 0.6 * z2 + 0.4 * z1), (r1 - 0.12, z2), (B['stair']['bed'], z2))]
-            for d, z0, r0, z1, r1, z2 in B['rock']]
+    # Its foot turns away from the road faster than its top, so the face between them winds: in one tall row of flat faces the two triangles of a side looked two ways, and the light went round
+    # the base in stripes. In low rows each face turns a little from the one below it. (More sides alone leave the stripes: both edges keep their directions.)
+    given, make = np.array(B['rock']), B['rock_faces']
+    turn = np.linspace(given[0, 0], given[-1, 0], make['sides'] + 1)
+    lean = np.linspace(0.0, 1.0, make['rows'] + 1)
+    rows = [[S.tower_at(r, d, S.FLOOR + z) for r, z in ((r0, z0), *((r0 + u * (r1 - r0), z0 + (make['upright'] + (1.0 - make['upright']) * u) * (z1 - z0)) for u in lean), (r1, 0.6 * z2 + 0.4 * z1), (r1 - 0.12, z2), (B['stair']['bed'], z2))]
+            for d, z0, r0, z1, r1, z2 in np.stack([turn, *(np.interp(turn, given[:, 0], k) for k in given.T[1:])], 1)]
     with mesh.part('masonry'):
-        for n, (p, q) in enumerate(zip(rows, rows[1:])):
+        for p, q in zip(rows, rows[1:]):
             for k in range(len(p) - 1):
-                col = tone(BASE, L.ROCK['tones'][(n + 2 * k) % 3])
-                mesh.tri(p[k], q[k], q[k + 1], col, 0, 0.9)
-                mesh.tri(p[k], q[k + 1], p[k + 1], col, 0, 0.9)
+                mesh.tri(p[k], q[k], q[k + 1], BASE, 0, 0.9)
+                mesh.tri(p[k], q[k + 1], p[k + 1], BASE, 0, 0.9)
         for row, back in ((rows[0], False), (rows[-1], True)):
             low = S.tower_at(B['stair']['bed'], (B['rock'][-1] if back else B['rock'][0])[0], row[0][2])
             face = [low, *row]
