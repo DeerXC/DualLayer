@@ -47,6 +47,7 @@ Texture2D leafPicture : register(t21); // rgb: the value of a leaf, near 1; a: l
 #define FOLLOW_CORE_WHOLE 3.4 // KEEP IN SYNC: render/Plants.h kPlantWhole
 #define LEGS_DOWN 0.8     // UNITS: metres: the second hole stands this much under the first
 #define PLANT_CLEAR 0.55 // UNITS: metres
+#define TRUNK_STIFF 0.6   // the bare trunk is thick and stands still up to this part of the height of the crown's underside. At 0 the trunk of a street tree bent like rubber
 #define CORE_DRAWN 0.28  // a gust of the storm presses the leaves together, and the core draws back under them by this part of the crown's radius, or its ball lies bare. At 0.35 the wall shows through the crown
 #define CORE_VALUE 0.85  // the core is seen between the leaves: a step under them, never a hole
 #define LEAF_THROUGH 0.16 // the part of the sun that comes through the leaves, whichever way they face: a crown has no black side
@@ -134,17 +135,18 @@ VSPlantOut VSPlant(VSPlantIn input)
     const float3 middle = PlantTurn(input.middle * size, input.place.w);
     const float there = crown > 0.0 ? WindAt(input.place.x + middle.x, input.place.z + middle.z, time, heading, gradeMoment.y) : wind; // at the bough
     const float whole = card ? WindWhole(there) : 0.0;
-    const float2 curve = WindCurve(wind, time, phase, params.w * input.greenA.w);
+    const float stiff = TRUNK_STIFF * max(color.w, 0.0) * input.greenA.w;
+    const float2 curve = WindCurve(wind, time, phase, params.w * input.greenA.w, stiff);
     float3 p = params.z < 0.0 ? rest + WindSwing(rest + float3(0.0, 1.5, 0.0), heading, wind, time, phase) * (TIED_SWING * crown)
-                              : WindArc(WindPress(rest, heading, there), heading, curve)
+                              : WindTrunk(WindPress(rest, heading, there), heading, curve, stiff)
                                 + (WindSwing(rest, heading, wind, time, phase) + WindBranch(rest, heading, there, time, phase)) * crown;
     if (card)
     {
         p += output.worldNormal * WindFlutter(rest, wind, time, phase, distance(eye, input.place.xyz + rest));
         if (whole > 0.0 && params.z >= 0.0)
         {
-            const float3 stiff = WindCard(middle, rest - middle, PlantTurn(input.face, input.place.w), input.place.xyz + middle - eye, heading, wind, there, curve, time, phase);
-            p = lerp(p, stiff, whole);
+            const float3 blown = WindCard(middle, rest - middle, PlantTurn(input.face, input.place.w), input.place.xyz + middle - eye, heading, wind, there, curve, stiff, time, phase);
+            p = lerp(p, blown, whole);
         }
     }
     else if (params.z >= 0.0)

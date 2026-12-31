@@ -5,7 +5,7 @@
 //              Rejected: gusts a quarter deep in every wind; the grass of the noon trembled about one lean, and no gust was seen to pass.
 // One wind:    everything that moves in the open asks this field: the cloth of the town (hanging.hlsli) here, the washing in C++ (src/scene/Wind.h, the same numbers).
 // Corners:     the noise takes its corners from whole numbers (WindCorner), so the processor and the GPU have the same gust; the sine of Hash21 differs between them.
-// Trunk:       the plant bends as an arc of one curvature from its foot (WindArc): the way along the trunk keeps its length and the foot does not move. Rejected: a
+// Trunk:       the plant bends as an arc of one curvature (WindArc) from the top of its thick bare trunk (WindTrunk), or from its foot: the way along the trunk keeps its length and the foot does not move. Rejected: a
 //              shift that grows with the height, which stretches a tall plant.
 // Storm:       over a fresh wind (WindStorm) a gust does more than bend: the lean grows by WIND_STORM_LEAN and the crown is pressed to its lee side (WindPress), the
 //              half that faces the wind flatter, the other drawn out. All of it comes and goes with the gust and asks only for the strength of the wind, so the calm
@@ -127,10 +127,11 @@ float WindStorm(float wind)
 }
 
 // The curvature of a plant `height` metres high: x along the wind, y across it. It leans with the wind and swings about that lean, never against the wind; the swing
-// across is a quarter. A tall trunk is a thick one, so the angle at the top is the same for every height and the curvature goes with 1 / height.
-float2 WindCurve(float wind, float t, float phase, float height)
+// across is a quarter. A tall trunk is a thick one, so the angle at the top is the same for every height and the curvature goes with 1 / height, of what is over the `stiff`
+// metres of thick wood at the foot (WindTrunk).
+float2 WindCurve(float wind, float t, float phase, float height, float stiff)
 {
-    const float most = (WIND_LEAN * wind * wind + WIND_STORM_LEAN * WindStorm(wind)) / height;
+    const float most = (WIND_LEAN * wind * wind + WIND_STORM_LEAN * WindStorm(wind)) / (height - stiff);
     const float beat = WIND_BEAT / sqrt(height);
     return float2(most * (0.75f + 0.25f * sin(beat * t + phase)), 0.25f * most * sin(0.65f * beat * t + 1.9f * phase));
 }
@@ -166,6 +167,13 @@ float3 WindArc(float3 p, float heading, float2 curve)
     const float off = p.x * way.x + p.z * way.y; // from the axis, along the lean
     const float moved = 2.0f * halfSine * halfSine / bend + off * cos(turn);
     return float3(p.x + (moved - off) * way.x, sin(turn) / bend - off * sin(turn), p.z + (moved - off) * way.y);
+}
+
+// `p` on a plant whose lowest `stiff` metres are wood too thick to bend: the arc begins over them, as upright as they stand.
+float3 WindTrunk(float3 p, float heading, float2 curve, float stiff)
+{
+    const float3 foot = float3(0.0f, stiff, 0.0f);
+    return WindArc(p - foot, heading, curve) + foot;
 }
 
 // How much of its swing a crown has in a wind: leaves are light, so a light air already moves them well, and the calm between two gusts leaves them stirring; nothing in still air,
@@ -235,19 +243,19 @@ float3 WindShown(float3 d, float3 face, float3 look)
 }
 
 // Where the storm puts a corner `d` metres from the middle `middle` (from the foot) of a card whose plane has the normal `face`: the middle goes as the crown does, and `d` turns
-// with the arc of the plant, by a flap and a tremble of its own and toward the eye, so it keeps its length. `wind`: at the foot, `there`: at the middle, `curve`: of the plant,
+// with the arc of the plant, by a flap and a tremble of its own and toward the eye, so it keeps its length. `wind`: at the foot, `there`: at the middle, `curve` and `stiff`: of the plant (WindTrunk),
 // `look`: from the eye to the middle.
-float3 WindCard(float3 middle, float3 d, float3 face, float3 look, float heading, float wind, float there, float2 curve, float t, float phase)
+float3 WindCard(float3 middle, float3 d, float3 face, float3 look, float heading, float wind, float there, float2 curve, float stiff, float t, float phase)
 {
     const float3 pressed = WindPress(middle, heading, there);
     const float2 way = WindLeanWay(heading, curve);
     const float beat = 1.3f * (middle.x + middle.z) + 2.0f * middle.y + phase;
     const float flap = WindStorm(there) * (WIND_FLAP * (0.5f + 0.5f * sin(5.1f * t + beat)) + WIND_TREMBLE * sin(11.3f * t + 3.1f * beat));
-    const float turn = sqrt(curve.x * curve.x + curve.y * curve.y) * max(pressed.y, 0.0f) + flap;
+    const float turn = sqrt(curve.x * curve.x + curve.y * curve.y) * max(pressed.y - stiff, 0.0f) + flap;
     const float metres = length(look);
     const float3 turned = WindShown(WindTurned(d, way, turn), WindTurned(face, way, turn), look * (1.0f / metres));
     const float3 tremble = float3(way.x, 0.0f, way.y) * WindFlutter(middle, wind, t, phase, metres);
-    return WindArc(pressed, heading, curve) + turned + tremble + WindSwing(middle, heading, wind, t, phase) + WindBranch(middle, heading, there, t, phase);
+    return WindTrunk(pressed, heading, curve, stiff) + turned + tremble + WindSwing(middle, heading, wind, t, phase) + WindBranch(middle, heading, there, t, phase);
 }
 
 #endif

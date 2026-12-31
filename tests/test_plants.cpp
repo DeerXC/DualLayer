@@ -78,10 +78,10 @@ float3 BlownCard(const float3& rest, const float3& middle, const float3& face, c
     const float phase = WindPhase(x, z);
     const float there = WindAt(x + middle.x, z + middle.z, t, heading, strength);
     const float whole = WindWhole(there);
-    const float2 curve = WindCurve(wind, t, phase, tall);
+    const float2 curve = WindCurve(wind, t, phase, tall, 0.0f);
     float3 p = WindArc(WindPress(rest, heading, there), heading, curve) + WindSwing(rest, heading, wind, t, phase) + WindBranch(rest, heading, there, t, phase);
     p = p + normal * WindFlutter(rest, wind, t, phase, 3.0f);
-    return lerp(p, WindCard(middle, rest - middle, face, look, heading, wind, there, curve, t, phase), whole);
+    return lerp(p, WindCard(middle, rest - middle, face, look, heading, wind, there, curve, 0.0f, t, phase), whole);
 }
 
 /// The same for a corner that is of no card.
@@ -147,7 +147,7 @@ void TestWind()
         const float3 root = Blown(float3(0.1f, -0.3f, 0.0f), 20.0f, 5.0f, t, heading, 1.0f, up);
         moved += length(foot - float3(0.1f, 0.0f, 0.1f)) > 1.0e-5f || length(root - float3(0.1f, -0.3f, 0.0f)) > 1.0e-5f ? 1 : 0;
         // the trunk keeps its length: the steps along its axis add up to its height
-        const float2 curve = WindCurve(WindAt(20.0f, 5.0f, t, heading, 1.0f), t, WindPhase(20.0f, 5.0f), kTall);
+        const float2 curve = WindCurve(WindAt(20.0f, 5.0f, t, heading, 1.0f), t, WindPhase(20.0f, 5.0f), kTall, 0.0f);
         float along = 0.0f;
         float3 before(0.0f, 0.0f, 0.0f);
         for (int k = 1; k <= 30; ++k)
@@ -169,12 +169,20 @@ void TestWind()
     CHECK(lean < 1.0e-4f);             // it leans down the wind, never against it
     CHECK(most > 2.0f && most < 2.6f); // the top of a tall cypress in the storm
     CHECK(jump < 0.08f);               // a gust comes at once, a whip would be faster
+    // a street tree of 5.6 m with 1.8 m of stiff trunk: that much stands still, the wood over it leaves it upright, and the top leans by the same angle as before
+    {
+        const float2 curve = WindCurve(1.0f, 0.0f, 0.0f, 5.6f, 1.8f);
+        const auto blown = [&](float y) { return length(WindTrunk(float3(0.0f, y, 0.0f), heading, curve, 1.8f) - float3(0.0f, y, 0.0f)); };
+        CHECK(blown(0.5f) < 1.0e-5f && blown(1.8f) < 1.0e-5f && blown(2.0f) < 0.01f && blown(5.6f) > 0.5f);
+        const float2 whole = WindCurve(1.0f, 0.0f, 0.0f, 5.6f, 0.0f);
+        CHECK(std::fabs(length(float3(curve.x, 0.0f, curve.y)) * 3.8f - length(float3(whole.x, 0.0f, whole.y)) * 5.6f) < 1.0e-4f);
+    }
     // only the storm presses a crown and bends it the more: at noon, in the evening and in the clear night nothing of it is there
     for (const float calm : {0.12f * WIND_CREST, 0.36f * WIND_CREST, 0.35f * WIND_CREST}) // the tops of their gusts
     {
         const float3 corner(1.2f, 5.0f, 0.4f);
         CHECK(WindStorm(calm) == 0.0f && length(WindPress(corner, heading, calm) - corner) == 0.0f);
-        CHECK(std::fabs(WindCurve(calm, 2.0f, 0.0f, kTall).x) * kTall <= WIND_LEAN * calm * calm + 1.0e-6f);
+        CHECK(std::fabs(WindCurve(calm, 2.0f, 0.0f, kTall, 0.0f).x) * kTall <= WIND_LEAN * calm * calm + 1.0e-6f);
     }
     const float3 wayOfWind(std::sin(heading), 0.0f, std::cos(heading));
     const float3 lee = WindPress(up * 3.0f + wayOfWind, heading, 1.0f) - up * 3.0f;
