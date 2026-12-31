@@ -439,14 +439,12 @@ def beehives(mesh, x, y, z, rng, **_):
             mesh.cyl((x - 0.8 + 0.8 * k, y), 0.3, 0.12, z + 0.45, z + 0.95, (0.84, 0.7, 0.36), n=8, capcol=(0.8, 0.66, 0.34))
 
 
-def oilskins(mesh, x, y, z, rng, ang=0.0, bend=3.5, **_):
-    """The keeper's oilskins on their pegs in the ground room of the lighthouse, `ang` the way along the wall, `bend` its radius: two of four hang there, yellow and wet,
-    his boots under them. The pegs are on two short boards, each square to the round wall at its own middle: one long board stood off it."""
+def oilskins(mesh, x, y, z, rng, ang=0.0, **_):
+    """The keeper's oilskins on their pegs in the ground room of the lighthouse, `ang` the way along the wall: two of four hang there, yellow and wet, his boots under them. The
+    board fits on one flat side of the wall."""
     at = G.At(mesh, (x, y, z), ang)
-    us = (-0.50, -0.14, 0.20, 0.44)
-    for u, w in ((-0.32, 0.18), (0.32, 0.12)):
-        turn = math.asin(u / bend)
-        furniture.pegs(at.sub(u, bend * (math.cos(turn) - 1.0), 1.72, -turn), [(-w, 0.0), (w, 0.0)])
+    us = (-0.46, -0.12, 0.22, 0.46)
+    furniture.pegs(at.sub(0.0, 0.0, 1.72), [(u, 0.0) for u in us])
     for u, col in ((us[0], (0.68, 0.50, 0.10)), (us[1], (0.62, 0.45, 0.10))):
         furniture.coat(at.sub(u, -0.075, 1.72), 1.02, 0.52, col, 'trim')
     furniture.boots(at.sub(us[3] - 0.10, -0.20, 0.0), (0.20, 0.23, 0.25), 1.1)

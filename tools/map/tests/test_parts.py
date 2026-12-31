@@ -14,7 +14,7 @@ from shapely.geometry import LineString, MultiPoint, Point, Polygon  # noqa: E40
 from shapely.ops import unary_union  # noqa: E402
 
 import kept  # noqa: E402
-from island import land, lots, spec, terrain, world  # noqa: E402
+from island import finds, land, lots, spec, terrain, world  # noqa: E402
 from island.geo import spline  # noqa: E402
 from island.mesh import COLLIDER, ROLE_ID, Mesh  # noqa: E402
 from island.parts import aerial, blocks, boats, church, edges, favours, ferry, goods, harbour, home, lighthouse, lintel, looks, pieces as close, radio_room, scenes, sea_watch, stage, stalls, studio, terraces, wreck  # noqa: E402
@@ -161,6 +161,18 @@ class FavoursTest(unittest.TestCase):
         self.assertTrue(all(under(*at) for at in D["lamps"]))
         for (_, y0), (_, y1) in zip(D["at"], D["at"][1:]):                 # the way to the door is free between them
             self.assertGreater(y1 - y0 - 2 * D["half"], 2.0)
+
+    def test_the_board_of_the_oilskins_lies_on_the_wall(self):
+        """It stood 19 cm off the round wall, then in it: its back lies on the flat side of the lime, and it is no wider than that side."""
+        f, = [g for g in finds.all_finds() if g.prop == 'oilskins']
+        side = (lighthouse.radius(1.72) - spec.LIGHT['wall']) * math.cos(math.pi / 18)
+        self.assertAlmostEqual(math.dist(f.xy, spec.LIGHTHOUSE), side, places=3)
+        mesh = Mesh()
+        scenes.oilskins(mesh, 0.0, 0.0, 0.0, None)
+        points = np.asarray(mesh.V, float).reshape(-1, 3)
+        self.assertAlmostEqual(points[:, 1].max(), 0.0, places=3)                    # nothing goes into the wall
+        board = points[points[:, 1] > -0.001]
+        self.assertLess(np.ptp(board[:, 0]), 2 * side * math.tan(math.pi / 18))
 
     def test_a_flame_burns_in_the_storm_only_under_glass(self):
         for state, burns in ((0, False), (1, True)):
