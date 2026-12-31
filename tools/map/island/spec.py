@@ -750,7 +750,7 @@ OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
               # face y0, from, to; top over the room's floor), and the lamp of each as (x, depth, height over the floor; harbour.town_lamps). The
               # ground floor: the desk under the lit lamp, the long table with the signal flags behind it, the stove, a tall shelf on the west wall. The lamp on the table of the upper
               # room is not lit: the radio's dial is the light there. The door of each to its reading place stays clear.
-              ground_room=dict(stove=(3.85, 4.55, 6.3, 6.9, 0.9), shelf=(-2.6, -2.15, 4.6, 7.0, 2.1), flags=(-0.6, 1.4, 5.3, 6.1, 0.8), lamp=(0.4, 2.3, 2.0),
+              ground_room=dict(stove=(3.85, 4.55, 6.3, 6.9, 0.9), shelf=(-2.6, -2.15, 5.5, 7.9, 2.1), flags=(-0.6, 1.4, 5.3, 6.1, 0.8), lamp=(0.4, 2.3, 2.0),
                                # a bench for those who wait, under the east windows; a tall cupboard on a pier of the north wall: heavy, so both stay in B
                                bench=(5.3, 5.8, 4.5, 6.7, 0.45), cupboard=(2.2, 3.6, 7.6, 8.1, 2.3)),
               # The upper room: one focal piece, the table with the radio (2.4 m), with nothing behind it; the press and the rolled charts on the north wall, the ledgers and two chests on the west one,

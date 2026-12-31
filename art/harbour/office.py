@@ -20,7 +20,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 from island import furniture as F
-from island import spec
+from island import land, spec
 from island.parts import goods
 from island.parts import radio_room as RR
 from island.solids import office as OS
@@ -299,6 +299,51 @@ def shield(b, Mm, sill):
 
 
 # ---------------------------------------------------------------------------------------------------- the two rooms
+def sea_chart(b, Mm, at, wide, high):
+    """What is drawn on the sea of a chart `wide` by `high`: the coast of this island from its own numbers (land.COAST, the quay's curve, spec.MOLE), a line of depth round it, soundings,
+    the course to the harbour in red and a rose. `at(u, w, out)` gives the place on the wall: to the right, up, out of it. Rejected: blocks and dots, which read as a chart not finished."""
+    scale = min(0.80 * wide / 135.0, 0.74 * high / 86.0)
+    put = lambda x, y: ((x + 2.0) * scale, (y - 11.0) * scale)
+    q = land.QUAY_FACE
+    quay = [(x, q["y"] - q["bow"] * (x - q["at"]) ** 2) for x in (land.QUAY_X[0] + (land.QUAY_X[1] - land.QUAY_X[0]) * k / 8 for k in range(9))]
+    coast = list(land.COAST)
+    for _ in range(2):                                                                         # its corners cut twice, as the ground's
+        coast = [coast[0], *(((1 - f) * p[0] + f * n[0], (1 - f) * p[1] + f * n[1]) for p, n in zip(coast, coast[1:]) for f in (0.25, 0.75)), coast[-1]]
+    line = [put(*p) for p in quay + coast]
+
+    def stroke(points, thick, mat, out):
+        for (u0, w0), (u1, w1) in zip(points, points[1:]):
+            length = math.hypot(u1 - u0, w1 - w0)
+            if length > 1e-6:
+                n = (-(w1 - w0) / length * 0.5 * thick, (u1 - u0) / length * 0.5 * thick)
+                b.quad(Mm[mat], [at(u0 - n[0], w0 - n[1], out), at(u1 - n[0], w1 - n[1], out), at(u1 + n[0], w1 + n[1], out), at(u0 + n[0], w0 + n[1], out)])
+    b.quad(Mm["chart"], [at(u, w, 0.002) for u, w in line])
+    stroke([*line, line[0]], 0.006 * wide, "door", 0.004)
+    stroke([(1.13 * u, 1.17 * w) for u, w in [*line, line[0]]], 0.003 * wide, "chart", 0.002)
+    hill = land.SHELVES[0][:2]
+    for f in (0.72, 0.48, 0.26):                                                               # the hill in three lines of height, drawn in toward the summit
+        ring = [put(hill[0] + f * (x - hill[0]), hill[1] + f * (y - hill[1])) for x, y in quay + coast]
+        stroke([*ring, ring[0]], 0.0035 * wide, "wood_in", 0.004)
+    for x in range(-18, 42, 6):                                                                # the houses of the quay row, the lighthouse in red
+        u, w = put(x, -14.0 + 2.0 * (x % 4 // 2))
+        stroke([(u, w), (u + 0.020 * wide, w)], 0.014 * wide, "door", 0.005)
+    u, w = put(*spec.LIGHTHOUSE)
+    stroke([(u - 0.012 * wide, w), (u + 0.012 * wide, w)], 0.024 * wide, "belt_red", 0.005)
+    stroke([put(*p) for p in spec.MOLE], 0.009 * wide, "chart", 0.004)
+    harbour, off = put(8.0, -36.0), (0.44 * wide, -0.42 * high)
+    for k in range(6):                                                                         # the course, in dashes
+        f, g = k / 6.0, (k + 0.6) / 6.0
+        stroke([(harbour[0] + t * (off[0] - harbour[0]), harbour[1] + t * (off[1] - harbour[1])) for t in (f, g)], 0.006 * wide, "belt_red", 0.004)
+    rose, r = (-0.41 * wide, -0.34 * high), 0.10 * high
+    for k in range(8):                                                                         # the rose: four long points, four short ones
+        a, long, side = 0.25 * math.pi * k, r if k % 2 == 0 else 0.55 * r, 0.16 * r
+        tip, right, left = ((rose[0] + d * math.sin(a + t), rose[1] + d * math.cos(a + t)) for d, t in ((long, 0.0), (side, 0.8), (side, -0.8)))
+        b.quad(Mm["door" if k == 0 else "chart"], [at(*rose, 0.003), at(*right, 0.003), at(*tip, 0.003)])
+        b.quad(Mm["door"], [at(*rose, 0.003), at(*tip, 0.003), at(*left, 0.003)])
+    for u, w in ((-0.30, 0.40), (0.05, 0.43), (0.36, 0.36), (0.44, 0.05), (-0.45, 0.10), (-0.10, -0.42), (0.18, -0.44)):
+        stroke([(u * wide, w * high), (u * wide + 0.014 * wide, w * high)], 0.007 * wide, "door", 0.003)
+
+
 def rooms(b, Mm, xm):
     """The ground floor and the upper room on their solids (OS.rooms, OS.floors), in the front's frame, from the island's one set of furniture (island/furniture.py). One focus each
     (DESIGN 9, The rooms): below, the desk under the lit lamp with the chart of the harbour behind it; above, the table with the radio. Returns the materials to draw smooth."""
@@ -333,10 +378,9 @@ def rooms(b, Mm, xm):
 
     # ---- the ground floor: planks, the beams of the ceiling
     b.box(Mm["wood_dark"], e0, e1, f0, back, PAD - 0.02, PAD + 0.012)              # (what a joint between two planks shows)
-    u = e0
-    while u < e1 - 1e-3:
-        b.box(timber, u + 0.002, min(u + 0.26, e1) - 0.002, f0, back, PAD - 0.01, PAD + 0.018)
-        u += 0.26
+    for k in range(math.ceil((e1 - e0) / 0.26)):                                  # the light planks of the upper room: in the brown of the joists the room was dull at noon
+        u = e0 + 0.26 * k
+        b.box(Mm["floor"][(0, 2, 1, 2, 0, 1)[k % 6]], u + 0.002, min(u + 0.26, e1) - 0.002, f0, back, PAD - 0.01, PAD + 0.018)
     for uc in (-3.0, -1.0, 1.0, 3.0):                                             # the joists under the upper floor, along v
         b.box(timber, uc - 0.09, uc + 0.09, f0, back, ceil - 0.2, ceil)
     # the desk (the plan's): a table with a cupboard under one end, the chair pushed back; the ledger of the day open under the lamp, a shut one, the cup of pens
@@ -376,15 +420,11 @@ def rooms(b, Mm, xm):
         F.hem(at.sub((u0 + u1) / 2, -deep / 2 - 0.004, high + 0.006), u1 - u0, 0.30, col, "trim")
     # the chart of the harbour on the north wall, behind the desk and its lamp as the door is entered; the lifebelt on the east wall
     c0, c1, cz0, cz1 = cu - 1.2, cu + 1.2, PAD + 1.15, PAD + 2.75
-    # the sea of the chart, the island's coast and the mole on it, the soundings
     with b.hung(0.0, 1.0, 0.0):
         b.box(Mm["door"], c0 - 0.05, c1 + 0.05, back - 0.008, back, cz0 - 0.05, cz1 + 0.05)
         b.box(Mm["chart"], c0, c1, back - 0.012, back - 0.008, cz0, cz1)
         b.box(Mm["chart_sea"], c0 + 0.08, c1 - 0.08, back - 0.016, back - 0.012, cz0 + 0.08, cz1 - 0.08)
-        for (a, c, z0, z1) in ((c0 + 0.08, c0 + 1.05, cz1 - 0.65, cz1 - 0.08), (c0 + 1.05, c0 + 1.58, cz1 - 0.43, cz1 - 0.08), (c0 + 0.75, c0 + 0.87, cz0 + 0.65, cz1 - 0.65)):
-            b.box(Mm["chart"], a, c, back - 0.02, back - 0.016, z0, z1)
-        for k in range(5):
-            b.box(Mm["door"], c0 + 1.35 + 0.135 * k, c0 + 1.41 + 0.135 * k, back - 0.02, back - 0.016, cz0 + 0.36 + 0.1 * (k % 3), cz0 + 0.42 + 0.1 * (k % 3))
+    sea_chart(b, Mm, lambda u, w, out: (cu + u, back - 0.016 - out, 0.5 * (cz0 + cz1) + w), c1 - c0 - 0.16, cz1 - cz0 - 0.16)
     bv, bz, br = 3.05, PAD + 1.75, 0.3
     for k in range(8):
         a0, a1 = 2 * math.pi * k / 8, 2 * math.pi * (k + 1) / 8
@@ -499,7 +539,10 @@ def rooms(b, Mm, xm):
     with b.hung(1.0, 0.0, 0.0):
         b.box(dark, face - 0.012, face, k0 - 0.06, k1 + 0.06, cz0 - 0.06, cz1 + 0.06)
         b.box(Mm["chart"], face - 0.018, face - 0.012, k0, k1, cz0, cz1)
-        b.box(Mm["chart_sea"], face - 0.024, face - 0.018, k0 + 0.1, k1 - 0.45, cz0 + 0.12, cz1 - 0.6)
+        b.box(Mm["chart_sea"], face - 0.024, face - 0.018, k0 + 0.08, k1 - 0.08, cz0 + 0.55, cz1 - 0.08)
+    sea_chart(b, Mm, lambda u, w, out: (face - 0.024 - out, 0.5 * (k0 + k1) - u, 0.5 * (cz0 + cz1 + 0.47) + w), k1 - k0 - 0.16, cz1 - cz0 - 0.63)
+    for k in range(5):                                                            # its notes under it, too small to read
+        b.box(Mm["door"], face - 0.021, face - 0.018, k1 - 0.10 - (k1 - k0 - 0.2) * (0.95, 0.80, 0.92, 0.70, 0.45)[k], k1 - 0.10, cz0 + 0.42 - 0.075 * k, cz0 + 0.435 - 0.075 * k)
 
     # the chests of records (the plan's) on the west wall, two side by side with their iron bands; ledgers left on one, a third chest before them
     h0, h1, g0, g1, z0, z1 = blk["chests"]

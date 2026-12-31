@@ -1115,6 +1115,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The stones of the dry walls run on round every bend and no wedge of other stones stands in a wall; the south pier of the church corner stands on the ground, the grave candles' ledge on its wall (2026-12-31; DESIGN 7.13).
 - The lighthouse in the proportions of a masonry tower: a shaft on one curve, slender brackets under the gallery, a lower lantern and dome, a beehive lens (2026-12-31, DESIGN 7.13 The lighthouse).
 - What hung clear of its wall in the rooms set right (the stoves' pipes, the oilskins in the lighthouse, the garlands of the nave), and the board of the stalls in the passage of the market (2026-12-31, DESIGN 9 The rooms).
+- The charts of the harbour office drawn from the coast of this island, light planks on its ground floor, the tally of the ringer cut by hand (2026-12-31, DESIGN 9 The rooms, `art/harbour/office.py` sea_chart).
 
 ## m1-models (done, 2026-11-17)
 
