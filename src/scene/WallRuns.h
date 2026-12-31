@@ -34,7 +34,7 @@ inline void GiveWallRuns(BatchMesh& mesh)
 {
     struct Join
     {
-        std::uint32_t to;
+        std::uint32_t to; ///< a place in `order`
         float length;
         float weight;
     };
@@ -51,16 +51,17 @@ inline void GiveWallRuns(BatchMesh& mesh)
         const float level = std::sqrt(n[0] * n[0] + n[2] * n[2]);
         return level < kWallUpright ? Way{0.0f, 0.0f} : Way{-n[2] / level, n[0] / level};
     };
-    std::unordered_map<std::uint32_t, std::vector<Join>> joins;
-    std::vector<std::uint32_t> order; // the vertices of the walls as the mesh has them: the result hangs on no order of a map
+    std::vector<std::uint32_t> order;                               // the vertices of the walls, a part of the mesh: what follows is kept for them alone
+    std::vector<std::uint32_t> placeOf(mesh.vertices.size(), 0);    // where in `order` a vertex stands
     for (std::uint32_t i = 0; i < mesh.vertices.size(); ++i)
     {
         if (stone(i))
         {
+            placeOf[i] = static_cast<std::uint32_t>(order.size());
             order.push_back(i);
-            joins[i];
         }
     }
+    std::vector<std::vector<Join>> joins(order.size());
     const auto join = [&](std::uint32_t a, std::uint32_t b)
     {
         const Way p = wayOf(a);
@@ -70,8 +71,8 @@ inline void GiveWallRuns(BatchMesh& mesh)
         const float length = 0.5f * ((p.x + q.x) * (to[0] - from[0]) + (p.z + q.z) * (to[2] - from[2]));
         const bool onePlace = std::hypot(to[0] - from[0], to[1] - from[1], to[2] - from[2]) < kUprightCell;
         const float weight = onePlace ? kWallHold : 1.0f;
-        joins[a].push_back({b, length, weight});
-        joins[b].push_back({a, -length, weight});
+        joins[placeOf[a]].push_back({placeOf[b], length, weight});
+        joins[placeOf[b]].push_back({placeOf[a], -length, weight});
     };
     for (std::size_t k = 0; k + 2 < mesh.indices.size(); k += 3)
     {
@@ -112,39 +113,39 @@ inline void GiveWallRuns(BatchMesh& mesh)
         }
         uprights[(cell(0, 0) << 32) | cell(2, 0)].push_back(i);
     }
-    std::unordered_map<std::uint32_t, float> run;
+    std::vector<float> run(order.size(), 0.0f);
+    std::vector<bool> reached(order.size(), false);
     std::vector<std::uint32_t> next;
-    for (const std::uint32_t start : order)
+    for (std::uint32_t start = 0; start < order.size(); ++start)
     {
-        if (run.count(start) != 0)
+        if (reached[start])
         {
             continue;
         }
-        const Way way = wayOf(start);
-        const float* p = mesh.vertices[start].position;
+        const Way way = wayOf(order[start]);
+        const float* p = mesh.vertices[order[start]].position;
         run[start] = way.x * p[0] + way.z * p[2]; // pieces of one straight wall that do not touch go on in step
+        reached[start] = true;
         next.assign(1, start);
         for (std::size_t k = 0; k < next.size(); ++k)
         {
             const std::uint32_t at = next[k];
             for (const Join& j : joins[at])
             {
-                if (run.try_emplace(j.to, run[at] + j.length).second)
+                if (!reached[j.to])
                 {
+                    run[j.to] = run[at] + j.length;
+                    reached[j.to] = true;
                     next.push_back(j.to);
                 }
             }
         }
     }
-    std::vector<float> along(mesh.vertices.size(), 0.0f);
-    for (const std::uint32_t i : order)
-    {
-        along[i] = run[i];
-    }
+    std::vector<float> before;
     for (int sweep = 0; sweep < kWallSweeps; ++sweep)
     {
-        const std::vector<float> before = along;
-        for (const std::uint32_t i : order)
+        before = run;
+        for (std::size_t i = 0; i < run.size(); ++i)
         {
             float pull = 0.0f;
             float weight = 0.0f;
@@ -157,12 +158,12 @@ inline void GiveWallRuns(BatchMesh& mesh)
                     weight += j.weight;
                 }
             }
-            along[i] += weight > 0.0f ? kWallStep * pull / weight : 0.0f;
+            run[i] += weight > 0.0f ? kWallStep * pull / weight : 0.0f;
         }
     }
-    for (const std::uint32_t i : order)
+    for (std::size_t i = 0; i < order.size(); ++i)
     {
-        mesh.vertices[i].params[1] = along[i];
+        mesh.vertices[order[i]].params[1] = run[i];
     }
 }
 } // namespace dl::town
