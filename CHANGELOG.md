@@ -1133,7 +1133,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The walls beside the stair to the upper hall are laid stone like those of the lanes, the stone at its head lies between them, and the boards of its gate are level (2026-12-31, DESIGN 6.5).
 - The squid of the coast path dry along the wall and leave the way free (2026-12-31, `data/left.tsv`).
 - The sides of the windows in the keeper's room are limed as its walls, with boards round them (2026-12-31, DESIGN 7.13).
-- The bell rope is seen before the stair and the mat, and the keeper's lamp hangs before his table (2026-12-31, DESIGN 9 The rooms).
+- The bell rope is seen before the stair and the mat, the keeper's lamp hangs before his table, the door of the radio room stands clear of the way in (2026-12-31, DESIGN 9 The rooms).
 - The trap in the floor of the keeper's room is of paler boards, so the way down is seen (2026-12-31, DESIGN 7.13).
 - In the storm night the stove of the harbour office still burns (2026-12-31, DESIGN 9 The rooms).
 - The base under the lighthouse stands as one wall of laid stone as far as the keeper's cottage, with no folded faces, and the rock is baked for it (2026-12-31, `spec.py` BEACON `rock`, `parts/beacon.py` shoulder).
