@@ -50,31 +50,66 @@ def shaft_side(p, b0, b1, za, zb):
     return face_triangles(p(radius(za), b0, za), p(radius(za), b1, za), p(radius(m1), b1, m1), p(radius(m0), b0, m0)), m0, m1
 
 
+def widening(z):
+    """How much the outer radius grows per metre up at a height z (it shrinks: below 0): one curve through the levels, where the wall itself has a new slope at each."""
+    zs = levels()
+    return float(np.interp(z, zs, np.gradient([radius(h) for h in zs], zs)))
+
+
+def skin():
+    """(the triangles (n, 3, 3) of the tower's outside, their normals (n, 3, 3) of the corners, True where they are bare stone (n)). The lime is drawn as art, for the normals: they go round the tower
+    and up its curve. With one normal to a face the light ended on the faces' sides, and at each level, where the slope of the wall changes, that line stepped aside by a whole face."""
+    (x, y), f, zs = spec.LIGHTHOUSE, spec.LIGHT['floor'], levels()
+    door_i = int(round(spec.LIGHT['door_deg'] / (360.0 / N))) % N
+    places, bare = [], []                                                                     # a corner is (radius, angle, height over the floor)
+    p = lambda r, a, z: (r * math.cos(a), r * math.sin(a), z)
+    for i in range(N):
+        a0, a1 = 2 * math.pi * i / N - math.pi / N, 2 * math.pi * (i + 1) / N - math.pi / N          # side i is centred on the angle of 360 i / N degrees
+        for za, zb in zip(zs, zs[1:]):
+            if i == door_i and zb <= 2.4 + 1e-6 and za >= 0.0 - 1e-6:                            # the door: 2.4 m high
+                continue
+            for j in range(FINE):
+                b0, b1 = a0 + (a1 - a0) * j / FINE, a0 + (a1 - a0) * (j + 1) / FINE
+                lower, m0, m1 = shaft_side(p, b0, b1, za, zb)                                    # stone up to the walk of the stair, white over it
+                upper = face_triangles(p(radius(m0), b0, m0), p(radius(m1), b1, m1), p(radius(zb), b1, zb), p(radius(zb), b0, zb))
+                places += lower + upper
+                bare += [True] * len(lower) + [False] * len(upper)
+    tris = np.asarray(places, float)
+    out = tris[..., :2] / np.linalg.norm(tris[..., :2], axis=2, keepdims=True)
+    normals = np.concatenate([out, -np.vectorize(widening)(tris[..., 2])[..., None]], axis=2)
+    return tris + (x, y, f), normals / np.linalg.norm(normals, axis=2, keepdims=True), np.asarray(bare)
+
+
+def lime():
+    """(the triangles, their normals) of the white part of the tower's outside (skin)."""
+    tris, normals, bare = skin()
+    return tris[~bare], normals[~bare]
+
+
 def shell(mesh):
-    """The tower: outer wall, inner wall, the door; solid. Outside it is cut finer than inside (FINE to a side): seen from the stair, a side of 1.4 m read as a prism."""
+    """The tower: outer wall, inner wall, the door; solid. Outside it is cut finer than inside (FINE to a side): seen from the stair, a side of 1.4 m read as a prism. Its lime is drawn as art (lime)."""
     L = spec.LIGHT
     x, y = spec.LIGHTHOUSE
     f = L['floor']
     zs = levels()
     door_i = int(round(L['door_deg'] / (360.0 / N))) % N
+    tris, _normals, bare = skin()
+    with mesh.part('masonry'):                                                                 # the bare stone: its joints are drawn on polygons alone, and it stands in the shade
+        for corners in tris[bare]:
+            mesh.tri(*map(tuple, corners), DARK, 0, 0.8)
+    with mesh.collider():
+        for corners in tris[~bare]:
+            mesh.tri(*map(tuple, corners), LIME, 0, 0.7)
     with mesh.part('stone'):
         for i in range(N):
-            a0, a1 = 2 * math.pi * i / N - math.pi / N, 2 * math.pi * (i + 1) / N - math.pi / N          # side i is centred on the angle of 360 i / N degrees
+            a0, a1 = 2 * math.pi * i / N - math.pi / N, 2 * math.pi * (i + 1) / N - math.pi / N
             for k in range(len(zs) - 1):
                 za, zb = zs[k], zs[k + 1]
                 if i == door_i and zb <= 2.4 + 1e-6 and za >= 0.0 - 1e-6:                            # the door: 2.4 m high
                     continue
-                ro0, ro1 = radius(za), radius(zb)
-                ri0, ri1 = ro0 - L['wall'], ro1 - L['wall']
+                ro0 = radius(za)
+                ri0, ri1 = ro0 - L['wall'], radius(zb) - L['wall']
                 p = lambda r, a, z: (x + r * math.cos(a), y + r * math.sin(a), f + z)
-                for j in range(FINE):
-                    b0, b1 = a0 + (a1 - a0) * j / FINE, a0 + (a1 - a0) * (j + 1) / FINE
-                    lower, m0, m1 = shaft_side(p, b0, b1, za, zb)                                                # outside: stone up to the walk of the stair, white over it
-                    for corners in lower:
-                        with mesh.part('masonry'):
-                            mesh.tri(*corners, DARK, 0, 0.8)
-                    for corners in face_triangles(p(radius(m0), b0, m0), p(radius(m1), b1, m1), p(ro1, b1, zb), p(ro1, b0, zb)):
-                        mesh.tri(*corners, LIME, 0, 0.7)
                 if za < -1.0:                                                                                      # (in the crag there is no room)
                     continue
                 with mesh.collider():                                                                              # inside: drawn by the art (art/summit/lighthouse.py)

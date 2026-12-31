@@ -1093,6 +1093,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The trunks of the trees stand still in the storm up to near their crowns (2026-12-31, DESIGN 6.13, `shaders/wind.hlsli` WindTrunk).
 - No black hole opens in a crown of the storm (2026-12-31, `shaders/plants.hlsli` CORE_DRAWN).
 - The storm's foam near the coast lies over shallow water alone, so none runs over the harbour's basin (2026-12-31, DESIGN 6.6, `shaders/water.hlsli` SEA_BREAKS_FROM).
+- The light ends on the shaft of the lighthouse in one line (2026-12-31, DESIGN 6.12, `parts/lighthouse.py` skin).
 - The flag and the awning of the ferry and the front line of bunting in the upper hall move in the wind (2026-12-30, DESIGN 6.13 The wind, `parts/ferry.py`, `fair.hall_bunting`).
 - One set of furniture for every room, drawn by the generator and by Blender from one function (2026-12-30, DESIGN 6.9, `tools/map/island/furniture.py`, `art/harbour/furnish.py`).
 - Every room that is entered laid out again round one thing: the cottage, the lighthouse, the office and the radio room, the lock keeper's hut, the market hall, the church and the foot of its tower (2026-12-30, DESIGN 9, The rooms).

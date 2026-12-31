@@ -512,7 +512,7 @@ class ArtTest(unittest.TestCase):
     def test_lighthouse_is_round(self):
         """DESIGN 6.12: the plan draws the tower with four sides to each of the collider's, all facing out and no two neighbours further apart than one such side turns; its trim
         reaches at most 0.35 m out of the collider where a body walks, and the way in at the door is free of the plan's stones and of the art's."""
-        tris = self.drawn(lighthouse.shell, lighthouse.shaft_openings, lighthouse.shaft_accents, beacon.portal)
+        tris = np.concatenate([lighthouse.skin()[0], self.drawn(lighthouse.shaft_openings, lighthouse.shaft_accents, beacon.portal)])
         (cx, cy), L = spec.LIGHTHOUSE, spec.LIGHT
         r = np.hypot(tris[..., 0] - cx, tris[..., 1] - cy)
         z = tris[..., 2] - L["floor"]
@@ -530,6 +530,22 @@ class ArtTest(unittest.TestCase):
         half = 3.6 * np.tan(np.pi / lighthouse.N) - 0.03                             # the reveals run toward the middle
         way = np.array([cx + 3.6, cy - half, L["floor"] + 0.1]), np.array([cx + 5.0, cy + half, L["floor"] + 2.3])
         self.assertEqual(self.inside(np.concatenate([tris, self.drawn(beacon.outside, favours.lantern_place), self.corners("summit", "lighthouse")[0]]), *way), 0)
+
+    def test_the_light_ends_on_the_lighthouse_in_one_line(self):
+        """DESIGN 6.12: the edge of the noon sun on the shaft stepped aside at every level, where the slope of the wall changes. The normals are of the place alone, near those of the faces, and
+        up the shaft the angle where the light ends (toon_low of the config) turns by no jump."""
+        tris, normals, _bare = lighthouse.skin()
+        z = tris[..., 2] - spec.LIGHT["floor"]
+        _places, first, at = np.unique(np.round(tris.reshape(-1, 3), 4), axis=0, return_index=True, return_inverse=True)
+        self.assertLess(float(np.abs(normals.reshape(-1, 3) - normals.reshape(-1, 3)[first][at.reshape(-1)]).max()), 1e-6)
+        face = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
+        face /= np.linalg.norm(face, axis=1, keepdims=True)
+        self.assertGreater(float((normals * face[:, None]).sum(-1).min()), np.cos(np.radians(5.0)))
+        sun = np.array([0.0902, -0.3936, 0.9148])                                          # noon, the island's axes
+        up = np.arange(0.0, z.max(), 0.05)
+        tilt = -np.array([lighthouse.widening(h) for h in up])
+        turned = np.degrees(np.arccos((0.14 * np.hypot(1.0, tilt) - tilt * sun[2]) / np.hypot(*sun[:2])))
+        self.assertLess(float(np.abs(np.diff(turned)).max()), 0.5)                          # degrees over 5 cm: 3 cm of the wall
 
     def test_gallery_slab_ends_within_the_tower_wall(self):
         """DESIGN 7.13: the slab of the gallery began on the inner side of the wall and showed through the lime

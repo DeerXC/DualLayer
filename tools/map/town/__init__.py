@@ -332,7 +332,7 @@ def make_town(record=None):
     stairs = flights_.stairs_of(t, blds, sh.plan)
     quay = quayside.quayside_of(t, blds, on_the_quay(t, blds, sh.plan))
     light, sea_gate = beacon_steps.steps_of(t), seagate.seagate_of()
-    laid = np.concatenate([stairs[0], quay[0], light[0]])                        # what is drawn stone by stone
+    laid = np.concatenate([stairs[0], quay[0], light[0], lighthouse.lime()[0]])                        # what is drawn as art made here: the laid stones and the tower
     objects = world.objects(t, blds, sh, art=np.concatenate([art_triangles(), laid]))
     if record is not None:
         record.update(moved.take(t, blds, sh, objects, gv))
@@ -388,7 +388,7 @@ def make_town(record=None):
     out.yaw, out.pitch = first_frame()
     out.plan = plan_of(t, V, kinds, is_rock)
     out.rules = rules.cooked()                                         # the rules of the day (docs/DESIGN.md 3.14), read by src/scene/Ledger.h
-    art_of(out, mats, [rock_art(rock, t["Hc"]), sculpted_art(skin), stone_art('island stairs', *stairs), stone_art('island quay', *quay[:5]), stone_art('lighthouse stair', *light), stone_art('sea gate', *sea_gate), *(stone_art('sea gate raised %.1f' % up, *seagate.moving_of(up), states) for up, states in gate_places()), *ferry_art()])
+    art_of(out, mats, [rock_art(rock, t["Hc"]), sculpted_art(skin), stone_art('island stairs', *stairs), stone_art('island quay', *quay[:5]), stone_art('lighthouse stair', *light), tower_art(), stone_art('sea gate', *sea_gate), *(stone_art('sea gate raised %.1f' % up, *seagate.moving_of(up), states) for up, states in gate_places()), *ferry_art()])
     of_the_night(out, mats, t, sh.by_moment)
     ferries(out, mats)                                                 # after the plan: the map on paper is the island's, without a ship
     plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()) + planting.borders(t, blds) + planting.falls(t) + planting.ledges(t))
@@ -553,6 +553,12 @@ def gate_places():
     """[(how far the leaf of the sea gate is raised, the mask of the moments it is so in)] (spec.GATE_RAISED)."""
     raised = spec.GATE_RAISED
     return [(up, states_of("+".join(moment for moment in raised if raised[moment] == up))) for up in sorted(set(raised.values()))]
+
+
+def tower_art():
+    """The lime of the lighthouse as a piece of art on the ramp of shades, in the open everywhere, for its round normals (parts/lighthouse.py skin)."""
+    tris, normals = lighthouse.lime()
+    return ("lighthouse tower", [on_the_ramp(tris, normals, np.ones(tris.shape[:2]), lighthouse.LIME, M.ROLE_ID["stone"])], RAMP_MAP)
 
 
 def stone_art(name, tris, normals, sky, family, tones, states=dlt.ALL_STATES):
