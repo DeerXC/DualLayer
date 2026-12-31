@@ -73,10 +73,10 @@ def frames():
 
 
 def side_windows(name):
-    """The windows of the walls the plan only paints (harbour.office windows: two floors): (u, sill, height) in the wall's frame, as tall as the front's. None on
-    the west, which stands 0.3 m from the corner house, and none on the north, which holds the bank."""
-    rows = dict(east=(-2.4, 0.0, 2.4), north=(), west=())[name]
-    return [(u, z, h) for (z, h) in ((PAD + 0.9, 1.6), (PAD + O["sill"] + 1.0, 1.4)) for u in rows]
+    """The windows of the walls the plan only paints (harbour.office windows): (u, sill, height) in the wall's frame, as tall as the front's. None on
+    the west, which stands 0.3 m from the corner house, none on the north, which holds the bank, and on the east only above: below, a neighbour's wall
+    stands 0.25 m before it, and three windows there showed grey plaster at noon."""
+    return [(u, PAD + O["sill"] + 1.0, 1.4) for u in dict(east=(-2.4, 0.0, 2.4), north=(), west=())[name]]
 
 
 def treads():
@@ -428,21 +428,35 @@ def rooms(b, Mm, xm):
     bv, bz, br = 3.05, PAD + 1.75, 0.3
     for k in range(8):
         a0, a1 = 2 * math.pi * k / 8, 2 * math.pi * (k + 1) / 8
-        p = (e1 - 0.06, bv + br * math.cos(a0), bz + br * math.sin(a0))
-        q = (e1 - 0.06, bv + br * math.cos(a1), bz + br * math.sin(a1))
+        p = (e1 - 0.17, bv + br * math.cos(a0), bz + br * math.sin(a0))
+        q = (e1 - 0.17, bv + br * math.cos(a1), bz + br * math.sin(a1))
         b.tube(Mm["belt_red"] if k % 2 == 0 else Mm["belt_white"], p, q, 0.06, n=6)
-    # the bench of those who wait (the plan's) under the east windows: a seat on three ends; over it, on the pier, the board of notices
+    for k, lean in enumerate((0.42, -0.42)):                                      # two oars crossed behind the lifebelt, the blades up
+        way = 1 if lean > 0 else -1
+        at = Matrix.Translation((e1 - 0.04 - 0.05 * k, bv, bz)) @ Matrix.Rotation(lean, 4, "X")
+        b.cube(Mm["wood_in"], at @ Matrix.Translation((0.0, -0.15 * way, 0.0)), (0.045, 2.1, 0.055))
+        b.cube(Mm["belt_white"], at @ Matrix.Translation((0.0, 1.12 * way, 0.0)), (0.03, 0.56, 0.19))
+        b.cube(Mm["belt_red"], at @ Matrix.Translation((0.0, 1.31 * way, 0.0)), (0.032, 0.18, 0.192))
+    # in the corner under the front window a sea chest, a coil of rope and two floats on it
+    at, (wide, deep, high) = of("chest")
+    at.box("wood", -wide / 2, wide / 2, -deep / 2, deep / 2, 0.0, high - 0.07, WOOD_IN)
+    at.box("wood", -wide / 2 - 0.02, wide / 2 + 0.02, -deep / 2 - 0.02, deep / 2 + 0.02, high - 0.07, high, WOOD_DARK)
+    for u in (-0.36 * wide, 0.36 * wide):
+        at.box("iron", u - 0.025, u + 0.025, -deep / 2 - 0.028, deep / 2 + 0.028, 0.0, high + 0.006, (0.16, 0.17, 0.19))
+    goods.coil(at.sub(-0.22, 0.0, high), 0.21, 4, 0.035)
+    for u, v, r, col in ((0.20, 0.06, 0.12, BELT[0]), (0.40, -0.12, 0.09, BELT[1])):
+        goods.glass_float(at.sub(u, v, high), r, col)
+    # the bench of those who wait (the plan's) on the east wall: a seat on three ends; over it the board of notices
     at, size = of("bench", -math.pi / 2)
     F.plank_seat(at, *size, OAK)
-    ev = sorted(u_ + d / 2 for (u_, z_, h_) in side_windows("east") if z_ < sill)
-    n0, n1, nz = ev[1] + 0.72, ev[2] - 0.72, PAD + 1.25
+    n0, n1, nz = blk["bench"][2] + 0.25, blk["bench"][3] - 0.25, PAD + 1.15
     with b.hung(1.0, 0.0, 0.0):
         b.box(Mm["door"], e1 - 0.02, e1, n0, n1, nz, nz + 1.0)
         # the poster of the ferry, large; the hours of its sailings; one slip. Rejected: five blank sheets of one size, among which nothing was read first
-        for mat, a, c, z_a, z_c, over in (("paper", 0.07, 0.55, 0.10, 0.92, 1), ("chart_sea", 0.10, 0.52, 0.14, 0.44, 2), ("belt_white", 0.17, 0.46, 0.40, 0.50, 3), ("belt_red", 0.21, 0.42, 0.37, 0.41, 4),
-                                          ("belt_white", 0.27, 0.38, 0.50, 0.57, 3), ("belt_red", 0.30, 0.34, 0.57, 0.65, 3), ("door", 0.12, 0.50, 0.78, 0.87, 2),
-                                          ("paper", 0.63, 0.93, 0.46, 0.92, 1), ("belt_red", 0.66, 0.90, 0.83, 0.88, 2), *(("door", 0.66, 0.90 - 0.05 * (k % 2), 0.75 - 0.065 * k, 0.765 - 0.065 * k, 2) for k in range(5)),
-                                          ("chart", 0.70, 0.89, 0.13, 0.34, 1), ("belt_red", 0.785, 0.805, 0.31, 0.33, 2)):
+        for mat, a, c, z_a, z_c, over in (("paper", 0.05, 0.43, 0.08, 0.92, 1), ("chart_sea", 0.07, 0.41, 0.12, 0.44, 2), ("belt_white", 0.12, 0.37, 0.40, 0.50, 3), ("belt_red", 0.14, 0.35, 0.37, 0.41, 4),
+                                          ("belt_white", 0.19, 0.30, 0.50, 0.58, 3), ("belt_red", 0.225, 0.26, 0.58, 0.67, 3), ("door", 0.09, 0.39, 0.78, 0.87, 2),
+                                          ("paper", 0.52, 0.74, 0.38, 0.92, 1), ("belt_red", 0.54, 0.72, 0.83, 0.88, 2), *(("door", 0.54, 0.72 - 0.03 * (k % 2), 0.75 - 0.07 * k, 0.765 - 0.07 * k, 2) for k in range(5)),
+                                          ("chart", 0.81, 0.94, 0.62, 0.86, 1), ("belt_red", 0.868, 0.882, 0.83, 0.85, 2)):
             b.box(Mm[mat], e1 - 0.02 - 0.003 * over, e1 - 0.02, n1 - c * (n1 - n0), n1 - a * (n1 - n0), nz + z_a, nz + z_c)
     at, size = of("cupboard")
     F.cupboard(at, *size, OAK)
