@@ -17,7 +17,8 @@
 // Near:      between PLANT_WHOLE and PLANT_NEAR from the eye (FOLLOW_WHOLE and FOLLOW_NEAR behind the walking traveller) a plant fades, so a crown the camera backs into never fills the picture: the core first, then on the cards the cut of the
 //            alpha rises and the leaves shrink away; the wood and the core have no alpha, so PSPlantNear gives their share of the pixel's samples, with a pattern over the pixels between
 //            the few steps that four samples have. It is a shader of its own: with alpha-to-coverage on, the depth test comes after the shading. The shadow does not fade.
-//            The core goes farther off than the leaves, by the way they stand before it, or it would show bare. The boughs in the crown go with the core; the trunk
+//            The core goes farther off than the leaves, by the way they stand before it, or it would show bare. The boughs in the crown go with the leaves: with
+//            the core they went while the leaves stood, and the trunk ended in the air. The trunk
 //            under it stands while the walker only passes a tree. Once the eye is in the crown (PlantOpen) all its wood and its core go together: wood without leaves
 //            before the camera would read as a stump.
 // Wind:      the corner is moved by wind.hlsli before it is drawn, in the picture and in the shadow map alike, by the time and the wind of the frame.
@@ -39,7 +40,9 @@ Texture2D leafPicture : register(t21); // rgb: the value of a leaf, near 1; a: l
 #define WOOD_NEAR 0.3     // the same two for wood the eye passes: it goes only just before the eye goes through it
 #define WOOD_WHOLE 0.7
 #define OPEN_EDGE 0.4     // UNITS: metres: the wood and the core go over this way into the crown
-#define CORE_NEAR 2.0     // the same two for the core and the boughs
+#define BOUGH_FROM 1.0    // UNITS: metres over the underside of the crown: from here a bough goes with the leaves, below it more and more as the trunk does
+#define BOUGH_CORE 100.0  // a height no bough has: the core
+#define CORE_NEAR 2.0     // the same two for the core
 #define CORE_WHOLE 2.5
 #define FOLLOW_NEAR 1.4   // the same four while the camera follows the traveller from 3 m behind (config [camera] view_distance): the leaves beside the path would cover
 #define FOLLOW_WHOLE 2.6  // half of the picture. A set view keeps its leaves as it was composed
@@ -91,7 +94,7 @@ struct VSPlantOut
     float2 skyLeaf : TEXCOORD3;
     float2 picture : TEXCOORD4;
     nointerpolation float open : TEXCOORD5; // 1: the eye is in the crown of this plant
-    float bough : TEXCOORD6; // 1: in the crown (its core or a bough), 0: the trunk under it
+    float bough : TEXCOORD6; // of the wood: its height over the underside of the crown, for a plant of size 1 (the trunk: below 0). BOUGH_CORE: the core
 };
 
 // A vector of the prototype turned about Y as the plant stands.
@@ -166,7 +169,7 @@ VSPlantOut VSPlant(VSPlantIn input)
     output.skyLeaf = float2(input.skyLeaf.x, crown);
     output.picture = input.picture;
     output.open = PlantOpen(input.place.xyz, input.greenA.w);
-    output.bough = max(crown, smoothstep(color.w - 0.1, color.w + 0.1, input.position.y));
+    output.bough = crown > 0.0 ? BOUGH_CORE : input.position.y - color.w;
     return output;
 }
 
@@ -255,7 +258,9 @@ float4 PSPlantNear(VSPlantOut input, out uint samples : SV_Coverage) : SV_Target
 {
     const float ndlWidth = fwidth(dot(normalize(input.worldNormal), normalize(toLight)));
     const float metres = distance(input.worldPosition, eye);
-    const float whole = lerp(smoothstep(WOOD_NEAR, WOOD_WHOLE, metres), smoothstep(lerp(CORE_NEAR, FOLLOW_CORE_NEAR, Follows()), lerp(CORE_WHOLE, FOLLOW_CORE_WHOLE, Follows()), metres), input.bough);
+    const float trunk = smoothstep(WOOD_NEAR, WOOD_WHOLE, metres);
+    const float core = smoothstep(lerp(CORE_NEAR, FOLLOW_CORE_NEAR, Follows()), lerp(CORE_WHOLE, FOLLOW_CORE_WHOLE, Follows()), metres);
+    const float whole = input.bough >= 0.5 * BOUGH_CORE ? core : lerp(trunk, min(trunk, PlantNear(input.worldPosition)), smoothstep(0.0, BOUGH_FROM, input.bough));
     samples = SamplesLeft(whole * (1.0 - input.open) * PlantLeft(input.worldPosition), input.position.xy);
     return float4(PlantShade(input, input.tone, ndlWidth), gradeMoment.x);
 }
