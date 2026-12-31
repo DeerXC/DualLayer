@@ -1141,6 +1141,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The base under the lighthouse stands as one wall of laid stone as far as the keeper's cottage, with no folded faces, and the rock is baked for it (2026-12-31, `spec.py` BEACON `rock`, `parts/beacon.py` shoulder).
 - The pennants of the lighthouse road hang from the face of the new base, no longer inside it (2026-12-31, `data/washing.tsv`).
 - The joints of a stone wall that bends and leans meet from face to face (2026-12-31, `src/scene/WallRuns.h`).
+- The foot of a wall beside a way has no dark peak at its end (2026-12-31, `parts/cutwalls.py` winged).
 
 ## m1-models (done, 2026-11-17)
 

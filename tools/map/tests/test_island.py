@@ -506,6 +506,13 @@ class IslandTest(unittest.TestCase):
                 reached += more > 0.0 and built["top"][e] - built["low"][e] < 2 * land.CUT_WALL["turn_foot"]
         self.assertGreater(reached, 8)
 
+    def test_no_foot_of_a_wall_of_a_cut_is_a_peak(self):
+        """The shaded foot of a wall runs with the ground: a point of it over both its neighbours showed as a dark triangle on the face, with the bank open under it."""
+        for built in cutwalls.winged(self.t, self.blds, []):
+            low = built["low"]
+            over = low[1:-1] - np.maximum(low[:-2], low[2:])
+            self.assertLessEqual(max(over, default=0.0), land.CUT_WALL["turn_foot"] + 1e-6, built["p"][0])
+
     def test_ledges_carry_plants(self):
         """What grows on the ledges stands on the rock, off the ways, the same each time."""
         grown, f = planting.ledges(self.t), land.FLOWERS["ledges"]

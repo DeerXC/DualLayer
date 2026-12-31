@@ -126,5 +126,7 @@ def winged(t, blds, beside):
                 low = low.copy()                                                         # the corner stands on the lowest ground round it: on a slope its foot hung as a point
                 low[e] = min(low[e], *(lies(p[e] + away * u + into * v) for u in (0.0, 0.4, 0.8) for v in (-0.6, -0.3, 0.0))) - c['turn_foot']
                 p, low, top = (np.concatenate([a, b] if first else [b, a]) for a, b in ((more, p), (feet, low), (tops, top)))
-        out.append(dict(pc, p=p, low=low, top=top))
+        # beside a corner that was let down the foot stood as a dark peak where the next point still had the height of an upper way: no point stands over both its neighbours
+        flat = np.r_[low[0], np.minimum(low[1:-1], np.maximum(low[:-2], low[2:])), low[-1]]
+        out.append(dict(pc, p=p, low=np.where(low - flat > c['turn_foot'], flat, low), top=top))
     return out
