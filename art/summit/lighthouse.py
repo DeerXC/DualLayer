@@ -42,11 +42,14 @@ IRON = (0.13, 0.15, 0.16)         # painted iron
 BRASS = (0.78, 0.60, 0.30)
 LENS = (0.80, 0.92, 0.90)
 PRISM = ((0.40, 0.72, 0.74), (0.60, 0.84, 0.82))                # the prisms over the lens: glass in the light, two tones, ring by ring
-FLAG = ((0.56, 0.54, 0.50), (0.50, 0.48, 0.45))
+FLAG = ((0.66, 0.60, 0.51), (0.62, 0.56, 0.47), (0.70, 0.64, 0.54))
 ROPE = kit.ROPE
 # the pawl of the crank's ratchet wheel (data/clockwork.tsv): the wheel's x, its pin on the housing and its tip in the teeth (north, over the floor); metres from the axis
 PAWL = dict(x=-0.92, foot=(0.36, 0.96), tip=(0.295, 1.085))
 BLANKET, BAND = (0.30, 0.42, 0.52), (0.72, 0.20, 0.18)
+# the floor of the ground room, UNITS: metres: each ring of flags from its inner radius on and how many it has, and the width of a joint
+GROUND = dict(rings=((0.62, 6), (1.52, 9), (2.50, 13)), joint=0.03)
+BED = (0.36, 0.32, 0.27)              # the mortar they lie in
 DADO, RAIL, DADO_HIGH = (0.50, 0.57, 0.58), (0.68, 0.72, 0.70), 0.82      # the painted foot of the walls (UNITS: metres high) and its rail
 RUG, RUG_EDGE = (0.62, 0.27, 0.20), (0.76, 0.60, 0.40)
 
@@ -63,7 +66,7 @@ def materials():
         stain=kit.flat("stone_lighthouse_stain_A", tuple(0.94 * c for c in STONE)),
         wash=kit.flat("wash_lighthouse_A", WASH),
         flag0=kit.flat("stone_lighthouse_flag0", FLAG[0]),
-        flag1=kit.flat("stone_lighthouse_flag1", FLAG[1]),
+        flag1=kit.flat("stone_lighthouse_flag1", FLAG[1]), flag2=kit.flat("stone_lighthouse_flag2", FLAG[2]), bed=kit.flat("stone_lighthouse_bed", BED),
         oak=kit.flat("boards_lighthouse_A", OAK),
         plank=kit.flat("boards_lighthouse_plank", tuple(0.92 * c for c in OAK)),
         oak_dark=kit.flat("boards_lighthouse_dark_A", tuple(0.8 * c for c in OAK)),
@@ -212,18 +215,22 @@ def door_leaf(b, Mm):
 
 
 def floor(b, Mm):
-    """The ground room's floor of flags: rings of slabs in two greys."""
-    ri = LH.radius(0.0) - L["wall"]
-    rs = [0.0, 0.9, 1.8, 2.7, ri]
-    for k in range(len(rs) - 1):
-        n = 6 * max(1, k)
-        for i in range(n):
-            a0, a1 = 2 * math.pi * (i + 0.5 * k) / n, 2 * math.pi * (i + 1 + 0.5 * k) / n
-            m = Mm["flag0"] if (i + k) % 2 == 0 else Mm["flag1"]
-            bm = b.bm(m)
-            p = [polar(rs[k] + 0.02, a0 + 0.01, F + 0.01), polar(rs[k + 1] - 0.02, a0 + 0.01, F + 0.01),
-                 polar(rs[k + 1] - 0.02, a1 - 0.01, F + 0.01), polar(rs[k] + 0.02, a1 - 0.01, F + 0.01)]
-            bm.faces.new([bm.verts.new(q) for q in p])
+    """The ground room's floor (GROUND): a round stone in the middle and three rings of large flags with curved edges round it, one width of joint between all of them, on a bed of dark mortar
+    that goes on under the wall. Rejected: flags with straight edges and nothing under them, which left wedges between the rings where the grass was seen."""
+    foot = LH.radius(0.0)
+    disc = lambda mat, r, z: b.quad(Mm[mat], [polar(r, 2 * math.pi * k / 72, F + z) for k in range(72)])
+    disc("bed", foot - 0.05, 0.004)
+    disc("flag0", GROUND["rings"][0][0] - GROUND["joint"], 0.012)
+    rng = random.Random(7)
+    for course, ((r0, count), r1) in enumerate(zip(GROUND["rings"], [r for r, _ in GROUND["rings"][1:]] + [foot - L["wall"]])):
+        cuts = [2 * math.pi * (k + 0.5 * course + rng.uniform(-0.12, 0.12)) / count for k in range(count)]
+        for k, (a0, a1) in enumerate(zip(cuts, cuts[1:] + [cuts[0] + 2 * math.pi])):
+            around = []
+            for r, way in ((r1 - (GROUND["joint"] if r1 < 3.0 else 0.0), 1), (r0, -1)):       # the outer edge from a0 to a1, the inner one back
+                half = 0.5 * GROUND["joint"] / r
+                n = max(2, round(math.degrees(a1 - a0) / 5))
+                around += [polar(r, a0 + half + (a1 - a0 - 2 * half) * q / n, F + 0.012) for q in range(n + 1)][::way]
+            b.quad(Mm["flag%d" % ((k + course) % 3)], around)
 
 
 def boards(b, Mm, z, r, holes=(), up=True):
@@ -354,6 +361,11 @@ def dado(b, Mm, z, door=None):
     lathe(b.bm(Mm["dado"]), [(LH.radius(h) - L["wall"] - 0.012, F + h) for h in (z, z + DADO_HIGH)], False, lambda i, _k: i == door)
     r = LH.radius(z + DADO_HIGH) - L["wall"]
     ring_band(b, Mm["rail"], r - 0.032, r + 0.02, F + z + DADO_HIGH, F + z + DADO_HIGH + 0.045, gap=door, inner=True)
+    if door is not None:                                                          # a post at each jamb of the door: it closes the ends of the paint and the rail
+        for a, way in ((side_angle(door), -1), (side_angle(door + 1), 1)):
+            half, high = 0.035, DADO_HIGH + 0.045
+            at = a + way * half / r
+            b.cube(Mm["rail"], Matrix.Translation(polar(LH.radius(z + 0.5 * high) - L["wall"] - 0.012, at, F + z + 0.5 * high)) @ Matrix.Rotation(at, 4, "Z"), (0.06, 2 * half, high))
 
 
 def table_things(b, Mm):
