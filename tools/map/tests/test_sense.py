@@ -83,6 +83,21 @@ class Stands(unittest.TestCase):
     def air(self, drawn, colliders=(), H=None, storm=(), state=dlt.EVENING):
         return sense.in_the_air(sense.Town(town(drawn, colliders, storm), spec.WATER_Z, self.H if H is None else H, state))
 
+    def hanging(self, *drawn):
+        """The posts of `drawn` (boxes, z over a level ground) whose foot hangs."""
+        H = np.full(T.GX.shape, self.z)
+        return borne.unfooted(sense.Town(town([box(x, y, self.z + up, sx, sy, sz) for x, y, up, sx, sy, sz in drawn]), spec.WATER_Z, H, dlt.EVENING), H)
+
+    def test_a_post_round_a_wall_has_a_foot(self):
+        wall = (0.0, 0.0, -0.5, 3.0, 0.3, 4.0)
+        (share, _x, _y, _z, over, _role), = self.hanging(wall, (-0.1, -0.1, 1.0, 0.5, 0.5, 3.0))      # it ends 1 m over the ground: the wall carries it, so `stands` passes it
+        self.assertGreater(share, 0.9)
+        self.assertAlmostEqual(over, 1.0, places=2)
+        self.assertEqual(self.hanging(wall, (-0.1, -0.1, -0.2, 0.5, 0.5, 4.2)), [])                  # it goes down with the wall
+
+    def test_a_post_on_a_wider_stone_is_footed(self):
+        self.assertEqual(self.hanging((0.0, 0.0, 0.0, 0.6, 0.6, 0.7), (0.1, 0.1, 0.7, 0.4, 0.4, 2.0)), [])
+
     def test_what_stands_on_the_ground_carries_what_stands_on_it(self):
         H = np.full(T.GX.shape, self.z)
         deck = box(0.0, 0.0, self.z, 4.0, 4.0, 0.2)                 # a deck on the ground

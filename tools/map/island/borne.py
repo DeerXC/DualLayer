@@ -8,11 +8,16 @@ Here the pieces are cut into columns of `cell`, and each column is asked how far
     spanned   a column between two of its own piece in one line, within `span`, is as far as the worse of the two: an arch, a beam, a floor from wall to wall
     borne     what is left of the way is no longer than what its kind bears: masonry little (`mass`), a thin slab or a ledge more (`slab`)
 
+    footed    a post, a pier or a buttress (`post`) has something under most of its foot. One that is laid round a wall passes all of the above, for the wall carries it and it stands out of it by a hand:
+              where the ground falls beside the wall its foot hangs in the air all the same (unfooted)
+
 Timber, iron and cloth reach out on purpose (a yard, a crane, an awning) and are left to `stands`, as is what no column of its own holds. What is left is gathered into places. No name is excepted: a pier, an arch or a bracket under a thing is found by its shape.
 """
 import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components, dijkstra
+from shapely import contains_xy
+from shapely.geometry import MultiPoint
 
 from . import terrain as T
 
@@ -26,6 +31,9 @@ BORNE = dict(
     mass=0.55, slab=0.62, thick=0.5,      # how far each reaches out; a mass is at least `thick` high over its underside
     corbel=5.0,                  # the farthest a corbel is followed back
     area=0.25,                   # a smaller place is a trim
+    # what is asked for its foot: at least `thick` and at most `wide` in plan, `high` or more; the foot is asked every `step`, a point with nothing for `gap` under it is open (what goes less than a `joint` lower than the foot is not under it), and `open` is the share that may be.
+    # A foot more than `sunk` under the map's ground is in a bank, drawn or not. Higher than `over` the ground it is a part of a building (a chimney, a pinnacle)
+    post=dict(thick=0.25, wide=1.2, high=0.8, step=0.06, gap=0.12, joint=0.03, sunk=0.3, open=0.4, over=2.5),
 )
 WAYS = ((1, 0), (0, 1), (1, 1), (1, -1))      # the four neighbours of a column (the other four are its neighbours the other way)
 
@@ -176,4 +184,53 @@ def unborne(tw, H, sea, rules=BORNE):
             continue
         low = k[lo[k].argmin()]
         out.append((area, float(most), float(x[k].mean()), float(y[k].mean()), float(lo[low]), float(lo[low] - ground[low]), sorted(set(role[k].tolist()))))
+    return sorted(out, reverse=True)
+
+
+def unfooted(tw, H, rules=BORNE):
+    """The posts whose foot hangs: (the share of the foot that is open, x, y, z of the foot, height over the ground, the role), the worst first."""
+    P, out = rules['post'], []
+    low, high = tw.tri.min(axis=1), tw.tri.max(axis=1)
+    ground = tw.kind == 1                                            # sense.TERRAIN
+    earth = ground | np.isin(tw.role, rules['rock'])                 # a foot under its surface is in it
+    deep = tw.low[np.maximum(tw.piece, 0)]                           # how low the piece of a triangle goes
+    for k in np.flatnonzero(np.isin(tw.piece_role, rules['heavy'])):
+        p = tw.points(k)
+        size = np.ptp(p, axis=0)
+        if size[2] < P['high'] or size[:2].max() > 1.5 * P['wide']:
+            continue
+        box = MultiPoint(p[:, :2]).minimum_rotated_rectangle
+        if box.geom_type != 'Polygon':
+            continue
+        sides = np.linalg.norm(np.diff(np.array(box.exterior.coords)[:3], axis=0), axis=1)
+        z = p[:, 2].min()
+        plan = MultiPoint(p[p[:, 2] < z + P['joint']][:, :2]).convex_hull.buffer(-0.02)
+        if sides.min() < P['thick'] or sides.max() > P['wide'] or plan.is_empty:
+            continue
+        x0, y0, x1, y1 = plan.bounds
+        x, y = (g.ravel() for g in np.meshgrid(np.arange(x0, x1, P['step']), np.arange(y0, y1, P['step'])))
+        inside = contains_xy(plan, x, y)
+        x, y = x[inside], y[inside]
+        if not len(x):
+            continue
+        land = T.surface(H, x, y)
+        over = float(z - np.median(land))
+        if over > P['over']:
+            continue
+        about = (low[:, 0] < x1) & (high[:, 0] > x0) & (low[:, 1] < y1) & (high[:, 1] > y0) & (tw.piece != k) & (earth | (tw.piece > 0) & (deep < z - P['joint']))      # (what ends at the same height hangs with it)
+        held, bare = land > z + P['sunk'], np.ones(len(x), bool)      # `bare`: no ground is drawn there (under a house), the map's counts
+        for t in np.flatnonzero(about & (ground | (high[:, 2] > z - P['gap']) & (earth | (low[:, 2] < z + P['gap'])))):
+            a, b, c = tw.tri[t]
+            (ux, uy), (vx, vy) = b[:2] - a[:2], c[:2] - a[:2]
+            area = ux * vy - uy * vx
+            if abs(area) < 1e-9:
+                continue
+            u, v = ((x - a[0]) * vy - (y - a[1]) * vx) / area, ((y - a[1]) * ux - (x - a[0]) * uy) / area
+            on = (u >= 0) & (v >= 0) & (u + v <= 1)
+            at = a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2])
+            held |= on & (at > z - P['gap']) & (earth[t] | (at < z + P['gap']))
+            bare &= ~(on & ground[t])
+        share = 1.0 - (held | bare & (land > z - P['gap'])).mean()
+        if share > P['open']:
+            out.append((float(share), float(x.mean()), float(y.mean()), float(z), over, str(tw.piece_role[k])))
     return sorted(out, reverse=True)

@@ -159,7 +159,7 @@ def arch_ring(mesh, a, w, spring):
 
 
 def court_walls(mesh):
-    """The walls that hold the court with their parapets, a post at each end of them, and the bench beside the door."""
+    """The walls that hold the court with their parapets, a post at each end of them that goes down to the wall's own foot (it stands out of the wall: ended at the court, its foot hung over the ground outside), and the bench beside the door."""
     W, F = B['wall'], S.FLOOR
     edge = lambda d: S.value_at(B['court'], d)
     for a, b, foot in B['walls']:
@@ -172,7 +172,7 @@ def court_walls(mesh):
                 swept(mesh, out(W['thick'] + 0.05, 0.08, W['high'], W['high'] + W['cap']), a, b, PALE, extra)
             for d in (a + 2.0, b - 2.0):
                 w = math.degrees(0.27 / edge(d))
-                swept(mesh, bar_section(edge(d) - W['thick'] - 0.09, edge(d) + 0.09, F - 0.3, F + 1.05), d - w, d + w, PALE)
+                swept(mesh, bar_section(edge(d) - W['thick'] - 0.09, edge(d) + 0.09, F + foot, F + 1.05), d - w, d + w, PALE)
     *spans, out_by, high = B['plinth']
     with mesh.part('stone', False):
         for a, b in spans:                                                    # the plain course at the foot of the shaft

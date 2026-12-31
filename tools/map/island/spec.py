@@ -36,7 +36,9 @@ COTTAGE = dict(c=(5.5, 8.5), w=6.0, d=4.6, wall=3.0, ties=(1.55, 3.05),   # the 
 UNDERPIN = dict(crown=0.42, ring=0.26, rows=(
     dict(at=(COTTAGE['c'][0], COTTAGE['c'][1] - COTTAGE['d'] / 2), turn=0.0, top=COTTAGE_PAD - COTTAGE['footing'], piers=((-3.0, -2.15, 1.9), (-0.42, 0.42, 1.9), (2.15, 3.0, 1.9)), deep=3.8, rake=(2.3, 3.1),
          along=(-3.0, 3.0), course=(0.14, 0.1)),      # the keeper's cottage, toward the sea
-    dict(at=(-54.05, 5.0), turn=-90.0, top=23.82, piers=((-0.6, 0.2, 3.6), (2.6, 4.05, 7.3)), deep=2.2, rake=None, along=(-0.6, 4.1), course=(0.14, 0.08))))      # the corner of the church over the garden path: one on the ledge, one down to the ground
+    dict(at=(-54.05, 5.0), turn=-90.0, top=23.82, piers=((-0.6, 0.2, 3.6), (2.6, 4.05, 7.3)), deep=2.2, rake=None, along=(-0.6, 4.1), course=(0.14, 0.08)),      # the corner of the church over the garden path: one on the ledge, one down to the ground
+    dict(at=(-50.55, 0.70), turn=0.0, top=23.82, piers=((-0.29, 0.29, 1.8),), deep=0.5, rake=None, along=(-0.29, 0.29), course=(0.10, 0.03)),      # (no wider than the stone over it) the foot of the church's south-west buttress, where the ground falls to the cliff
+    ))
 # What tells of the family in that room (parts/home.py, DESIGN 8.11). `hooks`: the board of key hooks on the north wall beside the door: the first hook this far east of the door's middle, the `step` from hook to hook, their
 # `count`, how `high` over the floor; the top of the board `over` them, the height of the `board` and what it stands out past the end hooks (`margin`); the hook that is `empty` in every state (from 0; its bunch is only a trace, without a tag); the `bunches` (keys, the colour of the tag, size) and
 # how far before the wall the reader stands. `drawing`: Sora's over the bed: its lower left corner on the west wall (from the south wall, over the floor), the length of the `piece`s a line is drawn in, a factor on the lines'
