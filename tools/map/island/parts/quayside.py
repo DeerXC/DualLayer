@@ -572,10 +572,19 @@ def crane_hook(m):
                 m.tube(hook + (0, 0, z0), hook + (0, 0, z1), r0, r1, tuple(tar), n=8)
         with m.part('iron', False):
             m.tube(hook + (0, -0.08, 0.2), hook + (0, 0.08, 0.2), 0.03, 0.03, tuple(iron), n=8)
-            bend = [hook + (0.075 * math.sin(v), 0, -0.075 - 0.075 * math.cos(v)) for v in np.linspace(np.pi, 2.4 * np.pi, 15)]       # from the shank round under the load to the open tip
-            for a, b in zip([hook + (0, 0, 0.08), *bend], bend):
-                if np.linalg.norm(b - a) > 1e-6:
-                    m.tube(a, b, 0.017, 0.017, tuple(iron), n=6)
+            line = [(0.0, 0.08), (0.0, 0.02), *((0.075 * math.sin(v), -0.075 - 0.075 * math.cos(v)) for v in np.linspace(1.2 * np.pi, 2.4 * np.pi, 13))]
+            line = np.array(line)               # from the shank round under the load to the open tip, over x and z; its corners cut, so the shank runs into the curve
+            line = np.concatenate([line[:1], np.stack([0.75 * line[:-1] + 0.25 * line[1:], 0.25 * line[:-1] + 0.75 * line[1:]], 1).reshape(-1, 2), line[-1:]])
+            way = np.gradient(line, axis=0)
+            way /= np.linalg.norm(way, axis=1)[:, None]
+            thick = np.interp(np.linspace(0.0, 1.0, len(line)), (0.0, 0.4, 0.75, 1.0), (0.015, 0.02, 0.018, 0.008))
+            turn = np.arange(7) * np.pi / 3     # one skin over the whole line: tubes end to end left a notch at every joint
+            rings = [[hook + (x + r * math.cos(a) * dz, r * math.sin(a), z - r * math.cos(a) * dx) for a in turn] for (x, z), (dx, dz), r in zip(line, way, thick)]
+            for a, b in zip(rings, rings[1:]):
+                for k in range(6):
+                    m.quad(tuple(a[k]), tuple(a[k + 1]), tuple(b[k + 1]), tuple(b[k]), tuple(iron))
+            for k in range(1, 5):               # the tip
+                m.tri(tuple(rings[-1][0]), tuple(rings[-1][k]), tuple(rings[-1][k + 1]), tuple(iron))
 
 
 def quayside_of(t, blds, taken):
