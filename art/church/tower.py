@@ -367,10 +367,11 @@ def ringer(b):
     """Where the bell is rung from: the rope down the middle of the well with its striped grip, and the ringer's coat on the west wall. Returns the materials to draw smooth."""
     pen = furnish.Pen(b, "ringer", (CX, CY, FLOOR))
     top = TP.landing_z(T["flights"]) - 0.4 - FLOOR
-    pen.bar("cloth", (0.0, 0.0, 0.95), (0.0, 0.0, top), 0.016, ROPE, n=10)
+    pen.bar("cloth", (0.0, 0.0, 0.80), (0.0, 0.0, top), 0.022, ROPE, n=12)
+    pen.lathe("trim", 0.0, 0.0, ((0.020, 0.74), (0.050, 0.78), (0.056, 0.83), (0.044, 0.88), (0.022, 0.91)), ROPE, n=14)      # the knot at its end
     for k, colour in enumerate(GRIP * 2):                                     # the woollen grip: a hand's width of each colour
         low = 1.25 + 0.13 * k
-        pen.lathe("trim", 0.0, 0.0, ((0.034, low), (0.043, low + 0.03), (0.043, low + 0.10), (0.034, low + 0.13)), colour, n=16)
+        pen.lathe("trim", 0.0, 0.0, ((0.046, low), (0.060, low + 0.03), (0.060, low + 0.10), (0.046, low + 0.13)), colour, n=16)
     hung = pen.sub(XA + TH + SKIN - CX, 0.35, 1.75, math.pi / 2)
     F.pegs(hung, ((-0.42, 0.0), (0.0, 0.0), (0.42, 0.0)))
     F.coat(hung.sub(0.42, -0.05, 0.0), 1.05, 0.48, COAT)

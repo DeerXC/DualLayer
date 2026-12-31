@@ -505,12 +505,20 @@ def altar(mesh, x, y, z, rng, **_):
 
 
 def tally(mesh, x, y, z, rng, facing=(0.0, -1.0), **_):
-    """The ringer's tally on the wall of the tower: rows of marks in fives, on the face of the wall."""
+    """The ringer's tally on the wall of the tower, cut by hand: four strokes and a fifth across them, each a little longer, shorter or more aslant than the last; the last row stops at
+    three. Rejected: thirty equal upright bars, which read as the slots of a vent."""
     ax, ay = -facing[1], facing[0]
+    at = G.At(mesh, (x, y, z), math.atan2(ay, ax))
+    out, ink = (1.0 if at.pt(0.0, 1.0, 0.0)[0] * facing[0] + at.pt(0.0, 1.0, 0.0)[1] * facing[1] > x * facing[0] + y * facing[1] else -1.0), (0.24, 0.19, 0.16)
     for r in range(3):
-        for k in range(10):
-            u = 0.12 * k + 0.12 * (k // 5)
-            on_wall(mesh, 'plaster', x + ax * u, y + ay * u, z + 1.4 + 0.18 * r, facing, 0.03, 0.02, 0.12, (0.2, 0.17, 0.15))
+        for five in range(3 if r < 2 else 2):
+            u0, w0 = 0.42 * five + rng.uniform(-0.02, 0.02), 1.40 + 0.21 * r
+            left = 3 if (r, five) == (2, 1) else 4
+            for k in range(left):
+                u, lean = u0 + 0.055 * k + rng.uniform(-0.006, 0.006), rng.uniform(-0.014, 0.014)
+                at.bar('plaster', (u, 0.004 * out, w0 + rng.uniform(-0.012, 0.012)), (u + lean, 0.004 * out, w0 + rng.uniform(0.115, 0.145)), 0.008, ink, n=5)
+            if left == 4:
+                at.bar('plaster', (u0 - 0.035, 0.008 * out, w0 + rng.uniform(0.02, 0.04)), (u0 + 0.20, 0.008 * out, w0 + rng.uniform(0.09, 0.12)), 0.008, ink, n=5)
 
 
 def candles(mesh, x, y, z, rng, facing=(0.0, -1.0), pier=False, **_):
