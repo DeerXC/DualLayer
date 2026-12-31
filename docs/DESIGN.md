@@ -988,7 +988,7 @@ What closes a way is only what the island has on that one day (a shut gate, nets
 
 ### 7.5 The edges
 
-The flat roofs beside the lanes are a second street: the terraces of the corner house and of the house beside the sea stair, level with the lane, and the roofs of the boat sheds, reached by a little stair (`rooflink`).
+The flat roofs beside the lanes are a second street: the terraces of the corner house and of the house beside the sea stair, level with the lane, and the roofs of the boat sheds, reached by a little stair (`rooflink`). The parapet of a terrace keeps the colour of its house under a flat coping of light stone, as the walls of the lane have. Rejected: a round coping in the colour of the wall, which from the lane read as a pipe, and a parapet all of stone, which from the quay read as a strip of another building.
 Two cliff paths lead down; the rest of the cliff is sheer and reads so.
 
 ### 7.6 Reveals and overlooks

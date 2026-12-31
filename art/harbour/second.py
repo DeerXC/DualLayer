@@ -72,8 +72,8 @@ def own(M, B):
 # ---------------------------------------------------------------------------------------------------- the houses of the walked roofs
 def walked_house(M, H, reveal, win_w):
     """A house whose roof is a way: two floors, an arch on the quay as deep as the plan's with its doors at the back, windows (or doors onto a balcony) on
-    the first floor, a low cornice, and on the roof the plan's terrace: cotto tiles, a parapet on the front and the sides on the line of the walls, a round
-    coping, none on the back (the lane). Its trim is of the wall's tone, its doors and shutters of its contrast of hue (6.12)."""
+    the first floor, a low cornice, and on the roof the plan's terrace: cotto tiles, a parapet on the front and the sides on the line of the walls under a flat
+    coping of the light stone, none on the back (the lane). Its trim is of the wall's tone, its doors and shutters of its contrast of hue (6.12)."""
     rng = random.Random(H.seed)
     M = own(M, H)
     w, d, top = H.w, H.d, H.roof
@@ -125,11 +125,9 @@ def walked_house(M, H, reveal, win_w):
     t, ph = P["thick"], P["h"]
     for (u0, u1, v0, v1) in ((-w / 2 - t / 2, w / 2 + t / 2, -t / 2, t / 2), (-w / 2 - t / 2, -w / 2 + t / 2, 0.0, d), (w / 2 - t / 2, w / 2 + t / 2, 0.0, d)):
         b.box(M["wash"], u0, u1, v0, v1, top, top + ph)
-    past = d + 0.03                                                                                      # the coping ends past the wall: with both ends in one plane the two
-    for a, c in (((-w / 2, 0.0), (w / 2, 0.0)), ((-w / 2, 0.0), (-w / 2, past)), ((w / 2, 0.0), (w / 2, past))):      # colours shimmered as the camera turned
-        b.tube(M["tone"], (*a, top + ph), (*c, top + ph), P["coping"], n=8)
-    for s in (-1, 1):
-        b.sphere(M["tone"], (s * w / 2, 0.0, top + ph), P["coping"] * 1.02)
+    c, past = P["coping"], d + 0.03                                                                     # flat slabs as on the walls of the lane; they end past the wall: with both ends
+    for (u0, u1, v0, v1) in ((-w / 2 - c, w / 2 + c, -c, c), (-w / 2 - c, -w / 2 + c, c, past), (w / 2 - c, w / 2 + c, c, past)):      # in one plane the two colours shimmered
+        b.box(M["stone"], u0, u1, v0, v1, top + ph, top + ph + c)
     b.box(M["terrace"], -w / 2 + t / 2, w / 2 - t / 2, t / 2, d, top, top + 0.012)
     j = TILE["joint"] / 2                                                                               # the joints of the tiles: one plain face read as a bare slab,
     for k in range(1, int((w - t) / TILE["size"])):                                                      # and the bench on it as a bench on a roof (the audit of sense)
