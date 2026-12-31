@@ -35,6 +35,10 @@
 // against the boats of the town.
 #define SURGE_STAGE_X -2.2f
 #define SURGE_STAGE_Z -32.5f
+// The middle of its outer boat where the storm left her (spec.STAGE_STORM sail), and her share of the swell: the rags of the sail ride with her.
+#define SURGE_LOST_X -1.0f
+#define SURGE_LOST_Z -38.2f
+#define SURGE_LOST_SHARE 0.5f
 // KEEP IN SYNC: kRidesFrom and kRideSteps in src/render/StaticBatch.h: the vertex of a boat has in uv.x the x of its middle, this once, and
 // this once more for each of the steps in which the swell takes it, from 0 (the stage: people stand on it) to SURGE_STEPS (all of the swell).
 #define SURGE_RIDES_FROM -1000.0f

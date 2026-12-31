@@ -283,7 +283,9 @@ bool MoveTown(float2 ride, inout float3 position, inout float3 normal)
     {
         normal = HangNormal(normal, ride, position.x, position.z, time, waterGlow.z, gradeMoment.y);
         position += HangMove(ride, position.x, position.z, time, waterGlow.z, gradeMoment.y);
-        ride = HangsOnStage(ride) ? float2(SURGE_RIDES_FROM + SURGE_STAGE_X, SURGE_STAGE_Z) : float2(0.0, 0.0);
+        const float aboard = HangsAboard(ride);
+        const float2 lost = float2(SURGE_RIDES_FROM * (1.0 + SURGE_STEPS * SURGE_LOST_SHARE) + SURGE_LOST_X, SURGE_LOST_Z);
+        ride = aboard > 1.5 ? lost : aboard > 0.5 ? float2(SURGE_RIDES_FROM + SURGE_STAGE_X, SURGE_STAGE_Z) : float2(0.0, 0.0);
     }
     return RideSurge(ride, position, normal) || hung;
 }

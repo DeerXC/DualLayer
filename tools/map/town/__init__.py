@@ -148,19 +148,19 @@ STILL = (0.0,) * 5                                  # of the everyday swell noth
 
 def of_the_stage(out, mats, put):
     """The stage of the festival (parts/stage.py) before the storm: its boats and the public's, each a run of polygons that rides the surge as one body, and the lanterns. `put`: of_the_night."""
-    def shining(lights, states, on_stage=False):
+    def shining(lights, states, aboard=dlt.ABOARD_NONE):
         for colour, own, m in lights:
             V = to_game(m.arrays()[0])
-            out.hang(m.hangs, out.triangle_count(), np.ones(len(V), bool), on_stage)
+            out.hang(m.hangs, out.triangle_count(), np.ones(len(V), bool), aboard)
             out.add_triangles(V, np.full(len(V), states, np.uint8), np.full(len(V), dlt.OVERLAY, np.uint8), np.full(len(V), mats.sail_light(colour, own), np.uint16))
 
-    def lanterns(tops, on_stage=False):
+    def lanterns(tops, aboard=dlt.ABOARD_NONE):
         lit, plain = M.Mesh(), M.Mesh()
         for top in tops:
             stage.lantern_paper(lit, top, 0.16)
             stage.lantern_paper(plain, top, 0.16, lit=False)
-        put(plain, HALF, on_stage=on_stage)
-        shining([(stage.LANTERN, False, lit)], UP, on_stage)
+        put(plain, HALF, aboard=aboard)
+        shining([(stage.LANTERN, False, lit)], UP, aboard)
     m = M.Mesh()
     tops = stage.lantern_line(m)
     put(m, HALF)
@@ -184,17 +184,17 @@ def of_the_stage(out, mats, put):
     m = M.Mesh()
     for top in stage.rail_places():
         stage.caps(m, top, 0.16)
-    put(m, HALF, on_stage=True)
-    put(m, UP, on_stage=True)
-    lanterns(stage.rail_places(), on_stage=True)
+    put(m, HALF, aboard=dlt.ABOARD_STAGE)
+    put(m, UP, aboard=dlt.ABOARD_STAGE)
+    lanterns(stage.rail_places(), aboard=dlt.ABOARD_STAGE)
     m = M.Mesh()
     stage.drum(m)
     put(m, UP)
     for look, states in (("half", HALF), ("up", UP), ("down", DOWN)):
         m = M.Mesh()
         stage.rigging(m, look)
-        put(m, states, on_stage=True)
-    shining(stage.lit_sail(), UP, on_stage=True)
+        put(m, states, aboard=dlt.ABOARD_STAGE)
+    shining(stage.lit_sail(), UP, aboard=dlt.ABOARD_STAGE)
     out.afloat.append((*stage.middle(), first, out.triangle_count() - first, *STILL))
     for k in range(len(spec.STAGE_PUBLIC["boats"])):
         first = out.triangle_count()
@@ -215,18 +215,18 @@ def of_the_stage(out, mats, put):
 def of_the_night(out, mats, t, by_moment):
     """The flames of the church's candles and what the people of the shelter brought, the line of the water on the studio's wall, in the storm night, and the stage, whole before the storm and broken after it, the lintel of the stall stair and its prop before it; and what depends on whether the aerial was mended (docs/DESIGN.md 8.8): the boats of the harbour, there before the storm and in the night of a mended aerial, some of
     them nearer the quay in that night, and the wreck of the night of a broken one; and `by_moment`, the keeper's bench, which the storm moves (world.Shared). The game stores each once and draws it by its mask (src/scene/TownBake.h Bake)."""
-    def put(m, states, solid_kind=dlt.OVERLAY, drawn_kind=dlt.OVERLAY, on_stage=False):
-        """Adds a mesh in `states` (a mask, or one for each triangle), what it says is solid as `solid_kind`; `on_stage`: it rides on the boats of the stage, and what hangs there with them; which of its triangles were added."""
+    def put(m, states, solid_kind=dlt.OVERLAY, drawn_kind=dlt.OVERLAY, aboard=dlt.ABOARD_NONE):
+        """Adds a mesh in `states` (a mask, or one for each triangle), what it says is solid as `solid_kind`; `aboard`: what hangs in it rides on that boat (dlt.ABOARD_); which of its triangles were added."""
         V, C, _e, _k, _s, role, solid = m.arrays()
         kept = np.linalg.norm(np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]), axis=1) > 1e-9   # a hull has triangles of no area at its bow
         kinds = np.select([solid == M.COLLIDER, solid == 1], [dlt.COLLIDER, solid_kind], drawn_kind).astype(np.uint8)
         tris = to_game(V[kept])
         shell = kinds[kept] == dlt.SHELL
         tris[shell] = tris[shell][:, [0, 2, 1]]                           # the swap of y and z mirrors, and the game goes by the side a shell is wound to
-        out.hang(m.hangs, out.triangle_count(), kept, on_stage)
+        out.hang(m.hangs, out.triangle_count(), kept, aboard)
         out.add_triangles(tris, np.broadcast_to(np.asarray(states, np.uint8), len(V))[kept], kinds[kept], mats.many(role, C)[kept])
         return kept
-    for make, states in ((art_cloth, dlt.ALL_STATES), (church.nave_shelter, dlt.STORM), (studio.mud_line, dlt.STORM), (home.pale_trace, dlt.INTACT),
+    for make, states in ((art_cloth, dlt.ALL_STATES), (quayside.crane_hook, dlt.ALL_STATES), (church.nave_shelter, dlt.STORM), (studio.mud_line, dlt.STORM), (home.pale_trace, dlt.INTACT),
                          (functools.partial(lintel.propped_lintel, t=t), dlt.INTACT), (stage.solids, dlt.INTACT), (stage.ashore, dlt.INTACT), (stage.quay_benches, dlt.INTACT), (stage.made_ready, HALF), (stage.broken, dlt.STORM), (fish_shop.awning_whole, dlt.INTACT)):
         m = M.Mesh()
         make(m)
@@ -257,7 +257,7 @@ def of_the_night(out, mats, t, by_moment):
     for make, kind in ((wreck.boat, dlt.SHELL), (wreck.sail, dlt.OVERLAY)):
         afloat(make, dlt.NIGHT_BROKEN, *spec.WRECK['at'][:2], spec.WRECK['swell'], drawn_kind=kind)
     for make, hull, x, y, share in stage.adrift():
-        afloat(make, dlt.STORM, x, y, share, drawn_kind=dlt.SHELL if hull else dlt.OVERLAY)
+        afloat(make, dlt.STORM, x, y, share, drawn_kind=dlt.SHELL if hull else dlt.OVERLAY, aboard=dlt.ABOARD_LOST)       # (of them the rags of the sail alone hang)
     of_the_stage(out, mats, put)
     for part, colour in enumerate(church.FLAME):                           # a flame's own colours: in the one accent of what shines it was lost on a wall that a candle lights
         V = to_game(church.nave_flames(part).arrays()[0])

@@ -5,6 +5,7 @@
 // Wind:        the gust of the plants (wind.hlsli WindAt) at the place, so the grass and the flag over it answer the same one. No state is kept: a function of place and time.
 // Cloth:       turns about its line down the wind, at most HANG_MOST, and a wave runs down it. What has a counter behind it (HANG_BACKED) lifts to its free side alone.
 // Washing:     light cloth in the lee of a wall. The push of the air grows with the square of the wind (as for the plants), so it stirs at noon and flies in the storm.
+// Load:        the hook of a crane, a slow pendulum of iron that hardly minds a breeze.
 // Pennant:     held by an upright: it turns about it down the wind, whichever way it was drawn, and falls the deeper the weaker the wind is.
 // Lantern:     a pendulum of a few degrees about the point it hangs from, sheared and not turned: at 6 degrees the difference is under a millimetre a hand.
 // Rejected:    joints for each cloth, as the washing has (scene/Washing.h): some hundreds of flags would each be a figure of its own; a noise of their own, by which each thing
@@ -21,7 +22,8 @@
 #define HANG_PENNANT 5.0f      // ... a pennant on its mast
 #define HANG_SAIL 6.0f         // ... a sail between its yard and its tied corners
 #define HANG_WASHING 7.0f     // ... washing on its line before a wall: as what is backed, but its wind is the square of the open wind
-#define HANG_ON_STAGE 7.0f     // added to the kind: it hangs on the boats of the stage and rides with them (surge.hlsli)
+#define HANG_LOAD 8.0f        // ... the hook of a crane on its long rope
+#define HANG_KINDS 8.0f        // added to the kind once: it hangs on the boats of the stage and rides with them; twice: on the outer one as the storm left her (surge.hlsli)
 #define HANG_LEAN 1.15f        // UNITS: radians: the lean of a cloth in a wind of 1. TUNE: 1 .. 1.6
 #define HANG_WAVE 0.42f        // UNITS: radians: the swing of the wave in a wind of 1
 #define HANG_MOST 1.25f        // UNITS: radians: no cloth stands higher than this
@@ -34,6 +36,8 @@
 #define HANG_SWING 0.17f       // UNITS: radians: a lantern swings by so much in a wind of 1 ...
 #define HANG_TILT 0.12f        // UNITS: radians: ... about a lean of so much
 #define HANG_PENDULUM 4.1f     // UNITS: radians a second: a cord of 0.6 m
+#define HANG_LOAD_BEAT 2.0f    // UNITS: radians a second: a rope of 2.4 m, sqrt(g / length)
+#define HANG_LOAD_SWING 0.07f  // UNITS: radians: iron hardly minds a breeze: it swings by so much in a wind of 1, and not at all at noon
 #define HANG_BOARD_SWING 0.24f // UNITS: radians: a board under its bar
 #define HANG_BELLY 0.95f       // UNITS: radians: a sail that is full, in a wind from HANG_FILLS on; it is slack under HANG_SLACK
 #define HANG_SLACK 0.06f
@@ -48,10 +52,10 @@ bool Hangs(float2 hang)
     return hang.x > 0.5f * HANG_FROM;
 }
 
-// Whether it rides on the boats of the stage as well.
-bool HangsOnStage(float2 hang)
+// What it rides on: 0 nothing, 1 the boats of the stage, 2 the outer one as the storm left her.
+float HangsAboard(float2 hang)
 {
-    return hang.x > HANG_FROM * (HANG_ON_STAGE + 0.5f);
+    return max(floor((floor(hang.x / HANG_FROM) - 1.0f) / HANG_KINDS), 0.0f);
 }
 
 // How full a sail stands in the wind: 0 it hangs slack in folds, 1 it is a belly.
@@ -66,8 +70,8 @@ float3 HangNormal(float3 n, float2 hang, float x, float z, float t, float headin
 {
     float kind = floor(hang.x / HANG_FROM);
     const float under = hang.x - HANG_FROM * kind;
-    kind = kind > HANG_ON_STAGE ? kind - HANG_ON_STAGE : kind;
-    if (kind < HANG_SAIL - 0.5f)
+    kind -= HANG_KINDS * HangsAboard(hang);
+    if (kind < HANG_SAIL - 0.5f || kind > HANG_SAIL + 0.5f)
     {
         return n;
     }
@@ -82,14 +86,23 @@ float3 HangMove(float2 hang, float x, float z, float t, float heading, float str
 {
     float kind = floor(hang.x / HANG_FROM);
     const float under = hang.x - HANG_FROM * kind; // UNITS: metres below the line
-    kind = kind > HANG_ON_STAGE ? kind - HANG_ON_STAGE : kind;
+    kind -= HANG_KINDS * HangsAboard(hang);
+    const float2 blows = float2(sin(heading), cos(heading));
+    if (kind > HANG_LOAD - 0.5f)
+    {
+        // two slow beats that are no multiple of each other: it swings on for a while and dies down, along the wind more than across it.
+        // It takes the strength of the wind and no single gust, which would jerk it as if it had no weight
+        const float far = under * strength * strength * strength * strength * HANG_LOAD_SWING;
+        const float along = far * (0.6f + 0.7f * sin(HANG_LOAD_BEAT * t) + 0.3f * sin(0.83f * HANG_LOAD_BEAT * t + 1.0f));
+        const float across = far * 0.5f * sin(0.96f * HANG_LOAD_BEAT * t + 2.0f);
+        return float3(along * blows.x + across * blows.y, 0.0f, along * blows.y - across * blows.x);
+    }
     const float blown = WindAt(x, z, t, heading, strength);
     const bool washing = kind > HANG_WASHING - 0.5f;
     const float wind = washing ? blown * blown : blown;
     kind = washing ? HANG_BACKED : kind;
     const float phase = 1.7f * hang.y; // whole turns are the number of its own: no two flags swing together
     const float2 face = float2(sin(hang.y), cos(hang.y)); // the way it faces, over x and z
-    const float2 blows = float2(sin(heading), cos(heading));
     if (kind > HANG_LANTERN - 0.5f && kind < HANG_LANTERN + 0.5f)
     {
         const float along = wind * (HANG_TILT + HANG_SWING * sin(HANG_PENDULUM * t + phase));
@@ -113,7 +126,8 @@ float3 HangMove(float2 hang, float x, float z, float t, float heading, float str
         // its place on the mast is the drawn one less `under` along the way it was drawn; from there it goes `under` down the wind
         const float full = saturate(wind / HANG_FULL);
         const float fall = HANG_FALL * (1.0f - full) * (1.0f - full);
-        const float swing = 0.10f * min(under, 1.0f) * sin(HANG_BEAT * t - 4.0f * under) * full; // the wave runs out along it
+        const float beat = HANG_BEAT * t + phase - 4.0f * under; // the wave runs out along it, in a time of its own, and the end of a long one whips
+        const float swing = (0.10f * min(under, 1.0f) + 0.12f * max(under - 1.5f, 0.0f)) * (sin(beat) + 0.35f * sin(1.7f * beat)) * full * (1.0f + 0.7f * WindStorm(wind));
         return float3(under * (cos(fall) * blows.x - face.x) + swing * blows.y, -under * sin(fall), under * (cos(fall) * blows.y - face.y) - swing * blows.x);
     }
     if (kind > HANG_BOARD - 0.5f)

@@ -10,6 +10,7 @@ from shapely.ops import split, unary_union
 
 from .. import land as L, spec, terrain as T
 from ..geo import seeded, spline
+from ..mesh import LOAD, below
 from .blocks import Frame
 from .flights import unit
 from .stonework import Heap, Relief, along_row, corner_shade
@@ -501,8 +502,7 @@ def wheel(heap, c, axis, r, teeth, rng):
 
 
 def crane(heap, q, rng):
-    """The hand crane over the slipway: an oak post in a drum of stone, a jib of two timbers held by iron rods, a winch with two wheels and a crank, the rope over the sheave at the jib's tip
-    down to a block and a hook."""
+    """The hand crane over the slipway: an oak post in a drum of stone, a jib of two timbers held by iron rods, a winch with two wheels and a crank; what hangs from it is crane_hook."""
     k, up = q['crane'], np.array([0, 0, 1.0])
     c = np.array([*k['at'], spec.QUAY_Z])
     ax = np.eye(3)
@@ -556,14 +556,26 @@ def crane(heap, q, rng):
         bar(heap, pin + (0, y, 0), arm, 0.018, 'iron')
         bar(heap, arm, arm + (0, 0.24 * s, 0), 0.022, 'deck')
     bar(heap, w + (0.05, 0, 0.12), tip + (-0.05, 0, 0.14), 0.013, 'rope')
-    drop = tip + (0.13, 0, 0)
+
+
+def crane_hook(m):
+    """What hangs from the crane's sheave: the rope, the block and the hook, polygons that swing slowly in the wind of the storm (Mesh.hung)."""
+    k = spec.QUAYSIDE['crane']
+    drop = np.array([k['at'][0] + k['reach'] + 0.13, k['at'][1], k['tip']])
     hook = np.array([*drop[:2], k['hook']])
-    bar(heap, drop, hook + up * 0.3, 0.013, 'rope')
-    heap.box((hook + up * 0.18, ax), (0.13, 0.1, 0.24), 'tar', 1.1, 0.03)
-    bar(heap, hook + (0, -0.08, 0.2), hook + (0, 0.08, 0.2), 0.03, 'iron', 1.0, 8)
-    bend = [hook + (0.075 * math.sin(v), 0, -0.075 - 0.075 * math.cos(v) + 0.0) for v in np.linspace(0.0, 1.5 * np.pi, 9)]
-    for a, b in zip([hook + up * 0.08, *bend], bend):
-        bar(heap, a, b, 0.017, 'iron', 1.0, 6)
+    rope, tar, iron = (np.array(L.STONES[name][1]) * shade for name, shade in (('rope', 1.0), ('tar', 1.1), ('iron', 1.0)))
+    with m.hung(LOAD, None, below(drop)):
+        with m.part('cloth', False):
+            m.tube(drop, hook + (0, 0, 0.3), 0.013, 0.013, tuple(rope), n=5, cap=False)
+        with m.part('wood', False):
+            for z0, z1, r0, r1 in ((0.06, 0.09, 0.045, 0.07), (0.09, 0.27, 0.07, 0.07), (0.27, 0.30, 0.07, 0.045)):      # the block, its edges taken off
+                m.tube(hook + (0, 0, z0), hook + (0, 0, z1), r0, r1, tuple(tar), n=8)
+        with m.part('iron', False):
+            m.tube(hook + (0, -0.08, 0.2), hook + (0, 0.08, 0.2), 0.03, 0.03, tuple(iron), n=8)
+            bend = [hook + (0.075 * math.sin(v), 0, -0.075 - 0.075 * math.cos(v)) for v in np.linspace(np.pi, 2.4 * np.pi, 15)]       # from the shank round under the load to the open tip
+            for a, b in zip([hook + (0, 0, 0.08), *bend], bend):
+                if np.linalg.norm(b - a) > 1e-6:
+                    m.tube(a, b, 0.017, 0.017, tuple(iron), n=6)
 
 
 def quayside_of(t, blds, taken):

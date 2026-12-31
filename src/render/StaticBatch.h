@@ -61,7 +61,7 @@ inline float RideAt(float x, float share)
 inline constexpr float kRideHigh = 4.5f;  ///< UNITS: metres: a boat rises less than this (test_style.cpp TestSurge) ...
 inline constexpr float kRideAside = 4.0f; ///< ... and no point of it, the head of the stage's mast last, moves farther to a side
 
-// What hangs in the wind (shaders/hanging.hlsli HangMove) carries in the same place its kind, 1 to 14, and how far it is from what holds it.
+// What hangs in the wind (shaders/hanging.hlsli HangMove) carries in the same place its kind, 1 to 24, and how far it is from what holds it.
 // KEEP IN SYNC: HANG_FROM there.
 inline constexpr float kHangsFrom = 1000.0f;
 
@@ -77,16 +77,16 @@ inline float HangReach(const BatchVertex& v)
     return Hangs(v) ? 2.0f * std::fmod(v.uv[0], kHangsFrom) + 0.1f : 0.0f;
 }
 
-/// Whether what hangs is on the boats of the stage, and rides with them (HANG_ON_STAGE there).
-inline bool HangsOnStage(const BatchVertex& v)
+/// Whether what hangs is on a boat, and rides with it (HangsAboard there).
+inline bool HangsAboard(const BatchVertex& v)
 {
-    return v.uv[0] > 7.5f * kHangsFrom;
+    return v.uv[0] > 8.5f * kHangsFrom;
 }
 
 /// Whether the shader may lift the vertex with the surge.
 inline bool Rides(const BatchVertex& v)
 {
-    return v.uv[0] < 0.5f * kRidesFrom || HangsOnStage(v);
+    return v.uv[0] < 0.5f * kRidesFrom || HangsAboard(v);
 }
 
 /// One square of the ground in a batch: its triangles are indices [firstIndex, firstIndex + indexCount), and every one

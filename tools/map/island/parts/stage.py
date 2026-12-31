@@ -597,13 +597,26 @@ def torn_sail(m):
         fall = long * g * (0.82 + 0.18 * math.sin(9 * f + a * 40))
         spare = max(0.12 - (p[2] - fall), 0.0)                                       # what is too long floats
         return tuple(p + side * (fold + 0.75 * spare) + out * 0.1 * math.sin(6 * g + 9 * f) * g - (0, 0, fall - spare))
+    wind = np.array([math.cos(math.radians(y["blown"])), math.sin(math.radians(y["blown"])), 0.0])
+
+    def flown(f, g, long, a, b):
+        """On a rag that flies: f across it, from `a` to `b` of the yard, g out from the yard; it narrows to its torn end, which is wet and sinks."""
+        p = top + (low - top) * (a + (b - a) * (f + (0.25 - f) * 0.7 * g))
+        return tuple(p + wind * long * g * (0.86 + 0.14 * math.sin(11 * f + a * 40)) - (0.0, 0.0, 0.22 * long * g * g))
+
+    tones = [tone((0.62, 0.50, 0.32), k) for k in (1.0, 0.92, 1.05)]
     with m.part("cloth", False):
-        for a, b, long in y["rags"]:
-            cols, rows = max(3, round(24 * (b - a))), 12
-            for i in range(cols):
-                for j in range(rows - (i * 5 % 3)):                                  # the hem is ragged
-                    q = [point(p / cols, r / rows, long, a, b) for p, r in ((i, j + 1), (i + 1, j + 1), (i + 1, j), (i, j))]
-                    m.quad(*q, tone((0.62, 0.50, 0.32), (1.0, 0.92, 1.05)[i % 3]))
+        a, b, long = y["wet"]
+        for i in range(4):
+            for j in range(12 - (i * 5 % 3)):                                        # the hem is ragged
+                m.quad(*(point(p / 4, r / 12, long, a, b) for p, r in ((i, j + 1), (i + 1, j + 1), (i + 1, j), (i, j))), tones[i % 3])
+        for k, (a, b, long) in enumerate(y["rags"]):
+            cols, rows = max(2, round(40 * (b - a))), round(6 * long)
+            free = {flown(i / cols, j / rows, long, a, b): j / rows * long * (0.86 + 0.14 * math.sin(11 * i / cols + a * 40)) for i in range(cols + 1) for j in range(rows + 1)}
+            with m.hung(M.PENNANT, wind, free.__getitem__, own=(0.3 * k, 0.0)):                # (the yard is upright: their places in plan are one)
+                for i in range(cols):
+                    for j in range(rows - (i * 5 + k) % 3):
+                        m.quad(*(flown(p / cols, r / rows, long, a, b) for p, r in ((i, j + 1), (i + 1, j + 1), (i + 1, j), (i, j))), tones[(i + k) % 3])
 
 
 def washed_crates(m):

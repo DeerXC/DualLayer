@@ -1,4 +1,4 @@
-"""dlt.py - the file of the town that the game loads (data/town.dlt, version 40): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
+"""dlt.py - the file of the town that the game loads (data/town.dlt, version 41): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
 
 The format is the one of `src/scene/Town.h`. This module has no other dependency than NumPy, so the map tool can write a town for the game (`dlmap build`, `dlmap play`) without
 the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
@@ -55,7 +55,7 @@ Little-endian, every number a float32 unless said otherwise:
         its polygons: the first and how many (u32 each), the share of the everyday swell it takes (0 .. 1) and, for the rope of a boat, x, z of its end on the stone and of
         its end on the boat (a boat: zeros)
     hangs (version 36: what moves in the wind, docs/DESIGN.md 6.13, shaders/hanging.hlsli, island/mesh.py Mesh.hung): triangles (u32), 21 bytes each (HANGING), in the order of the polygons: the polygon (u32),
-        how it hangs (u8: 1 a cloth, 2 one with something behind it, 3 a thing on a cord, 4 a board, 5 a pennant, 6 a sail, 7 washing before a wall; HANG_ON_STAGE more on the boats of the stage), the way it faces (radians from +z toward
+        how it hangs (u8: 1 a cloth, 2 one with something behind it, 3 a thing on a cord, 4 a board, 5 a pennant, 6 a sail, 7 washing before a wall, 8 the hook of a crane; HANG_KINDS more on the boats of the stage, twice that on the outer one as the storm left her), the way it faces (radians from +z toward
         +x, and whole turns: a number of its own), and for each of its three vertices the metres to what holds it
     rooms (version 38: the rooms a body walks in, docs/DESIGN.md 3.7, town/indoors.py walked): rooms (u8, under MAX_ROOMS), each its name, round (u8: 1 the circle in the square), x0, z0, x1, z1, the height of
         its floor and of its highest ceiling over that floor (float32)
@@ -70,7 +70,7 @@ import numpy as np
 from island.parts import pieces
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 40
+VERSION = 41
 MAX_PARTS = 32                   # the parts of the look of one box (src/scene/Town.h ThingPart)
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER, FOOTING, SHELL = 0, 1, 2, 3, 4, 5, 6      # COLLIDER (version 12): the solid of a piece that a hand-made mesh draws
 EVENING, STORM, NOON, FESTIVAL = 1, 2, 4, 8      # the prop states, bits of a mask (src/scene/SceneData.h)
@@ -88,7 +88,8 @@ MAX_AFLOAT = 64
 MAX_ROOMS = 64
 AFLOAT = struct.Struct("<2f2I5f")
 HANGING = np.dtype([("polygon", "<u4"), ("kind", "u1"), ("way", "<f4"), ("free", "<f4", 3)])          # a triangle that hangs in the wind
-HANG_KINDS, HANG_ON_STAGE, HANG_FREE = 7, 7, 20.0      # the kinds; what is added on the boats of the stage; metres from what holds it (src/scene/TownTypes.h)
+ABOARD_NONE, ABOARD_STAGE, ABOARD_LOST = 0, 1, 2                # what a hanging thing rides on: nothing, the boats of the stage, the outer one as the storm left her
+HANG_KINDS, HANG_FREE = 8, 20.0      # the kinds, added once more for each number of ABOARD_; metres from what holds it (src/scene/TownTypes.h)
 GRASS_TUFT = np.dtype([("foot", "<f4", 3), ("height", "<f4"), ("normal", "i1", 3), ("tone", "i1"), ("facing", "u1"), ("lean", "u1"), ("radius", "u1"), ("order", "u1"), ("seed", "<u4")])
 GRASS_EARS, GRASS_BED = 1 << 24, 1 << 25          # the bits of a tuft's seed over its 24
 GROUND_KINDS, MAX_GROUND = 9, 2048                # the kinds of ground (island/land.py GROUND kinds), the most texels a side
@@ -165,13 +166,13 @@ class TownFile:
         self.tris.append(tris)
         self.heads.append(head)
 
-    def hang(self, rows, first, kept, on_stage=False):
+    def hang(self, rows, first, kept, aboard=ABOARD_NONE):
         """Notes what hangs of a mesh (Mesh.hangs `rows`) whose triangles stand from `first` on in the town but for those `kept` leaves out."""
         rows = [row for row in rows if kept[row[0]]]
         place = np.cumsum(kept) - 1
         out = np.zeros(len(rows), HANGING)
         for at, (i, kind, way, free) in zip(out, rows):
-            at["polygon"], at["kind"], at["way"], at["free"] = first + place[i], kind + (HANG_ON_STAGE if on_stage else 0), way, free
+            at["polygon"], at["kind"], at["way"], at["free"] = first + place[i], kind + HANG_KINDS * aboard, way, free
         self.hangs.append(out)
 
     def triangle_count(self):
@@ -532,7 +533,7 @@ def read(path_or_bytes, geometry=False):
     n = r.unpack("<I")[0]
     hangs = np.frombuffer(bytes(r.take(HANGING.itemsize * n)), HANGING)
     if n and ((np.diff(hangs["polygon"].astype(np.int64)) <= 0).any() or hangs["polygon"][-1] >= kinds.sum() or not np.isfinite(hangs["way"]).all()
-              or not ((hangs["kind"] >= 1) & (hangs["kind"] <= HANG_KINDS + HANG_ON_STAGE)).all() or not ((hangs["free"] >= 0) & (hangs["free"] < HANG_FREE)).all()):
+              or not ((hangs["kind"] >= 1) & (hangs["kind"] <= HANG_KINDS * (1 + ABOARD_LOST))).all() or not ((hangs["free"] >= 0) & (hangs["free"] < HANG_FREE)).all()):
         raise DltError("a triangle that hangs in the wind as the game refuses it (its order, its kind, the way it faces or a length)")
     n = r.unpack("<B")[0]
     if n >= MAX_ROOMS:

@@ -1328,6 +1328,11 @@ void TestSurge()
     // than its box in the batch allows (kRideHigh), leaning by SURGE_LEAN at most and in no frame thrown (under 0.35 m
     // from one frame of 1/60 s to the next)
     CHECK(SURGE_RIDES_FROM == dl::kRidesFrom && SurgeRide(-14.0f, -33.0f, 0.0f).x == 0.0f);
+    // the outer boat of the stage as the storm left her is where the shader thinks her, so the rags of her sail go with her yard
+    const std::vector<dl::town::Afloat>& boats = ShippedTown()->afloat;
+    CHECK(std::any_of(boats.begin(), boats.end(), [](const dl::town::Afloat& boat) {
+        return std::fabs(boat.x - SURGE_LOST_X) < 1.0e-3f && std::fabs(boat.z - SURGE_LOST_Z) < 1.0e-3f && std::fabs(boat.share - SURGE_LOST_SHARE) < 1.0e-3f;
+    }));
     float lifted = 0.0f;
     float leaned = 0.0f;
     float thrown = 0.0f;

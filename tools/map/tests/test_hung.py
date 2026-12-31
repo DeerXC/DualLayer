@@ -11,7 +11,7 @@ import dlt                                                  # noqa: E402
 import town                                                 # noqa: E402
 from island import spec                                     # noqa: E402
 from island.mesh import BACKED, CLOTH, LANTERN, WASHING, Mesh, below  # noqa: E402
-from island.parts import stalls                                   # noqa: E402
+from island.parts import quayside, stage, stalls                                   # noqa: E402
 
 
 class HungTest(unittest.TestCase):
@@ -66,13 +66,29 @@ class HungTest(unittest.TestCase):
             if name in spec.ART_CLOTH:
                 self.assertFalse(any(town.loose_cloth(mesh).any() for mesh in meshes))
 
+    def test_the_hook_of_the_crane_hangs_whole(self):
+        m = Mesh()
+        quayside.crane_hook(m)
+        self.assertEqual(len(m.hangs), len(m.V))
+        k = spec.QUAYSIDE['crane']
+        self.assertAlmostEqual(max(max(free) for *_rest, free in m.hangs), k['tip'] - k['hook'] + 0.17, delta=0.03)
+
+    def test_the_rags_of_the_sail_are_held_by_the_yard(self):
+        """Each rag begins on the yard, whole, and none is longer than the spec says."""
+        m = Mesh()
+        stage.torn_sail(m)
+        frees = [free for *_rest, free in m.hangs]
+        self.assertGreater(len(frees), 100)
+        self.assertLessEqual(max(map(max, frees)), max(long for _a, _b, long in spec.STAGE_STORM['yard']['rags']) + 1e-6)
+        self.assertGreater(sum(min(free) == 0.0 for free in frees), 10)
+
     def test_what_hangs_keeps_its_triangle_in_the_town(self):
         """Triangles that the town leaves out shift those after them."""
         t = dlt.TownFile()
-        t.hang([(1, CLOTH, 0.5, (0, 0, 1)), (3, LANTERN, 0.0, (0.2, 0.3, 0.4))], 100, np.array([True, False, True, True]), on_stage=True)
+        t.hang([(1, CLOTH, 0.5, (0, 0, 1)), (3, LANTERN, 0.0, (0.2, 0.3, 0.4))], 100, np.array([True, False, True, True]), aboard=dlt.ABOARD_STAGE)
         rows = np.concatenate(t.hangs)
         self.assertEqual(rows["polygon"].tolist(), [102])
-        self.assertEqual(rows["kind"].tolist(), [LANTERN + dlt.HANG_ON_STAGE])
+        self.assertEqual(rows["kind"].tolist(), [LANTERN + dlt.HANG_KINDS])
 
 
 if __name__ == "__main__":
