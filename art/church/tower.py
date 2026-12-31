@@ -28,7 +28,7 @@ CX, CY = TS.CX, TS.CY
 XA, XB, YA, YB, TH, W = TS.XA, TS.XB, TS.YA, TS.YB, TS.TH, TS.W
 EAVE = spec.CHURCH_FLOOR + T["top"]
 FLOOR = spec.CHURCH_Z
-ROPE, COAT = (0.70, 0.62, 0.46), (0.28, 0.34, 0.42)
+ROPE, COAT, BOOTS = (0.70, 0.62, 0.46), (0.28, 0.34, 0.42), (0.40, 0.27, 0.17)
 MAT = dict(r=0.84, braid=0.07, straw=((0.80, 0.66, 0.40), (0.72, 0.57, 0.33)), edge=(0.68, 0.24, 0.20))      # the mat he stands on: a braid of straw sewn round
 # and round, with one round of red; in rings of the grip's three colours it was a target
 GRIP = ((0.68, 0.24, 0.20), (0.88, 0.84, 0.74), (0.24, 0.36, 0.52))      # the wool round the rope
@@ -375,7 +375,7 @@ def inside(b, Mm):
 
 
 def ringer(b):
-    """Where the bell is rung from: the rope down the middle of the well with its striped grip, the round mat under it, and the ringer's coat on the west wall. Returns the materials to draw smooth."""
+    """Where the bell is rung from: the rope down the middle of the well with its striped grip, the round mat under it, and the ringer's coat on the west wall, his boots under it. Returns the materials to draw smooth."""
     pen = furnish.Pen(b, "ringer", (CX, CY, FLOOR))
     top = TP.landing_z(T["flights"]) - 0.4 - FLOOR
     pen.bar("cloth", (0.0, 0.0, 0.80), (0.0, 0.0, top), 0.022, ROPE, n=12)
@@ -390,6 +390,7 @@ def ringer(b):
     hung = pen.sub(XA + TH + SKIN - CX, 0.35, 1.75, math.pi / 2)
     F.pegs(hung, ((-0.42, 0.0), (0.0, 0.0), (0.42, 0.0)))
     F.coat(hung.sub(0.42, -0.05, 0.0), 1.05, 0.48, COAT)
+    F.boots(hung.sub(0.36, -0.17, -1.75), BOOTS)
     return furnish.round_names(pen)
 
 

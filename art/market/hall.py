@@ -30,6 +30,7 @@ FLOOR = ((0.86, 0.70, 0.51), (0.80, 0.64, 0.46), (0.91, 0.76, 0.57))   # the boa
 DADO = 0.98                        # the painted boarding round the hall's walls: its height over the floor
 PLANK = (0.62, 0.50, 0.36)         # raw boards: the trestle, the bench's seat, the shelves
 PAPER = (0.90, 0.86, 0.74)         # the notices of the fair and the ledgers' pages
+TAG = (0.66, 0.58, 0.44)           # the numbers of the let stalls: strips of plain wood, darker than the page of the ledger
 LANTERNS = ((0.95, 0.89, 0.74), (0.80, 0.24, 0.20), (0.92, 0.70, 0.24), (0.22, 0.42, 0.58))   # the paper of the fair's lanterns (island/parts/goods.py)
 FLAGS = spec.HALL_UPPER["bunting"]["colours"]                               # the bunting: red, ochre, blue (the fair's, the one place they are bright)
 MEASURE = (0.90, 0.60, 0.13)       # the pale wood of the measures; of copper they were pink in the cool light of the noon indoors
@@ -143,7 +144,7 @@ def arcade(b, Mm, h, rng):
 
 def stall_board(b, h):
     """The board of the stalls on the wall across from the clerk's counter: a slate in a frame of wood, a peg for each stall of the fair, the numbers of those that are let hung on
-    them, three pegs still bare. The one thing on that wall (DESIGN 9, The rooms). Returns the materials to draw smooth."""
+    them, two pegs still bare. One tag alone is red: with eighteen in three colours the board was the loudest thing in the room. The one thing on that wall (DESIGN 9, The rooms). Returns the materials to draw smooth."""
     pen = furnish.Pen(b, "hall", (0.0, 0.0, 0.0))
     at = pen.sub(h.aw / 2, 0.5 * (h.d - HS.PASSAGE_END) + 0.2, h.sq + 1.85, -math.pi / 2)
     wide, high, frame = 2.3, 1.15, 0.09
@@ -155,14 +156,14 @@ def stall_board(b, h):
         at.box("wood", -wide / 2 - 0.08, wide / 2 + 0.08, -0.11, 0.0, -high / 2 - 0.09, -high / 2 - 0.045, CUPBOARD)      # the ledge under it, the chalk and the cloth on it
         at.bar("trim", (0.62, -0.075, -high / 2 - 0.033), (0.72, -0.07, -high / 2 - 0.033), 0.010, PAPER, n=8)
         at.box("cloth", 0.80, 0.98, -0.10, -0.02, -high / 2 - 0.045, -high / 2 - 0.015, FLAGS[0])
-        for k in range(18):
-            row, col = divmod(k, 6)
-            u, w = -0.90 + 0.36 * col, 0.36 - 0.35 * row
+        for k in range(10):
+            row, col = divmod(k, 5)
+            u, w = -0.80 + 0.40 * col, 0.30 - 0.46 * row
             at.bar("trim", (u, -0.03, w), (u, -0.07, w + 0.01), 0.010, F.BRASS, n=8)
-            if k in (8, 13, 17):
+            if k in (6, 9):
                 continue
-            colour = (PAPER, FLAGS[k % 3])[k % 4 == 1]
-            at.box("trim", u - 0.085, u + 0.085, -0.05, -0.035, w - 0.21, w - 0.02, colour)
+            colour = FLAGS[0] if k == 3 else TAG
+            at.box("trim", u - 0.095, u + 0.095, -0.05, -0.035, w - 0.25, w - 0.02, colour)
             at.box("trim", u - 0.05, u + 0.05, -0.053, -0.05, w - 0.14, w - 0.115, SLATE)                                  # the stroke of its number, too small to read
             at.box("trim", u - 0.05, u + (0.05, 0.02, 0.035)[k % 3], -0.053, -0.05, w - 0.18, w - 0.16, SLATE)
     return furnish.round_names(pen)
