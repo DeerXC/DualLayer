@@ -71,6 +71,7 @@ def materials():
         oak=kit.flat("boards_lighthouse_A", OAK),
         plank=kit.flat("boards_lighthouse_plank", tuple(0.92 * c for c in OAK)),
         oak_dark=kit.flat("boards_lighthouse_dark_A", tuple(0.8 * c for c in OAK)),
+        trap=kit.flat("boards_lighthouse_trap", tuple(min(1.0, 1.55 * c) for c in OAK)), trap_dim=kit.flat("boards_lighthouse_trap_dim", tuple(min(1.0, 1.42 * c) for c in OAK)),
         dado=kit.flat("trim_lighthouse_dado", DADO), rail=kit.flat("trim_lighthouse_rail", RAIL),
         stripe=kit.flat("paint_lighthouse_stripe", (0.82, 0.34, 0.24)),
         blanket=kit.flat("cloth_lighthouse_blanket", BLANKET),
@@ -275,15 +276,23 @@ def ladder(b, Mm, at, foot, floor_over, head):
 
 
 def trap(b, Mm, x0, x1, y0, y1, z, side):
-    """A shut trap in the face of a floor (`side` 1) or a ceiling (-1) at the height z: its boards, two iron straps, an iron ring."""
+    """A shut trap in the face of a floor (`side` 1) or a ceiling (-1) at the height z: five boards across those of the floor and paler, a dark joint round them in a border of dark oak, two iron
+    straps, an iron ring. WHY paler: of the wood of the floor it was not seen from across the room, and the rail stood round bare boards. Rejected: the blue of the wainscot, taken for a mirror or water."""
     lift = lambda h: sorted((z, z + side * h))
-    at_axis(b, Mm["oak_dark"], x0, x1, y0, y1, *lift(0.015))
-    for x in (x0 + 0.12, x1 - 0.12):
-        at_axis(b, Mm["iron"], x - 0.025, x + 0.025, y0 + 0.03, y1 - 0.03, *lift(0.022))
-    x, y, r = 0.5 * (x0 + x1), y0 + 0.14, 0.05
-    ring = [(CX + x + r * math.cos(math.pi * k / 4), CY + y + r * math.sin(math.pi * k / 4), F + z + side * 0.024) for k in range(9)]
+    at_axis(b, Mm["iron"], x0, x1, y0, y1, *lift(0.010))
+    edge, gap = 0.055, 0.012
+    for q in ((x0, x0 + edge, y0, y1), (x1 - edge, x1, y0, y1), (x0 + edge, x1 - edge, y0, y0 + edge), (x0 + edge, x1 - edge, y1 - edge, y1)):
+        at_axis(b, Mm["oak_dark"], *q, *lift(0.018))
+    inner = x0 + edge + gap
+    wide = (x1 - edge - gap - inner) / 5
+    for k in range(5):
+        at_axis(b, Mm["trap" if k % 2 == 0 else "trap_dim"], inner + wide * k, inner + wide * (k + 1) - 0.005, y0 + edge + gap, y1 - edge - gap, *lift(0.021))
+    for y in (y0 + 0.16, y1 - 0.16):
+        at_axis(b, Mm["iron"], x0 + 0.02, x1 - 0.02, y - 0.022, y + 0.022, *lift(0.028))
+    x, y, r = x0 + 0.17, 0.5 * (y0 + y1), 0.06
+    ring = [(CX + x + r * math.cos(math.pi * k / 6), CY + y + r * math.sin(math.pi * k / 6), F + z + side * 0.031) for k in range(13)]
     for p, q in zip(ring, ring[1:]):
-        b.tube(Mm["iron"], p, q, 0.008, n=4)
+        b.tube(Mm["iron"], p, q, 0.011, n=5)
 
 
 def ground_room(b, Mm, pen):
