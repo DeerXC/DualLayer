@@ -517,7 +517,7 @@ Off in the plain view (L).
 
 ### Halos
 
-`HaloPS` in `shaders/atmosphere.hlsli`, `HaloScatter` in `shaders/lighting.hlsli`, `Models::DrawHalos`, `town::AddHalos`, the set's `halo`, `[lighting] halo_core`; DESIGN 6.3.
+`HaloPS` in `shaders/atmosphere.hlsli`, `HaloScatter` in `shaders/lighting.hlsli`, `Models::DrawHalos`, `town::AddHalos` (`HaloNear`: gone for an eye that stands in the sphere), the set's `halo`, `[lighting] halo_core`; DESIGN 6.3.
 After the water, a sphere is drawn round each of the 36 nearest lit lamps, only its back faces, so each pixel of it is drawn once whether the eye is outside or inside.
 The pass reads the depth at one sample of `CopyForReflection` at t4 and needs no depth test, because the shader ends the glow at the first surface itself.
 For the ray of a pixel it sums the light the air scatters from the lamp, 1 / (core^2 + r^2), from the eye to the surface.

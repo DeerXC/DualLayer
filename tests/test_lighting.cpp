@@ -946,7 +946,8 @@ void TestLightsGoOut()
     CHECK(next == own.count);
     CHECK(dl::LampsNear(all, eye, 1000.0f, 1.0f, 0.0f).count == all.count);
     static dl::scene::SceneObject table[200];
-    CHECK(tn::AddHalos({quay}, eye, 0.1f, 0.0f, table, 0, 200) == 1);
+    const float off[3] = {quay.pos[0], quay.pos[1] + quay.halo, quay.pos[2]}; // (an eye in the lamp sees no halo of it)
+    CHECK(tn::AddHalos({quay}, off, 0.1f, 0.0f, table, 0, 200) == 1);
     CHECK(dl::HaloGlow(table[0], 1.0f, 0.0f) > 0.0f && dl::HaloGlow(table[0], 1.0f, 1.0f) == 0.0f); // its glow leaves with it
     CHECK(dl::HaloGlow(table[0], 1.0f, dl::kLightsOn) > 0.0f);
 
@@ -1125,7 +1126,7 @@ void TestHalos()
     }
     // near the first lamp of the quay: one halo for each lamp within reach, in the states the lamp shines in
     const dl::PointLight& first = lamps.front();
-    const float eye[3] = {first.pos[0], first.pos[1], first.pos[2]};
+    const float eye[3] = {first.pos[0], first.pos[1] + first.halo, first.pos[2]};
     const int n = tn::AddHalos(lamps, eye, 0.1f, 0.0f, table, 0, 200);
     CHECK(n > 4 && n <= tn::kMaxHalos);
     bool right = true;
@@ -1133,12 +1134,17 @@ void TestHalos()
     {
         const dl::scene::SceneObject& o = table[i];
         right = right && o.shape == dl::scene::ShapeKind::Sphere && dl::scene::IsHalo(o.checker) &&
-                !dl::scene::IsSea(o.checker) && o.glow > 0.0f && o.scale[0] > 1.0f &&
+                !dl::scene::IsSea(o.checker) && o.glow >= 0.0f && o.scale[0] > 1.0f &&
                 o.shineStrength == 0.1f && // the core of the glow, read by the shader
                 o.states != 0u && o.colorSrgb[0] <= 1.0f && o.colorSrgb[0] >= 0.0f;
     }
     CHECK(right);
     CHECK(table[0].states == first.states && table[0].shininess == first.out);
+    // an eye that comes to the lamp loses its halo before it stands in it, and loses it without a jump
+    CHECK(tn::HaloNear(2.4f, 2.4f) == 1.0f && tn::HaloNear(80.0f, 2.4f) == 1.0f && tn::HaloNear(1.2f, 2.4f) == 0.0f && tn::HaloNear(0.0f, 2.4f) == 0.0f);
+    CHECK(Near(tn::HaloNear(1.8f, 2.4f), 0.5f, 1.0e-5f) && tn::HaloNear(1.0f, 0.0f) == 0.0f);
+    dl::scene::SceneObject inside[1] = {};
+    CHECK(tn::AddHalos({first}, first.pos, 0.1f, 0.0f, inside, 0, 1) == 1 && inside[0].glow == 0.0f);
     // the strength is that of the picture's set of light (HaloGlow): twice the halo, twice the glow; 0 or less: not drawn
     const float glow = dl::HaloGlow(table[0], 1.0f, dl::kLightsOn);
     CHECK(glow > 0.0f && Near(dl::HaloGlow(table[0], 2.0f, dl::kLightsOn), 2.0f * glow, 1.0e-5f));

@@ -351,6 +351,14 @@ inline int AddAdrift(const Vec3& at, float surge, unsigned states, scene::SceneO
     return count;
 }
 
+/// How much of a halo `across` metres wide is left for an eye `away` metres from its lamp: 0 inside its sphere, all of it from twice the radius on.
+/// Inside the sphere every line of sight runs through the bright heart of the glow, and the whole picture is a yellow fog.
+inline float HaloNear(float away, float across)
+{
+    const float radius = 0.5f * across;
+    return radius <= 0.0f ? 0.0f : std::clamp((away - radius) / radius, 0.0f, 1.0f);
+}
+
 /// Adds a halo (a sphere of kMatHalo, its glow the strength, its shine strength the `core` in metres: shaders/atmosphere.hlsli
 /// HaloPS) for each of the nearest lamps within kHaloReach of `eye`, in the prop states the lamp shines in. Returns the new
 /// count. The strength of the picture's set of light and the lights of the island going out come in when it is drawn
@@ -398,7 +406,7 @@ inline int AddHalos(const std::vector<PointLight>& lamps, const float eye[3], fl
             o.colorSrgb[c] = lamps_detail::ToSrgb(l.color[c] / peak);
         }
         o.checker = scene::kMatHalo;
-        o.glow = LampFlicker(l.flicker, l.phase, seconds);
+        o.glow = LampFlicker(l.flicker, l.phase, seconds) * HaloNear(std::sqrt(picks[i].d2), l.halo);
         o.shineStrength = core;
         o.shininess = l.out;
         o.states = l.states;
