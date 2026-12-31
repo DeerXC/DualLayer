@@ -498,7 +498,7 @@ def shira(h):
     for o in west:
         window(h, o, panes=(2, 3) if o.h > 1 else (2, 2), shutters="open" if o.h > 1.1 else None, surround="round")
     window(h, over_sea, panes=(2, 4), sill=False, surround="round")
-    h.on("end0").plant("ivy", 1.35, 0.0, -0.2, 0.95)
+    h.on("end0").plant("ivy", 1.35, -0.1, -1.6, 1.35)
     timber, M["timber"] = M["timber"], M["trim"]
     balcony(h, "back", -0.7, 1.9, 2.75, 0.95, "timber")
     M["timber"] = timber

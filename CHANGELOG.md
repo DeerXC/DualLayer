@@ -1148,6 +1148,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The posts of the lighthouse court and the church's south-west buttress stand on the ground; a rule finds a post whose foot hangs (2026-12-31, DESIGN 7.10, `island/borne.py` unfooted)
 - The two windows of the warehouse beside the east stair stand clear of the eave, one on each side of the ridge (2027-01-01, `spec.STREETSIDE`).
 - The parapets of the roof terraces have a flat coping of light stone in place of a round one (2027-01-01, DESIGN 7.5).
+- Ivy on a wall grows from the ground as one closed mass, with short thick runners (2027-01-01, DESIGN 6.13).
 
 ## m1-models (done, 2026-11-17)
 
