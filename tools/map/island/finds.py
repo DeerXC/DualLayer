@@ -118,7 +118,7 @@ def market():
     a(F('loggia view', 'view', 15.0, -2.2, 'AB', 'the loggia: the square, the harbour and the buried stair across it (the reveal of Q2)', on='hall_upper', district=d))
     a(F('hall table', 'story', 10.6, -0.8, 'A', "the fair committee's table and its accounts, a lantern, a half-eaten supper", on='hall_upper', prop='table_supper', plates=3, papers=True, district=d))
     a(F('hall clock', 'landmark', 15.0, 2.2, 'AB', 'the clock of the hall, stopped (B)', on='hall_upper', district=d))
-    a(F('hall shrine', 'story', 14.0, 5.2, 'AB', 'a shrine in the wall of the hall lane: a candle (A), a candle still, newly lit (B)', prop='shrine', district=d))
+    a(F('hall shrine', 'story', 13.2, 7.6, 'AB', 'a shrine at the high wall of the hall lane: a candle (A), a candle still, newly lit (B)', prop='shrine', face=(0.287, -0.958), district=d))
     a(F('orchard bench', 'story', 36.5, 4.3, 'AB', 'the bench at the end of the hall lane where the olive pickers rest, with the sea before it', prop='bench', facing=0.0, district=d))
     a(F('apple crate', 'story', 6.7, 5.7, 'A', 'the crate of apples somebody carries up to the fair, put down by the wall (data/left.tsv)', district=d))
     a(F('orchard ladders', 'story', 39.6, -7.0, 'A', "olive pickers' ladders and baskets", on='orchard1', prop='ladders_baskets', district=d))

@@ -1129,6 +1129,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The glow of a lamp leaves as the camera comes into it: by the altar at night the candles fogged the whole picture (2026-12-31, `src/scene/Lamps.h` HaloNear).
 - The windows of the keeper's room show the sea, and the casing of the clock's weight before his bed is a box under the ceiling (2026-12-31, DESIGN 7.13).
 - Fewer and quieter numbers on the board of the stalls; boots under the ringer's coat (2026-12-31, DESIGN 9 The rooms).
+- The gate over the stair to the upper hall stands back on the walls of the stair, and the shrine of that lane hangs whole on the high wall (2026-12-31, DESIGN 6.5).
 
 ## m1-models (done, 2026-11-17)
 
