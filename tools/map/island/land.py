@@ -403,7 +403,7 @@ FLOWERS = dict(
     borders=dict(every=0.55, wander=0.22, gap=0.15, size=(0.85, 1.35), way=0.12, find=1.0, house=0.12, steep=52.0,
                  lines=(dict(name='churchrock', line=((-32.4, 12.3), (-30.6, 11.2), (-29.2, 9.9), (-27.7, 8.6), (-26.6, 7.6)), kinds=(('spires', 0), ('carpet', 0), ('spires', 1), ('carpet', 1))),
                         dict(name='churchroad', line=((-26.5, 0.4), (-26.2, 1.8), (-25.7, 2.7), (-24.6, 2.9)), kinds=(('carpet', 0), ('spires', 0), ('carpet', 1))),
-                        dict(name='lighthouse', size=(0.6, 0.95), line=((2.25, 16.35), (1.95, 17.3), (1.35, 18.3), (0.55, 19.05), (-0.4, 19.6)), kinds=(('spires', 0), ('carpet', 1), ('spires', 1), ('carpet', 0))),
+                        dict(name='lighthouse', size=(0.6, 0.95), line=((1.8, 16.4), (1.45, 17.2), (1.2, 18.2), (0.55, 19.05), (-0.4, 19.6)), kinds=(('spires', 0), ('carpet', 1), ('spires', 1), ('carpet', 0))),
                         dict(name='stallbank', size=(0.7, 1.25), line=((29.6, -8.8), (30.2, -7.0), (30.7, -5.6), (31.0, -4.6)), kinds=(('carpet', 0), ('spires', 0), ('carpet', 1), ('carpet', 0))),
                         dict(name='stallmid', size=(0.9, 1.4), line=((31.4, -8.9), (31.7, -7.4), (32.0, -5.6)), kinds=(('carpet', 1), ('carpet', 0), ('carpet', 0))),
                         dict(name='stallwall', size=(0.75, 1.35), line=((33.0, -9.0), (32.9, -6.6), (32.9, -4.6)), kinds=(('spires', 1), ('carpet', 1), ('spires', 0), ('carpet', 0))))),
@@ -586,8 +586,9 @@ PAVED = dict(square=(3.5, -9.2, 26.5, -3.2), church=((-33.0, 4.0), 7.5))
 # --- places made level after the houses (world.build_world), each eased back to the ground over `ease` m: the tower's pad; the court before the upper hall's
 # door (`side` m each side of its stair, to `short` m before the stair's top); the orchard's terraces cut `under` m under their tops; the square carried on to the end wall of the
 # west house of the stall stair (x0, y0, x1, y1), whose store stands on it: the rock between them buried its door and its lantern; the quay carried on before the
-# door of the lock keeper's hut (x0, y0, x1, y1), where the foot of the hill lay on its step and against the wall
-LEVEL = dict(lighthouse_ease=2.0, court_side=1.6, court_short=0.3, court_ease=0.8, orchard_under=1.2, orchard_ease=0.5, stall_front=(22.4, -4.1, 26.6, -2.4), stall_ease=0.3,
+# door of the lock keeper's hut (x0, y0, x1, y1), where the foot of the hill lay on its step and against the wall. `court_wall` (x0, y0, x1, y1): under the wall of the lighthouse's court
+# beside its road the court's ground ends, or the slope down to the road came out through the face of the wall
+LEVEL = dict(lighthouse_ease=2.0, court_wall=(2.4, 15.9, 2.6, 17.1), court_side=1.6, court_short=0.3, court_ease=0.8, orchard_under=1.2, orchard_ease=0.5, stall_front=(22.4, -4.1, 26.6, -2.4), stall_ease=0.3,
              hut_front=(-24.6, -25.4, -21.8, -21.4), hut_ease=1.8)
 # the lookouts whose bench has no level ground of its own: the middle of the bench (x, y) of each overlook, off its way; a shelf of `size` m (along the bench, across it) is made
 # level there at the height of the way beside it, eased back over `ease` m (world.lookout_shelves)
@@ -599,7 +600,7 @@ STAIR_SEAT = dict(way='keeperstair', at=(-15.03, 28.69), size=(2.8, 2.3), facing
 # hollows between a road and what stands over it, filled so that the bank goes on from the road's edge without a drop and so without a parapet: their outline (x, y); the fill starts `under` m under the road
 # beside it and rises `rise` m to a metre away from it, smoothed over `blur` m, and takes only what lies under it (carve.fill_hollows)
 HOLLOWS = dict(under=0.05, rise=0.16, blur=0.6,
-               of=(((-0.5, 22.6), (5.0, 22.6), (7.4, 19.6), (6.2, 17.2), (2.6, 16.6), (-0.5, 19.6)),))      # under the court of the lighthouse, inside the bend of its road: 2 m deep, bare rock
+               of=(((-0.5, 22.6), (5.0, 22.6), (7.4, 19.6), (6.2, 16.3), (2.3, 15.9), (-0.5, 19.6)),))      # under the court of the lighthouse, inside the bend of its road: 2 m deep, bare rock
 SEA_RING = 5.5             # metres: the ground is drawn this far out from the coast: there the sea bed is level (terrain.SEA_FLOOR)
 SHORE = dict(step=0.1)     # metres: one step of the distance from the coast that the town file holds for the glowing sea (DESIGN 6.6): a byte a point of the grid, 0 on land, at most 255 steps
 

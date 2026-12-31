@@ -40,7 +40,7 @@ def build_world():
     t['footprint'] = contains_xy(unary_union([b['poly'] for b in blds]), T.GX, T.GY)   # the cells under a house: the relief and the beds keep off them
     t['detail'] = T.detail(t, in_art_ground)                                    # the relief under the skeleton's scale, off the ways and houses (DESIGN 7.13)
     # the crag is cut level for the court before the lighthouse's door (spec.BEACON) and for the ground room; the road below it keeps its ground
-    pad = unary_union([Polygon(solid_beacon.court_plan()), Point(*spec.LIGHTHOUSE).buffer(spec.LIGHT['r0'] - 0.5 * spec.LIGHT['wall'])])
+    pad = unary_union([Polygon(solid_beacon.court_plan()).difference(sbox(*L.LEVEL['court_wall'])), Point(*spec.LIGHTHOUSE).buffer(spec.LIGHT['r0'] - 0.5 * spec.LIGHT['wall'])])
     before = t['Hc'].copy()
     T.flatten_poly(t, pad, spec.LIGHT['floor'], L.LEVEL['lighthouse_ease'], keep=t['kept'])
     outside = ~contains_xy(pad, T.GX, T.GY)                                  # past the wall the ground is only cut down to the floor, never filled: the wall is the edge
