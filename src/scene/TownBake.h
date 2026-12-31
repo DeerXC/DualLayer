@@ -6,6 +6,7 @@
 
 #include "render/IslandLights.h"
 #include "scene/Town.h"
+#include "scene/WallRuns.h"
 
 #include <algorithm>
 #include <cmath>
@@ -179,6 +180,7 @@ inline BatchMesh TownData::Bake(int state) const
             }
         }
     }
+    GiveWallRuns(mesh);
     return mesh;
 }
 
@@ -622,7 +624,7 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p) const
     }
     if (IsMasonry(m))
     {
-        params[0] = scene::kMatMasonry;
+        params[0] = scene::kMatMasonry; // params[1]: GiveWallRuns
     }
     BatchVertex look = LookOf(m, Painted(m.name), params);
     scene::Paint paint = p.kind == Kind::Terrain ? scene::Paint::None : PaintOf(m);

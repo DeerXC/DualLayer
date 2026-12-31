@@ -3,8 +3,7 @@
 // Method:         the wall is cut into rows of two courses, each row into bays of uneven length. A short bay is one tall stone by chance; any other is two
 //                 courses, and a course of a long bay is two stones side by side. Every cut is a cut of a length in two parts that are both long enough, so
 //                 there is no sliver and no stone with three corners.
-// Along the wall: the place along a wall is measured on the one of four level axes (45 degrees apart) that lies nearest to it, so the stones run on round a
-//                 gentle bend and only at a corner of the wall do they begin anew, as a mason's do.
+// Along the wall: the place along a wall is its length, measured round every bend when the town is loaded (scene/WallRuns.h, knobs.y).
 //                 Rejected: cells in space that the wall cuts (a Voronoi diagram of the plan), because a cell cut near its corner is a splinter.
 // Relief:         the edges of a stone are painted: a lighter brow, a darker foot. For the lamps alone they lean out too (Paint.up, Paint.side; Surface.relief).
 //                 Rejected for the sun: it has three tones with hard borders, and on a wall near a border every edge jumped to the next tone, a shining frame.
@@ -37,29 +36,6 @@
 #define MASONRY_WARM 0.045f        // how much warmer or cooler a stone is than the wall
 #define MASONRY_PATCH 0.09f        // how much lighter or darker a wall is over metres, from the darkest patch to the lightest
 #define MASONRY_TONE_MEAN 0.96f    // the mean of the wall with its joints (TestMasonry)
-
-// The level axis (x, z) along which the stones of a wall with the normal (nx, nz) are laid: of the four, the nearest to the wall.
-float2 MasonryAxis(float nx, float nz)
-{
-    const float half2 = 0.70710678f;
-    float2 axis = float2(1.0f, 0.0f);
-    float best = abs(nz); // |the wall's direction (-nz, nx) . (1, 0)|
-    if (abs(nx) > best)
-    {
-        best = abs(nx);
-        axis = float2(0.0f, 1.0f);
-    }
-    if (abs(nx - nz) * half2 > best)
-    {
-        best = abs(nx - nz) * half2;
-        axis = float2(half2, half2);
-    }
-    if (abs(nx + nz) * half2 > best)
-    {
-        axis = float2(half2, -half2);
-    }
-    return axis;
-}
 
 // The cut before bay number `bay` of row `row`, in bays.
 float MasonryCut(float bay, float row)
@@ -153,11 +129,9 @@ float MasonryEdge(float d)
     return 1.0f - smoothstep(0.0f, MASONRY_ROUND, d);
 }
 
-// The paint of the wall at the point (x, y, z) of a surface with the unit normal (nx, ny, nz), for a pixel `pixel` metres wide on it. `side` is along MasonryAxis.
-Paint MasonryAt(float x, float y, float z, float nx, float ny, float nz, float pixel)
+// The paint of the wall `run` metres along it at the height y, where its normal rises by ny, for a pixel `pixel` metres wide on it.
+Paint MasonryAt(float run, float y, float ny, float pixel)
 {
-    const float2 axis = MasonryAxis(nx, nz);
-    const float run = x * axis.x + z * axis.y;
     const float hand = MASONRY_HAND * 2.0f;
     const Stone s = MasonryStone(run + hand * (CloudNoise(run * 3.1f, y * 4.3f) - 0.5f), y + hand * (CloudNoise(run * 2.7f + 9.0f, y * 3.7f) - 0.5f));
     // the distance to the nearest joint, the corners rounded
@@ -168,7 +142,7 @@ Paint MasonryAt(float x, float y, float z, float nx, float ny, float nz, float p
     const float off = ex > 0.0f || ey > 0.0f ? MASONRY_ROUND - sqrt(ex * ex + ey * ey) : min(end, bed);
     // the share of the pixel in the joint: a line of MASONRY_JOINT seen through a pixel is at most as strong as the part of the pixel it fills
     const float wide = max(MASONRY_JOINT, pixel);
-    const float lost = lerp(0.45f, 1.0f, smoothstep(0.30f, 0.55f, CloudNoise(run * 1.3f + 4.0f, y * 1.9f)));
+    const float lost = lerp(0.75f, 1.0f, smoothstep(0.30f, 0.55f, CloudNoise(run * 1.3f + 4.0f, y * 1.9f)));
     const float level = smoothstep(0.55f, 0.75f, abs(ny)); // the top of a wall is one with the stones under it: no joints
     const float joint = saturate((0.5f * wide - off) / max(pixel, 0.25f * MASONRY_JOINT) + 0.5f) * (MASONRY_JOINT / wide) * lost * (1.0f - level);
     const float wash = MASONRY_PATCH * (CloudNoise(run / 2.3f, y / 1.7f) - 0.5f);

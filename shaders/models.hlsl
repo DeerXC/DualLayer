@@ -441,12 +441,12 @@ float4 ScenePS(VSOut input, bool solid)
         surface.albedo = city ? CityAlbedo(input.tone.rgb, input.worldPosition, n, style) : input.tone.rgb;
         if (abs(input.knobs.x - 3.0) < 0.5) // a dry-stone wall (scene/SceneData.h kMatMasonry): its stones, their joints and their edges
         {
-            const Paint laid = MasonryAt(input.worldPosition.x, input.worldPosition.y, input.worldPosition.z, n.x, n.y, n.z, wallPixel);
-            const float2 axis = MasonryAxis(n.x, n.z);
+            const Paint laid = MasonryAt(input.knobs.y, input.worldPosition.y, n.y, wallPixel);
+            const float2 axis = float2(-n.z, n.x) / max(length(n.xz), 0.001);
             surface.albedo *= laid.tone * float3(1.0 + laid.warm, 1.0, 1.0 - laid.warm);
             surface.relief = float3(laid.side * axis.x, laid.up, laid.side * axis.y);
         }
-        surface.shine = input.knobs.y;
+        surface.shine = abs(input.knobs.x - 3.0) < 0.5 ? 0.04 : input.knobs.y; // (of a dry-stone wall knobs.y is the place along it)
         surface.power = input.knobs.z;
         const int kind = PaintKindOf(input.knobs.x);
         const float2 sculpted = kind == PAINT_SCULPTED ? rockPaint.SampleGrad(artSampler, input.uv, mapAcross, mapDown) : float2(0.5, 1.0);

@@ -1332,6 +1332,53 @@ void TestAfloat()
     CHECK(aboard == 5);
 }
 
+// ---- how far along its wall a vertex lies (scene/WallRuns.h; DESIGN 7.13)
+void TestWallRuns()
+{
+    // a wall in a half circle of 30 faces, its face leaning back, then a corner of 90 degrees and 4 m straight on
+    town::TownData t;
+    town::Material stone;
+    stone.name = "masonry";
+    t.materials.push_back(stone);
+    const auto face = [&t](float ax, float az, float bx, float bz, float leanAx, float leanAz, float leanBx, float leanBz)
+    {
+        town::Polygon p{};
+        p.kind = town::Kind::Solid;
+        p.first = static_cast<std::uint32_t>(t.vertices.size());
+        p.count = 4;
+        p.states = 0xff;
+        for (const Vec3& v : {Vec3{ax, 0.0f, az}, Vec3{bx, 0.0f, bz}, Vec3{bx + leanBx, 2.0f, bz + leanBz}, Vec3{ax + leanAx, 2.0f, az + leanAz}})
+        {
+            t.vertices.push_back(v);
+        }
+        t.polygons.push_back(p);
+    };
+    const int faces = 30;
+    for (int i = 0; i < faces; ++i)
+    {
+        const float a = 3.14159265f * static_cast<float>(i) / faces;
+        const float b = 3.14159265f * static_cast<float>(i + 1) / faces;
+        face(10.0f * std::cos(a), 10.0f * std::sin(a), 10.0f * std::cos(b), 10.0f * std::sin(b), -0.1f * std::cos(a), -0.1f * std::sin(a), -0.1f * std::cos(b), -0.1f * std::sin(b));
+    }
+    face(-10.0f, 0.0f, -6.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+    const dl::BatchMesh baked = t.Bake(town::TownData::kBase);
+    CHECK(baked.vertices.size() == 8u * (faces + 1));
+    const auto run = [&baked](int f, int side, int corner) { return baked.vertices[static_cast<std::size_t>(8 * f + 4 * side + corner)].params[1]; };
+    bool runsOn = true;
+    for (int f = 0; f + 1 < faces; ++f)
+    {
+        for (int side = 0; side < 2; ++side)
+        {
+            runsOn = runsOn && Near(run(f, side, 1), run(f + 1, side, 0), 1e-3f) && Near(run(f, side, 2), run(f + 1, side, 3), 0.02f);
+        }
+    }
+    CHECK(runsOn);
+    const float chord = 2.0f * 10.0f * std::sin(0.5f * 3.14159265f / faces);
+    CHECK(Near(std::fabs(run(faces - 1, 0, 1) - run(0, 0, 0)), chord * faces, 0.02f));
+    CHECK(Near(std::fabs(run(faces, 0, 1) - run(faces, 0, 0)), 4.0f, 1e-3f));
+    CHECK(!Near(run(faces - 1, 0, 1), run(faces, 0, 0), 0.05f)); // begun anew at the corner
+}
+
 int main()
 {
     TestFile();
@@ -1352,6 +1399,7 @@ int main()
     TestShore();
     TestMirrored();
     TestAfloat();
+    TestWallRuns();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

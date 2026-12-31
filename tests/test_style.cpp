@@ -850,14 +850,14 @@ void TestMasonry()
         {
             const float along = (static_cast<float>(i % n) + 0.5f) / n * 40.0f;
             const float up = (static_cast<float>(i / n) + 0.5f) / n * 12.0f;
-            const float tone = MasonryAt(0.8f * along, up, 0.6f * along, -0.6f, 0.0f, 0.8f, pixel).tone;
+            const float tone = MasonryAt(along, up, 0.0f, pixel).tone;
             held = held && tone >= (MASONRY_TONE_LOW - 0.5f * MASONRY_PATCH - MASONRY_EDGE_TONE) * MASONRY_JOINT_TONE - 1.0e-4f &&
                    tone <= MASONRY_TONE_HIGH + 0.5f * MASONRY_PATCH + MASONRY_EDGE_TONE + 1.0e-4f;
             sum += tone;
         }
         CHECK(held && Near(static_cast<float>(sum / (n * n)), MASONRY_TONE_MEAN, 0.02f));
     }
-    CHECK(MasonryAt(1.0f, 2.0f, 3.0f, 0.0f, 0.0f, 1.0f, 1.0f).tone == MASONRY_TONE_MEAN);
+    CHECK(MasonryAt(1.0f, 2.0f, 0.0f, 1.0f).tone == MASONRY_TONE_MEAN);
     // no stone is a splinter: each is at least 0.12 m high and 0.18 m long; and the wall has stones of both sizes
     float lowest = 9.0f;
     float shortest = 9.0f;
@@ -888,15 +888,6 @@ void TestMasonry()
         }
     }
     CHECK(joints > 100 && through * 20 < joints);
-    // the axis lies within 22.5 degrees of the wall, whichever way the wall looks
-    bool near = true;
-    for (int i = 0; i < 360; ++i)
-    {
-        const float turn = static_cast<float>(i) * 0.0174532925f;
-        const float2 axis = MasonryAxis(std::cos(turn), std::sin(turn));
-        near = near && std::abs(-std::sin(turn) * axis.x + std::cos(turn) * axis.y) > 0.9238f;
-    }
-    CHECK(near);
 }
 
 // ---- the marks of the bare earth (shaders/groundmarks.hlsli; DESIGN 7.13)
