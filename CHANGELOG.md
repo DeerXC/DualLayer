@@ -1125,7 +1125,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - A floor of large flags in the lighthouse's ground room, a red rug under the desk of the office and a ferry's poster on its board; oars and a sea chest there in the place of three windows that looked at a wall (2026-12-31, DESIGN 9 The rooms).
 - Pews of light oak and brighter stars in the church, the hand wheel of the old gate on the wall of the lock keeper's hut (2026-12-31, DESIGN 9 The rooms).
 - A round mat of straw under the rope of the bell, a string and a rail of oak on the stair of its tower (2026-12-31, DESIGN 9 The rooms).
-- Copper measures over the counter of the market's passage, a settle under the west window of the upper office (2026-12-31, DESIGN 9 The rooms).
+- Hooped measures over the counter of the market's passage, a settle under the west window of the upper office (2026-12-31, DESIGN 9 The rooms).
 
 ## m1-models (done, 2026-11-17)
 

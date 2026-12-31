@@ -32,7 +32,7 @@ PLANK = (0.62, 0.50, 0.36)         # raw boards: the trestle, the bench's seat, 
 PAPER = (0.90, 0.86, 0.74)         # the notices of the fair and the ledgers' pages
 LANTERNS = ((0.95, 0.89, 0.74), (0.80, 0.24, 0.20), (0.92, 0.70, 0.24), (0.22, 0.42, 0.58))   # the paper of the fair's lanterns (island/parts/goods.py)
 FLAGS = spec.HALL_UPPER["bunting"]["colours"]                               # the bunting: red, ochre, blue (the fair's, the one place they are bright)
-MEASURE = (0.96, 0.42, 0.07)       # the copper of the measures, fuller than copper is: the cool light of the noon indoors turns a true one to mauve; brass had the tone of the wall
+MEASURE = (0.90, 0.60, 0.13)       # the pale wood of the measures; of copper they were pink in the cool light of the noon indoors
 LEDGERS = ((0.54, 0.22, 0.16), (0.24, 0.36, 0.44), (0.66, 0.48, 0.22))  # the spines of the ledgers
 WALNUT, RAW = F.Wood(CUPBOARD, (0.56, 0.42, 0.28)), F.Wood((0.54, 0.43, 0.31), PLANK)      # the committee's cupboards; tables and benches of raw boards
 SLATE = (0.15, 0.25, 0.30)         # the board of the stalls in the passage
@@ -169,7 +169,7 @@ def stall_board(b, h):
 
 
 def measures(b, h):
-    """The clerk's measures over his counter: a shelf on the wall and on it five of copper, each smaller than the one before. Goods are not kept here, and a measure of the market is
+    """The clerk's measures over his counter: a shelf on the wall and on it five of wood with iron hoops, each smaller than the one before. Goods are not kept here, and a measure of the market is
     what a seller is held to. Returns the materials to draw smooth."""
     pen = furnish.Pen(b, "hall", (0.0, 0.0, 0.0))
     at = pen.sub(-h.aw / 2, spec.HALL_COUNTER[1] - (spec.HALL["c"][1] - h.d / 2), h.sq + 1.62, math.pi / 2)
