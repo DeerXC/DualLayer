@@ -54,8 +54,9 @@ ana	night	-42.3 24.42 4.7	260	stand	stair
 hira	night	-22.3 1 -23.7	160	stand	awning
 haze	night	-37.6 24.6 4.6	127	stand	candles
 # the crowd (8.7, 9): the same people in every moment, as a face met twice is noticed. At noon the woman sells fruit on the market square and the old
-# woman buys, the student stands where the three ways cross, the man on the quay. In the evening ten wait before the stage and two look at the sea in the
-# west of the quay; where Suzu sings at the church, eight of them are there
+# woman buys, the student stands where the three ways cross, the man on the quay. In the evening they wait before the stage and two look at the sea in the
+# west of the quay; where Suzu sings at the church, they are there.
+# The four of the boats have no row in the evening: they are at sea from the afternoon until the radio calls them back in the night
 crowd_c	noon	22.85 8.3 -3.95	185	talk	
 crowd_a	noon	21.75 8.3 -6.3	18	stand	
 crowd_b	noon	-6.3 21.27 6.5	50	stand	
@@ -70,7 +71,6 @@ crowd_d	evening	-32.3 24.6 -0.8	-56	watch	sea_watch
 crowd_e	evening	-35.7 24.6 -2.3	10	watch	sea_watch
 crowd_f	evening	-34.3 24.6 -3.0	-10	watch	sea_watch
 crowd_g	evening	-38.3 24.6 -0.5	65	watch	sea_watch
-crowd_h	evening	-31.4 24.6 -2.0	-50	watch	sea_watch
 ayu	evening	-35.98 24.6 -1.22	25	watch	sea_watch
 tobi	evening	-34.7 24.6 -1.6	-7	watch	sea_watch
 # before the stage as it is made ready (8.9), clear of the lines of the photos E1 and E2 (data/photos.tsv); once she sings elsewhere they are there with the others
@@ -80,7 +80,6 @@ tobi	evening	-4.9 1.05 -27.55	170	stand	!sea_watch
 crowd_b	evening	-1.31 1.05 -26.44	194	sit:hear	
 crowd_e	evening	-2.6 1.05 -27.3	178	stand	!sea_watch
 crowd_f	evening	0.7 1.05 -27.0	212	stand	!sea_watch
-crowd_k	evening	8.95 8.32 -5.05	300	talk	!sea_watch
-crowd_l	evening	8.0 8.32 -5.2	75	talk	!sea_watch
+crowd_k	evening	8.95 8.32 -5.05	335	stand	!sea_watch
 crowd_c	evening	-8.4 1 -26.7	190	stand	
 crowd_d	evening	-10.8 1 -26.6	145	stand	

@@ -31,8 +31,8 @@ saved.ana	ana	night	flag:stair		ana	smile	花、階段で落としてきまし�
 saved.hira	hira	night	flag:awning		hira	smile	日よけ、出したままだったよ。……誰だい、結んだの
 saved.haze	haze	night	flag:candles		haze	smile	もう少しで、壁にぶつかるところだったよ。……灯りが、あったからねえ
 
-# the secret: asked in full of the first person she meets by day, once more of those close to her, and of nobody else: the town passes it on
-# (again.crowd_l). Never at night, when Sora is missing (person *: everyone but Nagi and Sora; speaker *: the person met)
+# the secret: asked in full of the first person she meets by day, once more of those close to her, and of nobody else.
+# Never at night, when Sora is missing (person *: everyone but Nagi and Sora; speaker *: the person met)
 # again.*: the word for whoever talks to them a second time in the same moment; every clue stands before it.
 # In the evening none for her father: his greeting is a talk of its own, so his second one is another already. Drafts (2026-12-28), for the author to correct
 # her father sees first that she is back, then keeps the secret. Draft (2026-12-25), for the author to correct
@@ -207,16 +207,12 @@ again.crowd_f.evening	crowd_f	evening	again		crowd_f		……まだ、始まっ�
 dusk.crowd_f	crowd_f	evening			crowd_f		あの……間違えても、笑わないでください。太鼓
 again.crowd_g.evening	crowd_g	evening	again		crowd_g	smile	ひとつだけ、本物が混ざってます
 dusk.crowd_g	crowd_g	evening			crowd_g	smile	舞台の花、ぜんぶ紙なんです。……百二十本、折りました
-again.crowd_h.evening	crowd_h	evening	again		crowd_h	smile	足が痛いのも、忘れるよ
-dusk.crowd_h	crowd_h	evening			crowd_h		教会の前で歌うなんて、初めてだねえ。……いい声だ
 again.crowd_i.evening	crowd_i	evening	again		crowd_i		……レイには、言うなよ
 dusk.crowd_i	crowd_i	evening			crowd_i	smile	まだ三杯目だよ。……たぶん
 again.crowd_j.evening	crowd_j	evening	again		crowd_j		水だって言って、渡してるのよ
 dusk.crowd_j	crowd_j	evening			crowd_j		タイ？　三杯目じゃないわ。七杯目よ
 again.crowd_k.evening	crowd_k	evening	again		crowd_k	smile	……教えたら、怒られるだろ？
 dusk.crowd_k	crowd_k	evening			crowd_k	smile	ハモの帯、緩んでるけど……まだ、教えてないんだ
-again.crowd_l.evening	crowd_l	evening	again		crowd_l	smile	ソラちゃんには、内緒なんだってね。……聞いたよ
-dusk.crowd_l	crowd_l	evening			crowd_l	smile	帰ってきてたんだね。……ゆっくりしておいき
 # where Sora is (scene/Where.h, DESIGN 5.2): Nagi asks herself, and thinks of the photo that is picked. Drafts (2026-12-27)
 where.ask	nagi	night	!flag:sora		nagi		……ソラは、どこにいる？
 where.N1	nagi	night	photo:N1		nagi		灯台は、もう見た。……誰も、いなかった

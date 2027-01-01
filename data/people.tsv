@@ -19,11 +19,9 @@ crowd_d	イワ	0.8
 crowd_e	ハモ
 crowd_f	ニシ	0.8
 crowd_g	アナ	0.9
-crowd_h	島の人	0.8
 crowd_i	タイ	0.85
 crowd_j	レイ	1.2
 crowd_k	イサ
-crowd_l	島の人	0.8
 # those of the list of names (data/lost.tsv) who are never met: a draft (2026-12-25), for the author to correct
 aji	アジ
 sawa	サワ
