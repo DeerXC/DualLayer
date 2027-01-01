@@ -97,11 +97,11 @@ void TestKey(const fs::path& folder)
 void TestEntry(const fs::path& folder)
 {
     const std::string path = (folder / "cache").generic_string();
-    const cache::Entry entry{{0x44, 0x58, 0x42, 0x43, 0, 1, 2, 255}, "s.hlsl(3,1): warning X3571: pow"};
+    const cache::Entry entry{{0x44, 0x58, 0x42, 0x43, 0, 1, 2, 255}};
     cache::Entry read;
     CHECK(!cache::Load(path, 7, read)); // no folder yet
     CHECK(cache::Store(path, 7, entry, 1));
-    CHECK(cache::Load(path, 7, read) && read.bytecode == entry.bytecode && read.warnings == entry.warnings);
+    CHECK(cache::Load(path, 7, read) && read.bytecode == entry.bytecode);
     CHECK(!cache::Load(path, 8, read));
     CHECK(std::distance(fs::directory_iterator(path), fs::directory_iterator()) == 1); // no temporary file left
 
@@ -129,7 +129,7 @@ void TestEntry(const fs::path& folder)
 void TestTrim(const fs::path& folder)
 {
     const std::string path = (folder / "trim").generic_string();
-    const cache::Entry entry{std::vector<unsigned char>(1000), {}};
+    const cache::Entry entry{std::vector<unsigned char>(1000)};
     const auto now = fs::file_time_type::clock::now();
     for (std::uint64_t key = 0; key < 10; ++key)
     {

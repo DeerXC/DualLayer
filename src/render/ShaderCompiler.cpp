@@ -95,7 +95,7 @@ bool Compile(const std::vector<shadercache::Source>& sources, const shadercache:
     const shadercache::Source& shader = sources.front();
     Includes includes(sources);
     Microsoft::WRL::ComPtr<ID3DBlob> code;
-    Microsoft::WRL::ComPtr<ID3DBlob> messages; // errors, or the warnings of a shader that compiles
+    Microsoft::WRL::ComPtr<ID3DBlob> messages;
     const HRESULT hr =
         D3DCompile(shader.text.data(), shader.text.size(), shader.path.c_str(), nullptr, &includes, request.entry.c_str(),
                    request.target.c_str(), request.flags, 0, &code, &messages);
@@ -108,7 +108,6 @@ bool Compile(const std::vector<shadercache::Source>& sources, const shadercache:
     }
     const auto* bytes = static_cast<const unsigned char*>(code->GetBufferPointer());
     out.bytecode.assign(bytes, bytes + code->GetBufferSize());
-    out.warnings = said;
     return true;
 }
 
@@ -123,6 +122,8 @@ bool CompileShader(const char* path, const char* entry, const char* target, Micr
     shadercache::Request request{entry, target, 0, compiler};
     request.flags =
         D3DCOMPILE_PACK_MATRIX_ROW_MAJOR | D3DCOMPILE_ENABLE_STRICTNESS; // docs/CONVENTIONS.md, as common.hlsli
+    // WHY: a shader that read a value of its own name before it was set gave a warning alone (X3206), and its vertices hung the GPU at the first frame
+    request.flags |= D3DCOMPILE_WARNINGS_ARE_ERRORS;
 #if defined(_DEBUG)
     request.flags |= D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
 #else
@@ -148,10 +149,6 @@ bool CompileShader(const char* path, const char* entry, const char* target, Micr
         {
             shadercache::Trim(kCacheFolder, kCacheMaxBytes);
         }
-    }
-    if (!compiled.warnings.empty())
-    {
-        DL_LOG_WARN(logModule, "shader %s (%s) in %s:\n%s", entry, target, path, compiled.warnings.c_str());
     }
     if (FAILED(D3DCreateBlob(compiled.bytecode.size(), &out)))
     {

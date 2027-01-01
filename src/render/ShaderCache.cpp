@@ -16,10 +16,10 @@ namespace
 namespace fs = std::filesystem;
 
 // "DLSH", then the version of the format: another version reads as a damaged entry
-constexpr char kMark[8] = {'D', 'L', 'S', 'H', '0', '0', '0', '1'};
+constexpr char kMark[8] = {'D', 'L', 'S', 'H', '0', '0', '0', '2'};
 
-// The bytes before the warnings: the mark, the key, the checksum, then the sizes of the warnings and of the bytecode.
-constexpr std::size_t kHeaderBytes = sizeof(kMark) + 2 * sizeof(std::uint64_t) + 2 * sizeof(std::uint32_t);
+// The bytes before the bytecode: the mark, the key, the checksum, then the size of the bytecode.
+constexpr std::size_t kHeaderBytes = sizeof(kMark) + 2 * sizeof(std::uint64_t) + sizeof(std::uint32_t);
 
 // FNV-1a, 64 bits: each byte is mixed in by an XOR and a multiplication by a prime. WHY no stronger hash: nobody forges
 // a shader here, and with a few hundred entries the chance of two keys meeting by accident is about 1 in 10^14.
@@ -137,24 +137,20 @@ std::uint64_t CacheKey(const std::vector<Source>& sources, const Request& reques
 
 std::vector<unsigned char> Pack(std::uint64_t key, const Entry& entry)
 {
-    const std::uint32_t sizes[2] = {static_cast<std::uint32_t>(entry.warnings.size()),
-                                    static_cast<std::uint32_t>(entry.bytecode.size())};
-    std::uint64_t checksum = Mix(kHashStart, sizes, sizeof(sizes));
-    checksum = Mix(checksum, entry.warnings.data(), entry.warnings.size());
-    checksum = Mix(checksum, entry.bytecode.data(), entry.bytecode.size());
+    const auto size = static_cast<std::uint32_t>(entry.bytecode.size());
+    const std::uint64_t checksum = Mix(Mix(kHashStart, &size, sizeof(size)), entry.bytecode.data(), entry.bytecode.size());
 
     std::vector<unsigned char> bytes;
-    bytes.reserve(kHeaderBytes + entry.warnings.size() + entry.bytecode.size());
-    const auto add = [&bytes](const void* data, std::size_t size)
+    bytes.reserve(kHeaderBytes + entry.bytecode.size());
+    const auto add = [&bytes](const void* data, std::size_t count)
     {
         const auto* from = static_cast<const unsigned char*>(data);
-        bytes.insert(bytes.end(), from, from + size);
+        bytes.insert(bytes.end(), from, from + count);
     };
     add(kMark, sizeof(kMark));
     add(&key, sizeof(key));
     add(&checksum, sizeof(checksum));
-    add(sizes, sizeof(sizes));
-    add(entry.warnings.data(), entry.warnings.size());
+    add(&size, sizeof(size));
     add(entry.bytecode.data(), entry.bytecode.size());
     return bytes;
 }
@@ -166,19 +162,16 @@ bool Unpack(const std::vector<unsigned char>& bytes, std::uint64_t key, Entry& o
         return false;
     }
     std::uint64_t kept[2] = {}; // the key and the checksum
-    std::uint32_t sizes[2] = {}; // the warnings and the bytecode
+    std::uint32_t size = 0;
     std::memcpy(kept, bytes.data() + sizeof(kMark), sizeof(kept));
-    std::memcpy(sizes, bytes.data() + sizeof(kMark) + sizeof(kept), sizeof(sizes));
-    const std::size_t hashedFrom = kHeaderBytes - sizeof(sizes);
-    if (kept[0] != key || bytes.size() - kHeaderBytes != std::uint64_t{sizes[0]} + sizes[1] ||
+    std::memcpy(&size, bytes.data() + sizeof(kMark) + sizeof(kept), sizeof(size));
+    const std::size_t hashedFrom = kHeaderBytes - sizeof(size);
+    if (kept[0] != key || bytes.size() - kHeaderBytes != size ||
         kept[1] != Mix(kHashStart, bytes.data() + hashedFrom, bytes.size() - hashedFrom))
     {
         return false;
     }
-    const unsigned char* warnings = bytes.data() + kHeaderBytes;
-    const unsigned char* bytecode = warnings + sizes[0];
-    out.warnings.assign(warnings, bytecode);
-    out.bytecode.assign(bytecode, bytecode + sizes[1]);
+    out.bytecode.assign(bytes.begin() + static_cast<std::ptrdiff_t>(kHeaderBytes), bytes.end());
     return true;
 }
 

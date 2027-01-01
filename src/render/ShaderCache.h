@@ -6,8 +6,8 @@
 // Sources:  ReadSources finds the includes by reading the text for #include lines, also those inside an #if that is off
 //           (one file too many only costs a needless compile). ShaderCompiler.cpp gives the compiler these texts and no
 //           others: what is compiled is what was hashed, also when a file is saved in between.
-// Entry:    FOLDER/KEY.shader: a mark with the version of the format, the key, a checksum, the warnings of the compiler
-//           and the bytecode. An entry that is cut short or damaged is a miss.
+// Entry:    FOLDER/KEY.shader: a mark with the version of the format, the key, a checksum and the bytecode.
+//           An entry that is cut short or damaged is a miss.
 // Plain C++ without Windows or Direct3D (tests/test_shadercache.cpp).
 #pragma once
 
@@ -37,7 +37,6 @@ struct Request
 struct Entry
 {
     std::vector<unsigned char> bytecode;
-    std::string warnings; ///< what the compiler said of a shader that compiled; said again at every hit
 };
 
 /// The path of a file that `from` includes as "name": beside `from`.
