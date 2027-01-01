@@ -461,17 +461,27 @@ inline bool InPanes(const Vec3& at, float radius)
 
 /// How much of the ring of the lantern (the glass, its bars and the low wall) is left out of the picture, 0 .. 1, for a follow camera at `eye` and a
 /// figure round `pivot`: all of it when the eye looks out at her from behind the glass, for then every part of it in the picture stands before
-/// the eye. 0 on the gallery's side, and when she is in the lamp room herself (docs/DESIGN.md 3.7).
+/// the eye. With her in the lamp room the eye looks in from over the gallery, and the near side of the ring goes (RingNear). 0 with both on one side (docs/DESIGN.md 3.7).
 inline float RingGone(const Vec3& pivot, const Vec3& eye)
 {
     constexpr float kOver = 0.35f; // UNITS: metres: from the glass inward it goes over this way
     const auto out = [](const Vec3& p) { return std::hypot(p.x - kLanternAt.x, p.z - kLanternAt.z) - 0.5f * kPaneAcross; };
-    if (out(pivot) < 0.0f || std::min(eye.y, pivot.y) < kPaneFoot - 1.2f || std::max(eye.y, pivot.y) > kPaneHead)
+    const float side = out(pivot) < 0.0f ? -1.0f : 1.0f;
+    if (std::min(eye.y, pivot.y) < kPaneFoot - 1.2f || std::max(eye.y, pivot.y) > kPaneHead)
     {
         return 0.0f;
     }
-    const float x = std::clamp(-out(eye) / kOver, 0.0f, 1.0f);
+    const float from = side < 0.0f ? -kOver : 0.0f; // out of the lamp room it is over as the eye comes to the glass: the near pane half gone was a grey sheet across the picture
+    const float x = std::clamp((-side * out(eye) - from) / kOver, 0.0f, 1.0f);
     return x * x * (3.0f - 2.0f * x);
+}
+
+inline constexpr float kRingAll = 100.0f;    ///< UNITS: metres: farther than any part of the ring is from the eye
+/// How near to the eye what goes of the ring is, level metres toward her: on the gallery all of it, with her in the lamp room what stands before her.
+inline float RingNear(const Vec3& pivot, const Vec3& eye)
+{
+    const bool within = std::hypot(pivot.x - kLanternAt.x, pivot.z - kLanternAt.z) < 0.5f * kPaneAcross;
+    return within ? std::hypot(pivot.x - eye.x, pivot.z - eye.z) : kRingAll;
 }
 inline constexpr float kPaneDoor = 1.14f;    ///< UNITS: metres: from the foot of the glass to the head of the two doors
 

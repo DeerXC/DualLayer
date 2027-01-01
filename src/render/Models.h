@@ -490,6 +490,8 @@ class Models
         float deep;       ///< outward: the low wall is thicker than the glass over it
         float low, high;  ///< the heights between which it is left out
         float share;      ///< how much, 0 .. 1
+        float way[2];     ///< from the camera to her (x, z), of length 1
+        float within;     ///< UNITS: metres: only what is nearer to the camera than this, along `way`
     };
     void SetRingGone(const SeeRing& ring)
     {

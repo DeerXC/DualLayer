@@ -54,12 +54,14 @@ float SeeSlim(float3 p, float3 a, float radius, float3 b, float share)
     return dot(off, off) < (radius + 0.01f) * (radius + 0.01f) ? share * (1.0f - SEE_LEFT) : 0.0f;
 }
 
-// The same for the ring the camera looks out through and what stands in it (the lantern of the lighthouse: Models::SeeRing): all of it goes.
-float SeeRing(float3 p, float4 ring, float4 up)
+// The same for the ring the camera looks out through and what stands in it (the lantern of the lighthouse: Models::SeeRing): all of it goes
+// that stands before the upright plane through her, for with her in the lamp room the far side of the ring is her view. `way`: the level
+// direction from the camera to her (x, z) and up to how many metres along it from the camera `from` the ring goes. WHY a plane: a distance cut the panes beside her along an arc.
+float SeeRing(float3 p, float3 from, float4 ring, float4 up, float4 way)
 {
     const float x = p.x - ring.x;
     const float z = p.z - ring.y;
-    return sqrt(x * x + z * z) < ring.z + ring.w && p.y > up.x && p.y < up.y ? up.z : 0.0f;
+    return sqrt(x * x + z * z) < ring.z + ring.w && p.y > up.x && p.y < up.y && (p.x - from.x) * way.x + (p.z - from.z) * way.y < way.z ? up.z : 0.0f;
 }
 
 // How many of a pixel's `samples` a thing is drawn in of which `share` is left. WHY whole samples and no noise: every pixel then has the same

@@ -909,6 +909,11 @@ void TestSeeThrough()
     { return SeeSlim(float3(x, y, z), float3(0.0f, 0.0f, -1.5f), 0.1f, float3(0.0f, 3.0f, -1.5f), 1.0f); };
     CHECK(Near(slim(0.1f, 0.0f, -1.5f), 1.0f - SEE_LEFT, 1.0e-4f) && Near(slim(0.0f, 3.0f, -1.4f), 1.0f - SEE_LEFT, 1.0e-4f));
     CHECK(slim(0.2f, 1.0f, -1.5f) == 0.0f && slim(0.0f, 3.2f, -1.5f) == 0.0f);
+    // the lantern round her (the middle at the origin): the side between the eye and her goes, the far side is her view; with the whole ring before her all of it goes
+    const auto ring = [](float x, float z, float metres)
+    { return SeeRing(float3(x, 1.0f, z), float3(0.0f, 1.9f, -3.0f), float4(0.0f, 0.0f, 2.0f, 0.3f), float4(0.0f, 3.0f, 1.0f, 0.0f), float4(0.0f, 1.0f, metres, 0.0f)); };
+    CHECK(ring(0.0f, -2.0f, 3.5f) == 1.0f && ring(1.9f, 0.3f, 3.5f) == 1.0f && ring(0.0f, 2.0f, 3.5f) == 0.0f && ring(1.0f, 1.7f, 3.5f) == 0.0f);
+    CHECK(ring(0.0f, 2.0f, 100.0f) == 1.0f && ring(0.0f, 2.5f, 100.0f) == 0.0f);
     // the wall of a lane, along the line from the eye to her and 0.35 m beside it, stays whole
     for (int k = 0; k <= 20; ++k)
     {

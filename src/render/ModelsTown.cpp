@@ -169,6 +169,7 @@ void Models::WriteSlim(ID3D11DeviceContext* context)
     {
         constants.ring = XMFLOAT4(m_ring.middle[0], m_ring.middle[1], m_ring.radius, m_ring.deep);
         constants.ringUp = XMFLOAT4(m_ring.low, m_ring.high, m_ring.share, 0.0f);
+        constants.ringWay = XMFLOAT4(m_ring.way[0], m_ring.way[1], m_ring.within, 0.0f);
     }
     D3D11_MAPPED_SUBRESOURCE mapped{};
     if (SUCCEEDED(context->Map(m_slimBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))

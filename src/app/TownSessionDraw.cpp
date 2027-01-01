@@ -232,7 +232,10 @@ void TownSession::BuildDrawTable(const Frame& frame)
     m_gpu.PlacePlayerSkin(feet, m_avatarYaw, skinShown); // the body's place and heading are the model's world matrix
     m_gpu.models.SetFocus(FocusNow(people));
     m_gpu.models.SetSeenThrough(frame.orbit && !m_shot.Active());
-    m_gpu.models.SetRingGone({{town::kLanternAt.x, town::kLanternAt.z}, 0.5f * town::kPaneAcross, 0.32f, town::kPaneFoot - 1.10f, town::kPaneHead, m_ringGone * (1.0f - AtEye())});
+    // with her in the lamp room the low wall stays: cut by a plane it stood there as a stump, and the camera looks over it;
+    // a centimetre over its top, for at the height of the top the rounding took half of its pixels
+    const float ringFoot = m_ringNear < town::kRingAll ? town::kPaneFoot + 0.01f : town::kPaneFoot - 1.10f;
+    m_gpu.models.SetRingGone({{town::kLanternAt.x, town::kLanternAt.z}, 0.5f * town::kPaneAcross, 0.32f, ringFoot, town::kPaneHead, m_ringGone * (1.0f - AtEye()), {std::sin(m_camera.Yaw()), std::cos(m_camera.Yaw())}, m_ringNear});
     if (m_traceOut != nullptr && skinShown)
     {
         m_gpu.TracePlayer(m_traceOut, m_run.Frame(), feet, m_avatarYaw, m_player.WalkSpeedNow());

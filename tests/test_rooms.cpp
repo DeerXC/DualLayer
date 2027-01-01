@@ -241,7 +241,12 @@ void TestGallery(const town::Moments& m, int state)
     const Vec3 her{town::kLanternAt.x + 3.1f, kFeet + kPivot, town::kLanternAt.z};
     CHECK(town::RingGone(her, {her.x - 3.0f, her.y, her.z}) == 1.0f);                          // from beside the lens the ring is left out
     CHECK(town::RingGone(her, {her.x + 1.0f, her.y, her.z}) == 0.0f);                          // from over the rail it stands
-    CHECK(town::RingGone({her.x - 2.0f, her.y, her.z}, {her.x - 3.0f, her.y, her.z}) == 0.0f); // and when she is in the lamp room
+    CHECK(town::RingGone({her.x - 2.0f, her.y, her.z}, {her.x - 3.0f, her.y, her.z}) == 0.0f); // both in the lamp room
+    const Vec3 within{her.x - 1.5f, her.y, her.z};
+    CHECK(town::RingGone(within, {her.x + 0.3f, her.y, her.z}) == 1.0f);                       // she in the lamp room and the eye over the gallery: the side between them goes
+    CHECK(town::RingGone(within, {town::kLanternAt.x + 0.5f * town::kPaneAcross + 0.01f, her.y, her.z}) == 1.0f); // ... as soon as the eye is at the glass
+    CHECK(town::RingNear(within, {her.x + 0.3f, her.y, her.z}) < 1.9f);                        // ... and no more than that
+    CHECK(town::RingNear(her, {her.x - 3.0f, her.y, her.z}) > 10.0f);
 }
 
 /// Every place of a room is in it, whatever hangs over that place, and the camera asks one room for all of them.

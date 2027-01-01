@@ -802,6 +802,7 @@ void TownSession::PlaceEye(const Frame& frame)
         m_away = std::sqrt((at.x - pivot.x) * (at.x - pivot.x) + (at.y - pivot.y) * (at.y - pivot.y) + (at.z - pivot.z) * (at.z - pivot.z));
         m_camera.SetPose(at, yaw, viewPitch);
         m_ringGone = town::RingGone(pivot, at);
+        m_ringNear = town::RingNear(pivot, at);
     }
     else
     {
