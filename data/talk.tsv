@@ -55,13 +55,13 @@ storm.noon	kochi	noon	first !flag:aerial	set:secret_told	kochi	surprise	ナギ�
 storm.noon					nagi		私が帰ったこと、ソラには内緒にしてて
 storm.noon					kochi	smile	……わかった。ソラには言わないよ
 storm.noon					nagi		コチさん。……今夜、嵐が来る
-storm.noon					kochi	smile	この空でか？　予報じゃ、真夜中だ。……祭りは、とっくに終わってる
+storm.noon					kochi	smile	この空でか？　……無線も、何も言ってこんよ
 storm.noon					nagi	sorrow	……本当なのに
 storm.dusk	kochi	evening	first !flag:aerial	set:secret_told	kochi	surprise	ナギ！？
 storm.dusk					nagi		私が帰ったこと、ソラには内緒にしてて
 storm.dusk					kochi	smile	……わかった。ソラには言わないよ
 storm.dusk					nagi		コチさん。……今夜、嵐が来る
-storm.dusk					kochi	smile	この空でか？　予報じゃ、真夜中だ。……祭りは、とっくに終わってる
+storm.dusk					kochi	smile	嵐？　……本土からは、何も言ってこん。雑音ばかりだ
 storm.dusk					nagi	sorrow	……本当なのに
 # in the night, before what he tells of his search
 night.teru	teru	night	!talked:noon !talked:evening !talked:night !flag:teru_light	learn:teru_studio	teru	surprise	ナギ！？　……無事だったか
