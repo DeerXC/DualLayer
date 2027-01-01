@@ -184,6 +184,7 @@ class Shared:
     doors: list = None       # the doors of the houses (houses.windows): (x, y, the way out) of each, kept clear by the grass
     marks: list = None       # the named things made (Mesh.mark): what tools/map/moved.py compares between two builds
     hangs: list = None       # the triangles of `objects` that move in the wind (Mesh.hung)
+    rounds: list = None      # and those of what is round (Mesh.rounded)
 
 
 def shared(t, blds):
@@ -345,5 +346,5 @@ def objects(t, blds, sh, art=None):
     sh.homeless += none + bare
     sh.doors = m.doors
     sh.marks = m.marks + [(p.kind, p.key, p.x, p.y, p.z) for p in t['plants']]
-    sh.hangs = m.hangs
+    sh.hangs, sh.rounds = m.hangs, m.rounds
     return m.arrays()

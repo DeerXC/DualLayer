@@ -27,6 +27,7 @@ class Mesh:
         self.marks = []             # (kind, key, x, y, z) of the things that have a name of their own (a tree, a prop): what tools/map/moved.py compares between two builds
         self.doors = []             # (x, y, nx, ny): the middle of the foot of each door of a house and the way out of it
         self.hangs = []             # (triangle, kind, way, metres (3)): the triangles that hang in the wind, in rising order (hung)
+        self.rounds = []            # the triangles of what is round, in rising order (rounded)
 
     def mark(self, kind, key, x, y, z):
         """Notes that the thing `key` of `kind` was made at (x, y, z). It draws nothing."""
@@ -99,6 +100,14 @@ class Mesh:
             way += 2.0 * math.pi * (int(math.floor(3.7 * x) * 5 + math.floor(3.7 * y) * 11) % 16)       # whole turns: a number of its own, by which neighbours do not swing together
         for i in range(first, len(self.V)):
             self.hangs.append((i, kind, way, tuple(max(float(free(p)), 0.0) for p in self.V[i])))
+
+    @contextmanager
+    def rounded(self):
+        """What is emitted inside the block is a turned thing or a ball: the town draws it with normals that go round (town/__init__.py round_art), for a polygon of the town has one normal and
+        an apple of them was a cut stone."""
+        first = len(self.V)
+        yield self
+        self.rounds.extend(range(first, len(self.V)))
 
     def tri(self, a, b, c, col, e=0.0, k=0.5, spec=0.0):
         solid = self.solid and e <= 0.05

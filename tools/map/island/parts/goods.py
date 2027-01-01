@@ -77,26 +77,28 @@ class At:
     def lathe(self, role, u, v, profile, col, n=10):
         """A turned thing about the upright at (u, v): `profile` its (radius, height) from the foot up."""
         ring = [(math.cos(2 * math.pi * k / n), math.sin(2 * math.pi * k / n)) for k in range(n + 1)]
-        for (r0, w0), (r1, w1) in zip(profile, profile[1:]):
-            for (c0, s0), (c1, s1) in zip(ring, ring[1:]):
-                a, b, c, d = (u + r0 * c0, v + r0 * s0, w0), (u + r0 * c1, v + r0 * s1, w0), (u + r1 * c1, v + r1 * s1, w1), (u + r1 * c0, v + r1 * s0, w1)
-                if r1 < 1e-6:
-                    self.tri(role, a, b, c, col)
-                elif r0 < 1e-6:
-                    self.tri(role, a, c, d, col)
-                else:
-                    self.quad(role, a, b, c, d, col)
+        with self.mesh.rounded():
+            for (r0, w0), (r1, w1) in zip(profile, profile[1:]):
+                for (c0, s0), (c1, s1) in zip(ring, ring[1:]):
+                    a, b, c, d = (u + r0 * c0, v + r0 * s0, w0), (u + r0 * c1, v + r0 * s1, w0), (u + r1 * c1, v + r1 * s1, w1), (u + r1 * c0, v + r1 * s0, w1)
+                    if r1 < 1e-6:
+                        self.tri(role, a, b, c, col)
+                    elif r0 < 1e-6:
+                        self.tri(role, a, c, d, col)
+                    else:
+                        self.quad(role, a, b, c, d, col)
 
-    def ball(self, role, u, v, w, size, col, n=8, turn=0.0):
-        """The upper part of an egg of half sizes `size` about (u, v, w), which lies in a heap: its underside is not seen and not made."""
+    def ball(self, role, u, v, w, size, col, n=9, turn=0.0, fine=False):
+        """The upper part of an egg of half sizes `size` about (u, v, w), which lies in a heap: its underside is not seen and not made. `fine`: a row more, for one on top of the heap."""
         c, s = math.cos(turn), math.sin(turn)
         rows = [[(u + size[0] * ch * math.cos(a) * c - size[1] * ch * math.sin(a) * s, v + size[0] * ch * math.cos(a) * s + size[1] * ch * math.sin(a) * c, w + size[2] * sh)
-                 for a in (2 * math.pi * k / n for k in range(n + 1))] for ch, sh in ((math.cos(e), math.sin(e)) for e in (-0.5, 0.1, 0.65))]
-        for low, high in zip(rows, rows[1:]):
+                 for a in (2 * math.pi * k / n for k in range(n + 1))] for ch, sh in ((math.cos(e), math.sin(e)) for e in ((-0.5, 0.05, 0.55, 1.05) if fine else (-0.5, 0.1, 0.65)))]
+        with self.mesh.rounded():
+            for low, high in zip(rows, rows[1:]):
+                for k in range(n):
+                    self.quad(role, low[k], low[k + 1], high[k + 1], high[k], col)
             for k in range(n):
-                self.quad(role, low[k], low[k + 1], high[k + 1], high[k], col)
-        for k in range(n):
-            self.tri(role, rows[-1][k], rows[-1][k + 1], (u, v, w + size[2]), col)
+                self.tri(role, rows[-1][k], rows[-1][k + 1], (u, v, w + size[2]), col)
 
 
 # ---------------------------------------------------------------------------------------------------- what the goods lie in
@@ -145,7 +147,7 @@ def sack(at, r, high, fill, role='flower'):
 # ---------------------------------------------------------------------------------------------------- the goods
 
 def heap(at, wide, deep, w, r, colours, rng, leaves=0.0, layers=2, long=1.0):
-    """Fruit heaped on a bed `wide` by `deep` at height w: rows set close, each layer on the gaps of the one under it; `long`: a lemon is longer than wide."""
+    """Fruit heaped on a bed `wide` by `deep` at height w: rows set close, each layer on the gaps of the one under it, the top one of more sides; `long`: a lemon is longer than wide."""
     for layer in range(layers):
         au, av = 0.5 * wide - r * (1.0 + 1.1 * layer), 0.5 * deep - r * (1.0 + 1.1 * layer)
         nu, nv = max(1, int(round(2 * au / (1.9 * r * long)))) if au > 0 else 0, max(1, int(round(2 * av / (1.9 * r)))) if av > 0 else 0
@@ -154,7 +156,7 @@ def heap(at, wide, deep, w, r, colours, rng, leaves=0.0, layers=2, long=1.0):
                 u, v = -au + 2 * au * i / nu + rng.uniform(-0.12, 0.12) * r, -av + 2 * av * j / nv + rng.uniform(-0.12, 0.12) * r
                 size = r * rng.uniform(0.92, 1.08)
                 top = w + 0.6 * r + 0.85 * r * layer
-                at.ball('flower', u, v, top, (size * long, size, size * 0.95), shade(colours[rng.integers(len(colours))], rng), n=7, turn=rng.uniform(0, 3) if long > 1 else 0.0)
+                at.ball('flower', u, v, top, (size * long, size, size * 0.95), shade(colours[rng.integers(len(colours))], rng), n=10 if layer == layers - 1 else 7, turn=rng.uniform(0, 3) if long > 1 else 0.0, fine=layer == layers - 1)
                 if rng.random() < leaves:
                     a, z = rng.uniform(0, 2 * math.pi), top + 0.92 * r
                     d, e = (1.5 * r * math.cos(a), 1.5 * r * math.sin(a)), (-0.45 * r * math.sin(a), 0.45 * r * math.cos(a))

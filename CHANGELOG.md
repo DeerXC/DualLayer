@@ -1159,6 +1159,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - A shader with a warning does not compile, as one that read its own variable had hung the GPU (2027-01-01, ARCHITECTURE, The cache of shaders).
 - A pose, a cloth, an object or a picture that is no number is not drawn, and the log says so (2027-01-01, ARCHITECTURE, Device recovery).
 - The log of a lost device says what the last frame was and how much video memory was in use (2027-01-01, ARCHITECTURE, Device recovery).
+- Fruit, jugs and baskets are drawn round, no longer as cut stones (2027-01-01, DESIGN 6.5).
 - In the lamp room the camera looks past the near side of the lantern, and the far side stays (2027-01-01, DESIGN 3.7).
 - A wall of masonry under the keeper's timber stair, where the cut ground showed (2027-01-01, `tools/map/island/land.py` CUT_WALL).
 - The nets of the net loft are nets of cords, no longer sheets (2027-01-01, `art/harbour/loft.py`).

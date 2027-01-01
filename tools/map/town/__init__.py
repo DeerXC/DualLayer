@@ -143,6 +143,31 @@ def ferry_art():
 HALF, UP, DOWN = dlt.EVENING | dlt.FESTIVAL | dlt.SAIL_HALF, dlt.FESTIVAL | dlt.SAIL_UP, dlt.INTACT | dlt.SAIL_DOWN      # the looks of the sail, each in the states that show it (src/scene/SceneData.h SailIn)
 
 
+ROUND = dict(crease=50.0, under=0.45, step=0.02)      # what is round (Mesh.rounded): an edge of more than `crease` degrees stays one; the share of the sky that a side looking down sees; the step of its colours
+
+
+def round_of(hangs, rounds, role):
+    """Which triangles of a mesh are drawn by round_art: those of what is round, but what moves in the wind or shines by itself is a polygon of the town."""
+    own = np.zeros(len(role), bool)
+    own[rounds] = True
+    own[[i for i, *_rest in hangs]] = False
+    return own & ~np.isin(role, FLAT)
+
+
+def round_art(name, V, C, role, states):
+    """What is round among the things of the town (fruit, jugs, baskets, barrels) as a piece of art on the ramp of shades: a polygon has one normal, and an apple of them was a cut stone. The shade
+    of a side comes from the way it looks: down and aside lies the next one of the heap. Rejected: finer polygons, because their edges still show from near and a crate of apples costs four times as many."""
+    tris = np.asarray(V, float)
+    normals = shade.smooth_normals(tris, ROUND["crease"])
+    sky = ROUND["under"] + (1.0 - ROUND["under"]) * T.smooth(-0.4, 0.7, normals[..., 2])
+    colour, meshes = np.rint(np.asarray(C) / ROUND["step"]).astype(int), []
+    for (kind, *rgb) in np.unique(np.column_stack([role, colour]), axis=0):
+        one = (role == kind) & (colour == rgb).all(1)
+        meshes.append(on_the_ramp(tris[one], normals[one], sky[one], tuple(c * ROUND["step"] for c in rgb), int(kind), states=states))
+    print("%s: %d triangles, %d meshes" % (name, len(tris), len(meshes)))
+    return (name, meshes, RAMP_MAP)
+
+
 STILL = (0.0,) * 5                                  # of the everyday swell nothing: people stand and sit on the stage and in the boats of its public
 
 
@@ -215,10 +240,11 @@ def of_the_stage(out, mats, put):
 def of_the_night(out, mats, t, by_moment):
     """The flames of the church's candles and what the people of the shelter brought, the line of the water on the studio's wall, in the storm night, and the stage, whole before the storm and broken after it, the lintel of the stall stair and its prop before it; and what depends on whether the aerial was mended (docs/DESIGN.md 8.8): the boats of the harbour, there before the storm and in the night of a mended aerial, some of
     them nearer the quay in that night, and the wreck of the night of a broken one; and `by_moment`, the keeper's bench, which the storm moves (world.Shared). The game stores each once and draws it by its mask (src/scene/TownBake.h Bake)."""
-    def put(m, states, solid_kind=dlt.OVERLAY, drawn_kind=dlt.OVERLAY, aboard=dlt.ABOARD_NONE):
-        """Adds a mesh in `states` (a mask, or one for each triangle), what it says is solid as `solid_kind`; `aboard`: what hangs in it rides on that boat (dlt.ABOARD_); which of its triangles were added."""
+    def put(m, states, solid_kind=dlt.OVERLAY, drawn_kind=dlt.OVERLAY, aboard=dlt.ABOARD_NONE, but=None):
+        """Adds a mesh in `states` (a mask, or one for each triangle), what it says is solid as `solid_kind`; `aboard`: what hangs in it rides on that boat (dlt.ABOARD_); `but`: its triangles that are drawn elsewhere; which of its triangles were added."""
         V, C, _e, _k, _s, role, solid = m.arrays()
         kept = np.linalg.norm(np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]), axis=1) > 1e-9   # a hull has triangles of no area at its bow
+        kept = kept if but is None else kept & ~but
         kinds = np.select([solid == M.COLLIDER, solid == 1], [dlt.COLLIDER, solid_kind], drawn_kind).astype(np.uint8)
         tris = to_game(V[kept])
         shell = kinds[kept] == dlt.SHELL
@@ -240,7 +266,7 @@ def of_the_night(out, mats, t, by_moment):
         harbour.sea_gate_at(m, up)
         put(m, states)
     for moment, m in by_moment.items():
-        put(m, states_of(moment), dlt.SOLID)
+        put(m, states_of(moment), dlt.SOLID, but=round_of(m.hangs, m.rounds, m.arrays()[5]))
 
     def afloat(make, states, x, y, share, rope=(0.0,) * 4, **how):
         """What `make` builds as a run of polygons of its own, which rides the water as one body with its middle at (x, y); `rope`: x, y of its end on the stone and of its end on that body."""
@@ -369,6 +395,8 @@ def make_town(record=None):
     V = to_game(V).astype(np.float32)
     n = np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0])
     keep = np.linalg.norm(n, axis=1) > 1e-9
+    turned = round_of(sh.hangs, sh.rounds, orole)                          # drawn by round_art
+    keep[n_ground:n_ground + len(ov)] &= ~turned
     V, ids, kinds, n, is_rock = V[keep], ids[keep], kinds[keep], n[keep], is_rock[keep]
     flip = np.isin(kinds, (dlt.TERRAIN, dlt.WATER)) & (n[:, 1] < 0)        # the ground and the water are drawn from above: their front faces up
     V[flip] = V[flip][:, [0, 2, 1]]
@@ -391,7 +419,12 @@ def make_town(record=None):
     out.yaw, out.pitch = first_frame()
     out.plan = plan_of(t, V, kinds, is_rock)
     out.rules = rules.cooked()                                         # the rules of the day (docs/DESIGN.md 3.14), read by src/scene/Ledger.h
-    art_of(out, mats, [rock_art(rock, t["Hc"]), sculpted_art(skin), stone_art('island stairs', *stairs), stone_art('island quay', *quay[:5]), stone_art('lighthouse stair', *light), tower_art(), stone_art('sea gate', *sea_gate), *(stone_art('sea gate raised %.1f' % up, *seagate.moving_of(up), states) for up, states in gate_places()), *ferry_art()])
+    rounds = [round_art('round things', ov[turned], oc[turned], orole[turned], dlt.ALL_STATES)]
+    for moment, m in sh.by_moment.items():
+        V, C, _e, _k, _s, role, _solid = m.arrays()
+        own = round_of(m.hangs, m.rounds, role)
+        rounds.append(round_art('round things ' + moment, V[own], C[own], role[own], states_of(moment)))
+    art_of(out, mats, [*rounds, rock_art(rock, t["Hc"]), sculpted_art(skin), stone_art('island stairs', *stairs), stone_art('island quay', *quay[:5]), stone_art('lighthouse stair', *light), tower_art(), stone_art('sea gate', *sea_gate), *(stone_art('sea gate raised %.1f' % up, *seagate.moving_of(up), states) for up, states in gate_places()), *ferry_art()])
     of_the_night(out, mats, t, sh.by_moment)
     ferries(out, mats)                                                 # after the plan: the map on paper is the island's, without a ship
     plants_of(out, mats, t["plants"] + planting.herbs(t["Hc"], sh.herbs) + planting.flowers(art_marks()) + planting.borders(t, blds) + planting.falls(t) + planting.ledges(t))
