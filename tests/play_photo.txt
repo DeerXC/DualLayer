@@ -11,8 +11,8 @@
 900 report raised
 905 tap MOUSELEFT
 915 up MOUSERIGHT
-1050 report noon
-1060 down TAB
-1130 up TAB
-1280 report night
-1290 close
+1120 report noon
+1130 down TAB
+1200 up TAB
+1350 report night
+1360 close
