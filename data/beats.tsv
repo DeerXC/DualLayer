@@ -37,7 +37,7 @@ opening	2		shot	suzu_calls
 opening	2		line		suzu	surprise	ナギ！？帰ってたの？
 opening	2	time:1.5	prompt	use			TALK
 opening	2	key:use	shot	suzu_waits			
-opening	2		line		suzu	smile	ソラちゃん、昼の船を、灯台で待ってたよ
+opening	2		line		suzu	smile	ソラちゃん、今年も灯台で船を見てたよ
 opening	2	time:4.8	line		nagi		……うん
 opening	2	time:2.2	line		suzu		……あとで聴きに来てよね
 opening	2	time:3.5	fade_out	0.4			
@@ -189,7 +189,7 @@ finale	3	time:2	shot	dark_sora
 finale	3	time:0.5	line		sora	sorrow	おねえちゃんに、おまつり見せたかったの
 finale	3	time:4.8	line		sora	sorrow	……ママにも、会いたかった
 # how she came in, and why nobody heard of her that night. Drafts (2026-12-27)
-finale	3	time:3.6	line		sora		かぎ、ずっと持ってたの。……ないしょで
+finale	3	time:3.6	line		sora		かぎ、ずっと持ってたの。ごめんなさい
 finale	3	time:4.8	line		sora	sorrow	写真を見てたら、ねむっちゃった
 finale	3	time:3.6	shot	dark_photo			
 finale	3	time:0.5	line				夕凪の空を照らす
@@ -200,7 +200,7 @@ finale	4	time:3	shot	dark_both
 finale	4	time:0.5	line		nagi	sorrow	ひとりにして、ごめん
 finale	4	time:3.5	shot	dark_nagi			
 # what the night of before did to this room, as much of it as is said (DESIGN 8.11)
-finale	4	time:0.5	line		nagi	sorrow	この部屋にも、夜には海が来る
+finale	4	time:0.5	line		nagi	sorrow	ここは危ないの。海が来るから
 finale	4	time:3.8	line		nagi	smile	……今夜は一緒に、灯台で見よう
 finale	4	time:4	fade_out	1			
 finale	4	time:1.2	props	scene=ending			
@@ -324,7 +324,7 @@ remembered_dark	11	time:0.8	line		nagi		写真の中は、まだ昼だった。�
 first_return	11	seen	shot	church_light			
 
 # The shutter pressed beside the view of a photo: the game answers, and says what is asked (a draft)
-missed	10		line		nagi		……ずれてる。写真と景色を、重ねないと
+missed	10		line		nagi		ずれてる。写真と景色を重ねないと
 
 # The results in the night, each `<flag>_saved` or a try in vain. A row with `seen` waits until its shot can be seen from where she stands: her view
 # turns to it, and only then the rows after it go on, their seconds counted from the moment the view is there. Each such part stands alone and may be a
@@ -343,8 +343,8 @@ aerial_saved	12	seen	shot	boats_night
 # drafts (2026-12-25, 2026-12-27)
 # and those who were in them: a name crossed off the list has a face
 aerial_saved	12	seen	shot	crew_night			
-aerial_saved	12	time:0.4	line		aji	smile	無線が、帰れって言ってな。……命拾いしたよ
-aerial_saved	12	time:5.3	line		aji	sorrow	昼に市場の広間で練習してた、スズちゃんの歌が……途中で、切れてな
+aerial_saved	12	time:0.4	line		aji	smile	無線で呼び戻されたんだ。いやあ、命拾いした
+aerial_saved	12	time:5.3	line		aji	sorrow	けど、スズちゃんの歌が途中で切れたんだ。昼は市場の広間で、あんなに楽しそうに歌ってたのに
 aerial_saved	12		learn	suzu_heard			
 
 # The tries that do not help (DESIGN 8.8): the bunting let go of, which somebody ties to the pole again, and tied elsewhere in the evening,
@@ -373,22 +373,22 @@ sea_watch_saved	12	seen	shot	church_night
 # the stair stands, and the man who propped it is seen among the living; drafts (2026-12-27). What he says when asked stays in data/talk.tsv saved.gou
 stair_saved	12	seen	shot	stair_night			
 stair_saved	12	seen	shot	gou_night			
-stair_saved	12	time:0.4	line		gou	smile	三人とも、上がってきたよ。……石にして、よかった
-stair_saved	12	time:6	line		gou	sorrow	……小さい足音だけ、来なかった
+stair_saved	12	time:0.4	line		gou	smile	三人とも上がってきたよ。石にしといてよかった
+stair_saved	12	time:6	line		gou	sorrow	……ソラちゃんは、見てないんだ
 # the favours: one line each, or the picture says nothing, and who is safe by it (drafts, 2026-12-27)
 awning_saved	12	seen	shot	awning_night			
 awning_saved	12	seen	shot	hira_night			
-awning_saved	12	time:0.4	line		hira	smile	窓は、割れなかった。……日よけのおかげだ
+awning_saved	12	time:0.4	line		hira	smile	日よけ、飛ばなかったよ。窓も無事だ
 candles_saved	12	seen	shot	candles_night			
 candles_saved	12	seen	shot	haze_night			
-candles_saved	12	time:0.4	line		haze	smile	灯りが見えたのさ。……この足でも、迷わなかったよ
+candles_saved	12	time:0.4	line		haze	smile	灯りがついてて助かったよ
 teru_light_saved	12	seen	shot	teru_night			
-teru_light_saved	12	time:0.4	line		teru	sorrow	ソラ……！　この灯りが、見えるか
+teru_light_saved	12	time:0.4	line		teru	sorrow	ソラ！　この灯りが見えるか！
 
 # The studio's door in the evening before the three threads are done: the right door, too early. Draft (2026-12-25)
-studio_shut	13		line		nagi	sorrow	……鍵が、かかってる。今は、みんなが先
+studio_shut	13		line		nagi	sorrow	鍵がかかってる。……先に、みんなを
 # the same door at noon, once it is time: the evening's is meant
-studio_noon	13		line		nagi		……ここじゃない。夕方の、あの扉だ
+studio_noon	13		line		nagi		今はいない。来るのは夕方だ
 # the bunting is on the aerial again, or in her hands: the boats would be lost again
 studio_line	13		line		nagi	sorrow	……待って。まだ、船が
 # what she changed last has not been seen in the night yet
@@ -397,16 +397,16 @@ studio_faces	13		line		nagi		……その前に、みんなの顔を見ておこ
 # In passing: what data/passing.tsv has said on the ways that are walked again and again (docs/DESIGN.md 10.1). At most 6 s each. Drafts (2026-12-25)
 pass_lamp	14		shot	lantern_out			
 pass_lamp	14		line		nagi		このランプ、出しっぱなしだ
-pass_pole	14		line		nagi		祭りの旗だ。……こんなに、ちぎれて
+pass_pole	14		line		nagi		祭りの旗……ぼろぼろだ
 pass_names	14		line		nagi	sorrow	スズまで……
-pass_mum	14		line		nagi		母さんだ。……雨でも、消えてない
+pass_mum	14		line		nagi		母さんの絵だ。雨でも消えてない
 pass_no_boats	14		shot	harbour_again			
 pass_no_boats	14	time:2.6	shot	radio_window			
 pass_boats	14		shot	harbour_again			
-pass_teru	14		line		teru	sorrow	ソラー！　……返事をしてくれ
-pass_stair	14		line		nagi		ここで、みんな……。今度は、落ちない
-pass_bench_noon	14		line		nagi		父さんのベンチ。昔は、足が着かなかった
-pass_bench	14		line		nagi	sorrow	父さんのベンチ……ここまで、飛ばされて
+pass_teru	14		line		teru	sorrow	ソラー！　返事をしろ！
+pass_stair	14		line		nagi		今度は、落ちなかった
+pass_bench_noon	14		line		nagi		父さんのベンチ。昔は足が届かなかったな
+pass_bench	14		line		nagi	sorrow	父さんのベンチ、こんなところまで飛ばされてる
 pass_tobi	14		line		tobi		いち、に、さん、し……
 pass_tobi	14	time:2.4	sound	thunder			
-pass_tobi	14	time:1	line		tobi		鳴った！　さっきより、遠いよ
+pass_tobi	14	time:1	line		tobi		鳴った！　さっきより遠い！

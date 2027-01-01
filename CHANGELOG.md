@@ -1155,6 +1155,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The island has twenty-four people, all named, and who lived through the first night has a reason; the stair falls by the rain (2027-01-01, DESIGN 1.2, 1.3, 1.5, 1.6).
 - Kochi no longer speaks of a forecast that he cannot have heard, and Suzu says where Sora waited (2027-01-01, `data/talk.tsv`, `data/beats.tsv`).
 - Aji and Buri no longer stand ashore under no name while they are at sea or asleep: two figures, their rounds and lines are gone (2027-01-01, DESIGN 6.5, 9).
+- The lines of the islanders are spoken more plainly, with fewer pauses, and none knows of Nagi's coming (2027-01-01, DESIGN 3.11).
 
 ## m1-models (done, 2026-11-17)
 

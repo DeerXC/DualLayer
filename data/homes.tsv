@@ -10,24 +10,24 @@
 
 # shared by all the houses, captions in the third column: nobody in, at noon and in the evening; no answer, in the storm night;
 # a lit house whose people are still out, in the storm night
-none.noon		……留守みたいだ。みんな、支度に出てるんだ	
-none.evening		……留守みたいだ。今夜は、島じゅうが外にいる	
-none.night		……誰も出ない。雨の音だけだ	
-none.saved		灯りはついてる。……まだ、外にいるんだ	
+none.noon		留守だ。支度に出てるのかな	
+none.evening		留守だ。もう出かけたあとか	
+none.night		……誰も出ない	
+none.saved		灯りはついてるのに、留守だ	
 
 # the fishing boats
-aji	sawa	sawa: アジなら港だ。……弁当、ふたつとも持ってった	
+aji	sawa	sawa: アジなら港だよ。俺の弁当まで持ってった	
 buri		寝てるよ！　今夜は漁なんだ。昼は寝かせてくれ	
 masu		集金かい？　船の月賦なら、祭りのあとにしてよ	
 # the quay
 hamo	kisu		帯がほどけないのよ。……イサ、笑ってないで！
-sayo	ayu	ayu: おばあちゃんなら市場だよ。あたし、留守番	ayu: おばあちゃんは教会。……りんご、むいとくの
-tobi		合言葉は？　……ぶぶー！　はずれ。もう一回！	合言葉は？　……あ、しーっ。もう寝てるんだった
+sayo	ayu	ayu: おばあちゃんなら市場だよ。あたし、留守番	ayu: おばあちゃんは教会！　りんご、すっておくの
+tobi		合言葉は？　……ぶぶー！　はずれ。もう一回！	合言葉は？　……あ、もう寝てるんだった
 shira	meba	meba: おかあさんは市場！　ゲタね、ひとりではけた！	
 iwa			
-nishi		す、すいません。太鼓、人前は初めてで……	あの……一回も、間違えなかったです。太鼓
+nishi		す、すいません。太鼓、人前は初めてで……	太鼓、一回も間違えませんでした……！
 # the stair
 kare	tai	ゴウさんは階段で仕事、うちのタイは朝からお酒！	
 ana		お手伝いの方？　飾りの花、あと十本なんです	
 # the fish shop
-hira		魚は終わりだ。日よけ？　腰が治ったら、しまうよ	
+hira		魚は終わり。日よけ？　腰が治ったら、しまうよ	
