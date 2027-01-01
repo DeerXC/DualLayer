@@ -83,6 +83,11 @@ class Builder:
         finally:
             self.wall = None
 
+    @contextmanager
+    def rounded(self):
+        """As mesh.Mesh has it: a baked piece takes its normals from `smooth` of objects, and nothing is to be noted."""
+        yield
+
     def cube(self, mat, matrix, size):
         """A box of `size` (u, v, z) whose middle and turn are `matrix`."""
         bm = self.bm(mat)
@@ -445,13 +450,12 @@ def potted(b, M, u, v, z, r=0.22, plant="geranium"):
     b.plant(plant, u, v, z + r * 1.7, r / 0.2 if plant != "shrub" else r * 1.5, u * 7.0)                    # (each turned its own way)
 
 
-def drape(b, mat, a, c, out, length, rng, folds=2.5, cols=8, rows=6, depth=0.07, fan=0.0):
+def drape(b, mat, a, c, out, length, rng, folds=2.5, cols=8, rows=6, depth=0.07):
     """A cloth hung from the line a-c (points u, v, z) and falling `length` metres: a grid of `cols` x `rows` quads, gathered at the line and parted
-    into `folds` waves across it that deepen toward the foot (`depth` metres toward `out`, a unit (u, v) off the face it hangs on), the hem uneven, the
-    sides spread `fan` metres at the foot. One sheet; give it a material drawn from both sides and smooth it (Builder.objects smooth)."""
+    into `folds` waves across it that deepen toward the foot (`depth` metres toward `out`, a unit (u, v) off the face it hangs on), the hem uneven.
+    One sheet; give it a material drawn from both sides and smooth it (Builder.objects smooth)."""
     a, c = Vector(a), Vector(c)
     o = Vector((out[0], out[1], 0.0))
-    side = (c - a).normalized()
     phase = rng.uniform(0.0, math.pi)
     hem = [rng.uniform(0.85, 1.0) for _ in range(cols + 1)]
     grid = []
@@ -460,7 +464,7 @@ def drape(b, mat, a, c, out, length, rng, folds=2.5, cols=8, rows=6, depth=0.07,
         row = []
         for k in range(cols + 1):
             s = k / cols
-            p = a.lerp(c, s) + side * fan * (s - 0.5) * t
+            p = a.lerp(c, s)
             wave = math.sin(phase + s * folds * 2.0 * math.pi)
             p = p + o * (depth * wave * (0.25 + 0.75 * t) + 0.02 * t)
             p.z -= length * t * hem[k]
@@ -469,6 +473,23 @@ def drape(b, mat, a, c, out, length, rng, folds=2.5, cols=8, rows=6, depth=0.07,
     for r in range(rows):
         for k in range(cols):
             b.quad(mat, [grid[r][k], grid[r][k + 1], grid[r + 1][k + 1], grid[r + 1][k]])
+
+
+def net(b, mat, at, wide, long, mesh=0.085, r=0.0055):
+    """A fishing net over the surface `at`(s, t), s and t 0 .. 1 and `wide` and `long` metres of it: its cords cross in diamonds of `mesh` metres, a thicker one round its edge.
+    The wall behind it is seen through it; as a sheet of one colour (drape) it was a towel."""
+    n, m = max(int(round(wide / mesh)), 2), max(int(round(long / mesh)), 2)
+    knot = lambda i, j: at(i / n, j / m)
+    for i in range(n):
+        for j in range(m):
+            a, c = ((i, j), (i + 1, j + 1)) if (i + j) % 2 == 0 else ((i + 1, j), (i, j + 1))
+            b.tube(mat, knot(*a), knot(*c), r, n=3)
+    for j in (0, m):
+        for i in range(n):
+            b.tube(mat, knot(i, j), knot(i + 1, j), 2.5 * r, n=4)
+    for i in (0, n):
+        for j in range(m):
+            b.tube(mat, knot(i, j), knot(i, j + 1), 1.6 * r, n=4)
 
 
 def plank_doors(b, M, mat, u0, u1, v, z0, z1, rng, width=0.16):

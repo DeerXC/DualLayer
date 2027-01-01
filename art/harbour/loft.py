@@ -9,11 +9,10 @@ A plain volume (DESIGN 6.12): walls of tarred boards and battens, one dark middl
 boards, the detail at the door (its frame, the leaf, the pole of the fair's nets). Inside, picture-book (the hut's room is the model): the nets on hooks
 along the back wall, the mending bench along the west wall, a basket of cork floats in the corner, a coil of rope, a lamp from the tie beam.
 
-The fair's evening: the door stands open, the fair's nets hang to dry on a pole across it, the nets inside hang full from their hooks, the lamp is
+The fair's evening: the door stands open, the fair's nets hang to dry on a pole across it, the nets inside hang full from hook to hook, the lamp is
 unlit (nobody works up here tonight).
 """
 import math
-import random
 
 import kit
 import plan
@@ -30,7 +29,7 @@ TAR = (0.47, 0.41, 0.35)                                         # weathered boa
 BATTEN = (0.38, 0.33, 0.29)
 FLOORBOARD = (0.60, 0.50, 0.38)                                  # raw boards indoors
 ROOF = (0.46, 0.40, 0.35)                                        # the roof's boards and felt: a middle value, never the darkest thing (6.12)
-NETS = (0.34, 0.40, 0.36)                                        # the dark green-grey of a tanned cotton net, a step under the boards' value
+NETS = (0.46, 0.56, 0.50)                                        # a tanned cotton net, a step over the boards behind it: thin cords darker than they were not seen
 FLOATS = (0.82, 0.52, 0.30)                                      # cork floats, painted
 LAMP_FRAME = (0.20, 0.19, 0.18)
 
@@ -124,16 +123,30 @@ def roof(b, Mm):
         b.tube(Mm["roof"], (u, v1, Z1 + 0.015), (u, vm, ridge + 0.015), 0.025, n=5)
 
 
-def hanging_net(b, Mm, u, v, top, length, rng, width=0.42):
-    """A net hung from a hook to dry: a cloth gathered at the hook, falling in folds that deepen toward its uneven hem (kit.drape), a few cork floats
-    along its head rope."""
-    kit.drape(b, Mm["net"], (u - width / 2, v, top), (u + width / 2, v, top), (0.0, -1.0), length * rng.uniform(0.85, 1.0), rng, folds=1.5,
-              depth=0.06, fan=0.2)
-    for k in range(3):
-        b.sphere(Mm["float"], (u - width / 3 + width / 3 * k, v - 0.06, top - 0.05), 0.035)
+def hung_net(b, Mm, hooks, v, top, long, sag, folds, deep):
+    """A net hung to dry from hook to hook (`hooks`: their u, the head `top` high): it sags between them, its head gathered to a roll with cork floats on it, and falls `long` metres in folds."""
+    u0, u1 = hooks[0], hooks[-1]
+
+    def head(s):
+        u = u0 + (u1 - u0) * s
+        k = max(i for i, h in enumerate(hooks) if h <= u + 1e-9)
+        f = 0.0 if k + 1 == len(hooks) else (u - hooks[k]) / (hooks[k + 1] - hooks[k])
+        return u, top - sag * 4.0 * f * (1.0 - f)
+
+    def at(s, t):
+        u, z = head(s)
+        fall = long * (0.86 + 0.14 * math.sin(7.3 * s + 1.0) * math.sin(17.0 * s))
+        return (u, v - 0.02 - deep * (0.3 + 0.7 * t) * (1.0 + math.sin(2.0 * math.pi * folds * s + 1.5 * t)), z - fall * t)
+    kit.net(b, Mm["net"], at, u1 - u0 + 0.3 * folds * deep, long)
+    n = max(4, int((u1 - u0) / 0.09))
+    roll = [(head(k / n)[0], v - 0.035, head(k / n)[1]) for k in range(n + 1)]
+    for k, (a, c) in enumerate(zip(roll, roll[1:])):
+        b.tube(Mm["net"], a, c, 0.030 + 0.008 * (k % 2), n=6, r2=0.038 - 0.008 * (k % 2))
+        if k % 3 == 1:
+            b.sphere(Mm["float"], (a[0], a[1] - 0.045, a[2] - 0.02), 0.032, subdiv=2)
 
 
-def room(b, Mm, rng):
+def room(b, Mm):
     """The floor, the tie beam and the lamp, the nets of the back wall, the bench and the basket on their colliders, a coil of rope."""
     u = IU0
     while u < IU1 - 1e-3:                                                                               # the floor, boards along v
@@ -151,12 +164,17 @@ def room(b, Mm, rng):
     for k, hu in enumerate(hooks):                                                                      # the hooks of the back wall
         b.box(Mm["iron"], hu - 0.02, hu + 0.02, hv - 0.14, hv, hz - 0.02, hz + 0.02)
         b.box(Mm["iron"], hu - 0.02, hu + 0.02, hv - 0.14, hv - 0.1, hz, hz + 0.07)
-        hanging_net(b, Mm, hu, hv - 0.12, hz + 0.02, rng.uniform(1.1, 1.5), rng)
+    hung_net(b, Mm, hooks, hv - 0.12, hz + 0.02, 1.35, 0.20, 4.5, 0.05)                                 # one long net over all of them
     u0, u1, v0, v1, top = L["bench"]                                                                    # the mending bench on its collider
     b.box(Mm["floor"], u0, u1, v0, v1, Z0 + top - 0.05, Z0 + top)
     for pu, pv in ((u0 + 0.03, v0 + 0.05), (u1 - 0.08, v0 + 0.05), (u0 + 0.03, v1 - 0.1), (u1 - 0.08, v1 - 0.1)):
         b.box(Mm["batten"], pu, pu + 0.05, pv, pv + 0.05, Z0, Z0 + top - 0.05)
-    b.box(Mm["net"], u0 + 0.04, u1 - 0.02, v0 + 0.3, v0 + 1.1, Z0 + top, Z0 + top + 0.04)               # a net in the mending, the needles on it
+    wide, over = u1 - u0 - 0.06, 0.34                                                                   # a net in the mending: over the bench and down its front, the needles beside it
+
+    def lies(s, t):
+        go, bulge = t * (wide + over), 0.03 * abs(math.sin(9.0 * s + 5.0 * t))
+        return (u0 + 0.06 + go, v0 + 0.25 + 0.9 * s, Z0 + top + 0.015 + bulge) if go < wide else (u1 + 0.02 + bulge, v0 + 0.25 + 0.9 * s, Z0 + top + 0.015 - (go - wide))
+    kit.net(b, Mm["net"], lies, 0.9, wide + over, mesh=0.06)
     for k in range(2):
         b.box(Mm["floor"], u0 + 0.1 + 0.1 * k, u0 + 0.13 + 0.1 * k, v0 + 1.2, v0 + 1.42, Z0 + top, Z0 + top + 0.012)
     u0, u1, v0, v1, top = L["basket"]                                                                   # the basket of floats on its collider
@@ -187,20 +205,17 @@ def fair_nets(b, Mm):
     for u in (-0.64, 1.0):                                                                             # clear of the leaf on the wall
         b.tube(Mm["batten"], (u, V0, Z0 + 1.9), (u, pv, pz), 0.03, n=5)
     b.tube(Mm["batten"], (-0.74, pv, pz), (1.1, pv, pz), 0.04, n=6)
-    rng = random.Random(83)
-    for k in range(3):
-        hanging_net(b, Mm, 0.74 + 0.15 * k, pv, pz - 0.03, rng.uniform(1.45, 1.6), rng, width=0.24)
+    hung_net(b, Mm, (0.66, 1.06), pv + 0.02, pz - 0.03, 1.5, 0.03, 1.0, 0.04)
 
 
 def build(M):
     """The loft, in the frame of the first shed."""
     frame = second.SHEDS[0].frame
-    rng = random.Random(89)
     Mm = materials(M)
     b = kit.Builder(frame)
     walls(b, Mm)
     door(b, Mm)
     roof(b, Mm)
-    room(b, Mm, rng)
+    room(b, Mm)
     fair_nets(b, Mm)
     b.objects("loft_A", smooth=(Mm["net"].name,))

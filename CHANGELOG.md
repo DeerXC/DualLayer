@@ -1159,6 +1159,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - A shader with a warning does not compile, as one that read its own variable had hung the GPU (2027-01-01, ARCHITECTURE, The cache of shaders).
 - A pose, a cloth, an object or a picture that is no number is not drawn, and the log says so (2027-01-01, ARCHITECTURE, Device recovery).
 - The log of a lost device says what the last frame was and how much video memory was in use (2027-01-01, ARCHITECTURE, Device recovery).
+- The nets of the net loft are nets of cords, no longer sheets (2027-01-01, `art/harbour/loft.py`).
 
 ## m1-models (done, 2026-11-17)
 
