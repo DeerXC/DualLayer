@@ -175,7 +175,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
     }
     const Vec3 feet = m_player.Feet();
     bool skinShown = false; // the cooked traveller is seen (third person)
-    m_airSeconds += frame.still ? 0.0f : frame.dt; // the wind goes on when she is not drawn: the others stand in it too
+    m_airSeconds += WorldDt(frame); // the wind goes on when she is not drawn: the others stand in it too
     if (frame.orbit)
     {
         if (!frame.still) // her last pose stays behind a menu
@@ -213,7 +213,7 @@ void TownSession::BuildDrawTable(const Frame& frame)
         m_gpu.playerSprings.Reset();
         m_gpu.playerLean.Restart(); // and the lean: else the way back leans by the whole stretch's turn and speed
     }
-    CarryLantern(feet, skinShown, frame.still ? 0.0f : frame.dt);
+    CarryLantern(feet, skinShown, WorldDt(frame));
     const Vec3 cameraAt = m_camera.Position();
     const unsigned shown = scene::StateBit(m_gpu.models.OnScreen().state) | scene::StateBit(m_gpu.models.Target().state); // two during a ripple
     drawn = m_things.AddDraw(table, drawn, kDrawCapacity, &cameraAt, shown); // looks near, boxes far
@@ -249,14 +249,14 @@ void TownSession::BuildDrawTable(const Frame& frame)
     }
     const Vec3 seenAt = m_shot.Weight() > 0.0f ? m_shot.Last().eye : cameraAt; // what is near it moves
     m_costs.Begin(CostMeter::kPeople);
-    m_gpu.cast.Place(m_gpu.models, people, herEyes, seenAt, m_gpu.models.Switching() ? ~0u : 1u << m_gpu.models.Target().state, frame.dt);
-    m_gpu.animals.Place(m_gpu.models, frame.still ? 0.0f : frame.dt, feet, seenAt, shown);
+    m_gpu.cast.Place(m_gpu.models, people, herEyes, seenAt, m_gpu.models.Switching() ? ~0u : 1u << m_gpu.models.Target().state, m_gpu.models.Pace() * frame.dt);
+    m_gpu.animals.Place(m_gpu.models, WorldDt(frame), feet, seenAt, shown);
     const wind::Air air = AirNow();
     m_gpu.left.Place(m_gpu.models, air, seenAt, shown);
-    m_gpu.shades.Place(m_gpu.models, frame.still ? 0.0f : frame.dt, seenAt, m_homes, m_scene.Moment(), m_scene.Progress());
-    m_gpu.smoke.Place(m_gpu.models, frame.still ? 0.0f : frame.dt, air.heading, shown);
+    m_gpu.shades.Place(m_gpu.models, WorldDt(frame), seenAt, m_homes, m_scene.Moment(), m_scene.Progress());
+    m_gpu.smoke.Place(m_gpu.models, WorldDt(frame), air.heading, shown);
     m_gpu.washing.Place(m_gpu.models, air, seenAt, shown);
-    SoakFigures(feet, frame.still ? 0.0f : frame.dt);
+    SoakFigures(feet, WorldDt(frame));
     m_handsSeen = m_handsSeen && m_shot.Active();
     m_gpu.cast.ClearView(m_gpu.models, m_camera.Position(), m_look.Looks() ? m_look.At() : herEyes,
                           frame.orbit && !m_talk.Running() && (!m_shot.Active() || m_handsSeen), frame.dt);
@@ -604,7 +604,7 @@ void TownSession::Render(const Frame& frame)
             }
             DrawEnding();
             DrawBeats();
-            if (PrintSquare print{}; m_gpu.models.PrintNow(kFinderShare, static_cast<float>(m_gpu.device->Width()) / static_cast<float>(m_gpu.device->Height()), print))
+            if (PrintSquare print{}; m_gpu.models.PrintNow(static_cast<float>(m_gpu.device->Width()) / static_cast<float>(m_gpu.device->Height()), print))
             {
                 AddPrintCaption(*m_hud, m_gpu.device->Width(), m_gpu.device->Height(), print, m_printCaption);
             }

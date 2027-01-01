@@ -908,6 +908,20 @@ void TestRainSettings()
     const dl::RainDropConstants cback = dl::MakeRainDrops(back, 1.0f, false, high);
     CHECK(cback.more[0] == 14.0f && cback.more[1] == 0.0f && cback.more[2] == 1.0f);
     CHECK(RainDistanceFade(80.0f, cback.more[1]) == 1.0f && RainLampLight(150.0f, 14.0f, cback.more[0]) > 0.0f);
+    // as a photo is entered: falling rain is left as it was, hanging rain is all of it, and between the two the number follows the pace
+    dl::RainDropConstants hung = dl::MakeRainDrops(d, 1.0f, false, high);
+    const dl::RainDropConstants falls = hung;
+    dl::HangRain(hung, dl::RainHang{});
+    CHECK(dl::RainDropInstances(hung) == dl::RainDropInstances(falls) && hung.more[2] == falls.more[2] && hung.hang[0] == 1.0f && hung.hang[1] == 0.0f);
+    dl::RainHang halfway;
+    halfway.pace = 0.5f;
+    dl::HangRain(hung, halfway);
+    CHECK(dl::RainDropInstances(hung) > dl::RainDropInstances(falls) && dl::RainDropInstances(hung) < static_cast<int>(dl::kRainNear + dl::kRainMiddle + dl::kRainFar));
+    dl::RainHang still;
+    still.pace = 0.0f;
+    hung = falls;
+    dl::HangRain(hung, still);
+    CHECK(hung.counts[0] == dl::kRainNear && hung.counts[2] == dl::kRainFar && hung.more[2] == 1.0f);
     // the evening and the plain view: no drop at all
     const dl::RainDropConstants inEvening = dl::MakeRainDrops(d, 0.0f, false, v);
     const dl::RainDropConstants inPlain = dl::MakeRainDrops(d, 1.0f, true, v);

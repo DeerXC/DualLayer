@@ -4,14 +4,12 @@
 // Colour:  the pictures are float pictures before the grade (linear, alpha the moment whose grade a pixel takes), and so is
 //          the picture this writes; the last pass grades it (shaders/post.hlsl). No gamma curve here (docs/CONVENTIONS.md).
 // Geometry: one triangle that covers the whole screen, made from SV_VertexID (no vertex buffer, no input layout).
-// KEEP IN SYNC: struct RippleConstants in src/render/ModelsInternal.h (field for field; 48 bytes).
+// KEEP IN SYNC: struct RippleConstants in src/render/ModelsInternal.h (field for field; 64 bytes).
 
 Texture2D outerImage : register(t0);
 Texture2D innerImage : register(t1);
 SamplerState linearClamp : register(s0);
 
-#define PRINT_STANDS 0.50f // KEEP IN SYNC: LayerRipple::kStands and kFills in src/render/LayerRipple.h
-#define PRINT_FILLS 0.78f
 #define PRINT_LIGHT 0.8f // the paper's light before the grade. TUNE by eye: white, and not glowing
 
 cbuffer Ripple : register(b0)
@@ -24,13 +22,33 @@ cbuffer Ripple : register(b0)
     float2 mask;      // the mask (MaskPS): x +1 keeps the outside of the circle, -1 the inside; y the margin kept
                       // past the edge, in screen heights (the soft edge, the bend at the ring and a texel)
     float3 glowColor; // linear colour that is added at the ring
-    float print;      // over 1: a square print with a white edge `ringWidth` wide, 1 and the part of its time that has passed; 0: the circle
+    float print;      // 1 .. 2: a square print with a white edge `ringWidth` wide, seen by the part over 1; 0: the circle
+    float4 light;     // of the print: x the flash of the shutter, y how far its picture has come up, z how fast the rest rushes past, w how dazzled
+                      // the eye is (LayerRipple::Light)
 };
 
 // How far `d` (screen heights from the centre) lies out: the circle's measure, or the square's, whose lines of one distance are squares.
 float Out(float2 d)
 {
     return print > 0.5 ? max(abs(d.x), abs(d.y)) : length(d);
+}
+
+// The light that falls out of the print toward `d`, past its paper by `beyond` (screen heights): the colours of the picture's edge on that side,
+// drawn out from the middle in shafts, as the light of a window in wet air. So the sky of the photo throws blue light up and its sun warm light down.
+float3 Shafts(float2 d, float beyond)
+{
+    const float2 way = d / max(Out(d), 1.0e-4) * radius; // the point of the picture's edge on the line to here
+    float3 sum = 0.0;
+    for (int i = 0; i < 5; ++i)
+    {
+        const float2 at = way * (0.94 - 0.13 * i);
+        sum += min(innerImage.SampleLevel(linearClamp, center + float2(at.x / aspect, at.y), 0.0).rgb, 2.0) * 0.2;
+    }
+    const float turn = atan2(d.y, d.x);
+    const float stripes = 0.80 + 0.14 * sin(turn * 5.0 + 1.3) * sin(turn * 3.0 + 0.4) + 0.06 * sin(turn * 13.0 + 2.1); // broad and few. TUNE
+    const float value = dot(sum, float3(0.2126, 0.7152, 0.0722));
+    const float3 air = lerp(sum, (0.5 * value + 0.35) * float3(0.98, 1.0, 0.94), 0.75); // the wet air scatters all of it: one pale light, and a breath of the photo's colour
+    return air * (stripes * (0.75 * exp(-max(beyond, 0.0) * 7.0) + 0.25 * exp(-max(beyond, 0.0) * 1.8)));
 }
 
 struct VSOut
@@ -71,27 +89,29 @@ float4 PSMain(VSOut input) : SV_Target
         const float apart = Out(d);
         const float texel = fwidth(apart);
         const float4 inner = innerImage.Sample(linearClamp, input.uv);
-        const float part = print - 1.0; // of the time of the step
-        // 1. the flash of the shutter; 2. the picture comes up on the paper, and its light falls on the night round it; 3. it comes
-        // nearer and the night rushes past; 4. the light of the day is too much for an eye that comes out of the night
-        const float flash = 1.0 - smoothstep(0.0, 0.09, part);
-        const float developed = smoothstep(0.06, 0.40, part);
-        const float rush = smoothstep(PRINT_STANDS, PRINT_FILLS, part);
-        const float dazzle = rush * (1.0 - smoothstep(PRINT_FILLS, 1.0, part));
+        // 1. the flash of the shutter, and the night stands still; 2. the print opens, its picture comes up on the paper and its light falls on
+        // the night round it; 3. it comes nearer and the night rushes past; 4. the light of the day is too much for an eye that comes out of the night
+        const float flash = light.x;
+        const float developed = light.y;
+        const float rush = light.z;
+        const float dazzle = light.w;
         float4 outer = 0.0;
-        for (int i = 0; i < 6; ++i) // outward: toward the middle the night is not drawn (MaskPS)
+        // each pixel begins a part of a step farther out (interleaved gradient noise), or the sixteen pictures were seen as sixteen
+        const float start = frac(52.9829189 * frac(dot(input.position.xy, float2(0.06711056, 0.00583715))));
+        for (int i = 0; i < 16; ++i) // outward: toward the middle the night is not drawn (MaskPS)
         {
-            outer += outerImage.Sample(linearClamp, input.uv + offset * (rush * 0.05 * i)) / 6.0;
+            outer += outerImage.SampleLevel(linearClamp, input.uv + offset * (rush * 0.010 * (i + start)), 0.0) / 16.0;
         }
         const float3 paper = float3(0.92, 0.89, 0.82) * PRINT_LIGHT;
-        const float light = dot(inner.rgb, float3(0.2126, 0.7152, 0.0722));
-        const float3 pale = lerp(paper * 0.75, light * float3(1.05, 0.95, 0.78), 0.35 + 0.4 * developed);
-        const float3 shown = lerp(pale, inner.rgb, developed) * (1.0 + 1.6 * dazzle);
+        const float value = dot(inner.rgb, float3(0.2126, 0.7152, 0.0722));
+        const float3 pale = lerp(paper * 1.1, value * float3(1.05, 0.95, 0.78), 0.75 * smoothstep(0.0, 0.5, developed)); // blank first: through a picture half there the two towns were seen at once
+        const float3 shown = lerp(pale, inner.rgb, developed) * (1.0 + 1.2 * dazzle);
         const float beyond = max(abs(d.x) - ringWidth, max(-d.y - ringWidth, d.y - distortion)) - radius; // past the paper, whose foot is wider
-        const float spill = exp(-max(beyond, 0.0) * 5.0) * developed;
-        const float3 behind = outer.rgb * lerp(1.0, 0.5, smoothstep(0.0, 0.25, part)) + glowColor * float3(1.0, 0.72, 0.40) * (0.30 * spill);
+        // the paper throws a little shade below it: its foot lies over a rail of its own colour
+        const float3 behind = outer.rgb * (1.0 - 0.45 * smoothstep(0.7 * radius, radius, d.y) * exp(-max(beyond, 0.0) * 40.0)) + Shafts(d, beyond) * (0.42 * developed);
         const float4 edged = lerp(float4(paper, 1.0), float4(behind, outer.a), smoothstep(-texel, texel, beyond));
-        float4 whole = lerp(float4(shown, inner.a), edged, smoothstep(radius - texel, radius + texel, apart));
+        const float4 held = lerp(float4(shown, inner.a), edged, smoothstep(radius - texel, radius + texel, apart));
+        float4 whole = lerp(outer, held, saturate(print - 1.0));
         whole.rgb = lerp(whole.rgb, paper * 1.6, flash * 0.85);
         return whole;
     }

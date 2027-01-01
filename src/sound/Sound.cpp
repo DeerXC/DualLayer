@@ -225,7 +225,6 @@ void Sound::SetVolumes(const Volumes& volumes)
     }
     m_master->SetVolume(volumes.master);
     SetAmbience();
-    m_buses[static_cast<int>(Bus::Music)]->SetVolume(volumes.music);
     m_buses[static_cast<int>(Bus::Effects)]->SetVolume(volumes.effects);
 }
 
@@ -256,10 +255,11 @@ void Sound::BeginTimers(day::Moment moment)
 void Sound::SetAmbience()
 {
     IXAudio2SubmixVoice* bus = m_buses[static_cast<int>(Bus::Ambience)];
-    bus->SetVolume(m_volumes.ambience * RoofGain(m_roof) * m_room);
+    bus->SetVolume(m_volumes.ambience * RoofGain(m_roof) * m_room * OpenGain(m_open));
+    m_buses[static_cast<int>(Bus::Music)]->SetVolume(m_volumes.music * OpenGain(m_open));
     // XAudio2 takes 2 sin(pi * cutoff / rate) and no more than 1, which is a sixth of the rate: 8000 Hz, and with OneOverQ
     // 1 that lets everything through
-    const XAUDIO2_FILTER_PARAMETERS filter{LowPassFilter, XAudio2CutoffFrequencyToRadians(RoofCutoff(m_roof), kRate), 1.0f};
+    const XAUDIO2_FILTER_PARAMETERS filter{LowPassFilter, XAudio2CutoffFrequencyToRadians(std::min(RoofCutoff(m_roof), OpenCutoff(m_open)), kRate), 1.0f};
     bus->SetFilterParameters(&filter);
 }
 

@@ -18,7 +18,10 @@
 //                   pattern that place and time give.
 // Slots:            b0 Frame, b2 Lamps, t0 and s0 the shadow map, as the scene left them (frame.hlsli); b3 = RainDrops; t22 the map of the cover, for VSSplash.
 // Colour:           the blend is ONE, INV_SRC_ALPHA (render/ModelsRain.cpp, m_rainBlend): the pixel shader returns the colour times the alpha.
-// KEEP IN SYNC:     struct RainDropConstants in src/render/RainSettings.h (field for field; 160 bytes, ten registers).
+// Hanging:          as a photo is entered the time of the night stops (dropHang.x). The streak shrinks to the drop it is made of, a round lens
+//                   that shows what is before it upside down: the photo that has opened (t23). The eye then flies through them (y, z), and in the
+//                   day they are specks of light in the same places (w).
+// KEEP IN SYNC:     struct RainDropConstants in src/render/RainSettings.h (field for field; 208 bytes, thirteen registers).
 #include "common.hlsli"
 #include "frame.hlsli"
 #include "lighting.hlsli" // CloudNoise, which the film of water on stone (rain.hlsli RainFilm) reads
@@ -37,7 +40,13 @@ cbuffer RainDrops : register(b3)
     float4 dropTint;   // rgb: the colour of the rain (linear), a: how much of the light of the lamps a drop takes
     float4 dropMore;   // x: how far a lamp lights a drop (m), y: the rate of the fade into the fog (1/m), z: the share of the drops kept (0 .. 1),
                        // w: the shelter (0 .. 1)
+    float4 dropHang;   // x: the pace of time, y: how far the eye has flown (m), z: how fast (m/s), w: motes of light in place of drops, 0 .. 1
+    float4 dropSeen;   // x: half the print (screen heights), y: how far it has come up, z: width / height of the screen
+    float4 dropSun;    // rgb: the light of the print (linear)
 }
+
+Texture2D dayImage : register(t23); // the picture of the scenery that opens, before the grade
+SamplerState dayLinear : register(s3);
 
 struct VSOut
 {
@@ -45,7 +54,15 @@ struct VSOut
     float3 shape : TEXCOORD0;  // x: across the streak -1 .. 1, y: along it 0 .. 1, z: its strength
     float3 colour : TEXCOORD1; // the colour of this drop (linear): the rain and the lamps on it, gone into the fog by its distance
     float3 world : TEXCOORD2;  // where the drop is (for the shelter)
+    float3 smear : TEXCOORD4;  // its way over the screen: xy the direction, z half its length in radii
+    float strength : TEXCOORD5;
+    float4 bead : TEXCOORD3;   // a hanging drop: x, y: from its middle in radii (screen, y up); z: how much of it is a drop and no streak; w: its radius in pixels
 };
+
+#define BEAD_EXPOSURE 0.02 // UNITS: seconds the shutter of the eye is open: how long the streaks of the flight are
+#define MOTES_KEPT 0.4     // of the drops: all of them were snow. TUNE: 0.2 .. 0.6
+#define MOTE_GOLD float3(1.0, 0.56, 0.10)
+#define BEAD_MOST 54.0     // UNITS: pixels at 1080 lines: no drop is larger
 
 #define RAIN_NUMBERS 4096.0 // KEEP IN SYNC: kRainNumbers of src/render/RainSettings.h: no near or middle box has more drops
 
@@ -105,7 +122,7 @@ VSOut VSMain(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
     const float number = local + RAIN_NUMBERS * tier; // one numbering for all the drops: no two boxes have the same pattern
 
     const float keep = RainKeep(dropMore.z, RainIndexHash(number, 6.0)); // thinned when the camera is high over the ground
-    if (keep <= 0.002)
+    if (keep <= 0.002 || (dropHang.w > 0.0 && RainIndexHash(number, 4.0) > MOTES_KEPT))
     {
         return o;
     }
@@ -115,12 +132,15 @@ VSOut VSMain(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
     const float sizeXZ = 2.0 * box.x;
     const float sizeY = 2.0 * box.y;
     const float3 velocity = dropFall.xyz * (speedOfTier * (0.85 + 0.30 * RainIndexHash(number, 3.0)));
-    const float relX = RainAxis(RainIndexHash(number, 0.0) * sizeXZ + velocity.x * t, eye.x, sizeXZ);
-    const float relY = RainAxis(RainIndexHash(number, 1.0) * sizeY + velocity.y * t, eye.y, sizeY);
-    const float relZ = RainAxis(RainIndexHash(number, 2.0) * sizeXZ + velocity.z * t, eye.z, sizeXZ);
+    const float3 flown = eye + skyForward.xyz * dropHang.y;
+    const float relX = RainAxis(RainIndexHash(number, 0.0) * sizeXZ + velocity.x * t, flown.x, sizeXZ);
+    const float relY = RainAxis(RainIndexHash(number, 1.0) * sizeY + velocity.y * t, flown.y, sizeY);
+    const float relZ = RainAxis(RainIndexHash(number, 2.0) * sizeXZ + velocity.z * t, flown.z, sizeXZ);
     const float3 head = eye + float3(relX, relY, relZ);
     const float streakLength = box.z * (0.75 + 0.5 * RainIndexHash(number, 4.0));
-    const float3 tail = head - dropFall.xyz * streakLength;
+    // where the drop was as the shutter opened: up its fall, and ahead of an eye that flies toward it
+    const float3 tail = head - dropFall.xyz * (streakLength * dropHang.x) + skyForward.xyz * (dropHang.z * BEAD_EXPOSURE);
+    const float hangs = max(1.0 - dropHang.x, dropHang.w > 0.0 ? 1.0 : 0.0);
     const float3 middle = 0.5 * (head + tail);
 
     float4 clipHead = mul(float4(head, 1.0), viewProjection);
@@ -140,36 +160,97 @@ VSOut VSMain(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
     const float2 across = float2(-dir.y, dir.x);
     const float viewDepth = 0.5 * (headFront.w + tailFront.w);
     const float ppm = RainPixelsPerMetre(viewDepth, dropView.y, dropView.z);
-    const float widthPixels = RainStreakPixels(box.w, ppm, 2.2);
+    const float beadMetres = RainBeadRadius(RainIndexHash(number, 5.0)) * (dropHang.w > 0.0 ? 0.6 : 1.0);
+    const float beadRound = clamp(beadMetres * ppm, 0.7, BEAD_MOST * dropView.y / 1080.0);
+    const float beadPixels = max(beadRound / (1.0 + 0.04 * dropHang.z * BEAD_EXPOSURE / beadMetres), 0.7); // flown past it is drawn thin: the large ones were logs
+    const float widthPixels = lerp(RainStreakPixels(box.w, ppm, 2.2), 2.0 * beadPixels, hangs);
 
     const bool atHead = (corner & 1u) != 0u;
     const float side = (corner & 2u) != 0u ? 1.0 : -1.0;
     float2 pixel = atHead ? pixelHead : pixelTail;
-    pixel += across * (side * 0.5 * widthPixels) + dir * (atHead ? 0.5 : -0.5); // half a pixel of cap at each end
+    pixel += across * (side * 0.5 * widthPixels) + dir * ((atHead ? 1.0 : -1.0) * lerp(0.5, beadPixels, hangs)); // half a pixel of cap at each end, or half a drop
     const float4 clip = atHead ? headFront : tailFront;
     o.position = float4(pixel / halfView * clip.w, clip.z, clip.w);
 
     const float fade = RainDistanceFade(viewDepth, dropMore.y);
     const float alpha = RainDropAlpha(strength * fade * keep, RainBoxFade(relX, relY, relZ, sizeXZ, sizeY, sizeXZ),
-                                      RainStreakCoverage(box.w, ppm), RainNearFade(viewDepth), RainSeaFade(middle.y, dropView.w));
+                                      lerp(RainStreakCoverage(box.w, ppm), saturate(beadMetres * ppm / 0.7), hangs), RainNearFade(viewDepth), RainSeaFade(middle.y, dropView.w));
     o.shape = float3(side, atHead ? 1.0 : 0.0, alpha);
     o.colour = RainColour(middle, fade);
     o.world = middle;
+    // the quad in radii of the drop, along the smear and across it, turned to the screen
+    const float reach = (atHead ? 1.0 : -1.0) * (0.5 * alongLength / beadPixels + 1.0);
+    o.bead = float4(dir * reach + across * side, hangs, beadPixels);
+    o.smear = float3(dir, 0.5 * alongLength / beadPixels);
+    o.strength = lerp(1.0, saturate(fade * keep * RainBoxFade(relX, relY, relZ, sizeXZ, sizeY, sizeXZ)), hangs) * RainNearFade(viewDepth) * RainSeaFade(middle.y, dropView.w) *
+                 saturate(beadMetres * ppm / 0.7);
     return o;
+}
+
+// A drop that hangs, or the speck of light it is in the day. `p`: from its middle in radii, y up.
+float4 BeadColour(VSOut input, float2 pixel)
+{
+    // the nearest point of the smear's middle line: a drop at rest is a disc, one the eye flies past a rod with round ends
+    const float2 q = input.bead.xy - input.smear.xy * clamp(dot(input.bead.xy, input.smear.xy), -input.smear.z, input.smear.z);
+    const float r = length(q);
+    if (r >= 1.0)
+    {
+        return 0.0;
+    }
+    const float thinned = 1.0 / (1.0 + input.smear.z); // the same light over a longer way
+    if (dropHang.w > 0.0)
+    {
+        const float glow = (1.0 - r) * (1.0 - r) * (3.0 - 2.0 * (1.0 - r));
+        const float open = lerp(1.0, saturate(MoonReach(input.world)), 0.7); // in the shade there is less of the sun
+        // WHY it covers: gold added to a blue sky is white, and white specks were snow
+        const float covers = saturate(1.6 * glow) * dropHang.w * input.strength * sqrt(thinned) * open;
+        return float4(MOTE_GOLD * (1.25 * covers), 0.92 * covers);
+    }
+    const float2 screen = pixel / dropView.xy; // 0 .. 1, y down
+    const float2 toPrint = float2((0.5 - screen.x) * dropSeen.z, screen.y - 0.5); // screen heights, y up
+    const float away = length(toPrint);
+    const float bulge = 0.55 + 0.45 * r * r;                      // a ball of water shows more toward its rim
+    // the night in it, upside down: the paler sky below, the dark ground over it
+    float3 colour = lerp(fogColor * 1.5, dropTint.rgb * 0.05, smoothstep(-0.7, 0.4, q.y));
+    // and the day
+    const float2 day = 0.5 + float2(-q.x / dropSeen.z, q.y) * (dropSeen.x * 0.96 * bulge / (0.75 * (1.0 + 3.0 * input.smear.z))); // drawn long it is one colour: small things in it were a net
+    const float lit = smoothstep(0.45 * away, 0.45 * away + 0.45, dropSeen.y) / (1.0 + 1.2 * away * away); // the light reaches the near ones first
+    const float inside = 1.0 - smoothstep(0.80, 0.98, r);
+    colour = lerp(colour, dayImage.SampleLevel(dayLinear, day, 0.0).rgb * 1.15, lit * inside);
+    // its rim catches the light of the print on the side toward it, and the spark on it is the print itself
+    const float2 toward = toPrint / max(away, 1.0e-3);
+    const float facing = saturate(dot(q, toward) / max(r, 1.0e-3));
+    colour += dropSun.rgb * (lit * (1.6 * facing * facing * smoothstep(0.55, 0.9, r) + 2.5 * (1.0 - smoothstep(0.08, 0.26, length(q - 0.52 * toward)))));
+    // before that the pale of the storm: a bright foot, as a drop gathers the sky at its lower edge, and a spark
+    const float pale = smoothstep(0.35, 0.85, r) * saturate(-q.y / max(r, 1.0e-3)) + 1.6 * (1.0 - smoothstep(0.06, 0.26, length(q - float2(-0.34, 0.42))));
+    colour += dropTint.rgb * (0.55 * pale * (1.0 - 0.7 * lit));
+    const float soft = saturate(1.5 * input.smear.z); // and its edge is no line any more
+    const float alpha = (1.0 - smoothstep(lerp(1.0 - 1.4 / max(input.bead.w, 1.4), 0.35, soft), 1.0, r)) * (0.90 * input.strength) * sqrt(thinned);
+    return float4(colour * (alpha * (1.0 + 1.6 * soft)), alpha); // a thin line of light, or the rush beyond it would wash it out
 }
 
 float4 PSMain(VSOut input) : SV_Target
 {
-    float strength = input.shape.z * RainStreakShape(input.shape.x, input.shape.y);
+    const float isBead = smoothstep(0.05, 0.6, input.bead.z); // between the two the drop is long, and both are drawn
+    float4 bead = 0.0;
+    if (isBead > 0.0)
+    {
+        bead = BeadColour(input, input.position.xy) * (isBead * (dropMore.w > 0.0 && !(dropHang.w > 0.0) ? RainShelter(MoonReach(input.world), dropMore.w) : 1.0));
+        if (isBead >= 1.0)
+        {
+            return bead;
+        }
+    }
+    float strength = input.shape.z * RainStreakShape(input.shape.x, input.shape.y) * (1.0 - isBead);
     if (strength <= 0.003)
     {
-        discard;
+        return bead;
     }
     if (dropMore.w > 0.0)
     {
         strength *= RainShelter(MoonReach(input.world), dropMore.w); // under a roof, where the moon does not reach, there is no rain
     }
-    return float4(input.colour * strength, strength);
+    return bead + float4(input.colour * strength, strength);
 }
 
 // ---- the splashes on the ground (rain.hlsli, "the splashes on the ground")

@@ -27,15 +27,15 @@ clip lighthouse title 9470 9580 10000 10200
 with tests/play_opening.txt
 
 # through a photo into its day: the harbour from the gallery, the same view in the storm and at noon
-clip photo new 530 840
+clip photo new 1730 2200
 dip 0.6
 30 put -2.14 58.4 11.34 2.705 -0.689
-290 tap E
-490 put -2.14 58.4 11.34 2.705 -0.689
-520 down MOUSERIGHT
-640 tap MOUSELEFT
-650 up MOUSERIGHT
-715 eye -2.55 60.1 10.82 5.95 49 -7.3 1.5
+690 tap E
+1690 put -2.14 58.4 11.34 2.705 -0.689
+1720 down MOUSERIGHT
+1840 tap MOUSELEFT
+1850 up MOUSERIGHT
+2080 eye -2.55 60.1 10.82 5.95 49 -7.3 1.5
 
 # along the quay, east of Sora: Nagi comes no nearer to her at noon (data/sora.tsv)
 clip run data/chapters/first_thread.txt 1050 1158

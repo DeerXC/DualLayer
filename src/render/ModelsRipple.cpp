@@ -91,13 +91,15 @@ RippleConstants Models::RippleOfFrame(const D3D11_VIEWPORT& viewport) const
     ripple.mask[1] = m_rippleWidth * 0.2f + m_rippleDistortion + 2.0f / viewport.Height;
     if (m_ripple.Opens() == LayerRipple::Shape::Print)
     {
-        const PrintSquare square = PrintAt(m_ripple.Opened(), kFinderShare, aspect);
+        const PrintSquare square = PrintAt(m_ripple.Opened(), kPrintStands * m_ripple.Stands(), aspect);
+        const float shows = m_ripple.Shows();
         ripple.center = XMFLOAT2(0.5f, 0.5f);
-        ripple.radius = square.half;
+        ripple.radius = shows > 0.0f ? square.half : 0.0f;
         ripple.ringWidth = square.edge;
         ripple.distortion = square.foot; // nothing is bent at a print: the slot has the paper below it
-        ripple.mask[1] = 2.0f / viewport.Height;
-        ripple.print = 1.0f + (std::max)(m_ripple.Passed(), 0.001f);
+        ripple.mask[1] = shows > 0.0f && shows < 1.0f ? 10.0f : 2.0f / viewport.Height; // seen through, both are drawn whole
+        ripple.print = 1.0f + shows;
+        ripple.light = m_ripple.PrintLight();
     }
     return ripple;
 }
@@ -177,7 +179,7 @@ bool Models::DrawRipple(ID3D11DeviceContext* context, const XMMATRIX& view, cons
         return false; // nothing has been changed yet
     }
     const RippleConstants ripple = RippleOfFrame(viewport);
-    for (int side = 0; side < 2; ++side)
+    for (int side = 1; side >= 0; --side) // the one that opens first: the drops that hang before the other show it (ModelsRain.cpp)
     {
         DrawMaskedPicture(context, view, projection, eye, side, viewport, ripple);
     }

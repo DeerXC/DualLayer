@@ -292,6 +292,8 @@ class TownSession
     bool AtWork() const { return m_knotWork.Busy() || m_lanternWork.Busy(); }
     /// The wind over the island now, for what is posed on the processor: of the set of light that is coming, so during a ripple a cloth has one pose for both moments.
     wind::Air AirNow() const;
+    /// The seconds of this frame for all but Nagi: none behind a paper, and fewer while a photo is entered or left (LayerRipple::TargetPace).
+    float WorldDt(const Frame& frame) const { return frame.still ? 0.0f : m_gpu.models.Pace() * frame.dt; }
     /// The lines as they hang at noon and in the evening, the
     /// line in her hands from `hand`; nullptr: every line where it is tied (a photo). The new count of `table`.
     int AddLines(scene::SceneObject* table, int count, const Vec3* hand) const;
@@ -623,6 +625,7 @@ class TownSession
     int m_menuX = -1;          ///< UNITS: pixels: the pointer in the frame before; a still one leaves the cursor to the keys
     int m_menuY = -1;
     bool m_fromEye = false;    ///< --from-eye
+    bool m_stepHeard = false;  ///< the sound of the step into a photo has begun
     float m_finderWarm = 0.0f; ///< 0 .. 1: at a match the finder's frame turns warm and the view settles onto the photo's, eased
     std::string m_printCaption; ///< on the print through which the last photo was entered
     float m_eyeHeld = 0.0f;    ///< 0 .. 1: the view kept at her eye while the moment of a photo opens, then let go
@@ -653,10 +656,10 @@ class TownSession
     follow::Boom m_way;          ///< and how it changes
     float m_over = 0.0f;         ///< UNITS: metres, how far over the end of its way the camera is (Boom::Over)
     float m_away = 0.0f;         ///< UNITS: metres from the camera to the middle of her head
+    float m_ringGone = 0.0f;    ///< 0 .. 1: how much of the lantern's ring is left out, for the camera looks out from behind it (town::RingGone)
     float m_cut = 0.0f;          ///< UNITS: metres before the camera that are cut away: a wall between it and her
     float m_pull = 0.0f;   ///< 0 .. 1: how far a wall pulls the camera in, eased (scene/FollowCamera.h)
     float m_rise = 0.0f;   ///< UNITS: radians the eye is swung up round her for the pull
-    float m_ringGone = 0.0f;    ///< 0 .. 1: how much of the lantern's ring is left out, for the camera looks out from behind it (town::RingGone)
     float m_swing = 0.0f;  ///< UNITS: radians the camera looks further down than the player for the pull
     prompttag::Showing m_tag; ///< the prompt on the screen (render/PromptTag.h)
     scene::Picture m_picture; ///< what the last frame's camera shows (scene/Picture.h): who is outside it is not offered a talk

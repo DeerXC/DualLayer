@@ -268,6 +268,16 @@ inline float RoofCutoff(float roof)
     return 8000.0f * std::pow(900.0f / 8000.0f, roof);
 }
 
+/// The world as it is heard while a photo is entered (Sound::SetOpen): 0 nothing, a half a room behind a wall, 1 all of it.
+inline float OpenGain(float open)
+{
+    return open * open;
+}
+inline float OpenCutoff(float open)
+{
+    return 500.0f * std::pow(8000.0f / 500.0f, open);
+}
+
 /// The frequency of the test tone of the `index`-th sound of the list: semitones up from 220 Hz over two octaves, so
 /// that the sounds can be told apart by ear before their files are chosen.
 inline float ToneFrequency(std::size_t index)

@@ -144,7 +144,7 @@ void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, con
     DrawHalos(context, picture);
     // ---- the rain of its light (6.11): over everything of the picture, the water and the halos too; the drops read the
     // shadow and the lamps of the frame
-    DrawRain(context, LightingOf(scenery), projection); // ModelsRain.cpp
+    DrawRain(context, LightingOf(scenery), projection, grade); // ModelsRain.cpp
     if (picture.shadowOn)
     {
         ID3D11ShaderResourceView* none[1] =
@@ -224,7 +224,7 @@ Models::FrameConstants Models::MakeFrame(const Picture& picture) const
     XMStoreFloat4x4(&lens, picture.projection);
     frame.lens = XMFLOAT4(-lens._43 / lens._33, 0.0f, 0.0f, 0.0f);
     frame.eye = picture.eye;
-    frame.time = m_time;
+    frame.time = m_ripple.Active() && picture.grade == 0 ? m_outerTime : m_time;
     XMStoreFloat3(&frame.toLight,
                   XMVector3Normalize(XMVectorSet(light.toLight[0], light.toLight[1], light.toLight[2], 0.0f)));
     // constants of the shaders that no set changes: the light of the shade whole, no tint and no weathering of the stone
@@ -393,7 +393,27 @@ void Models::WriteLamps(ID3D11DeviceContext* context, const Picture& picture)
         SelectLamps(m_fixedLamps, m_inPhoto ? none : m_movingLamps, picture.scenery.state, eyeAt, LightingOf(picture.scenery).lamps,
                     m_lighting.torch, m_time, m_lamps, LightsOutOf(picture.scenery), SailLightOf(picture.scenery));
     }
+    if (m_ripple.Active() && picture.grade == 0 && m_ripple.PrintLight().developed > 0.0f && m_ripple.Opens() == LayerRipple::Shape::Print && !m_inPhoto)
+    {
+        AddPrintLamp(picture);
+    }
     UploadLamps(context, picture, m_lamps);
+}
+
+// The print is a window into the day: its light falls on the rail, the wet stone and the rain before it, as a lamp a step ahead of the eye.
+void Models::AddPrintLamp(const Picture& picture)
+{
+    constexpr float kAhead = 1.6f;    // UNITS: metres
+    constexpr float kRange = 11.0f;   // UNITS: metres
+    constexpr float kStrength = 9.0f; // a lamp at a door is 10. TUNE: 5 .. 16
+    const int slot = (std::min)(m_lamps.count, kMaxLamps - 1); // the last and weakest gives way
+    m_lamps.count = slot + 1;
+    const float* sun = LightingOf(Target()).sunColour;
+    const float light = kStrength * m_ripple.PrintLight().developed;
+    const float at[4] = {picture.eye.x + kAhead * picture.forward.x, picture.eye.y + kAhead * picture.forward.y, picture.eye.z + kAhead * picture.forward.z, kRange};
+    const float tint[4] = {sun[0] * light, sun[1] * light, sun[2] * light, 1.0f};
+    std::memcpy(m_lamps.pos[slot], at, sizeof(at));
+    std::memcpy(m_lamps.color[slot], tint, sizeof(tint));
 }
 
 // The pool of a lamp reaches a part of its range (6.11); the plain view (key L) keeps the whole range.

@@ -324,9 +324,21 @@ void Models::CycleDetail()
 void Models::Update(float deltaSeconds)
 {
     const float dt = std::clamp(deltaSeconds, 0.0f, 0.1f);
+    const bool wasPrint = m_ripple.Active() && m_ripple.Opens() == LayerRipple::Shape::Print;
     m_ripple.Update(dt);
-    m_time = std::fmod(m_time + dt, 3600.0f); // the water moves on (wrapped once an hour: a float keeps its precision)
-    m_seaStepSeconds = dt; // the energy of the glowing sea steps once by this, whatever the pictures of the frame (StepSeaGlow)
+    const float worldDt = dt * m_ripple.TargetPace();
+    m_time = std::fmod(m_time + worldDt, 3600.0f); // the water moves on (wrapped once an hour: a float keeps its precision)
+    if (!m_ripple.Active())
+    {
+        m_motes = wasPrint ? 1.0f : (std::max)(0.0f, m_motes - dt / kMotesFade);
+        m_outerTime = m_motes > 0.0f ? m_outerTime : m_time;
+    }
+    else
+    {
+        m_motes = 0.0f;
+        m_outerTime += dt * m_ripple.OuterPace();
+    }
+    m_seaStepSeconds = worldDt; // the energy of the glowing sea steps once by this, whatever the pictures of the frame (StepSeaGlow)
 }
 
 void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMATRIX& projection, const XMFLOAT3& eye)

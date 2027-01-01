@@ -150,7 +150,7 @@ void TestPrint()
     CHECK(r.Opens() == dl::LayerRipple::Shape::Print && Near(r.Opened(), 0.0f));
     float last = 0.0f;
     float step = 0.0f;
-    for (int i = 0; i < 57; ++i)
+    for (int i = 0; i < 49; ++i)
     {
         r.Update(0.01f);
         CHECK(r.Opened() - last >= step - 1e-4f);
@@ -160,9 +160,45 @@ void TestPrint()
     CHECK(last > 0.6f && last < 1.0f);
     r.Update(0.05f); // it fills the screen, and the eye still gets used to the light
     CHECK(r.Active() && Near(r.Opened(), 1.0f) && r.Passed() > dl::LayerRipple::kFills);
-    r.Update(0.2f);
+    r.Update(0.3f);
     CHECK(!r.Active() && r.OnScreen() == SceneryOf(Moment::Noon));
     CHECK(r.GoTo(SceneryOf(Moment::Night), 1.0f) && r.Opens() == dl::LayerRipple::Shape::Round); // the way back is the circle
+}
+
+/// Two times: at the shutter what is left stops, and before the print opens nothing moves at all; a photo is alive as soon as it is seen. On the way
+/// back the night waits and then goes on.
+void TestPaces()
+{
+    using Ripple = dl::LayerRipple;
+    Ripple r;
+    CHECK(Near(r.OuterPace(), 1.0f) && Near(r.TargetPace(), 1.0f) && Near(r.Shows(), 0.0f));
+    r.GoTo(SceneryOf(Moment::Night), 0.0f);
+    CHECK(r.GoTo(SceneryOf(Moment::Noon), 1.0f, Ripple::Shape::Print));
+    CHECK(Near(r.OuterPace(), 1.0f) && Near(r.PrintLight().flash, 1.0f));
+    r.Update(Ripple::kStops + 0.01f);
+    CHECK(Near(r.OuterPace(), 0.0f) && Near(r.TargetPace(), 0.0f) && Near(r.Shows(), 0.0f) && Near(r.PrintLight().developed, 0.0f));
+    r.Update(Ripple::kOpen - Ripple::kStops);
+    CHECK(Near(r.OuterPace(), 0.0f) && Near(r.TargetPace(), 1.0f) && Near(r.Shows(), 1.0f) && Near(r.Flown(), 0.0f));
+    float flown = 0.0f; // the speed is that of the way: summed up it is the way
+    while (r.Active() && r.Passed() < Ripple::kFills)
+    {
+        r.Update(0.001f);
+        flown += 0.001f * r.FlySpeed();
+    }
+    CHECK(Near(flown, Ripple::kFlies, 0.1f) && Near(r.Flown(), Ripple::kFlies) && r.PrintLight().dazzle > 0.9f);
+    r.Update(1.0f);
+    CHECK(r.GoTo(SceneryOf(Moment::Night), 1.0f));
+    CHECK(Near(r.TargetPace(), 0.0f) && Near(r.OuterPace(), 1.0f));
+    r.Update(0.96f);
+    CHECK(Near(r.TargetPace(), 1.0f));
+    // what is heard: silence at the shutter, all of it at the end
+    CHECK(Near(Ripple().Heard(), 1.0f));
+    Ripple heard;
+    heard.GoTo(SceneryOf(Moment::Noon), 1.0f, Ripple::Shape::Print);
+    heard.Update(Ripple::kOpens);
+    CHECK(Near(heard.Heard(), 0.0f));
+    heard.Update(Ripple::kFills - Ripple::kOpens);
+    CHECK(Near(heard.Heard(), 1.0f));
 }
 
 /// The print stands whole on the screen with its paper, and at the end the paper is past the screen's edges.
@@ -213,6 +249,7 @@ int main()
     TestMonotonic();
     TestHold();
     TestPrint();
+    TestPaces();
     TestPrintSquare();
     TestFarthestCorner();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);

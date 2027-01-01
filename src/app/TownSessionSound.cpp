@@ -151,7 +151,15 @@ void TownSession::PlaySounds(float seconds)
         }
         else
         {
-            m_sound.Play("shutter");
+            m_sound.Play("shutter"); // and nothing else, while the night stands still; the step is heard as it is made
+        }
+    }
+    m_sound.SetOpen(m_gpu.models.Heard());
+    if (const bool steps = m_gpu.models.StepsThrough(); steps != m_stepHeard)
+    {
+        m_stepHeard = steps;
+        if (steps)
+        {
             m_sound.Play("enter_photo");
         }
     }

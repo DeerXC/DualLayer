@@ -243,7 +243,7 @@ void TownSession::PlayScene(Frame& frame)
     const bool entersPhoto = out.to != day::Moment::Night;
     m_firstStep = entersPhoto && m_story && !m_scene.Returned();
     m_printCaption = entersPhoto ? m_book.PhotoCaption(framed) : std::string();
-    m_gpu.models.GoTo(scene::SceneryOf(out.to), m_gpu.models.RippleSeconds() * (!entersPhoto ? 1.0f : m_firstStep ? LayerRipple::kPrintFirst : LayerRipple::kPrintLonger),
+    m_gpu.models.GoTo(scene::SceneryOf(out.to), m_gpu.models.RippleSeconds() * (!entersPhoto ? LayerRipple::kBackLonger : m_firstStep ? LayerRipple::kPrintFirst : LayerRipple::kPrintLonger),
                       entersPhoto ? LayerRipple::Shape::Print : LayerRipple::Shape::Round);
     if (out.place)
     {

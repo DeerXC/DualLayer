@@ -268,14 +268,31 @@ class Models
         return m_rippleSeconds;
     }
     /// The print through which a photo is entered, as it stands in this frame; false: none.
-    bool PrintNow(float finder, float aspect, PrintSquare& print) const
+    bool PrintNow(float aspect, PrintSquare& print) const
     {
         if (!m_ripple.Active() || m_ripple.Opens() != LayerRipple::Shape::Print)
         {
             return false;
         }
-        print = PrintAt(m_ripple.Opened(), finder, aspect);
-        return true;
+        print = PrintAt(m_ripple.Opened(), kPrintStands * m_ripple.Stands(), aspect);
+        return m_ripple.Shows() >= 1.0f;
+    }
+
+    /// How fast the time of the world runs, 0 .. 1 (LayerRipple::TargetPace): what is posed on the processor takes it.
+    float Pace() const
+    {
+        return m_ripple.TargetPace();
+    }
+
+    /// How much of the world is heard (LayerRipple::Heard).
+    float Heard() const
+    {
+        return m_ripple.Heard();
+    }
+    /// The eye has begun to go through the print.
+    bool StepsThrough() const
+    {
+        return m_ripple.Active() && m_ripple.Opens() == LayerRipple::Shape::Print && m_ripple.Opened() > 0.0f;
     }
 
     /// The scenery on the screen; while a ripple runs the one it leaves, outside the circle.
@@ -463,6 +480,20 @@ class Models
         m_seenThrough = on;
     }
 
+    /// A ring of the town, and what stands in it, left out of the picture while the camera looks out through it: the lantern of the lighthouse.
+    struct SeeRing
+    {
+        float middle[2];  ///< x, z
+        float radius;     ///< UNITS: metres
+        float deep;       ///< outward: the low wall is thicker than the glass over it
+        float low, high;  ///< the heights between which it is left out
+        float share;      ///< how much, 0 .. 1
+    };
+    void SetRingGone(const SeeRing& ring)
+    {
+        m_ring = ring;
+    }
+
     /// Where the feet of one of the other people are, and the prop states they are there in.
     struct Feet
     {
@@ -480,20 +511,6 @@ class Models
     void SetWaterStir(const DirectX::XMFLOAT3& feet, float speed);
 
     /// --perf and --shots: the ripple to `target` stands still at `progress` (LayerRipple::Hold).
-    /// A ring of the town, and what stands in it, left out of the picture while the camera looks out through it: the lantern of the lighthouse.
-    struct SeeRing
-    {
-        float middle[2];  ///< x, z
-        float radius;     ///< UNITS: metres
-        float deep;       ///< outward: the low wall is thicker than the glass over it
-        float low, high;  ///< the heights between which it is left out
-        float share;      ///< how much, 0 .. 1
-    };
-    void SetRingGone(const SeeRing& ring)
-    {
-        m_ring = ring;
-    }
-
     void HoldRipple(const scene::Scenery& target, float progress)
     {
         m_ripple.Hold(target, progress);
@@ -581,7 +598,8 @@ class Models
     /// The drops of the rain of `light` over the picture that is bound (6.11), after everything else. The
     /// frame buffer must hold the frame of that picture (the shadow map and the lamps are read from it). Nothing is drawn
     /// and nothing is changed for a set without rain (LightingSet::rain), in the plain view or when the rain is off.
-    void DrawRain(ID3D11DeviceContext* context, const LightingSet& light, const DirectX::XMMATRIX& projection);
+    void DrawRain(ID3D11DeviceContext* context, const LightingSet& light, const DirectX::XMMATRIX& projection, int side);
+    RainHang HangOf(int side, const D3D11_VIEWPORT& viewport) const;
     int TriangleTotal() const;
     int VisibleModelCount() const;
 
@@ -625,6 +643,12 @@ class Models
     void WriteSlim(ID3D11DeviceContext* context);
     /// Whether a part of one of m_slimNear can lie in the square.
     bool HoldsSlim(const BatchCell& cell) const;
+    bool HoldsRing(const BatchCell& cell) const;
+    /// The ring is left out now.
+    bool RingGone() const
+    {
+        return SeesThrough() && m_ring.share > 0.0f;
+    }
     bool BeforeFigure(const Picture& picture, const BatchCell& cell) const;
     /// Moves the squares of m_cellOrder that `picks` holds for to m_cellNear, in their order.
     template <typename Picks> void TakeNear(const std::vector<BatchCell>& cells, Picks picks)
@@ -635,6 +659,7 @@ class Models
     }
     /// The lamps of the picture, chosen into m_lamps and written.
     void WriteLamps(ID3D11DeviceContext* context, const Picture& picture);
+    void AddPrintLamp(const Picture& picture);
     /// `lamps` into the constant buffer b2 with what else of the lamps the picture has.
     void UploadLamps(ID3D11DeviceContext* context, const Picture& picture, const LampBatch& lamps);
     /// The part of a lamp's range its pool of light reaches in this view.
@@ -643,12 +668,6 @@ class Models
     void BindShadowMap(ID3D11DeviceContext* context);
     bool DrawCasters(ID3D11DeviceContext* context, const Picture& picture, const ShadowFit& fit, ID3D11DepthStencilView* slice);
     /// The map of the cover: the height of the highest thing over each place of the ground, the town seen from straight above
-    bool HoldsRing(const BatchCell& cell) const;
-    /// The ring is left out now.
-    bool RingGone() const
-    {
-        return SeesThrough() && m_ring.share > 0.0f;
-    }
     /// (ModelsShadow.cpp). Made at the first storm night drawn after a town is set, then kept.
     void DrawCoverMap(ID3D11DeviceContext* context, const Picture& picture);
     bool EnsureCoverMap();
@@ -825,7 +844,9 @@ class Models
     const scene::SceneObject* m_objects = nullptr; // BORROWED: see SetObjects
     int m_objectCount = 0;
     bool m_wireframe = false;
-    float m_time = 0.0f; // seconds since the start (always runs): the waves of the water
+    float m_time = 0.0f; // seconds since the start: the waves of the water, the wind, the rain. It is the time of the scenery that opens
+    float m_outerTime = 0.0f; // the time of the one that is left (LayerRipple::OuterPace); m_time while no ripple runs
+    float m_motes = 0.0f; // 0 .. 1: the specks of light after a photo is entered
 
     float m_grassQuality = 1.0f; ///< SetGrassQuality
     bool m_wetMirror = true;     ///< SetWetMirror
@@ -853,6 +874,7 @@ class Models
     void StepSeaGlow(ID3D11DeviceContext* context);
     Microsoft::WRL::ComPtr<ID3D11RenderTargetView> m_seaEnergyTarget[2];
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_seaEnergyView[2];
+    SeeRing m_ring{}; // SetRingGone
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_slimBuffer;        // models.hlsl cbuffer Slim (b9)
     struct SlimShare
     {
@@ -874,7 +896,6 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_rippleBuffer;
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_sampler;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_noCullState;
-    SeeRing m_ring{}; // SetRingGone
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_backFaceState; // back faces only: the halos, a figure's outline
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_noDepthState;
     std::array<LayerTarget, 2> m_targets; // [0] = the scenery on the screen, [1] = the one behind the ripple

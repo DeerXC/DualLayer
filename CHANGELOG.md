@@ -1151,6 +1151,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - Ivy on a wall grows from the ground as one closed mass, with short thick runners (2027-01-01, DESIGN 6.13).
 - The parapets of the roof terraces have no dark blot at their ends on the lane and beside the arch house; a material can be baked without its neighbours (2027-01-01, ARCHITECTURE "Occlusion").
 - On the lighthouse gallery the follow camera goes through the glass and the lantern before it is left out of the picture (2027-01-01, DESIGN 3.7).
+- The step into a photo: the storm stands still, its drops hang and show the noon upside down, and the eye flies through them into the print (2027-01-01, DESIGN 3.1).
 
 ## m1-models (done, 2026-11-17)
 

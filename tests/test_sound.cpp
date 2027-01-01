@@ -625,6 +625,7 @@ void TestShore()
     CHECK(toward.x > 0.9f && toward.x <= 1.001f && std::fabs(toward.z) < 0.1f);
     CHECK(std::fabs(coast.Quay({2.5f, 0.0f, 5.5f}).toward.z) < 0.2f); // on the coast it runs to both sides
     CHECK(Near(dl::sound::RoofGain(0.0f), 1.0f) && Near(dl::sound::RoofGain(1.0f), 0.5f));
+    CHECK(Near(dl::sound::OpenGain(0.0f), 0.0f) && Near(dl::sound::OpenGain(1.0f), 1.0f) && Near(dl::sound::OpenCutoff(1.0f), 8000.0f, 0.5f));
     CHECK(Near(dl::sound::RoofCutoff(0.0f), 8000.0f) && Near(dl::sound::RoofCutoff(1.0f), 900.0f, 0.01f));
 }
 

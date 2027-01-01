@@ -53,10 +53,34 @@ bool Models::CreateRainResources()
     return true;
 }
 
-void Models::DrawRain(ID3D11DeviceContext* context, const LightingSet& light, const XMMATRIX& projection)
+// Motes: the drops the eye has flown through come out in the day of the photo as specks of its light, in the same places, and fade.
+RainHang Models::HangOf(int side, const D3D11_VIEWPORT& viewport) const
+{
+    RainHang h;
+    const bool print = m_ripple.Active() && m_ripple.Opens() == LayerRipple::Shape::Print;
+    h.speed = print ? m_ripple.FlySpeed() : 0.0f;
+    h.motes = side == 1 && print ? LayerRipple::Smooth(0.6f, 1.0f, m_ripple.Opened()) : !m_ripple.Active() ? m_motes : 0.0f;
+    h.pace = h.motes > 0.0f ? 0.0f : !m_ripple.Active() ? 1.0f : side == 0 ? m_ripple.OuterPace() : m_ripple.TargetPace();
+    h.aspect = viewport.Width / viewport.Height;
+    if (print)
+    {
+        h.print = PrintAt(m_ripple.Opened(), kPrintStands * m_ripple.Stands(), h.aspect).half;
+        h.developed = m_ripple.PrintLight().developed;
+    }
+    std::memcpy(h.sun, LightingOf(Target()).sunColour, sizeof(h.sun));
+    h.flown = print ? m_ripple.Flown() : h.motes > 0.0f ? LayerRipple::kFlies : 0.0f; // the motes stay where the flight ended
+    return h;
+}
+
+void Models::DrawRain(ID3D11DeviceContext* context, const LightingSet& light, const XMMATRIX& projection, int side)
 {
     const bool plain = m_debugView == kDebugViewPlain;
-    if (!(light.rain > 0.0f) || plain || !m_rainBlend || !(m_lighting.style > 0.0f) || !(m_rain.amount > 0.0f))
+    D3D11_VIEWPORT viewport{};
+    UINT viewportCount = 1;
+    context->RSGetViewports(&viewportCount, &viewport);
+    const RainHang hang = HangOf(side, viewport);
+    const float rain = hang.motes > 0.0f ? 1.0f : light.rain;
+    if (!(rain > 0.0f) || plain || !m_rainBlend || !(m_lighting.style > 0.0f) || !(m_rain.amount > 0.0f))
     {
         return; // the rain is for a set with rain, and not in the plain view
     }
@@ -64,18 +88,16 @@ void Models::DrawRain(ID3D11DeviceContext* context, const LightingSet& light, co
     {
         return;
     }
-    D3D11_VIEWPORT viewport{};
-    UINT viewportCount = 1;
-    context->RSGetViewports(&viewportCount, &viewport);
     const GpuScope rainTime(m_timer, context, GpuTimer::kRain);
     RainView rv;
     rv.tanUp = 1.0f / XMVectorGetY(projection.r[1]);
     rv.widthPixels = viewport.Width;
     rv.heightPixels = viewport.Height;
-    rv.time = m_time;
-    // the rain falls the way the moonlight travels (6.11), less the slant of [rain]: from the moon to the ground
+    rv.time = hang.motes > 0.0f || (side == 0 && m_ripple.Active()) ? m_outerTime : m_time;
+    // the rain falls the way the moonlight travels (6.11), less the slant of [rain]: from the moon to the ground; the motes hang where its drops hung
+    const LightingSet& storm = hang.motes > 0.0f ? LightingOf(scene::SceneryOf(day::Moment::Night)) : light;
     XMFLOAT3 toMoon{};
-    XMStoreFloat3(&toMoon, XMVector3Normalize(XMVectorSet(light.toLight[0], light.toLight[1], light.toLight[2], 0.0f)));
+    XMStoreFloat3(&toMoon, XMVector3Normalize(XMVectorSet(storm.toLight[0], storm.toLight[1], storm.toLight[2], 0.0f)));
     rv.travel[0] = -toMoon.x;
     rv.travel[1] = -toMoon.y;
     rv.travel[2] = -toMoon.z;
@@ -85,7 +107,8 @@ void Models::DrawRain(ID3D11DeviceContext* context, const LightingSet& light, co
 
     // the drops: quads that live in the world, tested against the depth of the picture (a wall hides what is behind
     // it), not written; the frame buffer, the lamps and the shadow map are the ones of the picture with rain
-    const RainDropConstants constants = MakeRainDrops(m_rain, light.rain, plain, rv);
+    RainDropConstants constants = MakeRainDrops(m_rain, rain, plain, rv);
+    HangRain(constants, hang);
     const int instances = RainDropInstances(constants);
     if (instances > 0 && SUCCEEDED(context->Map(m_rainDropBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
     {
@@ -101,12 +124,19 @@ void Models::DrawRain(ID3D11DeviceContext* context, const LightingSet& light, co
         ID3D11Buffer* dropConstants = m_rainDropBuffer.Get();
         context->VSSetConstantBuffers(3, 1, &dropConstants); // b0 to b2 stay as the scene left them
         context->PSSetConstantBuffers(3, 1, &dropConstants);
+        // a hanging drop is a lens: it shows the photo upside down (the target's picture is drawn first: DrawRipple)
+        ID3D11ShaderResourceView* day = side == 0 && hang.developed > 0.0f ? m_targets[1].shaderView.Get() : nullptr;
+        ID3D11SamplerState* linear = m_sampler.Get();
+        context->PSSetShaderResources(23, 1, &day);
+        context->PSSetSamplers(3, 1, &linear);
         context->DrawInstanced(6, static_cast<UINT>(instances), 0, 0);
         ++m_drawCalls;
+        day = nullptr;
+        context->PSSetShaderResources(23, 1, &day);
         // the splashes: a quad for each cell of the ground before the camera, its height read from the map of the cover by the
         // vertex shader; without that map nothing says where the ground lies, and there are none
         const UINT splashes = static_cast<UINT>(constants.counts[3] * constants.counts[3]);
-        if (m_shaders.splashVS && m_shaders.splashPS && m_coverMap && constants.look[3] > 0.0f)
+        if (m_shaders.splashVS && m_shaders.splashPS && m_coverMap && constants.look[3] > 0.0f && !(hang.motes > 0.0f))
         {
             ID3D11ShaderResourceView* cover = m_coverMap.Get();
             context->VSSetShaderResources(22, 1, &cover);

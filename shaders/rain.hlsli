@@ -177,6 +177,14 @@ float RainDropAlpha(float tierAlpha, float boxFade, float coverage, float lensFa
     return saturate(tierAlpha * boxFade * coverage * lensFade * seaFade);
 }
 
+// ---- the drops that hang (docs/DESIGN.md 3.1) ----------------------------------------------------------------------------------------------
+// The radius of a hanging drop from its number 0 .. 1: most are small, a few large enough to be looked into. A streak is a drop smeared by its
+// fall while the shutter is open; at no speed the drop itself is left.
+float RainBeadRadius(float hash)
+{
+    return 0.010f + 0.050f * hash * hash * hash;
+}
+
 // ---- the cover -------------------------------------------------------------------------------------------------------------------------
 // The map of the cover is the town seen from straight above (surface.hlsli RainOpen): what is higher than a point by COVER_OVER keeps it dry.
 // KEEP IN SYNC: kCoverTop and kCoverDeep in src/render/Planes.h.

@@ -213,9 +213,52 @@ struct RainDropConstants
     float look[4];
     float tint[4];
     float more[4]; ///< x: lamp reach (m), y: fade rate (1/m), z: the share kept, w: the shelter (0 .. 1)
+    float hang[4]; ///< x: the pace of time (1: it falls, 0: it hangs), y: how far the eye has flown through it (m), z: how fast (m/s), w: motes of light in place of drops, 0 .. 1
+    float seen[4]; ///< what a hanging drop shows: x: half the print (screen heights), y: how far it has come up, z: width / height of the screen
+    float sun[4];  ///< rgb: the light of the print
 };
-static_assert(sizeof(RainDropConstants) == 160,
-              "cbuffer RainDrops of shaders/rain_drops.hlsl is 10 registers of 16 bytes");
+static_assert(sizeof(RainDropConstants) == 208,
+              "cbuffer RainDrops of shaders/rain_drops.hlsl is 13 registers of 16 bytes");
+
+/// The rain while a photo is entered or left (render/LayerRipple.h, docs/DESIGN.md 3.1). The numbers are those of RainDropConstants.
+struct RainHang
+{
+    float pace = 1.0f;
+    float flown = 0.0f;
+    float speed = 0.0f;
+    float motes = 0.0f;
+    float print = 0.0f;
+    float developed = 0.0f;
+    float aspect = 1.0f;
+    float sun[3] = {};
+};
+
+/// Puts it into the drops. Standing still they are not thinned from high up and there are more of them: kHangDensity of the greatest number.
+constexpr float kHangDensity = 1.0f; // TUNE: 0.3 .. 1
+inline void HangRain(RainDropConstants& c, const RainHang& h)
+{
+    c.hang[0] = h.pace;
+    c.hang[1] = h.flown;
+    c.hang[2] = h.speed;
+    c.hang[3] = h.motes;
+    c.seen[0] = h.print;
+    c.seen[1] = h.developed;
+    c.seen[2] = h.aspect;
+    for (int i = 0; i < 3; ++i)
+    {
+        c.sun[i] = h.sun[i];
+    }
+    if ((h.pace < 1.0f || h.motes > 0.0f) && c.counts[0] > 0.0f)
+    {
+        // WHY by the pace: more drops at once were a cloudburst for a tenth of a second as the night went on
+        const float most[3] = {kRainNear * kHangDensity, kRainMiddle * kHangDensity, kRainFar * kHangDensity};
+        for (int i = 0; i < 3; ++i)
+        {
+            c.counts[i] += std::floor(std::max(most[i] - c.counts[i], 0.0f) * (1.0f - h.pace));
+        }
+        c.more[2] += (1.0f - c.more[2]) * (1.0f - h.pace);
+    }
+}
 
 /// The instances that the drops pass draws: every streak of the three boxes.
 inline int RainDropInstances(const RainDropConstants& c)
@@ -283,6 +326,7 @@ inline RainDropConstants MakeRainDrops(const RainSettings& in, float rain, bool 
     c.more[1] = s.fade;
     c.more[2] = RainThinShare(v.clearance, s.thinFrom, s.thinTo, s.thinKeep);
     c.more[3] = s.shelter;
+    c.hang[0] = 1.0f; // it falls (HangRain)
     return c;
 }
 

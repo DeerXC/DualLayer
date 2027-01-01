@@ -168,7 +168,8 @@ struct RippleConstants
     float distortion;
     float mask[2];   // ripple.hlsl MaskPS: +1 keeps the outside, -1 the inside; the margin past the edge (screen heights)
     DirectX::XMFLOAT3 glowColor; // linear
-    float print;     // ripple.hlsl: 1 and the part passed of a square print (LayerRipple::Shape::Print), 0 the circle
+    float print;     // ripple.hlsl: 1 a square print (LayerRipple::Shape::Print), 0 the circle
+    LayerRipple::Light light; // of the print
 };
 
 // KEEP IN SYNC: cbuffer Lamps in shaders/frame.hlsli and kMaxLamps in render/Lights.h.
@@ -185,10 +186,11 @@ struct LampConstants
 // (the size of cbuffer Frame is checked in Models::Init: a private struct cannot be named out here)
 static_assert(sizeof(LampConstants) == 2112, "cbuffer Lamps is 132 registers of 16 bytes");
 static_assert(sizeof(ObjectConstants) == 160, "cbuffer Object is 10 registers of 16 bytes");
-static_assert(sizeof(RippleConstants) == 48, "cbuffer Ripple is 3 registers of 16 bytes");
+static_assert(sizeof(RippleConstants) == 64, "cbuffer Ripple is 4 registers of 16 bytes");
 static_assert(sizeof(MaterialConstants) == 80, "cbuffer Material is 5 registers of 16 bytes");
 
 // ---- the ripple. The built-in values; [ripple] in config/default.ini changes them.
+constexpr float kMotesFade = 1.1f; // UNITS: seconds the specks of light are seen after a photo is entered
 constexpr float kDefaultRippleSeconds = 0.9f;      // UNITS: seconds for the circle to cover the screen
 constexpr float kDefaultRippleWidth = 0.07f;       // UNITS: screen heights
 constexpr float kDefaultRippleDistortion = 0.012f; // UNITS: uv (a part of the screen)

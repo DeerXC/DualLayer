@@ -102,6 +102,9 @@ class Sound
 
     /// Whether the listener is under a roof: Update moves the ambience there over kRoofSeconds.
     void SetRoofed(bool roofed) { m_roofed = roofed; }
+    /// How much of the world is heard, 0 .. 1: nothing while its time stands still, dull and faint through a print, all of it in the photo.
+    /// The act itself (the shutter, the step into the photo) is always whole.
+    void SetOpen(float open) { m_open = open; }
     bool Roofed() const { return m_roofed; }
 
     /// What the game's session asks for the sounds: the coast, and which step a foot takes.
@@ -163,6 +166,7 @@ class Sound
     Crossfade m_fade;
     std::mt19937 m_random{1980}; ///< the waits of the sounds that play by themselves: the same in every run
     bool m_roofed = false;
+    float m_open = 1.0f;         ///< SetOpen
     float m_room = 1.0f;         ///< what the ambience is turned down by for a sound that leads (RoomGain)
     float m_roof = 0.0f;         ///< 0 in the open .. 1 under a roof, on its way to m_roofed
     Shore m_coast;
