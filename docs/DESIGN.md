@@ -36,7 +36,7 @@ Her name, Nagi (凪, a calm), is that ending.
 
 ### 1.2 The world
 
-- The island: Namima (from 波間, "between the waves"), about two hundred people, Japanese-speaking. From low to high: the harbour, the market, the lanes, the church and the bell tower halfway up, the lighthouse on the summit. The map is chapter 7.
+- The island: Namima (from 波間, "between the waves"), twenty-four people, Japanese-speaking, and every one of them has a name and a part in the story (1.3). Some two hundred lived here once; most have moved to the mainland, as Nagi did, so many houses stand empty. From low to high: the harbour, the market, the lanes, the church and the bell tower halfway up, the lighthouse on the summit. The map is chapter 7.
 - The time: about 1980. Instant cameras, radio and diesel generators; no mobile phones. A few ferries a day to the mainland.
 - The harbour's rule: once a storm warning is received, the harbour master closes the harbour and the ferries stop, whatever hour the forecast gives for landfall (the real practice).
 - The lighthouse: an old one, a kerosene lamp with a lens turned by clockwork. It is lit at sunset, and every few hours someone must wind the clockwork and trim the wick.
@@ -57,7 +57,21 @@ Six named people, and Katsu (カツ), the ferry captain, who stands at the foot 
 | Gou (ゴウ) | The mason, skilled, rushed off his feet before the festival | The stair thread |
 
 Yuu (ユウ), the mother, a photographer, has died; she appears only in photos and in the studio.
-The crowd is twelve people (6.7). One of them, the student Haya (ハヤ), is alive in the church in every night and stands on no list.
+The crowd is twelve figures (6.7). One of them, the student Haya (ハヤ), is alive in the church in every night and stands on no list.
+
+The island's twenty-four are the 21 names of the list (4), Teru, Kochi and Haya. Nagi is the twenty-fifth, and Katsu belongs to the ferry. Nobody else lives here and no visitors are spoken of: whoever is needed for a trade, a voice or a light in a window is one of them.
+In the first night the 21 are missing and three are left, each for a reason:
+
+| Alive | Why |
+|---|---|
+| Nagi | she had gone home from the quay, up the hill, before the wave |
+| Teru | he was in the upper lanes, looking for Sora |
+| Kochi | he sat at his radio, on the upper floor of the office, over the water |
+| Haya | he rings the bell, and had gone up to the church before the song; he wrote the names on the board |
+
+So the church is empty in the first night and fills with those who are saved.
+The trades of the rooms (9) are theirs too: Kochi keeps the harbour, Haya rings the bell, Hira (ヒラ) has the fish shop and the sea gate beside it, Rei (レイ) the books of the market, Ana (アナ) and Nishi (ニシ) are the committee of the fair.
+WHY twenty-four (2027-01-01): the text said two hundred, while the list, the houses of the names, the figures and the lines were made for these few, and the night showed three people without a word about the others. Rejected: two hundred with a full shelter, because it asks for faces and voices that are not there, and 21 names then weigh less than a whole village.
 
 ### 1.4 Names
 
@@ -86,9 +100,9 @@ The game never states the sentence: it is written in the mother's hand on the ba
 | Time | What happened | Moment |
 |---|---|---|
 | 12:00 | The bell opens the festival. The tallest pole on the quay is the harbour office's radio aerial, and people tie the bunting lines to it as the handiest pole. Sora waits on the lighthouse gallery for the day ferry; her sister is not on it. She takes the first photo (N1) and decides to photograph all of "the festival her sister did not see" | noon |
-| Afternoon | Sora photographs all over the island and writes the time and one line on each back. Gou props the cracked lintel of the stair with timber, to hold it until the festival is over. The fishing boats go out as usual | noon |
+| Afternoon | The wind begins to pull at the bunting, and the radio has its first noise. Sora photographs all over the island and writes the time and one line on each back. Gou props the cracked lintel of the stair with timber, to hold it until the festival is over. The fishing boats go out as usual | noon |
 | 17:30 | The mainland starts broadcasting the storm warning, "landfall around midnight", repeated every so often. Kochi hears only noise and takes it for the weather | evening (still repeating) |
-| About 18:00 | The wind rises, and the bunting pulls the aerial askew. Sora photographs Suzu on the quay in her stage dress, the bent aerial pole and the studio's door | evening |
+| About 18:00 | The wind rises, and the bunting bends the pole of the aerial. Sora photographs Suzu on the quay in her stage dress, the bent aerial pole and the studio's door | evening |
 | 18:30 | The ferry leaves the mainland. Katsu hears the warning, but the island has not closed its harbour and the forecast says midnight, so he thinks it safe | not visited |
 | 18:50 | Sunset. Teru lights the lighthouse on time. Sora takes her last photo (E3) | evening |
 | 18:55 | Sora puts the photos and the camera into a tin biscuit box and leaves it on her sister's bed (おねえちゃんへ). With a key she kept in secret she opens their mother's old studio by the quay, locks the door from inside, looks at her mother's photos in the darkroom and falls asleep | the evening stops at about 19:00 |
@@ -96,10 +110,10 @@ The game never states the sentence: it is written in the mother's hand on the ba
 | 19:30 | The last ferry comes in with Nagi aboard. No one meets her on the quay | opening |
 | 20:00 | The glow of the sea is at its brightest, and the island puts out its lights. Nagi comes home: Sora is gone, the note lies on the table, the tin box on the bed. Teru has been to the studio and found it locked; he does not know that Sora has a key | opening |
 | 20:30 | The storm arrives more than three hours before the forecast. The surge floods the quay and sweeps away the people watching the sea, Suzu among them; the boats are in distress at sea; the studio's ground floor floods | opening |
-| 20:45 | The people of the lower town flee uphill and crowd onto the stair; the timber prop breaks and the stair collapses. Nagi, below it, goes up again by the west steps | opening |
+| 20:45 | Rei, Tai and Ana, who were putting away the fires and lanterns of the market, flee from the water up the stair. The rain has soaked the slope behind it, the stones press on the lintel, the timber prop breaks and the stair collapses with them and Gou. Nagi, below it, goes up again by the west steps | opening |
 | 22:00 | The lighthouse's clockwork runs down, no one winds it, and the light goes out. The boats coming home strike the reef. Nagi sees the light go out and hurries to the lighthouse | opening |
 | 23:30 | Nagi reaches the lighthouse, too late. On the gallery she opens the tin box | the start of the game |
-| 00:30 | The storm has passed, the sea has drawn back, rain still falls. The night that is explored stops here | night |
+| 23:30 to 00:30 | The storm has passed, the sea has drawn back, rain still falls. The night that is explored stands still in this hour | night |
 | About 01:00 | The rain stops: the calm, seen only in the ending | ending |
 
 Sora's fate on the original night is only hinted at: her name on the list, a small shoe washed up at the studio's door.
@@ -117,6 +131,10 @@ One answer a line.
 | The captain heard the warning; why did he sail? | The island had not closed its harbour, so he trusted the island's judgement |
 | Once the aerial is mended, why must the ferry stop? | The harbour's rule: a warning closes the harbour |
 | With the warning received, why do people still go to the quay? | The forecast said midnight, and Kochi only had the festival end by nine; the surge came at 20:30 |
+| Why are only Nagi and three others alive? | The whole island was at the water that night, as it is every year; the four were not, each for a reason (1.3) |
+| Why so large a town for twenty-four? | It was built for two hundred, and most have left for the mainland |
+| Would the stair fall with Suzu and her public at the church? | Yes: the soaked slope breaks the prop and no crowd does; Rei, Tai and Ana are at the market by then in either case |
+| Does Kochi know of the forecast by day? | No: the mainland sends it from 17:30 on, and he hears it only once the aerial is mended. Until then nobody on the island speaks of midnight |
 | Why is everyone on the lowest quay? | Watching the glowing sea is the tradition of the year, the glow was unusually bright that night, and Suzu sang there |
 | Why did the keeper let the light go out? | The clockwork needs winding every few hours, and he thought he would find his child soon |
 | Why did Nagi not light it herself? | She tried; she was down at the market when the stair fell, and came too late |
@@ -318,10 +336,10 @@ The numbers are in `[player]` and `[camera]` of `config/default.ini`.
 
 ### 3.12 The three moments
 
-| | Night (00:30, after the storm) | Noon (the festival's opening to the afternoon) | Evening (about an hour before sunset, 6.11) |
+| | Night (23:30 to 00:30, after the storm) | Noon (the festival's opening to the afternoon) | Evening (17:30 to 18:55, in the light of 17:45, 6.11) |
 |---|---|---|---|
 | Weather and light | rain; no street lamps, only the torch and lightning; wreckage and a mud line where the water drew back | clear, hard sunlight, bunting | the gold and violet of sunset, far clouds pressing in, the wind rattling the bunting |
-| People | few: the survivors in the church, Teru searching the lower town | the most: the market, the committee, Gou at the stair, Suzu practising, Sora photographing | people getting ready to watch the sea; Kochi at the office's door; Sora already locked in the studio |
+| People | Kochi and Haya in the church, Teru searching the lower town, and whoever is saved | the most: the market, the committee, Gou at the stair, Suzu practising, Sora photographing | people getting ready to watch the sea; Kochi at the office's door; Sora already locked in the studio |
 | Role | the base: results seen, clues found, the walk to the next photo spot | most of the small wrong decisions (the bunting, the prop, Suzu) | the changes of noon checked; the warning repeating; the finale |
 | Mood | loss, quiet, searching | bustle, happiness that does not know | unease, a countdown |
 
@@ -362,7 +380,7 @@ Rejected: the changes of twelve years (growth, rot, rust), because twelve years 
 |---|---|---|---|
 | Wind | light things not tied down (canvas, bunting, empty crates, paper) | blown away, caught somewhere else, or smashing something | the opening: bunting and awnings flying everywhere |
 | Tide | things and people below the surge line | flooded or washed away | the marks of old storms on the walls; the mud line in the night |
-| Load | propped by timber, or propped by stone (with the weight on it) | broken, or standing | the opening: the stair collapses under the crowd; the night: the stone-pillared arch of the market hall still stands |
+| Load | propped by timber, or propped by stone (with the weight on it) | broken, or standing | the opening: the stair collapses in the rain; the night: the stone-pillared arch of the market hall still stands |
 | Rain | fire and paper in the open, or under glass and under the eaves | out and soaked, or still lit and whole | the first photo: the lantern at the lighthouse door, dark in the open and burning once it hangs under the hood (10.6) |
 | Radio | the aerial straight, or something hanging on it | received, or only noise | the night: the log paper in the radio room, noise only |
 | People | what they learned or were given | what they do afterwards changes | every thread |
@@ -390,7 +408,7 @@ Rejected: the changes of twelve years (growth, rot, rust), because twelve years 
 The opening and the first thread teach the core of the play within 25 minutes.
 
 The **list** is the notebook's first page, "lost that night".
-The first time Nagi comes back from noon to the night she goes to the church; the survivors have written the missing on a board at the door, and she copies them into her notebook.
+The first time Nagi comes back from noon to the night she goes to the church; Haya has written the missing on a board at the door, and she copies them into her notebook.
 So the list has an ordinary source.
 Every person on it has a name (a fish name cut short); names disappearing one by one weigh more than a number.
 For the program it is a table: each name belongs to a flag.
@@ -454,11 +472,11 @@ Rejected (2026-12-27):
 | | the night, the way down, the church | the light in the church, and the names copied from its board (10.6) | walks | the list |
 | 0 | the night, then black | as the notebook is shut: from the board to the harbour of the title's picture in wind and rain, dark but for a window or two: 「……四時間前は、みんな、あそこにいた」. A short black, and in the same picture the festival is there with all its lights: 19:30, 「四時間前」 | none | the memory is announced: a place, an hour and whose it is |
 | 1 | 19:30, the quay | Nagi steps off the ferry, and no one meets her. The captain on the pier calls 「足もと、気をつけてな」, and says with E: 「ちょっと揺れたな。祭り、楽しんでこいよ」. People gather on the quay; the sea glows blue | can walk | the framing camera on the glowing sea and the quay (the first picture is the signature picture, 6.10) |
-| 2 | the quay | Suzu calls from the stage: 「ナギ！？帰ってたの？」. E, and she says who has waited: Sora, at the lighthouse, the whole day; 「……あとで聴きに来てよね」. Nagi: 「……うん」 | E, once | Suzu alive, and a slightly awkward distance between them; the aim: home to Sora; the letters she means to give Nagi after singing (learned only in the night) |
+| 2 | the quay | Suzu calls from the stage: 「ナギ！？帰ってたの？」. E, and she says who has waited: Sora, at the lighthouse, for the ferry of the day; 「……あとで聴きに来てよね」. Nagi: 「……うん」 | E, once | Suzu alive, and a slightly awkward distance between them; the aim: home to Sora; the letters she means to give Nagi after singing (learned only in the night) |
 | 3 | up the hill | cut: Gou at his timber prop under the lintel, one line: 「ひびが入っててな。祭りが終わるまでは木でもたせる」 | none | the cause of the stair |
 | 4 | the house on the summit | cut: Teru's note to Sora (「ソラへ　うちにいなさい。父」), the tin box on the bed (おねえちゃんへ), both told as lines: Sora is missing. Nagi picks it up unopened: 「この箱は、ソラと一緒に開けよう」 | pick up the box (E) | the box that the player has seen her open alone, with a word of pardon |
 | 5 | the harbour from afar, the market | the island puts out its lights (one switch) and the glow of the sea rises, in the very picture of beat 0; the sail of the stage alone stays lit, and Suzu's song comes up from the quay. As soon as the last light on the quay is out, the cut to Suzu herself: 「……スズの歌だ」, over the heads of those who listen; over nine seconds the wind and the rain come up; then, over the boats to the open sea, the wave stands up behind her: those in the boats see it first, one after the other, and the song breaks off in the word as she looks round; it takes the boats and the stage, and under a short black the picture is that of beat 1, where the surge floods the quay, white where the sea glowed, the sail is dark, and the stage and the crowd are gone; as it ends she is on the market place and can walk | none until the surge has passed, then the run to the stair | the loveliest moment just before the worst; the sea watch thread |
-| 6 | the foot of the stair | people fleeing the lower town crowd onto the stair, the prop breaks, and the stair falls before her eyes. She looks up to the lighthouse, where her father is, and it goes dark; a boat's horn, the lights of four boats before the reef, then a crash, and they go out one by one: 「……間に合って」 | set off at the foot of the stair; no control | dust and rubble; the stair, aerial and family threads |
+| 6 | the foot of the stair | Rei, Tai and Ana flee from the lower town up the stair, the prop breaks, and the stair falls before her eyes. She looks up to the lighthouse, where her father is, and it goes dark; a boat's horn, the lights of four boats before the reef, then a crash, and they go out one by one: 「……間に合って」 | set off at the foot of the stair; no control | dust and rubble; the stair, aerial and family threads |
 | 7 | the same place, then the night | black, and she stands before the names where the memory began. With the lantern hung: 「……ひとつは、間に合った。まだ、間に合う」; without it: 「写真の中は、まだ昼だった。……まだ、間に合う」 | none | the answer to the first words of the game |
 
 | Disaster | How |
@@ -1257,7 +1275,7 @@ The numbers of the ground are data in `tools/map/island/land.py`; `terrain.py` m
 | The stage of the sea watch | the quay | the stage of the evening, and the broken stage of the storm night (`parts/stage.py`) |
 | The photo studio | a house of the quay's row beside the fish shop (the ground is low, and the surge reaches it) | read at a glance from outside (photos in the window, a sign); the darkroom: a red light, a line of drying photos, the old family photo (`art/harbour/studio.py`, `parts/studio.py`) |
 | The fish shop and its awning | the lock keeper's hut (`hut`) | an awning on a wooden pole, an iron ring on the wall (`parts/fish_shop.py`); the old man inside is only told of (`data/lost.tsv`) |
-| The church | the church, the square before it | the board at the door (the list), candles and a lamp under glass; the pews full in the night. Planned: in the changed evening, the lamps on the square set out for Suzu |
+| The church | the church, the square before it | the board at the door (the list), candles and a lamp under glass; in the night the pews fill with those who are saved. Planned: in the changed evening, the lamps on the square set out for Suzu |
 | Nagi's home | the keeper's cottage on the summit (`cottage`) | the bed, the note on the table, the hooks of keys, Sora's chalk drawings (`parts/home.py`) |
 | The lighthouse | the lighthouse | the gallery (the start of the game, the ending) with the tin box; the clockwork that is wound; Teru's log in the lamp room (`parts/lighthouse.py`) |
 | Suzu's bag | the gallery of the market hall (above the surge line) | a bag with letters never sent (`parts/sea_watch.py`); no room of Suzu's home, no family for her |
@@ -1273,7 +1291,7 @@ Each thread states the picture in the night, the clues (at least two), the act, 
 - In one line: a result in the night and where its cause hides; an act at noon or in the evening.
 - Four kinds of act: moving one thing (the aerial); persuading, with a photo as evidence and a word from the heart (the sea watch); pushing a heavy thing by a rule (the stair); finding a person and meeting her (the family).
 - The threads have one natural link. Once the aerial is mended, the warning alone does not persuade people (the forecast says midnight, and Kochi only has the festival end by nine), so Suzu is still needed.
-- The stair and the sea watch are independent of each other. Rejected: a chain between them, because the crowd went uphill while the weather was still fine, people walking under the lintel add no load, and the prop would have no reason to break then.
+- The stair and the sea watch are independent of each other. Rejected: a chain between them, because people walking under the lintel add no load: the rain breaks the prop, wherever the public is (1.5).
 
 ### 8.6 Small favours
 
@@ -1521,7 +1539,7 @@ No destroyed version of the map is made; the night tells what happened in four l
 | The traces of the water | the night's shading: walls and ground below the surge level darker and wet, with a film of mud. The water line is one height parameter, so the whole lower town reads as flooded at once | 1 |
 | The festival blown apart | noon's bunting, stalls, lanterns and crates change place and pose in the night: overturned, caught elsewhere, scattered (the wind rule); existing models | 1 |
 | Four disasters | the smashed stage on the quay, the collapsed stall stair, the dark lighthouse, the wrecked boat before the quay (8.8) | 1 |
-| People and lights | most windows dark; the church lit, with people inside; Teru searching the lower town | in 3.11 |
+| People and lights | most windows dark; the church lit, and the fuller the more are saved; Teru searching the lower town | in 3.11 |
 
 The four disasters and the people are built. Of the first two rows only single things are: the mud at the studio (5.2), the torn bunting of a bent aerial (8.8), the fish shop's awning and the candles (8.6). The stalls of the quay and its barrels too: in the storm night each stall lies thrown against its house, its trays in a line where the water left them (`stalls.thrown`). Rejected: the noon's stalls left standing in the night, because dry fish lay on ice beside a boat thrown ashore. A line of mud over the lower town, and the festival's lanterns and crates thrown about, are not.
 
