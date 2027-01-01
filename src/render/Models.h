@@ -312,6 +312,8 @@ class Models
     {
         return m_ripple.Active();
     }
+    /// What the last frame was, for the log of a lost device: the GPU does not say after it where it stood.
+    void LogLastFrame() const;
     /// A developer view: a ripple from the evening to the storm night, or back.
     void ToggleStorm();
 

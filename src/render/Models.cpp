@@ -341,6 +341,24 @@ void Models::Update(float deltaSeconds)
     m_seaStepSeconds = worldDt; // the energy of the glowing sea steps once by this, whatever the pictures of the frame (StepSeaGlow)
 }
 
+void Models::LogLastFrame() const
+{
+    const scene::Scenery& left = m_ripple.OnScreen();
+    const scene::Scenery& opens = m_ripple.Target();
+    DL_LOG_INFO("Models", "the last frame: %u, %d draw calls, %zu figures, the time of the world %.3f s at a pace of %.4f", m_frameNumber, m_drawCalls, m_skinnedModels.size(),
+                static_cast<double>(m_time), static_cast<double>(m_ripple.TargetPace()));
+    if (m_ripple.Active())
+    {
+        DL_LOG_INFO("Models", "it stood in a %s, %.3f of it passed: state %d light %d is left, state %d light %d opens", m_ripple.Opens() == LayerRipple::Shape::Print ? "step through a photo" : "ripple",
+                    static_cast<double>(m_ripple.Passed()), left.state, left.light, opens.state, opens.light);
+    }
+    if (m_timer != nullptr && m_timer->Valid())
+    {
+        DL_LOG_INFO("Models", "a frame before it took the GPU %.1f ms: shadow %.1f, scene %.1f, figures %.1f", static_cast<double>(m_timer->Ms(GpuTimer::kFrame)),
+                    static_cast<double>(m_timer->Ms(GpuTimer::kShadow)), static_cast<double>(m_timer->Ms(GpuTimer::kScene)), static_cast<double>(m_timer->Ms(GpuTimer::kFigures)));
+    }
+}
+
 void Models::Draw(ID3D11DeviceContext* context, const XMMATRIX& view, const XMMATRIX& projection, const XMFLOAT3& eye)
 {
     DL_ASSERT(context != nullptr, "Models::Draw needs a context");

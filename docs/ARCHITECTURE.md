@@ -971,6 +971,7 @@ Windows takes the device away when a command holds the GPU for two seconds. A ve
 The world's pace after a step through a photo is 0 or at least 0.01 (`LayerRipple::TargetPace`): cloth and bones divide by the step to have a speed.
 
 When `Present` reports a lost device, `TownSession::RecoverDevice` calls `Gpu::Recover`: the `Gpu` object stays, shuts down, and builds everything again on a new `Device`, at most five times in one session.
+The log says what the last frame was (`Models::LogLastFrame`: how far a step through a photo had come, the sceneries, the pace of the world) and how much video memory was in use (`Device::LogMemory`), as Direct3D 11 does not tell where the GPU stood.
 The static batches are baked again from the town then: `Models` keeps no copy of them on the CPU, only their squares.
 The town, the body and the camera live outside it and survive.
 The overlay's pictures read from files are read again at their next draw; a texture named by `Overlay::SetPicture` is given again by its owner.

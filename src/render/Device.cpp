@@ -159,6 +159,7 @@ bool Device::Init(HWND hwnd, int width, int height, int requestedAdapter, bool v
     DL_LOG_INFO("Device", "feature level %s, debug layer %s", obtained == D3D_FEATURE_LEVEL_11_1 ? "11_1" : "11_0",
                 (flags & D3D11_CREATE_DEVICE_DEBUG) != 0 ? "ON" : "off");
     SetDebugName(m_device.Get(), "Device");
+    adapters[static_cast<std::size_t>(chosen)].As(&m_adapter); // null before Windows 10: no memory is said then
 
     if ((flags & D3D11_CREATE_DEVICE_DEBUG) != 0)
     {
@@ -292,6 +293,7 @@ void Device::EndFrame()
     {
         DL_LOG_ERROR("Device", "device lost (Present 0x%08X, reason 0x%08X)", static_cast<unsigned>(hr),
                      static_cast<unsigned>(m_device->GetDeviceRemovedReason()));
+        LogMemory();
         m_lost = true; // TownSession sees Lost() and makes a new Device (Gpu::Recover); this object is not used again
     }
     else if (!m_presented)
@@ -299,6 +301,17 @@ void Device::EndFrame()
         m_presented = true;
         WaitForFirstPresent();
     }
+}
+
+void Device::LogMemory() const
+{
+    DXGI_QUERY_VIDEO_MEMORY_INFO memory{};
+    if (m_adapter == nullptr || FAILED(m_adapter->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &memory)))
+    {
+        return;
+    }
+    // over the budget Windows moves pictures in and out of the video memory, and a frame waits for them
+    DL_LOG_INFO("Device", "video memory: %llu MB in use, %llu MB the budget of this program", memory.CurrentUsage >> 20, memory.Budget >> 20);
 }
 
 // WHY: the layer writes to a debugger's window only; without this the log of a Debug run says "0 errors" whatever the layer

@@ -349,6 +349,7 @@ bool TownSession::RecoverDevice(bool resetTest)
     }
     else
     {
+        m_gpu.models.LogLastFrame();
         DL_LOG_WARN("Main", "the device is lost: making it again");
     }
     ++m_recoveries;

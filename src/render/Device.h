@@ -89,8 +89,11 @@ class Device
     void WaitForFirstPresent();
     /// Writes what the debug layer has said since the last call into the log, each kind of message once.
     void LogDebugMessages();
+    /// How much video memory this program holds and how much Windows leaves it, for the note of a lost device.
+    void LogMemory() const;
 
     Microsoft::WRL::ComPtr<IDXGIFactory2> m_factory;
+    Microsoft::WRL::ComPtr<IDXGIAdapter3> m_adapter; ///< asked for the memory in use
     Microsoft::WRL::ComPtr<ID3D11Device> m_device;
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> m_context;
     Microsoft::WRL::ComPtr<ID3DUserDefinedAnnotation> m_annotation;

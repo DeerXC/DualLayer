@@ -1158,6 +1158,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The lines of the islanders are spoken more plainly, with fewer pauses, and none knows of Nagi's coming (2027-01-01, DESIGN 3.11).
 - A shader with a warning does not compile, as one that read its own variable had hung the GPU (2027-01-01, ARCHITECTURE, The cache of shaders).
 - A pose, a cloth, an object or a picture that is no number is not drawn, and the log says so (2027-01-01, ARCHITECTURE, Device recovery).
+- The log of a lost device says what the last frame was and how much video memory was in use (2027-01-01, ARCHITECTURE, Device recovery).
 
 ## m1-models (done, 2026-11-17)
 
