@@ -439,6 +439,7 @@ class NightBenchTest(unittest.TestCase):
             others = [g.xy for g in self.finds.values() if g.alone and g.moments == moment and g is not f]
             bench = np.hypot(*(at - f.xy).transpose(2, 0, 1)).max(axis=1) < 1.0
             rest = np.array([np.hypot(*(at - xy).transpose(2, 0, 1)).max(axis=1) < 5.0 for xy in others]).any(axis=0) if others else np.zeros(len(at), bool)
+            rest |= np.array([np.hypot(*(at - (x, y)).transpose(2, 0, 1)).max(axis=1) < 4.0 for x, y, *_ in spec.SQUARE_STALLS]).any(axis=0)      # the market of the day, or what the wind left of it
             self.assertTrue((bench | rest).all())                                                # the mesh of the moment holds it, and what else the table gives to that moment alone
             self.assertTrue((solid[bench] == COLLIDER).any())
 

@@ -164,10 +164,12 @@ def crate_stack(mesh, centre, ang, size, z0, z1, rng, cloth=False):
                 mesh.quad(foot[0], foot[1], edge[1], edge[0], FAIR_STRIPES[n % 2], 0, 0.7)
 
 
-def fair_things(mesh):
-    """The stalls of the market square and the crates by the slipway (what hangs is `hung`, made once the faces it hangs on are)."""
+def fair_things(mesh, by_moment):
+    """The stalls of the market square, whose bodies stand in every moment and whose look is that of the fair or of the storm night (`by_moment`: world.Shared), and the crates by the slipway (what hangs is `hung`, made once the faces it hangs on are)."""
     for k, (x, y, what, awning, foot) in enumerate(spec.SQUARE_STALLS):
-        stalls.fair_stall(mesh, x, y, spec.SQUARE_Z, what, awning, np.random.default_rng(60 + k), *spec.SQUARE_COUNTER, foot=foot)
+        stalls.body(mesh, x, y, spec.SQUARE_Z, *spec.SQUARE_COUNTER, foot)
+        stalls.trading(by_moment['A'], x, y, spec.SQUARE_Z, what, awning, np.random.default_rng(60 + k), *spec.SQUARE_COUNTER, foot=foot)
+        stalls.blown(by_moment['B'], x, y, spec.SQUARE_Z, what, awning, np.random.default_rng(60 + k), *spec.SQUARE_COUNTER, foot, what in spec.SQUARE_PACKED)
     rng = np.random.default_rng(35)
     c = spec.SLIP_CRATES
     crate_stack(mesh, (c['x'], yf(c['x']) + c['off']), c['turn'], c['size'], spec.QUAY_Z, spec.QUAY_Z + c['high'], rng)

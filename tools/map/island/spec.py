@@ -209,6 +209,7 @@ FAIR_STALL = dict(wide=2.2, slack=0.42, stock=(1.46, 0.0, 0.6, 0.95, 0.4), lip=0
 QUAY_COUNTER, SQUARE_COUNTER = (1.0, 1.0), (1.2, 1.1)               # the counters' depth and height, on the quay and on the market square
 SQUARE_STALLS = ((6.5, -5.0, 'bread', 'gold', -1), (19.1, -8.2, 'greens', 'green', -1), (19.1, -5.0, 'cloth', 'blue', -1), (22.5, -5.0, 'fruit', 'red', 1))   # the market's: the middle (x, y), the
 # goods, the awning's colour, the end its stock stands at; none on the hall's axis (x 11.5 to 18.5) nor by the foot of the stall stair (x 27)
+SQUARE_PACKED = ('bread', 'cloth')      # those whose goods were put away before the storm broke; the wind took the awnings of the others (stalls.blown)
 # what stands on the bare walls of the lanes (parts/streetside.py): (kind, x, y, z, the way the wall looks in degrees from x by the eye, more). z: the sill of a window, the floor of a door, the foot of a
 # lantern's bracket. `colour`: an index of PLAIN trims, the trim of the house; `shut`: the leaves are closed (a room that is entered has no window there); `flowers`: an index of goods.BLOOMS; `framed`: the doorway has its own frame and step.
 # A wall has at most two windows, at the height of its floors, and a lantern burns only where a way turns or a stair begins

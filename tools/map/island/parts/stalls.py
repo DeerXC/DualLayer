@@ -22,16 +22,80 @@ COLOURS = dict(red=G.RED, blue=G.BLUE, gold=G.GOLD, green=(0.36, 0.52, 0.34))
 def fair_stall(mesh, x, y, z, what, awning, rng, deep, high, lamp=False, foot=1):
     """A stall with the middle of its counter at (x, y) on the floor z, its front to the south: `what` it sells, the colour of its `awning`, the counter `deep` and
     `high`, whether a lit lantern hangs under it, and the end (-1 west, 1 east) its stock stands at."""
-    at = G.At(mesh, (x, y, z))
-    wide = S['wide']
+    body(mesh, x, y, z, deep, high, foot)
+    trading(mesh, x, y, z, what, awning, rng, deep, high, lamp, foot)
+
+
+def body(mesh, x, y, z, deep, high, foot):
+    """What of a stall stops a body: its counter, and the low stock at one end."""
     with mesh.part('wood'), mesh.collider():
-        mesh.box((x, y, z + 0.5 * high), (wide, deep, high), 0.0, G.PLANK)
+        mesh.box((x, y, z + 0.5 * high), (S['wide'], deep, high), 0.0, G.PLANK)
     u, v, su, sv, _h = S['stock']
     stop(mesh, x + foot * u, y + v, z, su, sv)
+
+
+def trading(mesh, x, y, z, what, awning, rng, deep, high, lamp=False, foot=1):
+    """What is drawn of a stall on the day of the fair."""
+    at, wide = G.At(mesh, (x, y, z)), S['wide']
     counter(at, wide, deep, high, COLOURS[awning], rng)
     awning_roof(at, wide, COLOURS[awning], lamp)
     GOODS[what](at, wide, deep, high, rng)
     stock(at.sub(foot * S['stock'][0], S['stock'][1], 0.0), what, rng)
+
+
+def blown(mesh, x, y, z, what, awning, rng, deep, high, foot, packed):
+    """What is drawn of a stall of the market square in the storm night. The water did not come so high: the wind did, so the counter stands where it stood and stops a body as by day.
+    `packed`: its people were putting the market away (docs/DESIGN.md 1.5) and had come to it; else its awning lies over the counter and its goods on the stones."""
+    at, colour = G.At(mesh, (x, y, z)), tone(COLOURS[awning], 0.8)
+    counter(at, S['wide'], deep, high, colour, rng)
+    (put_away if packed else blown_down)(mesh, at, what, colour, rng, deep, high)
+    _u, _v, su, sv, h = S['stock']
+    c = at.sub(foot * S['stock'][0], S['stock'][1] + 0.5 * sv - 0.24, 0.0, 0.05)
+    G.open_crate(c, su - 0.05, 0.42, h - 0.08, G.CRATE, rng)                                     # the stock at the end: its crate, empty, and another on its side before it
+    G.open_crate(at.sub(foot * S['stock'][0], S['stock'][1] - 0.5 * sv + 0.2, 0.2, 0.2, 0.5 * math.pi), su - 0.1, 0.36, 0.34, G.CRATE, rng)
+
+
+def blown_down(mesh, at, what, colour, rng, deep, high):
+    """The awning has come off its front posts and lies from the back ones over the counter and on the stones before it; the goods have rolled from under it."""
+    u, dark, front = 0.5 * S['wide'] - 0.06, tone(G.PLANK, 0.7), 0.5 * deep + S['lip']
+    back, top = S['back'][0], ((-u, 0.10, 2.0), (u, 0.24, 1.74))
+    for s, (v, lean, w) in zip((-1, 1), ((back, top[0][1], top[0][2]), (back, top[1][1], top[1][2]))):       # the back posts, bent away from the wind; the rail still holds them together
+        at.bar('wood', (s * u, v, 0.0), (s * u - 0.12, v + lean, w), S['post'], dark, n=4)
+    at.bar('wood', (-u - 0.24, back + top[0][1], top[0][2] - 0.04), (u + 0.02, back + top[1][1], top[1][2] - 0.04), 0.03, dark, n=4)
+    for v, turn, long in ((-front - 0.62, 0.08, 1.9), (-front - 0.30, -0.5, 1.3)):                           # the front ones on the ground
+        a, c, d = (0.25 if long > 1.5 else -0.7), math.cos(turn), math.sin(turn)
+        at.bar('wood', (a - 0.5 * long * c, v - 0.5 * long * d, 0.04), (a + 0.5 * long * c, v + 0.5 * long * d, 0.04), S['post'], dark, n=4)
+    line = ((back + 0.17, 1.84), (0.56, 1.50), (0.30, high + 0.16), (-0.10, high + 0.05), (-front + 0.02, high + 0.035), (-front - 0.05, high - 0.16), (-front - 0.10, 0.42), (-front - 0.26, 0.09), (-front - 0.70, 0.03))
+    fallen(mesh, at, line, colour, top=1.84, held=high + 0.1)
+    colours = dict(fruit=(G.ORANGE, G.APPLE, G.LEMON), greens=(G.TOMATO, G.CABBAGE, G.TOMATO))[what]
+    for k in range(26):                                                                                       # what rolled: near the cloth many, farther off a few, down the wind along the edge of the square: past it they would hang in the air
+        far = rng.random() ** 2
+        a, b, r = rng.uniform(-1.0, 1.0) + 0.9 * far, -front - 0.45 - 0.35 * far, rng.uniform(0.05, 0.06)
+        at.ball('flower', a, b, 0.72 * r, (r, r, 0.95 * r), tone(colours[rng.integers(3)], 0.9), n=10)
+    G.basket(at.sub(-0.95, -front - 0.5, 0.20, 0.7, 0.45 * math.pi), 0.2, 0.2)
+
+
+def put_away(mesh, at, what, colour, rng, deep, high):
+    """The goods are gone and a cloth is roped over the counter; of the awning the wind has left rags on the front rail."""
+    u, v = 0.5 * S['wide'] - 0.06, 0.5 * deep + S['lip']
+    posts(at, S['wide'])
+    wet = tone(G.SACK, 0.72)
+    over = ((v + 0.08, 0.52), (v + 0.08, high - 0.04), (v, high + 0.07), (0.1, high + 0.14), (-v, high + 0.07), (-v - 0.08, high - 0.04), (-v - 0.10, 0.60))      # clear of the cloth of the counter at both edges
+    fallen(mesh, at, over, wet, top=high, held=0.60, ends=(-1.17, 1.17), plain=True)
+    for a in (-0.62, 0.55):
+        at.line('cloth', [(a, 1.04 * p, w + 0.03) for p, w in spline(over, 16)], 0.014, G.ROPE)
+    (fv, fw), n = S['front'], S['stripes']
+    for k, long in enumerate((0.9, 0.35, 0.0, 0.0, 1.05, 0.55, 0.0, 0.28, 0.0, 0.7, 0.4)):                  # the stripes that are left, each torn off at another length
+        if not long:
+            continue
+        a, b = -u + 2 * u * k / n, -u + 2 * u * (k + 0.92) / n
+        with mesh.hung(BACKED, at.axes @ np.array([0.0, -1.0, 0.0]), below(at.pt(a, fv, fw), at.pt(b, fv, fw)), own=at.pt(a, fv, fw)):
+            for j in range(5):
+                w0, w1 = (fw - 0.02 - long * f / 5 for f in (j, j + 1))
+                slant = 0.12 * (j == 4) * (1 if k % 2 else -1)                                                # the torn end
+                p = ((a, fv - 0.03, w0), (b, fv - 0.03, w0), (b, fv - 0.03, w1 + max(slant, 0.0)), (a, fv - 0.03, w1 - min(slant, 0.0)))
+                at.quad('trim', *p, (colour, tone(G.CREAM, 0.8))[k % 2])
+                at.quad('trim', *p[::-1], (colour, tone(G.CREAM, 0.8))[k % 2])
 
 
 def thrown(mesh, x, y, z, what, awning, rng, deep, high):
@@ -44,22 +108,7 @@ def thrown(mesh, x, y, z, what, awning, rng, deep, high):
     dark = tone(G.PLANK, 0.7)
     for u0, u1, v1, w1 in ((-0.95, -1.25, 1.05, 1.55), (0.95, 0.55, 1.15, 1.25)):                    # the posts, broken at the foot
         at.bar('wood', (u0, -0.15, 0.03), (u1, v1, w1), S['post'], dark, n=4)
-    n = 21                                                                                         # the cloth over them, wet: in one sag from the posts to the stones
-    line = [(float(a), float(b)) for a, b in spline(((1.25, 1.42), (0.75, 1.12), (0.25, 1.06), (-0.15, 0.70), (-0.42, 0.14), (-0.80, 0.03)), 16)]
-    fold = lambda u, j: 0.05 * math.sin(5.0 * u + 0.35 * j) + 0.025 * math.sin(11.0 * u - 0.5 * j) - 0.10 * (u + 1.25) * max(1.0 - j / 9.0, 0.0)
-
-    def slack(p):
-        """How far a point is from what holds the cloth: the posts hold it above and its own wet weight on the stones; between them the wind gets under it."""
-        up = min(max((p[2] - z) / 1.2, 0.0), 1.0)
-        return S['slack'] * 4.0 * up * (1.0 - up)
-    with mesh.hung(BACKED, at.axes @ np.array([0.0, -1.0, 0.0]), slack, own=at.pt(0.0, 0.0, 0.0)):
-        for k in range(n):
-            a, b = -1.25 + 2.3 * k / n, -1.25 + 2.3 * (k + 1) / n
-            for j, ((va, wa), (vb, wb)) in enumerate(zip(line, line[1:])):
-                p, q = [(u, va, max(wa + fold(u, j), 0.02)) for u in (a, b)], [(u, vb, max(wb + fold(u, j + 1), 0.02)) for u in (b, a)]
-                col = tone((colour, G.CREAM)[k // 3 % 2], 0.8)
-                at.quad('trim', *p, *q, col)
-                at.quad('trim', *(p + q)[::-1], col)
+    fallen(mesh, at, ((1.25, 1.42), (0.75, 1.12), (0.25, 1.06), (-0.15, 0.70), (-0.42, 0.14), (-0.80, 0.03)), tone(colour, 0.8))          # the cloth over them, wet: in one sag from the posts to the stones
     wood = G.CRATE_BLUE
     for u, v, turn, tilt in ((-1.75, -0.55, 0.5, 0.0), (1.55, -0.25, -0.35, 0.18)):                   # trays, empty
         G.tray(at.sub(u, v, 0.05 if tilt else 0.0, turn, tilt), 0.68, 0.46, 0.09, wood, tone(wood, 0.7))
@@ -69,6 +118,28 @@ def thrown(mesh, x, y, z, what, awning, rng, deep, high):
     if what == NETS:
         for u, v, r, k in ((-0.75, -0.95, 0.16, 0), (1.5, -0.95, 0.14, 1)):
             G.glass_float(at.sub(u, v, 0.0), r, G.GLASS_FLOATS[k])
+
+
+def fallen(mesh, at, points, colour, top=1.2, held=0.0, ends=(-1.25, 1.05), plain=False):
+    """An awning that came down, wet, along the line `points` of (v, w), from u `ends[0]` to `ends[1]`, in its stripes (`plain`: a cloth of one colour). What lies on the stones or at the height `held` is
+    held by its own weight, and so is what hangs at `top`; between them the wind gets under it."""
+    n, (first, last) = 21, ends
+    line = [(float(a), float(b)) for a, b in spline(points, 16)]
+    fold = lambda u, j: 0.05 * math.sin(5.0 * u + 0.35 * j) + 0.025 * math.sin(11.0 * u - 0.5 * j) - 0.10 * (u + 1.25) * max(1.0 - j / 9.0, 0.0)
+    sag = (lambda u, j: 0.018 * math.sin(5.0 * u + 0.35 * j)) if held else fold                      # what lies on a counter follows it
+
+    def slack(p):
+        """How far a point is from what holds the cloth."""
+        up = min(max((p[2] - at.o[2] - held) / (top - held), 0.0), 1.0)
+        return S['slack'] * 4.0 * up * (1.0 - up)
+    with mesh.hung(BACKED, at.axes @ np.array([0.0, -1.0, 0.0]), slack, own=at.pt(0.0, 0.0, 0.0)):
+        for k in range(n):
+            a, b = first + (last - first) * k / n, first + (last - first) * (k + 1) / n
+            for j, ((va, wa), (vb, wb)) in enumerate(zip(line, line[1:])):
+                p, q = [(u, va, max(wa + sag(u, j), 0.02)) for u in (a, b)], [(u, vb, max(wb + sag(u, j + 1), 0.02)) for u in (b, a)]
+                col = colour if plain else (colour, tone(G.CREAM, 0.8))[k // 3 % 2]
+                at.quad('trim', *p, *q, col)
+                at.quad('trim', *(p + q)[::-1], col)
 
 
 def counter(at, wide, deep, high, colour, rng):
@@ -96,8 +167,8 @@ def counter(at, wide, deep, high, colour, rng):
         G.valance(at.sub(s * (u + out + 0.004), 0.0, high - 0.012, s * math.pi / 2), deep + 2 * out, S['cloth'], 4, (colour, G.CREAM), hangs=BACKED)
 
 
-def awning_roof(at, wide, colour, lamp):
-    """Four posts with rails and braces, and the awning over them: stripes that sag between the front rail and the back one, a scallop at the end of each."""
+def posts(at, wide):
+    """The four posts of an awning with their rails and braces."""
     (v0, w0), (v1, w1), r = S['front'], S['back'], S['post']
     u = 0.5 * wide - 0.06
     dark = tone(G.PLANK, 0.7)
@@ -109,6 +180,12 @@ def awning_roof(at, wide, colour, lamp):
         at.bar('wood', (s * u, v0, w0 - 0.04), (s * u, v1, w1 - 0.04), 0.028, dark, n=4)
     for v, w in ((v0, w0), (v1, w1)):
         at.box('wood', -u - 0.12, u + 0.12, v - 0.028, v + 0.028, w - 0.08, w - 0.02, dark)
+
+
+def awning_roof(at, wide, colour, lamp):
+    """The frame, and the awning over it: stripes that sag between the front rail and the back one, a scallop at the end of each."""
+    (v0, w0), (v1, w1), u = S['front'], S['back'], 0.5 * wide - 0.06
+    posts(at, wide)
     n, parts, half = S['stripes'], 5, 0.5 * wide + S['over']
     a, b = v0 - S['over'], v1 + S['over']
 

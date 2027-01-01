@@ -278,7 +278,7 @@ def objects(t, blds, sh, art=None):
     with m.collider():
         harbour.hut(m, np.random.default_rng(6))
     fish_shop.fish_shop(m, np.random.default_rng(34))
-    fair.fair_things(m)
+    fair.fair_things(m, sh.by_moment)
     with m.collider():
         landmarks.market_hall(m, np.random.default_rng(4), t)
     landmarks.hall_cheeks(m, t)
