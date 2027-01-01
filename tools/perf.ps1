@@ -6,7 +6,7 @@
 #   .\tools\perf.ps1 -Pairs -Only first   the ripple from each state to each other one, held part open, in place of the states
 #   .\tools\perf.ps1 -Label "cells"       a name for the run, written with the table to build\perf.log
 # WHY fixed views: a change of the renderer is judged by numbers before and after, so the views must not move. They are the
-#   first frame, two views over the whole town (the far views are where culling and LOD would show), one of walls that fill the picture, one of the rock close by and one into the grass.
+#   first frame, two views over the whole town (the far views are where culling and LOD would show), one of walls that fill the picture, one of the rock close by, one into the grass and one over the market with its people.
 # WHY the GPU time and not the FPS: in a window the swap chain (flip model, no tearing) waits for the panel, so the frame
 #   rate is the refresh rate (180 on the tested laptop) whatever the GPU spends. The times are read from timestamp
 #   queries (render/GpuTimer.h), each the median of the last 240 frames.
@@ -70,7 +70,8 @@ $views = @(
     @{ Name = "church";     Start = "-33 24.8 4 1.79 -0.15" },         # the church square, east across the town
     @{ Name = "house";      Start = "-14.5 1.5 -25 -0.6 0.12" },       # the photo shop on the quay: walls fill the picture, each pixel painted
     @{ Name = "cliff";      Start = "-22 10 -12 -0.2 0.2" },          # the road under the lighthouse: the layered rock close by
-    @{ Name = "olive";      Start = "39 12.4 5.6 0.95 0" }             # the top of the olive path: the most grass near the eye, and trees
+    @{ Name = "olive";      Start = "39 12.4 5.6 0.95 0" },            # the top of the olive path: the most grass near the eye, and trees
+    @{ Name = "market";     Start = "23.7 8.3 -7.2 -0.2 0" }           # the market square: the stalls with their goods and the people at work at noon
 )
 $Only = @($Only | ForEach-Object { $_ -split "," } | Where-Object { $_ })
 # WHY an unknown name stops here: a run with no view left starts the game as for play, and it waits at its window until killed
