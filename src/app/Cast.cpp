@@ -5,6 +5,7 @@
 #include "core/ParallelFor.h"
 #include "scene/BeatPlaces.h"
 #include "scene/Rounds.h"
+#include "scene/Stands.h"
 
 #include <algorithm>
 #include <chrono>
@@ -150,10 +151,11 @@ void ReadFiles(Files& read)
     }
 }
 
-/// What the people carry on their rounds and in the opening, by the person: data/rounds.tsv, data/opening.tsv and data/held.tsv.
+/// What the people carry and use, by the person: data/rounds.tsv, data/stands.tsv, data/opening.tsv and data/held.tsv.
 struct Hands
 {
     std::vector<rounds::Round> all;
+    stand::Stands stands;
     beats::BeatPlaces opening;
     std::vector<held::Thing> things;
 
@@ -162,21 +164,23 @@ struct Hands
         std::string rows;
         std::string error;
         rounds::Rounds rounds;
-        if (!rounds.Load("data/rounds.tsv", error) || !tsv::ReadFile("data/held.tsv", rows, error) || !held::Parse(rows, things, error) || !opening.Load("data/opening.tsv", error))
+        talk::Talks people;
+        if (!rounds.Load("data/rounds.tsv", error) || !people.Load("data/people.tsv", "data/talk.tsv", error) || !stands.Load("data/stands.tsv", people, error) || !tsv::ReadFile("data/held.tsv", rows, error) || !held::Parse(rows, things, error) || !opening.Load("data/opening.tsv", error))
         {
-            DL_LOG_ERROR("Cast", "the rounds and the opening: %s; nobody carries anything", error.c_str());
+            DL_LOG_ERROR("Cast", "the rounds, the stands and the opening: %s; nobody carries anything", error.c_str());
             things.clear();
         }
         all = rounds.All();
     }
 
-    /// Whether `person` has `thing` at some time: it is carried on the round, or belongs to a loop of the round or of the opening.
+    /// Whether `person` has `thing` at some time: it is carried on the round, or belongs to a loop of the round, of a stand or of the opening.
     bool Has(const std::string& person, const held::Thing& thing) const
     {
         const std::string loop = thing.loops.empty() ? "" : thing.loops.front();
         const auto does = [&](const std::string& what) { return !loop.empty() && what == loop; };
         return std::any_of(all.begin(), all.end(), [&](const rounds::Round& r)
                            { return r.person == person && std::any_of(r.steps.begin(), r.steps.end(), [&](const rounds::Step& s) { return s.carries == thing.name || does(s.does); }); }) ||
+               std::any_of(stands.All().begin(), stands.All().end(), [&](const stand::Stand& s) { return s.person == person && does(s.does); }) ||
                std::any_of(opening.Figures().begin(), opening.Figures().end(), [&](const beats::Figure& f) { return f.name == person && does(f.does); });
     }
 
@@ -311,6 +315,13 @@ Cast::Actor* Cast::Find(const std::string& name)
 bool Cast::Has(const std::string& name) const
 {
     return std::any_of(m_actors.begin(), m_actors.end(), [&](const Actor& a) { return std::find(a.names.begin(), a.names.end(), name) != a.names.end(); });
+}
+
+bool Cast::Uses(const std::string& name, const std::string& does) const
+{
+    const auto uses = [&](const held::Thing& t) { return std::find(t.loops.begin(), t.loops.end(), does) != t.loops.end(); };
+    return !does.empty() && std::any_of(m_actors.begin(), m_actors.end(), [&](const Actor& a)
+                                        { return std::find(a.names.begin(), a.names.end(), name) != a.names.end() && std::any_of(a.things.begin(), a.things.end(), uses); });
 }
 
 void Cast::Clothe(cast::Placed& p, const std::string& place, const std::string& which) const

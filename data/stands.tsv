@@ -5,7 +5,7 @@
 #   stand   the feet: x y z in metres, the game's axes (y up); ? while the map has no place: the person is then not there
 #   yaw     degrees, 0 north, 90 east, as in data/photos.tsv; ? with the place
 #   idle    what they do: stand, talk, sit, crouch, watch (glad, the eyes on Suzu as she sings) or listen (the same, calm). The feet of one who sits are before the seat: the hips are 0.45 m behind them. With `:NAME`: a loop of their own,
-#           [loop.NAME] of the keys of their model, in place of the one of the idle; who stands lets go of it for a word with Nagi
+#           [loop.NAME] of the keys of their model, in place of the one of the idle; who stands lets go of it for a word with Nagi, but for a loop with a thing of data/held.tsv in the hands
 #   when    empty: always; or the flag of a thread or a favour (scene/Day.h Threads), with ! before it for "not set"
 # The first row of a person and a moment whose `when` holds is used: the night after the aerial has other people than the night before.
 # the calm of the ending, on the square before the church (5.5): the flag sora is set as the finale ends.
@@ -41,7 +41,7 @@ gou	evening	28.55 9.92 -3.7	200	stand
 gou	night	-43.2 24.42 3.4	270	stand:hear	stair
 # the four of the boats: one of them on the quay before they sail, and all of them there once the radio has called them back:
 # he before the others, so that nobody is hidden behind him from who speaks with him
-aji	noon	-6.2 1 -26.3	60	stand	
+aji	noon	-6.2 1 -26.3	60	sit:mend	
 aji	night	-7.0 1 -26.0	68	stand:saved	aerial
 sawa	night	-7.9 1 -26.85	62	stand:saved	aerial
 buri	night	-8.0 1 -25.1	130	stand:saved	aerial
@@ -53,14 +53,14 @@ tai	night	-41.7 24.42 3.95	275	stand	stair
 ana	night	-42.3 24.42 4.7	260	stand	stair
 hira	night	-22.3 1 -23.7	160	stand	awning
 haze	night	-37.6 24.6 4.6	127	stand	candles
-# the crowd (8.7, 9): the same people in every moment, as a face met twice is noticed. At noon the woman sells fruit on the market square and the old
-# woman buys, the student stands where the three ways cross, the man on the quay. In the evening they wait before the stage and two look at the sea in the
+# the crowd (8.7, 9): the same people in every moment, as a face met twice is noticed. At noon the woman rubs her apples bright on the market square and the old
+# woman feels the fruit, the student eats where the three ways cross, and the man on the quay cuts the fourth leg of his chair. In the evening they wait before the stage and two look at the sea in the
 # west of the quay; where Suzu sings at the church, they are there.
 # The four of the boats have no row in the evening: they are at sea from the afternoon until the radio calls them back in the night
-crowd_c	noon	22.85 8.3 -3.95	185	talk	
-crowd_a	noon	21.75 8.3 -6.3	18	stand	
-crowd_b	noon	-6.3 21.27 6.5	50	stand	
-crowd_d	noon	-8.5 1 -26.7	165	stand	
+crowd_c	noon	22.85 8.3 -3.95	185	stand:polish	
+crowd_a	noon	21.9 8.3 -6.02	10	stand:touch	
+crowd_b	noon	-6.3 21.27 6.5	50	stand:eat	
+crowd_d	noon	-9.0 1 -26.6	120	sit:carve	
 # dressed for the evening since the morning: the two of them before the stage, with the lanterns going past
 crowd_e	noon	5.4 1 -26.3	62	talk	
 crowd_k	noon	6.4 1 -25.7	240	talk	

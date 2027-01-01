@@ -1164,6 +1164,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - In the lamp room the camera looks past the near side of the lantern, and the far side stays (2027-01-01, DESIGN 3.7).
 - A wall of masonry under the keeper's timber stair, where the cut ground showed (2027-01-01, `tools/map/island/land.py` CUT_WALL).
 - The nets of the net loft are nets of cords, no longer sheets (2027-01-01, `art/harbour/loft.py`).
+- Five who stood idle at noon have work in hand: a net, a chair leg, an apple, the fruit, a bun; Ana sweeps past the foot of the passage too (2027-01-01, DESIGN 6.5).
 
 ## m1-models (done, 2026-11-17)
 

@@ -48,6 +48,9 @@ class Cast
     /// Whether `name` is drawn as a model.
     bool Has(const std::string& name) const;
 
+    /// The figure `name` has something in the hands in its loop `does`.
+    bool Uses(const std::string& name, const std::string& does) const;
+
     /// Gives `p` the clothes of data/outfits.tsv for row `which` of `place`; their own model where there is no row, or no such model.
     void Clothe(cast::Placed& p, const std::string& place, const std::string& which) const;
 

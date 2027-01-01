@@ -27,7 +27,8 @@ crowd_f	noon		9.2 1 -21.7	315	stand	3		1.25
 # the front of the houses is swept for the evening, a stretch at a time
 crowd_g	noon		-1.4 1 -22.7	200	sweep	12	broom	0.75	-2.4 1 -22.95
 crowd_g	noon		-3.8 1 -22.7	190	sweep	9.6	broom	0.75	-4.8 1 -22.9
-crowd_g	noon		-6.2 1 -22.8	175	sweep	12	broom	0.75	-5.0 1 -23.3; -2.6 1 -23.3
+crowd_g	noon		-6.2 1 -22.8	175	sweep	9.6	broom	0.75	-7.6 1 -23.4; -8.8 1 -23.4
+crowd_g	noon		-9.9 1 -22.9	160	sweep	12	broom	0.75	-8.8 1 -23.5; -5.0 1 -23.5; -2.6 1 -23.3
 # noon, the market: from stall to stall with the basket
 crowd_j	noon		23.55 8.3 -6.05	352	choose	15.2	basket	1.0	22.8 8.3 -7.1; 20.4 8.3 -7.3; 19.6 8.3 -6.8
 crowd_j	noon		18.6 8.3 -6.05	5	touch	7.6	basket	1.0	17.4 8.3 -6.9; 14.6 8.3 -7.15; 11.0 8.3 -7.1; 8.0 8.3 -6.9

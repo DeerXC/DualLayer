@@ -74,7 +74,12 @@ class CastPlay
 
     const SkinClip* Now() const { return m_plays.now.loop; }
     /// In the loop called `loop`, between the shares `from` and `to` of it.
-    bool In(const std::string& loop, float from, float to) const { return Now() != nullptr && !Acts() && Now()->name == loop && m_plays.now.cycle >= from && m_plays.now.cycle < to; }
+    /// In that part of the loop; in an act out of the loop too, when the part is the whole of it: a net on the knees stays there as its owner looks up.
+    bool In(const std::string& loop, float from, float to) const
+    {
+        const bool whole = from <= 0.0f && to >= 1.0f;
+        return Now() != nullptr && Now()->name == loop && (whole || (!Acts() && m_plays.now.cycle >= from && m_plays.now.cycle < to));
+    }
     bool Acts() const { return m_plays.now.act != nullptr; }
     /// The act that is on is the one for Nagi.
     bool Greets() const;
