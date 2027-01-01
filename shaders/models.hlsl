@@ -557,6 +557,8 @@ cbuffer Slim : register(b9)
 {
     float4 slimA[SEE_SLIM]; // SeeSlim: one end and the radius (metres); KEEP IN SYNC: SlimConstants in render/ModelsInternal.h
     float4 slimB[SEE_SLIM]; // the other end and the share left out; those with none come last
+    float4 slimRing;   // the ring that the camera looks out through: x, z of its middle, its radius, how thick it is outward (metres)
+    float4 slimRingUp; // x, y: the heights between which it is left out, z: how much of it, 0 .. 1
 };
 
 void PSTownHole(VSOut input, out uint samples : SV_Coverage)
@@ -566,6 +568,7 @@ void PSTownHole(VSOut input, out uint samples : SV_Coverage)
     {
         through = max(through, SeeSlim(input.worldPosition, slimA[i].xyz, slimA[i].w, slimB[i].xyz, slimB[i].w));
     }
+    through = max(through, SeeRing(input.worldPosition, slimRing, slimRingUp));
     samples = SamplesLeft(1.0 - through, input.position.xy);
 }
 

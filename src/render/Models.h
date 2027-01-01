@@ -480,6 +480,20 @@ class Models
     void SetWaterStir(const DirectX::XMFLOAT3& feet, float speed);
 
     /// --perf and --shots: the ripple to `target` stands still at `progress` (LayerRipple::Hold).
+    /// A ring of the town, and what stands in it, left out of the picture while the camera looks out through it: the lantern of the lighthouse.
+    struct SeeRing
+    {
+        float middle[2];  ///< x, z
+        float radius;     ///< UNITS: metres
+        float deep;       ///< outward: the low wall is thicker than the glass over it
+        float low, high;  ///< the heights between which it is left out
+        float share;      ///< how much, 0 .. 1
+    };
+    void SetRingGone(const SeeRing& ring)
+    {
+        m_ring = ring;
+    }
+
     void HoldRipple(const scene::Scenery& target, float progress)
     {
         m_ripple.Hold(target, progress);
@@ -629,6 +643,12 @@ class Models
     void BindShadowMap(ID3D11DeviceContext* context);
     bool DrawCasters(ID3D11DeviceContext* context, const Picture& picture, const ShadowFit& fit, ID3D11DepthStencilView* slice);
     /// The map of the cover: the height of the highest thing over each place of the ground, the town seen from straight above
+    bool HoldsRing(const BatchCell& cell) const;
+    /// The ring is left out now.
+    bool RingGone() const
+    {
+        return SeesThrough() && m_ring.share > 0.0f;
+    }
     /// (ModelsShadow.cpp). Made at the first storm night drawn after a town is set, then kept.
     void DrawCoverMap(ID3D11DeviceContext* context, const Picture& picture);
     bool EnsureCoverMap();
@@ -854,6 +874,7 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_rippleBuffer;
     Microsoft::WRL::ComPtr<ID3D11SamplerState> m_sampler;
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_noCullState;
+    SeeRing m_ring{}; // SetRingGone
     Microsoft::WRL::ComPtr<ID3D11RasterizerState> m_backFaceState; // back faces only: the halos, a figure's outline
     Microsoft::WRL::ComPtr<ID3D11DepthStencilState> m_noDepthState;
     std::array<LayerTarget, 2> m_targets; // [0] = the scenery on the screen, [1] = the one behind the ripple

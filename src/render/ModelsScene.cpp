@@ -521,7 +521,7 @@ void Models::DrawHalos(ID3D11DeviceContext* context, const Picture& picture)
     {
         SceneObject halo = *object;
         // a pane has no light that goes out: it mirrors the sky of every moment
-        halo.glow = object->checker == scene::kMatPane ? object->glow : HaloGlow(*object, strength, lightsOut, SailLightOf(picture.scenery));
+        halo.glow = object->checker == scene::kMatPane ? object->glow * (RingGone() ? 1.0f - m_ring.share : 1.0f) : HaloGlow(*object, strength, lightsOut, SailLightOf(picture.scenery));
         if (halo.glow > 0.0f)
         {
             DrawObject(context, halo, m_drawCalls);

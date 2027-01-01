@@ -4,6 +4,7 @@
 // UNITS: metres. Space: left-handed, +Y up.
 #pragma once
 
+#include "scene/Lamps.h" // InPanes
 #include "scene/Player.h"
 #include "scene/Town.h"
 #include <algorithm>
@@ -24,6 +25,7 @@ inline Vec3 Along(const Vec3& point, const Vec3& direction, float distance)
 // Under a ceiling nothing is a post: the pier between two windows is as narrow as one, and past it the camera would stand
 // outside the room. By a window the sphere does not leave it either: where the ceiling ends just behind a sill, it goes back to the
 // sill. By a door or an arch, which have none, it does.
+// The clear glass of the lighthouse's lantern is no wall for it (InPanes): on the gallery there is a metre between the rail and the panes.
 // WHY the width is measured where it is met: a solid is a shell, and the middle of a thick one reads free.
 inline float CameraClearDistance(const Moments& moments, const Vec3& pivot, const Vec3& forward, float reach, int state,
                                  int other)
@@ -40,6 +42,10 @@ inline float CameraClearDistance(const Moments& moments, const Vec3& pivot, cons
     constexpr float close = 0.5f;  // what is nearer to the figure than this blocks, post or not: it is not seen through
     const auto blocked = [&](const Vec3& at)
     {
+        if (InPanes(at, radius))
+        {
+            return false;
+        }
         Vec3 p = at;
         if (moments.PushOut(p, radius, state) > 0.001f)
         {

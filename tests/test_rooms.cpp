@@ -211,6 +211,39 @@ void TestRooms(const town::Moments& m, int state)
     }
 }
 
+/// The gallery round the lantern, a metre between the rail and the glass: the camera goes through the clear panes and keeps its distance, and the ring is
+/// left out of the picture as it looks out from behind it.
+void TestGallery(const town::Moments& m, int state)
+{
+    constexpr float kFeet = 58.4f;  // UNITS: metres: the floor of the gallery
+    constexpr float kEnough = 2.0f; // UNITS: metres: she is seen to the knees
+    follow::Settings s;
+    s.distance = 3.0f;
+    int views = 0;
+    int close = 0;
+    float least = s.distance;
+    float sum = 0.0f;
+    for (int i = 0; i < 36 * 48; ++i)
+    {
+        const float round = 6.2831853f * static_cast<float>(i / 48) / 36.0f;
+        const float yaw = 6.2831853f * static_cast<float>(i % 48) / 48.0f;
+        const Vec3 pivot{town::kLanternAt.x + 3.1f * std::sin(round), kFeet + kPivot + follow::Lift(s, s.distance, follow::RestFovDeg(s)),
+                         town::kLanternAt.z + 3.1f * std::cos(round)};
+        const float clear = town::CameraClearDistance(m, pivot, follow::Forward(yaw, -0.15f), s.distance, state, state);
+        ++views;
+        close += clear < kEnough;
+        least = std::min(least, clear);
+        sum += clear;
+    }
+    std::printf("  gallery, state %d: %d views, %d with less than %.1f m, the least %.2f m, the mean %.2f m\n", state, views, close, static_cast<double>(kEnough),
+                static_cast<double>(least), static_cast<double>(sum) / views);
+    CHECK(close == 0);
+    const Vec3 her{town::kLanternAt.x + 3.1f, kFeet + kPivot, town::kLanternAt.z};
+    CHECK(town::RingGone(her, {her.x - 3.0f, her.y, her.z}) == 1.0f);                          // from beside the lens the ring is left out
+    CHECK(town::RingGone(her, {her.x + 1.0f, her.y, her.z}) == 0.0f);                          // from over the rail it stands
+    CHECK(town::RingGone({her.x - 2.0f, her.y, her.z}, {her.x - 3.0f, her.y, her.z}) == 0.0f); // and when she is in the lamp room
+}
+
 /// Every place of a room is in it, whatever hangs over that place, and the camera asks one room for all of them.
 void TestInside(const town::TownData& data, const town::Moments& m, int state)
 {
@@ -296,6 +329,8 @@ int main()
         TestInside(t, moments, state);
         TestOutside(t, moments, state);
     }
+    TestGallery(moments, dl::scene::kStateNoon);
+    TestGallery(moments, dl::scene::kStateStorm);
     TestRooms(moments, dl::scene::kStateNoon);
     TestRooms(moments, dl::scene::kStateStorm);
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);

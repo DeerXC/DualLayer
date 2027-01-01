@@ -1150,6 +1150,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - The parapets of the roof terraces have a flat coping of light stone in place of a round one (2027-01-01, DESIGN 7.5).
 - Ivy on a wall grows from the ground as one closed mass, with short thick runners (2027-01-01, DESIGN 6.13).
 - The parapets of the roof terraces have no dark blot at their ends on the lane and beside the arch house; a material can be baked without its neighbours (2027-01-01, ARCHITECTURE "Occlusion").
+- On the lighthouse gallery the follow camera goes through the glass and the lantern before it is left out of the picture (2027-01-01, DESIGN 3.7).
 
 ## m1-models (done, 2026-11-17)
 

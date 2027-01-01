@@ -165,6 +165,11 @@ void Models::WriteSlim(ID3D11DeviceContext* context)
         constants.a[i] = XMFLOAT4(t.a[0], t.a[1], t.a[2], t.radius);
         constants.b[i] = XMFLOAT4(t.b[0], t.b[1], t.b[2], m_slimNear[i].first);
     }
+    if (RingGone())
+    {
+        constants.ring = XMFLOAT4(m_ring.middle[0], m_ring.middle[1], m_ring.radius, m_ring.deep);
+        constants.ringUp = XMFLOAT4(m_ring.low, m_ring.high, m_ring.share, 0.0f);
+    }
     D3D11_MAPPED_SUBRESOURCE mapped{};
     if (SUCCEEDED(context->Map(m_slimBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
     {
@@ -189,6 +194,13 @@ bool Models::HoldsSlim(const BatchCell& cell) const
         }
         return true;
     });
+}
+
+bool Models::HoldsRing(const BatchCell& cell) const
+{
+    const float out = m_ring.radius + m_ring.deep;
+    return RingGone() && cell.hi[0] > m_ring.middle[0] - out && cell.lo[0] < m_ring.middle[0] + out && cell.hi[2] > m_ring.middle[1] - out &&
+           cell.lo[2] < m_ring.middle[1] + out && cell.hi[1] > m_ring.low && cell.lo[1] < m_ring.high;
 }
 
 std::array<const GpuMesh*, 2> Models::TownParts(const Picture& picture) const
@@ -242,7 +254,7 @@ void Models::BindTown(ID3D11DeviceContext* context, const GpuMesh& town)
 }
 
 // The town in the picture: the depth of both parts, then their light where the depth is equal. The squares that may hide the traveller
-// (BeforeFigure, HoldsSlim) write their depth with the hole through which she is seen (townHolePS); the samples left out of it hold the depth of
+// (BeforeFigure, HoldsSlim, HoldsRing) write their depth with the hole through which she is seen (townHolePS); the samples left out of it hold the depth of
 // what is behind, so the light needs no word of the hole. WHY not the light and the hole in one
 // shader: these squares are the ones round the camera, and lit without their depth ahead they were most of the cost of the town.
 void Models::DrawTown(ID3D11DeviceContext* context, const Picture& picture)
@@ -260,7 +272,7 @@ void Models::DrawTown(ID3D11DeviceContext* context, const Picture& picture)
     {
         VisibleCells(town->cells, seen, eyeAt, m_cellOrder);
         PickSlim(picture, town->slim);
-        TakeNear(town->cells, [&](const BatchCell& cell) { return BeforeFigure(picture, cell) || HoldsSlim(cell); });
+        TakeNear(town->cells, [&](const BatchCell& cell) { return BeforeFigure(picture, cell) || HoldsSlim(cell) || HoldsRing(cell); });
         if (!m_cellNear.empty())
         {
             WriteSlim(context);

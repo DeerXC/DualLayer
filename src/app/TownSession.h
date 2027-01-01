@@ -656,6 +656,7 @@ class TownSession
     float m_cut = 0.0f;          ///< UNITS: metres before the camera that are cut away: a wall between it and her
     float m_pull = 0.0f;   ///< 0 .. 1: how far a wall pulls the camera in, eased (scene/FollowCamera.h)
     float m_rise = 0.0f;   ///< UNITS: radians the eye is swung up round her for the pull
+    float m_ringGone = 0.0f;    ///< 0 .. 1: how much of the lantern's ring is left out, for the camera looks out from behind it (town::RingGone)
     float m_swing = 0.0f;  ///< UNITS: radians the camera looks further down than the player for the pull
     prompttag::Showing m_tag; ///< the prompt on the screen (render/PromptTag.h)
     scene::Picture m_picture; ///< what the last frame's camera shows (scene/Picture.h): who is outside it is not offered a talk

@@ -449,6 +449,30 @@ inline constexpr int kLensRings = static_cast<int>(std::size(kLens));
 inline constexpr float kPaneAcross = 4.49f;  ///< UNITS: metres: the ring of the glass, and a hundredth more: its drawn sides are flat
 inline constexpr float kPaneFoot = 59.56f;   ///< UNITS: metres: the head of the low wall
 inline constexpr float kPaneHead = 62.65f;   ///< UNITS: metres: the foot of the frieze
+
+/// Whether a ball of `radius` at `at` meets nothing but the clear panes of the lantern: they stop a body, and the follow camera goes through them
+/// (docs/DESIGN.md 3.7). Over the low wall and under the frieze nothing else stands on their ring.
+inline bool InPanes(const Vec3& at, float radius)
+{
+    constexpr float kFlat = 0.05f; // UNITS: metres: the panes that stop a body are 18 flat sides within the ring
+    const float out = std::hypot(at.x - kLanternAt.x, at.z - kLanternAt.z) - 0.5f * kPaneAcross;
+    return at.y > kPaneFoot + radius && at.y < kPaneHead - radius && out < radius && out > -radius - kFlat;
+}
+
+/// How much of the ring of the lantern (the glass, its bars and the low wall) is left out of the picture, 0 .. 1, for a follow camera at `eye` and a
+/// figure round `pivot`: all of it when the eye looks out at her from behind the glass, for then every part of it in the picture stands before
+/// the eye. 0 on the gallery's side, and when she is in the lamp room herself (docs/DESIGN.md 3.7).
+inline float RingGone(const Vec3& pivot, const Vec3& eye)
+{
+    constexpr float kOver = 0.35f; // UNITS: metres: from the glass inward it goes over this way
+    const auto out = [](const Vec3& p) { return std::hypot(p.x - kLanternAt.x, p.z - kLanternAt.z) - 0.5f * kPaneAcross; };
+    if (out(pivot) < 0.0f || std::min(eye.y, pivot.y) < kPaneFoot - 1.2f || std::max(eye.y, pivot.y) > kPaneHead)
+    {
+        return 0.0f;
+    }
+    const float x = std::clamp(-out(eye) / kOver, 0.0f, 1.0f);
+    return x * x * (3.0f - 2.0f * x);
+}
 inline constexpr float kPaneDoor = 1.14f;    ///< UNITS: metres: from the foot of the glass to the head of the two doors
 
 /// How far the light of the lantern has gone over from the lens to the panes and the air, for an eye there: 0 near, 1 from the town.

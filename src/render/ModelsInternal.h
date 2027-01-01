@@ -116,6 +116,8 @@ struct SlimConstants
 {
     DirectX::XMFLOAT4 a[kSlimShown]; // one end of the line, w: the radius (metres)
     DirectX::XMFLOAT4 b[kSlimShown]; // the other end, w: the share left out; 0 ends the list
+    DirectX::XMFLOAT4 ring;          // Models::SeeRing: the middle (x, z), the radius, how thick outward
+    DirectX::XMFLOAT4 ringUp;        // from, to (heights), the share left out
 };
 
 // KEEP IN SYNC: cbuffer Step in shaders/seaenergy.hlsl (field for field). Written once a frame (StepSeaGlow).

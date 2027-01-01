@@ -54,6 +54,14 @@ float SeeSlim(float3 p, float3 a, float radius, float3 b, float share)
     return dot(off, off) < (radius + 0.01f) * (radius + 0.01f) ? share * (1.0f - SEE_LEFT) : 0.0f;
 }
 
+// The same for the ring the camera looks out through and what stands in it (the lantern of the lighthouse: Models::SeeRing): all of it goes.
+float SeeRing(float3 p, float4 ring, float4 up)
+{
+    const float x = p.x - ring.x;
+    const float z = p.z - ring.y;
+    return sqrt(x * x + z * z) < ring.z + ring.w && p.y > up.x && p.y < up.y ? up.z : 0.0f;
+}
+
 // How many of a pixel's `samples` a thing is drawn in of which `share` is left. WHY whole samples and no noise: every pixel then has the same
 // ones, and the thing is an even veil, as glass is; a share worked out by a pattern of pixels is a cloud of dots.
 int SeeSamples(float share, int samples)
