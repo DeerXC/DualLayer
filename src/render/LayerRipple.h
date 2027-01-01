@@ -31,6 +31,7 @@ class LayerRipple
         Print
     };
     // the parts of the print's time, one after the other
+    static constexpr float kStirs = 0.01f;  ///< a pace of less is none (TargetPace)
     static constexpr float kStops = 0.06f;  ///< the world stands still from here on. TUNE: 0.03 .. 0.1
     static constexpr float kOpens = 0.10f;  ///< until here nothing but that is seen; then the print comes up. TUNE: 0.08 .. 0.2
     static constexpr float kOpen = 0.18f;   ///< nothing of the night is seen through it any more
@@ -155,7 +156,8 @@ class LayerRipple
         {
             return 1.0f;
         }
-        return Printing() ? (m_progress < kOpens ? 0.0f : 1.0f) : Smooth(0.45f, 0.95f, m_progress);
+        const float pace = Printing() ? (m_progress < kOpens ? 0.0f : 1.0f) : Smooth(0.45f, 0.95f, m_progress);
+        return pace < kStirs ? 0.0f : pace; // WHY: cloth and bones divide by the step to have a speed, and one of 1e-12 s gives speeds that are none
     }
 
     /// How far the eye has gone through the hanging rain toward the print. UNITS: metres.

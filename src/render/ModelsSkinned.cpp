@@ -8,6 +8,7 @@
 // same Map / WRITE_DISCARD as every other cbuffer of Models, and is read as a plain array by the vertex shader. A
 // structured buffer pays off past about 1300 joints, or to put many characters' palettes in one buffer for instanced
 // draws; a handful of people, each drawn on its own, need neither.
+#include "core/Finite.h"
 #include "render/Culling.h"
 #include "render/LegBend.h"
 #include "render/ModelsInternal.h"
@@ -436,6 +437,16 @@ void Models::HideSkinnedPart(int index, int part)
     }
 }
 
+// Once for each figure: what goes wrong comes back in every frame.
+void Models::SayUnfit(GpuSkinned& model, int index, const char* what)
+{
+    if (!model.unfit)
+    {
+        model.unfit = true;
+        DL_LOG_ERROR("Models", "the %s of the skinned model %d is no number: the last one is drawn", what, index);
+    }
+}
+
 void Models::SetSkinnedPose(int index, const XMFLOAT3& position, float yaw, unsigned states,
                             const std::vector<Affine>& skin)
 {
@@ -444,6 +455,12 @@ void Models::SetSkinnedPose(int index, const XMFLOAT3& position, float yaw, unsi
         return;
     }
     GpuSkinned& model = m_skinnedModels[static_cast<std::size_t>(index)];
+    const float place[4] = {position.x, position.y, position.z, yaw};
+    if (!FitToDraw(place, 4) || (!skin.empty() && !FitToDraw(&skin.front().m[0][0], skin.size() * (sizeof(Affine) / sizeof(float)))))
+    {
+        SayUnfit(model, index, "pose"); // it stands as it was last drawn
+        return;
+    }
     model.position = position;
     model.yaw = yaw;
     model.states = states;
@@ -539,6 +556,11 @@ void Models::SetSkinnedCloth(int index, std::uint32_t first, std::uint32_t count
         return;
     }
     GpuSkinned& model = m_skinnedModels[static_cast<std::size_t>(index)];
+    if (!FitToDraw(drawn.data(), drawn.size()))
+    {
+        SayUnfit(model, index, "cloth");
+        return;
+    }
     if (!model.cloth)
     {
         // dynamic, as it is written every frame; made at the first call, so a model without cloth has none

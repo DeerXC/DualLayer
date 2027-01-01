@@ -428,7 +428,7 @@ class Models
 
     /// Where skinned model `index` stands (its root at `position`, turned by `yaw` round Y), the prop states it is in, and
     /// its pose: the skinning matrix of every joint (SkinMatrices; COPIED). A list of another length than the model's
-    /// joints is ignored.
+    /// joints is ignored, and one that is not fit to draw (core/Finite.h) too: the figure stands as before.
     void SetSkinnedPose(int index, const DirectX::XMFLOAT3& position, float yaw, unsigned states,
                         const std::vector<Affine>& skin);
     /// Leaves part `part` (SkinModel::parts) of skinned model `index` out of the picture, its outline, its shadow and the shade
@@ -619,6 +619,8 @@ class Models
     void SetStyleFields(FrameConstants& frame, const Picture& picture, const LightingSet& light) const;
     void SetSeaFields(FrameConstants& frame, const Picture& picture, const LightingSet& light) const;
     bool WriteFrame(ID3D11DeviceContext* context, const FrameConstants& frame);
+    /// Constants of floats alone that are fit to draw (core/Finite.h); the first that are not are said in the log.
+    bool Fit(const char* what, const void* constants, std::size_t bytes);
     // ---- the static town (render/ModelsTown.cpp)
     /// The base of the town and the props of the state that is drawn.
     std::array<const GpuMesh*, 2> TownParts(const Picture& picture) const;
@@ -776,6 +778,7 @@ class Models
     // ---- the grass (render/Grass.h, ModelsGrass.cpp)
     GpuGrass m_grass;
     int m_drawCalls = 0;
+    bool m_saidUnfit = false; ///< Fit has said so
     int m_batchTriangles = 0; ///< the triangles of the static batch drawn in the picture this frame (culled)
     std::vector<std::uint32_t> m_cellNear;  ///< those drawn with the shader of what is near (TakeNear)
     std::vector<std::uint32_t> m_cellOrder; ///< the squares of the batch a pass draws, in its order (kept: no allocation)
@@ -805,6 +808,7 @@ class Models
     Microsoft::WRL::ComPtr<ID3D11Buffer> m_materialBuffer;             // b4: cbuffer Material
     /// A face buffer of `vertices` moves, all 0, for `model`; false when it could not be made (logged).
     bool MakeMoves(GpuSkinned& model, std::size_t vertices, const char* name);
+    void SayUnfit(GpuSkinned& model, int index, const char* what);
     bool MakeSkinnedBuffers(GpuSkinned& added, const SkinModel& model, const SkinnedShape& shape, const char* name);
     void GetSkinnedPictures(const SkinModel& model, const std::vector<int>& materials, const char* name);
     // ---- the parts of DrawSkinnedModels, one model each (ModelsSkinned.cpp)

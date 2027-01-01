@@ -1,6 +1,7 @@
 // ModelsScene.cpp - one picture of a moment, pass by pass (Models::DrawObjects).
 #include "render/ModelsInternal.h"
 
+#include "core/Finite.h"
 #include "render/Lights.h"
 
 #include <algorithm>
@@ -103,6 +104,10 @@ bool Models::WriteObject(ID3D11DeviceContext* context, const XMMATRIX& world, co
     XMStoreFloat4x4(&data.normalMatrix, XMMatrixTranspose(XMMatrixInverse(nullptr, world)));
     data.color = color;
     data.params = params;
+    if (!Fit("the place of an object", &data.world, sizeof(data.world)))
+    {
+        return false; // not drawn
+    }
     D3D11_MAPPED_SUBRESOURCE objectMap{};
     if (FAILED(context->Map(m_objectBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &objectMap)))
     {
@@ -370,8 +375,24 @@ void Models::SetSeaFields(FrameConstants& frame, const Picture& picture, const L
     frame.seaEnergy = XMFLOAT4(light.seaGlowFade, 1.0f + (light.seaGlowDark - 1.0f) * dark, m_surge, SeesThrough() ? 1.0f : 0.0f);
 }
 
+bool Models::Fit(const char* what, const void* constants, std::size_t bytes)
+{
+    static_assert(sizeof(FrameConstants) % sizeof(float) == 0 && sizeof(ObjectConstants::world) % sizeof(float) == 0);
+    const bool fit = FitToDraw(static_cast<const float*>(constants), bytes / sizeof(float));
+    if (!fit && !m_saidUnfit)
+    {
+        m_saidUnfit = true; // once: it comes back in every frame
+        DL_LOG_ERROR("Models", "%s has a value that is no number: it is not drawn", what);
+    }
+    return fit;
+}
+
 bool Models::WriteFrame(ID3D11DeviceContext* context, const FrameConstants& frame)
 {
+    if (!Fit("the picture", &frame, sizeof(frame)))
+    {
+        return false;
+    }
     D3D11_MAPPED_SUBRESOURCE mapped{};
     if (FAILED(context->Map(m_frameBuffer.Get(), 0, D3D11_MAP_WRITE_DISCARD, 0, &mapped)))
     {

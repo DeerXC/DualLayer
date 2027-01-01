@@ -6,6 +6,7 @@
 // without arms is left alone.
 // Returns 1 when a check fails.
 #include "check.h"
+#include "core/Finite.h"
 #include "render/ArmSway.h"
 
 #include <algorithm>
@@ -190,6 +191,22 @@ int main()
         p = pose;
         sway.Apply(model, p, 0, f < 2 ? far : Affine{}, 1.0f / 60.0f);
         CHECK(Same(p, pose, 1.0e-4f));
+    }
+    // the time of the world stands still at the shutter and comes back from next to nothing (render/LayerRipple.h TargetPace)
+    for (const float step : {1.0e-12f, 1.0e-8f, 1.0e-5f, 1.0e-3f})
+    {
+        sway.Set(model, kWhole);
+        float at = 0.0f;
+        for (const float dt : {0.016f, 0.016f, step, step, 0.016f, 0.0f, step, 0.016f, 0.016f})
+        {
+            at += 0.1f;
+            p = pose;
+            Affine there;
+            there.m[3][0] = at;
+            sway.Apply(model, p, 0, there, dt);
+            const std::vector<Affine> turns = dl::PoseTurns(model, p, 0);
+            CHECK(dl::FitToDraw(&turns.front().m[0][0], 12 * turns.size()));
+        }
     }
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

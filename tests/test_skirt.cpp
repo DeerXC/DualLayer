@@ -16,6 +16,7 @@
 //   9. after the first frame no frame asks for memory, short skirt or long
 // Returns 1 when a check fails.
 #include "check.h"
+#include "core/Finite.h"
 #include "render/HandRoom.h"
 #include "render/Skirt.h"
 
@@ -679,6 +680,27 @@ void TestResets()
     CHECK(std::all_of(skirt.Drawn().begin(), skirt.Drawn().end(), [](float v) { return std::isfinite(v); }));
 }
 
+// The time of the world stands still at the shutter and comes back over a step that begins with next to nothing (render/LayerRipple.h TargetPace).
+void TestStoppedTime()
+{
+    for (const dl::SkinModel& model : {Figure(), Long()})
+    {
+        const dl::SkirtMesh mesh = Mesh(model);
+        for (const float step : {0.0f, 1.0e-12f, 1.0e-8f, 1.0e-5f, 1.0e-3f})
+        {
+            dl::Skirt skirt;
+            const float times[] = {kDt, kDt, step, step, kDt, 0.0f, step, kDt, kDt};
+            float at = 0.0f;
+            for (const float dt : times)
+            {
+                at += 0.1f; // she walks on and the legs go on, whatever the time does
+                skirt.Update(mesh, model, Raised(model, at), At(0.3f * at, 0.0f, at), dt, dl::SkirtSettings{});
+                CHECK(dl::FitToDraw(skirt.Drawn().data(), skirt.Drawn().size()));
+            }
+        }
+    }
+}
+
 void TestMemory()
 {
     for (const dl::SkinModel& model : {Figure(), Long()})
@@ -713,6 +735,7 @@ int main()
     TestHands();
     TestLong();
     TestResets();
+    TestStoppedTime();
     TestMemory();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

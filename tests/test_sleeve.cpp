@@ -15,6 +15,7 @@
 //   8. hair that would hang into a sleeve comes to lie on its outside, with all that hangs on it; hair clear of the sleeves is not touched
 // Returns 1 when a check fails.
 #include "check.h"
+#include "core/Finite.h"
 #include "render/Sleeve.h"
 
 #include <algorithm>
@@ -391,6 +392,26 @@ void TestResets()
     CHECK(std::all_of(sleeves.Drawn().begin(), sleeves.Drawn().end(), [](float v) { return std::isfinite(v); }));
 }
 
+void TestStoppedTime()
+{
+    const dl::SkinModel model = Figure();
+    const dl::SleeveMesh mesh = Mesh(model);
+    for (const float step : {0.0f, 1.0e-12f, 1.0e-8f, 1.0e-5f, 1.0e-3f})
+    {
+        dl::Sleeves sleeves;
+        const float times[] = {kDt, kDt, step, step, kDt, 0.0f, step, kDt, kDt};
+        float at = 0.0f;
+        for (const float dt : times)
+        {
+            at += 0.02f; // the arm goes on, whatever the time does
+            Skin skin = Folded(at);
+            sleeves.MakeRoom(mesh, model, skin, {}, 0);
+            sleeves.Update(mesh, model, skin, At(0.3f * at, 0.0f, at), kCalm, dt);
+            CHECK(dl::FitToDraw(sleeves.Drawn().data(), sleeves.Drawn().size()));
+        }
+    }
+}
+
 void TestHair()
 {
     dl::SkinModel model = Figure();
@@ -461,6 +482,7 @@ int main()
     TestDrawn();
     TestSweep();
     TestResets();
+    TestStoppedTime();
     TestHair();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;

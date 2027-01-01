@@ -967,6 +967,9 @@ Rejected: bytecode compiled by the build into the exe or beside it, which would 
 
 ## Device recovery
 
+Windows takes the device away when a command holds the GPU for two seconds. A vertex that is no number can do that, so a pose or a cloth with one, or with one beyond 1,000 km, is not taken over (`core/Finite.h`, `Models::SetSkinnedPose`, `Models::SetSkinnedCloth`): the figure is drawn as in the frame before, and the log has an error, once a figure, which fails the game check. The constants of an object or of the picture with such a value are not drawn at all (`Models::Fit`).
+The world's pace after a step through a photo is 0 or at least 0.01 (`LayerRipple::TargetPace`): cloth and bones divide by the step to have a speed.
+
 When `Present` reports a lost device, `TownSession::RecoverDevice` calls `Gpu::Recover`: the `Gpu` object stays, shuts down, and builds everything again on a new `Device`, at most five times in one session.
 The static batches are baked again from the town then: `Models` keeps no copy of them on the CPU, only their squares.
 The town, the body and the camera live outside it and survive.

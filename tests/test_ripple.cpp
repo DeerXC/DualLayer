@@ -189,7 +189,11 @@ void TestPaces()
     r.Update(1.0f);
     CHECK(r.GoTo(SceneryOf(Moment::Night), 1.0f));
     CHECK(Near(r.TargetPace(), 0.0f) && Near(r.OuterPace(), 1.0f));
-    r.Update(0.96f);
+    while (r.Active() && r.Passed() < 0.96f) // never next to nothing: what is posed divides by the step
+    {
+        r.Update(0.0001f);
+        CHECK(r.TargetPace() == 0.0f || r.TargetPace() >= Ripple::kStirs);
+    }
     CHECK(Near(r.TargetPace(), 1.0f));
     // what is heard: silence at the shutter, all of it at the end
     CHECK(Near(Ripple().Heard(), 1.0f));

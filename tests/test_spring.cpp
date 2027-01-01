@@ -22,6 +22,7 @@
 // Returns 1 when a check fails.
 
 #include "check.h"
+#include "core/Finite.h"
 #include "render/Breeze.h"
 #include "render/SkinModel.h"
 #include "render/SpringBones.h"
@@ -690,6 +691,24 @@ void TestStillAndBroken()
     CHECK(std::isfinite(after[0]) && Near(after[0], 0.5f, 0.03f) && Near(after[1], 2.0f, 0.03f));
 }
 
+void TestStoppedTime()
+{
+    const dl::SkinModel model = Strand(0.5f, 0.0f, 0.0f);
+    for (const float step : {0.0f, 1.0e-12f, 1.0e-8f, 1.0e-5f, 1.0e-3f})
+    {
+        dl::SpringBones springs;
+        const float times[] = {kDt, kDt, step, step, kDt, 0.0f, step, kDt, kDt};
+        float at = 0.0f;
+        for (const float dt : times)
+        {
+            at += 0.1f; // the body goes on, whatever the time does
+            std::vector<dl::Affine> turns(model.joints.size());
+            springs.Update(model, turns, At(0.3f * at, 0.0f, at), dt);
+            CHECK(dl::FitToDraw(&turns.front().m[0][0], 12 * turns.size()));
+        }
+    }
+}
+
 } // namespace
 
 int main()
@@ -709,6 +728,7 @@ int main()
     TestFrames();
     TestChainOrder();
     TestStillAndBroken();
+    TestStoppedTime();
     std::printf("%d checks passed, %d failed\n", g_passed, g_failed);
     return g_failed == 0 ? 0 : 1;
 }

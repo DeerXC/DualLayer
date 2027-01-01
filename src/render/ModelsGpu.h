@@ -229,6 +229,7 @@ struct GpuSkinned
     float kneeHeight = 0.0f;        ///< metres at rest
     float seen = 1.0f; ///< SetSkinnedSeen
     bool outlined = false; ///< SetSkinnedOutline
+    bool unfit = false;    ///< a pose or a cloth that is no number has been said (SayUnfit)
     bool allToon = true;   ///< every part is lit by PSCharacter, which takes a lamp's pool alone
     float wet = 0.0f;      ///< SetSkinnedWet
     float wetBefore = 0.0f;
