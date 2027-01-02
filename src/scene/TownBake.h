@@ -273,14 +273,17 @@ inline scene::Paint TownData::PaintOf(const Material& m)
         return scene::Paint::None;
     }
     using scene::Paint;
-    constexpr std::pair<const char*, Paint> kKinds[] = {{"plaster", Paint::Plaster}, {"limewash", Paint::Limewash}, {"stone", Paint::Stone},    {"wood", Paint::Wood},
-                                                        {"roof", Paint::Roof},       {"shutter", Paint::Enamel}, {"trim", Paint::Enamel},
+    constexpr std::pair<const char*, Paint> kKinds[] = {{"plaster", Paint::Plaster}, {"limewash", Paint::Limewash}, {"stone", Paint::Stone},    {"paving", Paint::Floor},   {"wood_in", Paint::Boards}, {"wood", Paint::Wood},
+                                                        {"roof", Paint::Roof},       {"shutter", Paint::Enamel}, {"trim", Paint::Colour},
                                                         {"iron", Paint::Iron},       {"rock", Paint::Rock},       {"sculpted", Paint::Sculpted}};
     for (const auto& [start, kind] : kKinds)
     {
         if (m.name.rfind(start, 0) == 0)
         {
-            return kind;
+            // brass and copper are the metals with a colour: red well over blue, and not the near black of cast iron
+            constexpr float kLight = 0.45f;
+            constexpr float kWarm = 1.6f;
+            return kind == Paint::Iron && m.a[0] > kLight && m.a[0] > kWarm * m.a[2] ? Paint::Brass : kind;
         }
     }
     return Paint::None;
@@ -342,13 +345,17 @@ inline std::vector<Vec3> TownData::Boards(const ArtMesh& m)
 inline scene::Paint TownData::FacePaint(scene::Paint kind, float low, float high)
 {
     using scene::Paint;
-    constexpr float kFloor = 0.9f; // a stone that looks up by more than this is a floor and keeps its look, as the ground
+    constexpr float kFloor = 0.9f; // a stone that looks up by more than this is a floor, flat in its colour and worn smooth
+    if ((kind == Paint::Stone || kind == Paint::Floor) && high > kFloor)
+    {
+        return Paint::Floor;
+    }
     // the upright edge of a roof shows the ends of the tiles, the underside nothing
-    const bool plain = (kind == Paint::Stone && high > kFloor) || (kind == Paint::Roof && (low <= -0.1f || high >= kFlatRoof));
+    const bool plain = kind == Paint::Floor || (kind == Paint::Roof && (low <= -0.1f || high >= kFlatRoof));
     return plain ? Paint::None : kind;
 }
 
-inline void TownData::GivePaint(BatchVertex& v, scene::Paint kind, const Vec3& board)
+inline void TownData::GivePaint(BatchVertex& v, scene::Paint kind, const Vec3& board, bool indoors)
 {
     using scene::Paint;
     Vec3 grain{0.68f, 0.27f, 0.68f}; // the sweep of a brush, slanting by about 22 degrees on a wall along either axis of the map
@@ -356,7 +363,7 @@ inline void TownData::GivePaint(BatchVertex& v, scene::Paint kind, const Vec3& b
     {
         grain = {-v.normal[2], 0.0f, v.normal[0]}; // level, at a right angle to the fall
     }
-    else if (kind == Paint::Wood || kind == Paint::Enamel)
+    else if (kind == Paint::Wood || kind == Paint::Boards || kind == Paint::Enamel || kind == Paint::Colour)
     {
         grain = board;
     }
@@ -366,7 +373,7 @@ inline void TownData::GivePaint(BatchVertex& v, scene::Paint kind, const Vec3& b
         return;
     }
     const float turn = grain.y < 0.0f ? -1.0f : 1.0f; // it never falls, so the shader finds its y from the other two
-    v.params[0] = scene::PaintCode(kind);
+    v.params[0] = scene::PaintCode(kind, indoors);
     v.params[1] = turn * grain.x / length;
     v.params[2] = turn * grain.z / length;
 }
@@ -509,7 +516,7 @@ inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m, int window) cons
     const bool mapped = (m.flags & ArtMesh::kMapped) != 0;
     const int sides = (m.flags & ArtMesh::kBothSides) != 0 ? 2 : 1;
     const scene::Paint paint = PaintOf(mat);
-    const std::vector<Vec3> boards = paint == scene::Paint::Wood || paint == scene::Paint::Enamel ? Boards(m) : std::vector<Vec3>(m.vertices.size());
+    const std::vector<Vec3> boards = paint == scene::Paint::Wood || paint == scene::Paint::Boards || paint == scene::Paint::Enamel || paint == scene::Paint::Colour ? Boards(m) : std::vector<Vec3>(m.vertices.size());
     bool pitched = false; // it has a slope that sheds rain: a flower pot of the same clay has none, and so no tiles
     for (std::size_t k = 0; paint == scene::Paint::Roof && k + 2 < m.indices.size(); k += 3)
     {
@@ -529,10 +536,11 @@ inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m, int window) cons
         const float turn = side == 0 ? 1.0f : -1.0f;
         // the shader blends the three codes of a triangle, so all three are one: a corner that a painted and a plain triangle share is made twice
         constexpr std::uint32_t kNone = 0xFFFFFFFFu;
-        std::vector<std::uint32_t> made[2] = {std::vector<std::uint32_t>(m.vertices.size(), kNone), std::vector<std::uint32_t>(m.vertices.size(), kNone)};
-        const auto corner = [&](std::uint32_t i, scene::Paint kind)
+        std::vector<std::uint32_t> made[4]; // by painted or not, in a room or not
+        std::fill(std::begin(made), std::end(made), std::vector<std::uint32_t>(m.vertices.size(), kNone));
+        const auto corner = [&](std::uint32_t i, scene::Paint kind, bool indoors)
         {
-            std::uint32_t& at = made[kind == scene::Paint::None ? 0 : 1][i];
+            std::uint32_t& at = made[(kind == paint ? 1 : 0) + (indoors ? 2 : 0)][i];
             if (at != kNone)
             {
                 return at;
@@ -550,7 +558,7 @@ inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m, int window) cons
             v.normal[0] = a.normal.x * turn;
             v.normal[1] = a.normal.y * turn;
             v.normal[2] = a.normal.z * turn;
-            GivePaint(v, kind, boards[i]);
+            GivePaint(v, kind, boards[i], indoors);
             if (mapped)
             {
                 v.uv[0] = a.uv[0];
@@ -562,9 +570,13 @@ inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m, int window) cons
         for (std::size_t k = 0; k + 2 < m.indices.size(); k += 3)
         {
             const scene::Paint kind = paintOf(k, turn);
-            const std::uint32_t from = corner(m.indices[k], kind);
-            const std::uint32_t second = corner(m.indices[k + 1], kind);
-            const std::uint32_t third = corner(m.indices[k + 2], kind);
+            const Vec3& a = m.vertices[m.indices[k]].position;
+            const Vec3& b = m.vertices[m.indices[k + 1]].position;
+            const Vec3& c = m.vertices[m.indices[k + 2]].position;
+            const bool indoors = Indoors({(a.x + b.x + c.x) / 3.0f, (a.y + b.y + c.y) / 3.0f, (a.z + b.z + c.z) / 3.0f});
+            const std::uint32_t from = corner(m.indices[k], kind, indoors);
+            const std::uint32_t second = corner(m.indices[k + 1], kind, indoors);
+            const std::uint32_t third = corner(m.indices[k + 2], kind, indoors);
             mesh.indices.push_back(from);
             mesh.indices.push_back(side == 0 ? second : third);
             mesh.indices.push_back(side == 0 ? third : second);
@@ -636,7 +648,8 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p) const
         if (at >= a.first && at - a.first < a.count)
         {
             rides = &a;
-            paint = scene::Paint::None; // the paint stands still in the world: it would slide over a boat that is lifted
+            // the paint stands still in the world: it would slide over a boat that is lifted
+            paint = paint == scene::Paint::Wood || paint == scene::Paint::Enamel || paint == scene::Paint::Colour ? scene::Paint::Varnish : scene::Paint::None;
         }
     }
     const auto hung = std::lower_bound(hangs.begin(), hangs.end(), at, [](const Hanging& h, std::uint32_t i) { return h.polygon < i; });
@@ -678,13 +691,20 @@ inline void TownData::AddPolygon(BatchMesh& mesh, const Polygon& p) const
     }
     else // both sides: the polygons have no fixed winding
     {
+        Vec3 middle{0.0f, 0.0f, 0.0f};
+        for (int k = 0; k < p.count; ++k)
+        {
+            const Vec3& q = vertices[p.first + static_cast<std::uint32_t>(k)];
+            middle = {middle.x + q.x / p.count, middle.y + q.y / p.count, middle.z + q.z / p.count};
+        }
+        const bool indoors = Indoors(middle);
         const auto painted = [&](const Vec3& normal)
         {
             BatchVertex v = look;
             v.normal[0] = normal.x;
             v.normal[1] = normal.y;
             v.normal[2] = normal.z;
-            GivePaint(v, FacePaint(paint, normal.y, normal.y), board);
+            GivePaint(v, FacePaint(paint, normal.y, normal.y), board, indoors);
             return v;
         };
         AddSide(mesh, p, n, true, painted(n));

@@ -960,16 +960,26 @@ void TestPaintwork()
     using dl::scene::Paint;
     CHECK(PAINT_CODES == dl::scene::kPaintCodes && PAINT_ROOF == static_cast<int>(Paint::Roof) && PAINT_PLASTER == static_cast<int>(Paint::Plaster) &&
           PAINT_ROCK == static_cast<int>(Paint::Rock) && PAINT_SCULPTED == static_cast<int>(Paint::Sculpted) &&
-          PAINT_LIMEWASH == static_cast<int>(Paint::Limewash));
-    for (int kind = 0; kind <= static_cast<int>(Paint::Limewash); ++kind)
+          PAINT_LIMEWASH == static_cast<int>(Paint::Limewash) && PAINT_FLOOR == static_cast<int>(Paint::Floor) &&
+          PAINT_BOARDS == static_cast<int>(Paint::Boards) && PAINT_BRASS == static_cast<int>(Paint::Brass));
+    for (int kind = 0; kind <= static_cast<int>(Paint::Varnish); ++kind)
     {
-        CHECK(PaintKindOf(dl::scene::PaintCode(static_cast<Paint>(kind))) == kind);
+        CHECK(PaintKindOf(dl::scene::PaintCode(static_cast<Paint>(kind))) == kind && !PaintIndoors(dl::scene::PaintCode(static_cast<Paint>(kind))));
+        CHECK(PaintKindOf(dl::scene::PaintCode(static_cast<Paint>(kind), true)) == kind && PaintIndoors(dl::scene::PaintCode(static_cast<Paint>(kind), true)));
     }
     for (const float other : {dl::scene::kMatGround, dl::scene::GlassCode(0.0f), dl::scene::kMatGlass, dl::scene::kMatLamp, dl::scene::kMatMasonry})
     {
         CHECK(PaintKindOf(other) == 0);
     }
-    CHECK(sizeof(PAINT_KINDS) / sizeof(PAINT_KINDS[0]) == static_cast<std::size_t>(Paint::Limewash) + 1u);
+    CHECK(sizeof(PAINT_KINDS) / sizeof(PAINT_KINDS[0]) == static_cast<std::size_t>(Paint::Varnish) + 1u);
+    // what has no smooth surface mirrors nothing; brass mirrors the most, and no dry thing as much as water
+    const auto gloss = [](Paint kind) { return PAINT_KINDS[static_cast<int>(kind)].gloss; };
+    for (const Paint rough : {Paint::None, Paint::Plaster, Paint::Stone, Paint::Rock, Paint::Sculpted, Paint::Limewash, Paint::Colour})
+    {
+        CHECK(gloss(rough) == 0.0f);
+    }
+    CHECK(gloss(Paint::Wood) < gloss(Paint::Roof) && gloss(Paint::Roof) < gloss(Paint::Varnish) && gloss(Paint::Floor) < gloss(Paint::Boards) &&
+          gloss(Paint::Boards) < gloss(Paint::Brass) && gloss(Paint::Brass) < 1.0f);
     const float slope = 0.766f; // a roof of 40 degrees; its eave runs along x
     for (int kind = static_cast<int>(Paint::Plaster); kind <= static_cast<int>(Paint::Iron); ++kind)
     {

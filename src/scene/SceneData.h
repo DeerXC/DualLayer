@@ -149,14 +149,20 @@ enum class Paint
     Rock,     ///< the natural rock: drawn by shaders/rockface.hlsli
     Sculpted, ///< rock with maps of its own (town::kRockNormal, kRockPaint): drawn by shaders/rockface.hlsli SculptedPaint
     Limewash, ///< the plaster of a room: calmer than that of a house, and no weather
+    Floor,    ///< stone that looks up, worn smooth by feet: one flat colour
+    Boards,   ///< the wood of a room, oiled
+    Brass,    ///< brass and copper: metal that is kept clean
+    Colour,   ///< what only has a colour: cloth, books, fruit, the plain trim of a house; the marks of enamel, without its gloss
+    Varnish,  ///< wood and paint of a boat: no marks, for they stand still in the world and the boat does not
 };
 
-/// The material code of a painted surface: a plain one (0) with the number of its kind as a fraction, 1/20 to 9/20, so that every test for
+/// The material code of a painted surface: a plain one (0) with the number of its kind as a fraction, 1/40 to 14/40, so that every test for
 /// another material still passes it by and the vertex needs no field more. KEEP IN SYNC: PAINT_CODES.
-inline constexpr float kPaintCodes = 20.0f;
-constexpr float PaintCode(Paint kind)
+inline constexpr float kPaintCodes = 40.0f;
+inline constexpr float kPaintIndoors = 0.25f; ///< added to the number of the kind in a room, which sees no sky to mirror. KEEP IN SYNC: PaintIndoors
+constexpr float PaintCode(Paint kind, bool indoors = false)
 {
-    return static_cast<float>(kind) / kPaintCodes;
+    return (static_cast<float>(kind) + (indoors ? kPaintIndoors : 0.0f)) / kPaintCodes;
 }
 
 /// The code of a point of the glass of a window with a curtain, at the height `rise` in its window (0 the sill, 1 the head): it lies in 1.1 .. 1.4, over

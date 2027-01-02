@@ -88,7 +88,8 @@ float4 PSMain(VSOut input) : SV_Target
     {
         const float apart = Out(d);
         const float texel = fwidth(apart);
-        const float4 inner = innerImage.Sample(linearClamp, input.uv);
+        float4 inner = innerImage.Sample(linearClamp, input.uv);
+        inner.a = saturate(inner.a);
         // 1. the flash of the shutter, and the night stands still; 2. the print opens, its picture comes up on the paper and its light falls on
         // the night round it; 3. it comes nearer and the night rushes past; 4. the light of the day is too much for an eye that comes out of the night
         const float flash = light.x;
@@ -102,6 +103,7 @@ float4 PSMain(VSOut input) : SV_Target
         {
             outer += outerImage.SampleLevel(linearClamp, input.uv + offset * (rush * 0.010 * (i + start)), 0.0) / 16.0;
         }
+        outer.a = saturate(outer.a); // (over 1 and under 0 stands the gloss of the town: lighting.hlsli GlossAlpha)
         const float3 paper = float3(0.92, 0.89, 0.82) * PRINT_LIGHT;
         const float value = dot(inner.rgb, float3(0.2126, 0.7152, 0.0722));
         const float3 pale = lerp(paper * 1.1, value * float3(1.05, 0.95, 0.78), 0.75 * smoothstep(0.0, 0.5, developed)); // blank first: through a picture half there the two towns were seen at once
@@ -125,8 +127,10 @@ float4 PSMain(VSOut input) : SV_Target
     // the picture is pushed a little along the ring: it looks like the ring is a lens
     const float2 shift = float2(dir.x / aspect, dir.y) * ring * distortion;
     const float2 uv = input.uv - shift;
-    const float4 outerColor = outerImage.Sample(linearClamp, uv);
-    const float4 innerColor = innerImage.Sample(linearClamp, uv);
+    float4 outerColor = outerImage.Sample(linearClamp, uv);
+    float4 innerColor = innerImage.Sample(linearClamp, uv);
+    outerColor.a = saturate(outerColor.a); // (over 1 and under 0 stands the gloss of the town: lighting.hlsli GlossAlpha)
+    innerColor.a = saturate(innerColor.a);
 
     // 1 inside the circle, 0 outside, with a soft edge that is a part of the ring
     const float edge = max(ringWidth * 0.2, 1.0e-4);

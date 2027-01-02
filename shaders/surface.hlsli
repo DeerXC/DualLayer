@@ -19,6 +19,9 @@ struct Surface
     float own;       // OwnColour of the material, before the paint of the city: its uneven warm blocks would tell one face of a grey rock for wood
     float shine;     // the strength of its highlight
     float power;     // how sharp the highlight is
+    float gloss;     // how much of a mirror it is, dry (Polish)
+    bool metal;      // what it mirrors takes its colour
+    bool indoor;     // in a room, which sees no sky
     float glow;      // light of its own
     float occlusion; // how much of the sky it sees, in steps (OcclusionSteps)
     float rim;       // the part of the rim of light it takes
@@ -92,6 +95,9 @@ Surface GroundSurface(float3 p, float3 n, float3 albedo, float ndlWidth, bool ci
     }
     s.shine = 0.04;
     s.power = 8.0;
+    s.gloss = 0.0;
+    s.metal = false;
+    s.indoor = false;
     s.glow = 0.0;
     s.occlusion = 1.0;
     s.rim = city ? styleToon.w : 1.0; // the city has less rim than what keeps its own colour
@@ -106,7 +112,7 @@ Surface GroundSurface(float3 p, float3 n, float3 albedo, float ndlWidth, bool ci
 
 // The lamps of the moment in the film of water on the stone at p: each in the lobe of the film (reflect.hlsli WaterLobe), as the sea has
 // them, over twice the range of its light: the place that mirrors a lamp lies between it and the eye, often outside the lamp's own pool.
-float3 FilmLamps(float3 p, float3 n, float3 v)
+float3 FilmLamps(float3 p, float3 n, float3 v, float2 spread)
 {
     float3 sum = float3(0.0, 0.0, 0.0);
     const int count = LitLampCount();
@@ -118,7 +124,7 @@ float3 FilmLamps(float3 p, float3 n, float3 v)
         const float reach = saturate(1.0 - metres / (lampPos[i].w * 2.0));
         if (reach > 0.0)
         {
-            sum += lampTint[i].xyz * (reach * reach * WaterLobe(n, v, toLamp / metres, float2(RAIN_FILM_LONG, RAIN_FILM_WIDE)));
+            sum += lampTint[i].xyz * (reach * reach * WaterLobe(n, v, toLamp / metres, spread));
         }
     }
     return RainFilmLimit(LeanToHue(sum, lampLight.rgb, 1.0) * RAIN_FILM_LAMP) * RainFilmGrain(p.x, p.z, length(eye - p) * gradeMoment.z / max(v.y, 0.02));
@@ -178,7 +184,33 @@ float3 FilmShade(Surface s, float3 v, float3 shaded, float film, float left)
     const float3 r = reflect(-v, s.normal);
     const float3 sky = skyMap.SampleLevel(skyMapSampler, SkyMapUv(float3(r.x, max(r.y, 0.02), r.z)), 3.0).rgb * (left * s.occlusion);
     const float mirror = film * RainFilmMirror(dot(s.normal, v));
-    return lerp(shaded * (1.0 - RAIN_FILM_DARK * film), sky, mirror) + FilmLamps(s.position, s.normal, v) * (mirror * s.occlusion);
+    return lerp(shaded * (1.0 - RAIN_FILM_DARK * film), sky, mirror) + FilmLamps(s.position, s.normal, v, float2(RAIN_FILM_LONG, RAIN_FILM_WIDE)) * (mirror * s.occlusion);
+}
+
+// UNITS: the slope variance of a smooth dry thing, along the view and across it, for the image of a light on it: worn stone and oiled boards are smooth, not flat
+#define POLISH_LONG 0.030f
+#define POLISH_WIDE 0.0060f
+#define POLISH_LAMP 0.9f // how strong the image of a lamp is on it, beside that on the film of the rain
+#define POLISH_SUN 0.55f // ... and that of the sun
+
+// What a smooth dry surface mirrors, over its light `shaded`: the sky in the way the eye meets it, the lamps and a low sun as soft streaks that run toward the eye (the houses come
+// with the pass of wetground.hlsli, which has the picture). It is the film of the rain once more, thinner: one model, and how smooth each material is stands in one
+// table (paintwork.hlsli PAINT_KINDS). Brass gives what it mirrors its own colour; plaster, earth and cloth have no gloss and never come here. `sun`: what is left of the sun there.
+float3 Polish(Surface s, float3 l, float3 v, float3 shaded, float sun, float left)
+{
+    const float3 r = reflect(-v, s.normal);
+    const float mirror = s.gloss * PolishMirror(dot(s.normal, v)) * s.occlusion;
+    const float3 tone = s.metal ? 1.6 * s.albedo : float3(1.0, 1.0, 1.0);
+    // the sky as blurred as the thing is rough; a ray that goes down from a wall meets the ground, which is not asked
+    const float3 sky = skyMap.SampleLevel(skyMapSampler, SkyMapUv(float3(r.x, max(r.y, 0.02), r.z)), lerp(5.0, 3.0, s.gloss)).rgb * left;
+    const float open = s.indoor ? 0.0 : smoothstep(-0.25, 0.0, r.y);
+    float3 lights = lightColor * (POLISH_SUN * sun * WaterLobe(s.normal, v, l, float2(POLISH_LONG, POLISH_WIDE)));
+    [branch]
+    if (sunWindows.x < 0.5) // (the daylight of the rooms is a light without a bulb: nothing to mirror)
+    {
+        lights += POLISH_LAMP * FilmLamps(s.position, s.normal, v, float2(POLISH_LONG, POLISH_WIDE));
+    }
+    return lerp(shaded, sky * tone, mirror * open) + lights * tone * mirror;
 }
 
 // The light of the sky on the wall of a room. It comes in at a few windows and goes from wall to wall, so every wall gets the light of all of them, in the hue of the pale wash:
@@ -234,9 +266,14 @@ float3 SurfaceShade(Surface s, out float sun)
         shaded = GlassShade(s, v, shaded);
     }
     shaded += RainReflect(skyZenith.rgb * (left * s.occlusion), wetness) * s.wet; // the sky as drawn, where the face sees it
+    [branch]
     if (film > 0.0)
     {
         shaded = FilmShade(s, v, shaded, film, left);
+    }
+    else if (s.gloss > 0.0)
+    {
+        shaded = Polish(s, l, v, shaded, sun, left);
     }
     // bare stone in the dim light of the clear night turns blue, away from the lamps (6.11)
     shaded = NightBlue(shaded * gradeParams.x, nightBlue.rgb, skyFlat.w, nightBlue.w * (1.0 - lamps.used) * (1.0 - own)) / gradeParams.x;

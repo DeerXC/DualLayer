@@ -138,8 +138,8 @@ float GrassGust(float3 position)
 
 // The colour of the ground at a point: a crisp blend of its two kinds `groundSize.z` wide (or a pixel, when that is wider: no stair-step of pixels).
 // `footprint`: the change of the place (x, z) over a pixel. On the church square its rings of slabs are drawn; joint: the share of the pixel in
-// their joints; rock: the share of the kind rock.
-float3 GroundAlbedo(float3 position, float2 footprint, out float joint, out float rock)
+// their joints; rock: the share of the kind rock; paved: that of the paving, whose stones are worn smooth.
+float3 GroundAlbedo(float3 position, float2 footprint, out float joint, out float rock, out float paved)
 {
     const uint moment = StormLook() ? 1 : 0;
     float worn;
@@ -165,18 +165,18 @@ float3 GroundAlbedo(float3 position, float2 footprint, out float joint, out floa
     }
     colour *= 1.0 + EARTH_WORN_TONE * GroundWorn(position.x, position.z, worn, max(footprint.x, footprint.y));
     rock = first == GROUND_ROCK ? t : (second == GROUND_ROCK ? 1.0 - t : 0.0);
+    paved = first == GROUND_PAVING ? t : (second == GROUND_PAVING ? 1.0 - t : 0.0);
     joint = 0.0;
     float tone = 1.0;
     const float2 square = abs(position.xz - float2(SQUARE_X, SQUARE_Z));
     [branch] if (max(square.x, square.y) < SQUARE_REACH)
     {
-        const float paving = first == GROUND_PAVING ? t : (second == GROUND_PAVING ? 1.0 - t : 0.0);
         const float2 rings = SquarePaving(position.x, position.y, position.z, footprint.x, footprint.y);
-        tone = lerp(1.0, rings.x, paving);
-        const float stone = paving * SquareStone(position.x, position.y, position.z, max(footprint.x, footprint.y));
+        tone = lerp(1.0, rings.x, paved);
+        const float stone = paved * SquareStone(position.x, position.y, position.z, max(footprint.x, footprint.y));
         const float grey = dot(colour, float3(0.2126, 0.7152, 0.0722));
         colour = lerp(colour, SQUARE_LIFT * lerp(colour, grey, SQUARE_PALE), stone);
-        joint = paving * rings.y;
+        joint = paved * rings.y;
     }
     return colour * tone;
 }

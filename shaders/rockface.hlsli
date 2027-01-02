@@ -71,6 +71,7 @@ Paint RockfaceAt(float x, float y, float z, float ny, float gx, float gz, float 
     o.warm = 0.0f;
     o.shine = 0.02f;
     o.power = 8.0f;
+    o.gloss = 0.0f;
     o.up = 0.0f;
     o.side = 0.0f;
     const float near = 1.0f - smoothstep(1.0f * PAINT_FAR, 2.0f * PAINT_FAR, pixel);
@@ -155,6 +156,7 @@ Paint SculptedPaint(float tone, float facing)
     o.warm = SCULPTED_WARM * (tone - 0.5f) + SCULPTED_BACK_WARM * away;
     o.shine = 0.02f;
     o.power = 8.0f;
+    o.gloss = 0.0f;
     o.up = 0.0f;
     o.side = 0.0f;
     return o;

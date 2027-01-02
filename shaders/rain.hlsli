@@ -323,6 +323,13 @@ float RainFilmMirror(float nv)
     return 0.14f + 0.56f * pow(1.0f - saturate(nv), 2.5f);
 }
 
+// The same for a smooth dry thing of gloss 1: Schlick's curve with the power 3, for worn stone is a little rough. Looked down on it mirrors nearly nothing and keeps its own colour; low
+// over it, some metres ahead of the walker, the image comes. With the film's curve the slabs at the feet were grey in the evening's gold and spotted with pieces of houses.
+float PolishMirror(float nv)
+{
+    return 0.03f + 0.80f * pow(1.0f - saturate(nv), 3.0f);
+}
+
 // ---- the town in the wet ground (shaders/wetground.hlsli) ------------------------------------------------------------------------------
 #define WET_PUDDLE_SIZE 1.6f    // UNITS: metres: the size of a puddle ...
 #define WET_PUDDLE_IMAGE 1.4f    // ... how much stronger than on the film (RainFilmMirror) the image stands in it ...

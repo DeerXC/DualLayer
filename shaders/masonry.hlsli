@@ -156,6 +156,7 @@ Paint MasonryAt(float run, float y, float ny, float pixel)
     paint.warm = close * (MASONRY_WARM * (2.0f * frac(s.chance * 37.3f) - 1.0f) * (1.0f - level) + MASONRY_JOINT_WARM * joint);
     paint.shine = 0.0f;
     paint.power = 1.0f;
+    paint.gloss = 0.0f;
     paint.up = relief * (MASONRY_LEAN * (MasonryEdge(s.top) - MasonryEdge(s.bed)) + MASONRY_FLAT * (2.0f * frac(s.chance * 91.7f) - 1.0f));
     paint.side = relief * (MASONRY_LEAN * (MasonryEdge(s.right) - MasonryEdge(s.left)) + MASONRY_FLAT * (2.0f * frac(s.chance * 53.9f) - 1.0f));
     return paint;

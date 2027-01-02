@@ -17,12 +17,15 @@
 #ifndef DL_PAINTWORK_HLSLI
 #define DL_PAINTWORK_HLSLI
 
-#define PAINT_CODES 20.0f     // the code of a kind is its number divided by this. KEEP IN SYNC: scene/SceneData.h kPaintCodes
+#define PAINT_CODES 40.0f     // the code of a kind is its number divided by this. KEEP IN SYNC: scene/SceneData.h kPaintCodes
 #define PAINT_PLASTER 1       // the one kind that weathers (PaintWeather)
 #define PAINT_ROOF 4          // the one kind with a pattern of its own (PaintTiles)
 #define PAINT_ROCK 7          // the one kind that rockface.hlsli draws
 #define PAINT_SCULPTED 8      // rock with maps of its own (rockface.hlsli SculptedPaint)
 #define PAINT_LIMEWASH 9      // the walls of the rooms
+#define PAINT_FLOOR 10
+#define PAINT_BOARDS 11
+#define PAINT_BRASS 12
 #define PAINT_ROOM_LIGHT 0.6f // the part of the shade of a limewashed wall that the light from the other walls takes away
 #define PAINT_ROOM_HUE 0.75f  // ... and the part of the sky's hue (surface.hlsli RoomLight)
 #define PAINT_FAR 0.13f       // UNITS: metres: a pixel this wide on the surface sees no paint
@@ -42,21 +45,27 @@ struct PaintKind
     float warm;      // how much a light patch leans to yellow and a dark one to blue
     float shine;     // the strength of the highlight ...
     float power;     // ... and how sharp it is
+    float gloss;     // how much of a mirror it is, 0 .. 1 (surface.hlsli Polish): 1 is as smooth as a film of water
 };
 
 // By the number of the kind. KEEP IN SYNC: scene/SceneData.h Paint
-static const PaintKind PAINT_KINDS[10] = {
-    // broad, tone,   fine,   tone,   slim,  soft,   calm, warm,   shine, power
-    {1.00f, 0.000f, 1.000f, 0.000f, 1.0f, 0.100f, 0.0f, 0.000f, 0.04f, 8.0f},   // 0 none
-    {2.20f, 0.085f, 0.130f, 0.000f, 1.6f, 0.012f, 0.0f, 0.018f, 0.00f, 8.0f},   // 1 plaster: a few wide patches, without a shine; fine is the width of the strokes at their edges (PaintWash)
-    {0.45f, 0.045f, 0.050f, 0.050f, 1.5f, 0.080f, 0.0f, 0.012f, 0.02f, 8.0f},   // 2 stone: speckled
-    {0.07f, 0.090f, 0.016f, 0.100f, 22.0f, 0.060f, 0.0f, 0.030f, 0.03f, 8.0f},  // 3 wood: bands and lines along the board
-    {0.90f, 0.050f, 0.210f, 1.000f, 1.0f, 0.120f, 0.0f, 0.030f, 0.04f, 10.0f},  // 4 roof: its marks are the tiles, which have their own tones (PaintTiles)
-    {0.16f, 0.035f, 0.022f, 0.045f, 14.0f, 0.080f, 0.0f, 0.000f, 0.08f, 18.0f}, // 5 enamel on wood: the hairs of the brush
-    {0.14f, 0.080f, 0.030f, 0.050f, 1.0f, 0.080f, 0.0f, 0.050f, 0.12f, 20.0f},  // 6 iron: a little rust
-    {0.80f, 0.000f, 0.070f, 0.000f, 1.0f, 0.050f, 0.0f, 0.000f, 0.02f, 8.0f},   // 7 rock: RockfaceAt alone
-    {0.80f, 0.000f, 0.070f, 0.000f, 1.0f, 0.050f, 0.0f, 0.000f, 0.02f, 8.0f},   // 8 sculpted rock: SculptedPaint alone
-    {1.70f, 0.035f, 0.320f, 0.022f, 2.0f, 0.160f, 1.0f, 0.020f, 0.00f, 8.0f},   // 9 limewash of a room: wide and faint, for a wall is what the things of a room stand before
+static const PaintKind PAINT_KINDS[15] = {
+    // broad, tone,   fine,   tone,   slim,  soft,   calm, warm,   shine, power, gloss
+    {1.00f, 0.000f, 1.000f, 0.000f, 1.0f, 0.100f, 0.0f, 0.000f, 0.04f, 8.0f, 0.00f},   // 0 none
+    {2.20f, 0.085f, 0.130f, 0.000f, 1.6f, 0.012f, 0.0f, 0.018f, 0.00f, 8.0f, 0.00f},   // 1 plaster: a few wide patches, without a shine; fine is the width of the strokes at their edges (PaintWash)
+    {0.45f, 0.045f, 0.050f, 0.050f, 1.5f, 0.080f, 0.0f, 0.012f, 0.02f, 8.0f, 0.00f},   // 2 stone: speckled
+    {0.07f, 0.090f, 0.016f, 0.100f, 22.0f, 0.060f, 0.0f, 0.030f, 0.03f, 8.0f, 0.06f},  // 3 wood: bands and lines along the board
+    {0.90f, 0.050f, 0.210f, 1.000f, 1.0f, 0.120f, 0.0f, 0.030f, 0.04f, 10.0f, 0.10f},  // 4 roof: its marks are the tiles, which have their own tones (PaintTiles)
+    {0.16f, 0.035f, 0.022f, 0.045f, 14.0f, 0.080f, 0.0f, 0.000f, 0.08f, 18.0f, 0.26f}, // 5 enamel on wood: the hairs of the brush
+    {0.14f, 0.080f, 0.030f, 0.050f, 1.0f, 0.080f, 0.0f, 0.050f, 0.12f, 20.0f, 0.30f},  // 6 iron: a little rust
+    {0.80f, 0.000f, 0.070f, 0.000f, 1.0f, 0.050f, 0.0f, 0.000f, 0.02f, 8.0f, 0.00f},   // 7 rock: RockfaceAt alone
+    {0.80f, 0.000f, 0.070f, 0.000f, 1.0f, 0.050f, 0.0f, 0.000f, 0.02f, 8.0f, 0.00f},   // 8 sculpted rock: SculptedPaint alone
+    {1.70f, 0.035f, 0.320f, 0.022f, 2.0f, 0.160f, 1.0f, 0.020f, 0.00f, 8.0f, 0.00f},   // 9 limewash of a room: wide and faint, for a wall is what the things of a room stand before
+    {1.00f, 0.000f, 1.000f, 0.000f, 1.0f, 0.100f, 0.0f, 0.000f, 0.04f, 8.0f, 0.34f},   // 10 a floor of stone: one flat colour, worn smooth by feet
+    {0.07f, 0.060f, 0.016f, 0.070f, 22.0f, 0.060f, 0.0f, 0.022f, 0.06f, 14.0f, 0.42f}, // 11 the boards of a room, oiled: the marks of wood, calmer
+    {0.14f, 0.050f, 0.030f, 0.000f, 1.0f, 0.080f, 0.0f, 0.030f, 0.30f, 26.0f, 0.60f},  // 12 brass and copper: what it mirrors takes its colour
+    {0.16f, 0.035f, 0.022f, 0.045f, 14.0f, 0.080f, 0.0f, 0.000f, 0.02f, 10.0f, 0.00f}, // 13 colour: cloth, books, the plain trim of a house
+    {1.00f, 0.000f, 1.000f, 0.000f, 1.0f, 0.100f, 0.0f, 0.000f, 0.08f, 18.0f, 0.24f},  // 14 the varnish of a boat: without a mark, for the boat moves through the noise
 };
 
 struct Paint
@@ -65,6 +74,7 @@ struct Paint
     float warm;  // what red gains and blue loses, a part of the colour
     float shine;
     float power;
+    float gloss;
     float up;    // how far the surface leans to the sky (under 0: to the ground) ...
     float side;  // ... and along its level direction: what is added to its normal (rock alone)
 };
@@ -73,6 +83,12 @@ struct Paint
 int PaintKindOf(float knob)
 {
     return knob > 0.0f && knob < 0.5f ? (int)(knob * PAINT_CODES + 0.5f) : 0;
+}
+
+// Whether the surface of that code lies in a room. KEEP IN SYNC: scene/SceneData.h kPaintIndoors, a quarter of a step over the number
+bool PaintIndoors(float knob)
+{
+    return knob * PAINT_CODES - (float)PaintKindOf(knob) > 0.125f;
 }
 
 // How much of a mark `size` metres wide is left where a pixel is `pixel` metres wide: all up to a quarter of the mark, nothing from 0.6 of it on.
@@ -160,6 +176,7 @@ Paint PaintworkAt(int kind, float x, float y, float z, float ny, float gx, float
     o.side = 0.0f;
     o.shine = k.shine;
     o.power = k.power;
+    o.gloss = k.gloss;
     if (pixel < PAINT_FAR)
     {
         // the place with the grain pressed together, so that the noise is drawn out along it

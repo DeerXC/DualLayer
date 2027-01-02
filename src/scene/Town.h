@@ -270,7 +270,14 @@ class TownData
 
     /// Writes the code of the paint and the direction of its grain into the vertex, by its normal: along the `board` for wood and enamel, along the
     /// eave for a roof, a slanting sweep for the rest. A surface without a kind stays plain.
-    static void GivePaint(BatchVertex& v, scene::Paint kind, const Vec3& board);
+    static void GivePaint(BatchVertex& v, scene::Paint kind, const Vec3& board, bool indoors = false);
+
+    /// Whether `at`, the middle of a face, lies in a room a body walks in: there it mirrors the lamps, and no sky.
+    bool Indoors(const Vec3& at) const
+    {
+        constexpr float kJamb = 0.05f; // metres: what is fixed on a wall of the room, not the wall's outer face
+        return std::any_of(rooms.begin(), rooms.end(), [&](const Room& room) { return room.Holds(at, kJamb); });
+    }
 
     /// Whether a face whose normal rises by `up` is the slope of a roof.
     static bool Pitched(float up)

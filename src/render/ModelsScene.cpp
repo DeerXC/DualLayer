@@ -144,7 +144,7 @@ void Models::DrawObjects(ID3D11DeviceContext* context, const XMMATRIX& view, con
     DrawOpaque(context, picture);
     // the picture at one sample for what reads it (the water, the halos, the rings): nothing after this writes depth
     CopyForReflection(context, target); // ModelsWater.cpp
-    DrawWetGround(context, scenery);    // ModelsWater.cpp
+    DrawWetGround(context);             // ModelsWater.cpp
     DrawWater(context);                 // ModelsWater.cpp
     DrawHalos(context, picture);
     // ---- the rain of its light (6.11): over everything of the picture, the water and the halos too; the drops read the

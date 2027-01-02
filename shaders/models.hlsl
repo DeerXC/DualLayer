@@ -60,7 +60,7 @@
 //          water.hlsli (the waves, the reflections, the glints), surface.hlsli (the light of a point, for the town, the ground and the grass).
 //          wetground.hlsli (the town mirrored in the wet ground: PSWetGround) follows PSSkyMap.
 // KEEP IN SYNC: struct FrameConstants, struct ObjectConstants, struct LampConstants, struct MaterialConstants and struct GroundConstants in
-//          src/render/ModelsInternal.h (field for field; 880, 160, 2080, 80 and 368 bytes), struct TexturedVertex in src/render/MeshData.h, MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
+//          src/render/ModelsInternal.h (field for field; 880, 160, 2768, 80 and 368 bytes), struct TexturedVertex in src/render/MeshData.h, MAX_LAMPS with kMaxLamps in src/render/Lights.h, struct BatchVertex in
 //          src/render/StaticBatch.h (80 bytes) and the batched input layout in ModelsShaders.cpp.
 //          cbuffer Frame, cbuffer Lamps and the shadow map are declared in frame.hlsli, which the drops of the rain (rain_drops.hlsl) read too.
 
@@ -418,10 +418,11 @@ float4 ScenePS(VSOut input, bool solid)
     Surface surface;
     if (input.knobs.x < -0.5) // the ground (scene/SceneData.h kMatGround): its colour from the map of its kinds
     {
-        float joint, rock;
-        const float3 albedo = GroundAlbedo(input.worldPosition, groundPixel, joint, rock);
+        float joint, rock, paved;
+        const float3 albedo = GroundAlbedo(input.worldPosition, groundPixel, joint, rock, paved);
         surface = GroundSurface(input.worldPosition, n, albedo, ndlWidth, city);
         surface.joint = joint;
+        surface.gloss = PAINT_KINDS[PAINT_FLOOR].gloss * paved * (1.0 - joint) * saturate((n.y - 0.9) * 20.0);
         rock *= 1.0 - smoothstep(0.5, 0.72, n.y); // (on a gentle slope the marks would be drawn out)
         [branch]
         if (rock > 0.0) // the bare rock of the plan's surface, where a way leaves no room for blocks: painted as they are
@@ -450,6 +451,9 @@ float4 ScenePS(VSOut input, bool solid)
         }
         surface.shine = abs(input.knobs.x - 3.0) < 0.5 ? 0.04 : input.knobs.y; // (of a dry-stone wall knobs.y is the place along it)
         surface.power = input.knobs.z;
+        surface.gloss = 0.0;
+        surface.metal = false;
+        surface.indoor = false;
         const int kind = PaintKindOf(input.knobs.x);
         const float2 sculpted = kind == PAINT_SCULPTED ? rockPaint.SampleGrad(artSampler, input.uv, mapAcross, mapDown) : float2(0.5, 1.0);
         const float open = kind == PAINT_SCULPTED ? sculpted.y : input.uv.x >= 0.0 ? artMap.SampleBias(artSampler, input.uv, ART_MAP_BIAS).r : 1.0; // how much of the sky the bake saw from here
@@ -489,6 +493,9 @@ float4 ScenePS(VSOut input, bool solid)
             }
             surface.shine = paint.shine;
             surface.power = paint.power;
+            surface.gloss = paint.gloss;
+            surface.metal = kind == PAINT_BRASS;
+            surface.indoor = PaintIndoors(input.knobs.x);
         }
         surface.glow = input.knobs.w;
         // the pale walls of a room throw the light on to each other: the bake, which counts the sky alone, left them as black as a shed
@@ -543,7 +550,7 @@ float4 ScenePS(VSOut input, bool solid)
     {
         return float4(sun, sun, sun, gradeMoment.x);
     }
-    return float4(ThroughAir(shaded, input.worldPosition, surface.glow, input.position.xy, style), gradeMoment.x);
+    return float4(ThroughAir(shaded, input.worldPosition, surface.glow, input.position.xy, style), GlossAlpha(gradeMoment.x, surface.gloss * surface.occlusion));
 }
 
 float4 PSMain(VSOut input) : SV_Target

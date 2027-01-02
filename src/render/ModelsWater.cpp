@@ -123,12 +123,12 @@ void Models::UnbindReflection(ID3D11DeviceContext* context)
     context->PSSetShaderResources(3, 2, none);
 }
 
-// The town in the wet ground of the storm night (shaders/wetground.hlsli): one triangle over the picture, blended over it. It reads the
+// The town in the smooth floors and, in the storm night, in the wet ground (shaders/wetground.hlsli): one triangle over the picture, blended over it. It reads the
 // copies made for the water; the water after it mirrors them too, so the sea shows the quay without the images on it. WHY no depth
-// test: the shader reads the depth itself and leaves out every pixel that is no level ground.
-void Models::DrawWetGround(ID3D11DeviceContext* context, const scene::Scenery& scenery)
+// test: the shader reads the depth itself and leaves out every pixel that is no level, smooth ground.
+void Models::DrawWetGround(ID3D11DeviceContext* context)
 {
-    if (!m_wetMirror || !(LightingOf(scenery).rain > 0.0f) || !(m_rain.wet > 0.0f) || !m_reflect.colourView)
+    if (!m_wetMirror || !m_reflect.colourView)
     {
         return;
     }

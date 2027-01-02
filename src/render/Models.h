@@ -689,8 +689,8 @@ class Models
     void DrawOpaque(ID3D11DeviceContext* context, const Picture& picture);
     void DrawThings(ID3D11DeviceContext* context, const Picture& picture);
     void DrawWater(ID3D11DeviceContext* context);
-    /// The town mirrored in the wet ground of the storm night (shaders/wetground.hlsli); nothing where the set has no rain.
-    void DrawWetGround(ID3D11DeviceContext* context, const scene::Scenery& scenery);
+    /// The town mirrored in smooth floors and in the wet ground of the storm night (shaders/wetground.hlsli).
+    void DrawWetGround(ID3D11DeviceContext* context);
     void DrawHalos(ID3D11DeviceContext* context, const Picture& picture);
     bool CreateMaterialResources();
     bool WriteObject(ID3D11DeviceContext* context, const DirectX::XMMATRIX& world, const DirectX::XMFLOAT4& color,

@@ -186,8 +186,9 @@ void TestPaint()
         return TownData::PaintOf(m);
     };
     CHECK(kindOf("plaster7") == Paint::Plaster && kindOf("stone_dark") == Paint::Stone && kindOf("wood3") == Paint::Wood);
-    CHECK(kindOf("roof4") == Paint::Roof && kindOf("shutter") == Paint::Enamel && kindOf("trim12") == Paint::Enamel && kindOf("iron") == Paint::Iron && kindOf("rock") == Paint::Rock);
-    for (const char* plain : {"ground", "grass", "paving", "masonry", "glass", "cloth2", "foliage", "flower", "lit", ""})
+    CHECK(kindOf("roof4") == Paint::Roof && kindOf("shutter") == Paint::Enamel && kindOf("trim12") == Paint::Colour && kindOf("iron") == Paint::Iron && kindOf("rock") == Paint::Rock);
+    CHECK(kindOf("paving") == Paint::Floor && kindOf("wood_in 3") == Paint::Boards);
+    for (const char* plain : {"ground", "grass", "masonry", "glass", "cloth2", "foliage", "flower", "lit", ""})
     {
         CHECK(kindOf(plain) == Paint::None);
     }
@@ -208,7 +209,7 @@ void TestPaint()
     const Vec3 up{0.0f, 1.0f, 0.0f};
     const Vec3 wall{0.0f, 0.0f, 1.0f};
     const Vec3 slope{0.6f, 0.8f, 0.0f};
-    CHECK(vertex(Paint::Stone, wall, {}).params[0] == scene::PaintCode(Paint::Stone) && vertex(Paint::Stone, up, {}).params[0] == 0.0f); // a floor stays
+    CHECK(vertex(Paint::Stone, wall, {}).params[0] == scene::PaintCode(Paint::Stone) && vertex(Paint::Stone, up, {}).params[0] == scene::PaintCode(Paint::Floor)); // a floor is worn smooth
     CHECK(vertex(Paint::Roof, up, {}).params[0] == 0.0f && vertex(Paint::Roof, {0.6f, -0.8f, 0.0f}, {}).params[0] == 0.0f);
     const dl::BatchVertex tiles = vertex(Paint::Roof, slope, {});
     CHECK(tiles.params[0] == scene::PaintCode(Paint::Roof) && Near(tiles.params[1], 0.0f, 1e-6f) && Near(tiles.params[2], 1.0f, 1e-6f)); // along the eave
@@ -278,7 +279,7 @@ void TestPaint()
         CHECK(step.vertices.size() == 6 && step.indices.size() == 6);
         for (std::size_t k = 0; k < step.indices.size(); ++k)
         {
-            CHECK(step.vertices[step.indices[k]].params[0] == (k < 3 ? scene::PaintCode(Paint::Stone) : 0.0f));
+            CHECK(step.vertices[step.indices[k]].params[0] == scene::PaintCode(k < 3 ? Paint::Stone : Paint::Floor));
         }
     }
 
@@ -292,18 +293,22 @@ void TestPaint()
         mixed += code < 0.5f && !same ? 1u : 0u; // the code of a window's glass goes with the height (GlassCode)
     }
     CHECK(mixed == 0);
-    std::array<std::size_t, 9> count{};
+    std::array<std::size_t, 15> count{};
     bool sound = true;
+    std::size_t indoors = 0;
     for (const dl::BatchVertex& v : all.vertices)
     {
         const float code = std::round(v.params[0] * scene::kPaintCodes);
         if (code > 0.0f && v.params[0] < 0.5f)
         {
-            sound = sound && std::abs(v.params[0] * scene::kPaintCodes - code) < 1.0e-4f && code <= 9.0f && v.params[1] * v.params[1] + v.params[2] * v.params[2] <= 1.0001f && v.params[3] == 0.0f;
+            const float over = v.params[0] * scene::kPaintCodes - code; // 0, or what a surface in a room has more
+            indoors += over > 0.125f ? 1u : 0u;
+            sound = sound && (std::abs(over) < 1.0e-4f || std::abs(over - scene::kPaintIndoors) < 1.0e-4f) && code <= 14.0f && v.params[1] * v.params[1] + v.params[2] * v.params[2] <= 1.0001f && v.params[3] == 0.0f;
             ++count[static_cast<std::size_t>(code)];
         }
     }
     CHECK(sound && std::count(count.begin() + 1, count.end(), 0u) == 0);
+    CHECK(indoors > 1000 && indoors < all.vertices.size() / 4); // the rooms are a small part of the town
 }
 
 void TestDrawn()
