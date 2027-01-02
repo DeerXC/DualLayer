@@ -1,5 +1,5 @@
 # The portraits of a talk (docs/DESIGN.md 3.11; scene/Portraits.h names the columns): name, face, file. The six
-# named people of DESIGN 1.3 have four each, half-length figures for instant-photo paper, taken by the game itself
+# who carry the story (DESIGN 1.3) have four each, half-length figures for instant-photo paper, taken by the game itself
 # (tools/skin/portraits.py); the crowd has names only. A file is a PNG under data/portraits/; while it is empty a
 # placeholder card is drawn (render/Subtitle.h).
 

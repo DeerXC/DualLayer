@@ -22,7 +22,7 @@ crowd_g	アナ	0.9
 crowd_i	タイ	0.85
 crowd_j	レイ	1.2
 crowd_k	イサ
-# those of the list of names (data/lost.tsv) who are never met: a draft (2026-12-25), for the author to correct
+# those of the list of names (data/lost.tsv) who are not of the crowd (DESIGN 1.3)
 aji	アジ
 sawa	サワ
 buri	ブリ
