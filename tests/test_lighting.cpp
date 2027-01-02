@@ -789,7 +789,7 @@ void TestTownLamps()
     }
     CHECK(same && phases && windows == 1); // the light that falls out of the radio's window: no flicker, so no glow in the air
     // what the map says of a room: the three lamps of the harbour office, the fire in its stove and all that burns through the storm but the light of that window hang in one, the street lamps of the quay do not
-    int office = 0, open = 0;
+    int office = 0, open = 0, candles = 0;
     bool roomed = true;
     for (const tn::Lamp& l : t.lamps)
     {
@@ -800,10 +800,12 @@ void TestTownLamps()
         const bool inOffice = l.at.x > -3.0f && l.at.x < 6.2f && l.at.z > -19.6f && l.at.z < -11.1f;
         office += inOffice ? 1 : 0;
         open += l.room == 0 ? 1 : 0;
-        roomed = roomed && (l.room != 0 || (!inOffice && ((l.states & dl::scene::kStorm) == 0 || l.flicker == 0.0f)));
+        const bool wayside = l.room == 0 && (l.states & dl::scene::kStorm) != 0 && l.flicker > 0.0f; // the candle of a shrine (docs/DESIGN.md 6.11)
+        candles += wayside ? 1 : 0;
+        roomed = roomed && (l.room != 0 || wayside || (!inOffice && ((l.states & dl::scene::kStorm) == 0 || l.flicker == 0.0f)));
         roomed = roomed && (l.room == 0 || l.at.z > -20.0f || l.at.x < -24.0f); // on the quay only the lock keeper's hut has a room (the shops lie behind its fronts)
     }
-    CHECK(office == 4 && open > 10 && roomed);
+    CHECK(office == 4 && open > 10 && roomed && candles == 14);
     // what a lamp does on the ground under it, through the shader maths: a warm pool that the shoulder keeps under 1
     const tn::Lamp* street = t.lamps.empty() ? nullptr : &t.lamps.front();
     CHECK(street != nullptr);
@@ -880,7 +882,7 @@ void TestLightsGoOut()
     // through the storm are left: the two of the church and the radio's; the church's candles and the fire in the office's stove burn in the storm alone
     const tn::TownData& t = Town();
     const std::vector<dl::PointLight> lamps = tn::TownLamps(t);
-    int dark = 0, stay = 0, storm = 0, candles = 0, sail = 0;
+    int dark = 0, stay = 0, storm = 0, candles = 0, sail = 0, shrines = 0, lanes = 0;
     bool right = true;
     for (const dl::PointLight& l : lamps)
     {
@@ -900,9 +902,16 @@ void TestLightsGoOut()
         const bool candle = l.states == dl::scene::kStorm;
         candles += candle ? 1 : 0;
         right = right && (candle || (dl::LightLeft(l.out, 0.0f) == 1.0f) == ((l.states & dl::scene::kFestival) != 0u));
-        right = right && (l.out == dl::kNeverOut) == inStorm && (!inStorm || StaysLit(l.pos));
+        // the wayside shrines (docs/DESIGN.md 6.11): four burn in every state, go out with the island at eight and are lit anew in the storm, ten are lit in the storm alone
+        const bool shrine = tn::IsWaysideCandle(l);
+        const bool anew = shrine && !candle;
+        shrines += shrine ? 1 : 0;
+        lanes += anew ? 1 : 0;
+        right = right && (l.out == dl::kNeverOut) == (inStorm && !anew) && (!inStorm || shrine || StaysLit(l.pos));
+        right = right && (!shrine || l.halo > 0.0f) && (!anew || (l.out >= dl::kOutFirst && l.out <= 1.0f));
     }
-    std::printf("  lights out: %d lamps dark from the start, %d stay, %d burn in the storm, %d of them in it alone\n", dark, stay, storm, candles);
+    std::printf("  lights out: %d lamps dark from the start, %d stay, %d burn in the storm, %d of them in it alone, %d shrines\n", dark, stay, storm, candles, shrines);
+    CHECK(shrines == 14 && lanes == 4);
     // the red lamp of the darkroom (docs/DESIGN.md 5.2): the one that keeps its hue; it burns in the storm's state alone, so it takes no place in the evening, and it is
     // still there when the island's lights are out, which is how the finale draws the room
     int red = 0;
@@ -922,7 +931,7 @@ void TestLightsGoOut()
     }
     CHECK(red == 1 && sail == 3);
     // dark from the start: three lamps of the quay, the mason's lantern, the one Suzu practises by and those of the five shops
-    CHECK(right && dark <= 10 && stay == storm && storm == 3 + candles && candles > 0);
+    CHECK(right && dark <= 10 && stay == storm - lanes && storm == 3 + lanes + candles && candles > shrines - lanes);
     // the choice of a frame and the halos follow it
     if (lamps.size() < 2)
     {
@@ -976,13 +985,22 @@ void TestLightsGoOut()
     // out, the others all do; nothing that shines is left without a moment
     dl::BatchMesh mesh = t.Bake(tn::TownData::kBase);
     tn::TimeLights(mesh, lamps);
-    int glass = 0, church = 0, windows = 0, signal = 0, wrong = 0;
+    int glass = 0, church = 0, windows = 0, signal = 0, wrong = 0, candleGlass = 0;
     for (const dl::BatchVertex& v : mesh.vertices)
     {
         const bool never = v.params[2] == dl::kNeverOut;
         if (v.params[0] == dl::scene::kMatLamp)
         {
             ++glass;
+            const auto own = std::find_if(lamps.begin(), lamps.end(), [&](const dl::PointLight& l) {
+                return tn::IsWaysideCandle(l) && std::hypot(l.pos[0] - v.position[0], l.pos[1] - v.position[1], l.pos[2] - v.position[2]) < tn::kCandleReach;
+            });
+            if (own != lamps.end()) // the glass of a shrine's candle: lit in the storm, and before it where the candle is
+            {
+                ++candleGlass;
+                wrong += v.colorB[3] <= 0.0f || (own->states == dl::scene::kStorm) != (v.params[3] == 0.0f) ? 1 : 0;
+                continue;
+            }
             wrong += v.colorB[3] > 0.0f && !never ? 1 : 0;
             const bool ofSignal = v.position[0] < -26.0f && v.position[0] > -28.0f && v.position[1] > 10.0f && v.position[2] < -28.0f; // red over the sea gate (DESIGN 7.13)
             signal += ofSignal && never && v.colorB[3] > 0.0f && v.colorB[0] > 10.0f * v.colorB[1] ? 1 : 0;
@@ -1001,7 +1019,7 @@ void TestLightsGoOut()
         }
     }
     std::printf("  lights out: %d vertices of the glass of lamps, %d of windows, %d of them stay\n", glass, windows, church);
-    CHECK(signal > 0);
+    CHECK(signal > 0 && candleGlass >= 14 * 12);
     // the fire in the stove of the office stands in the batch of the storm alone, and burns while the lamp over the desk beside it is out
     dl::BatchMesh stormMesh = t.Bake(dl::scene::kStateStorm);
     tn::TimeLights(stormMesh, lamps);

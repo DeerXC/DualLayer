@@ -433,10 +433,27 @@ ROOM_LAMPS = dict(hang=2.7, clear=2.15, drop=0.35, reach=12.0, range=7.5, intens
 DOOR_LAMPS = dict(aside=1.5, height=2.5, arm=0.35, out=2.0, reach=3.0, range=9.0, intensity=10.0,
                   doors=(('church door', 'pews', (-39.0, 4.0), (1.0, 0.0)), ('lighthouse door', 'oilskins', (0.6, 14.0), (1.0, 0.0))))
 # The lamps that do not burn on a night (DESIGN 6.11, 10.2; the prop states of the town file). In the storm none does but those of the rooms of `storm_lit` (names of
-# ROOM_LAMPS): the church; the fire in the stove of the office is no lamp of the town and is a faint glow from the quay (OFFICE ground_room fire). On the festival night the quay's lamps at the x of `festival_dark` are out from the start, so the glowing sea at the quay's
+# ROOM_LAMPS, and the prop whose candle stands under a roof of its own, 3.14): the church; the wayside shrines; the fire in the stove of the office is no lamp of the town and is a faint glow from the quay (OFFICE ground_room fire). On the festival night the quay's lamps at the x of `festival_dark` are out from the start, so the glowing sea at the quay's
 # foot is seen beside darker stone; the one at x 4 burns: it is the middle of the first picture of that night. An empty tuple lights them all. In the evening the string at the x of `strings_dark` gives no light of its own: a street
 # lamp stands 2.3 m from it. The stage's two lamps burn on the festival night alone (STAGE lamps).
-LAMP_NIGHTS = dict(storm_lit=('nave', 'sanctuary', 'radio'), festival_dark=(-18.0, 16.4, 24.0), strings_dark=(14.0,))
+LAMP_NIGHTS = dict(storm_lit=('nave', 'sanctuary', 'radio', 'shrine'), festival_dark=(-18.0, 16.4, 24.0), strings_dark=(14.0,))
+# The shrines beside the ways that lead through the storm night (finds.wayside; docs/DESIGN.md 6.11): name, x, y, the way it looks (x, y), district. With the four of the table of finds they
+# are the fewest found by which a light lies ahead at each meeting of two ways; none stands under 3 m, where the surge would have put its candle out (3.14, tide).
+WAYSIDE = (('upper lane shrine', 21.78, 29.38, -0.479, -0.878, 'lanes'),
+           ('east stair shrine', 43.35, -17.40, -1.000, 0.000, 'harbour'),
+           ('west lane shrine', -27.89, 35.58, 0.260, -0.966, 'lanes'),
+           ('cemetery shrine', -42.00, 16.05, 0.000, -1.000, 'church'),
+           ('hill road shrine', -12.26, 11.98, 0.897, 0.441, 'summit'),
+           ('headland shrine', -58.32, 9.12, 0.932, -0.362, 'church'),
+           ('mule bend shrine', -29.10, -13.05, 0.010, 1.000, 'church'),
+           ('olive shrine', 43.29, 7.27, -0.493, 0.870, 'lanes'),
+           ('sea stair shrine', 17.65, -15.90, -1.000, 0.000, 'market'),
+           ('shed steps shrine', 33.58, -2.17, 0.999, -0.034, 'market'))
+# What counts as a light ahead (sight.unlit_junctions): no nearer than `near` m, which is the shrine one stands at (the two fronts are where the night leads to and count from any distance), no farther than `far`; a shrine is seen from its front and both sides,
+# up to the cosine `aside` behind them. `merge`: ways that meet within this many metres are one junction; `look`: from how
+# far round it a body looks out; `body`: the last stretch of a line of sight, which is the shrine itself. `own`: the
+# meeting before the lighthouse door, whose light is the lantern that is hung there by day (10.6); the church comes in sight a few steps further (the first lead of the night).
+LIGHT_AHEAD = dict(near=4.5, far=55.0, aside=-0.3, merge=5.0, look=4.5, body=0.6, own=['beaconstair', 'lighthouseroad'])
 # The candles of the church (parts/church.py; docs/DESIGN.md 6.11, 10.6): they stand there in every state and burn in the storm night alone, when people shelter there; the evening's
 # lamps are as many as the shader takes, and these are none of them. `rows`: (x, y, height over the floor) of each candle on a ledge: the altar's cloth, the sill of the
 # painted niche, the sill of the niche by the door, where the person of the shelter stands. `stands`: the candlesticks on the floor before the altar, the same way. `brackets`: the x of the candles on the long walls, between the
@@ -907,3 +924,6 @@ FLOORS = dict(mole=MOLE_TOP, square=SQUARE_Z, office_upper=QUAY_Z + OFFICE['sill
               hall_upper=HALL_UPPER['floor'],
               belfry=TOWER['belfry'][0], lamp_room=LIGHT_TOP, keeper_room=LIGHT['floor'] + LIGHT['room'][0], beacon_landing=LIGHT['floor'] + BEACON['stair']['low'],
               **{f'orchard{k + 1}': o['top'] for k, o in enumerate(ORCHARD)})
+# The ways that are no part of the night's net: down in that night, or indoors. The two fronts that burn in it: the church's door and the upper window of the office (x, y, height).
+NO_NIGHT_WAY = ('stallstair', 'church_in', 'hallin', 'bellstair')
+NIGHT_FRONTS = dict(church=(-38.2, 4.0, CHURCH_Z + 1.8), office=(0.9, -21.6, 4.5))

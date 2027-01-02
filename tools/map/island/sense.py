@@ -1,7 +1,7 @@
 """The audit of sense: what in the built town could not exist or be used (docs/DESIGN.md 7.10).
 
 It reads the town file as the game draws it in each moment that is played (the generator's polygons and the art's meshes of that moment's prop state,
-tools/map/dlt.py) with the plan of the island, and holds every drawn piece to seven rules:
+tools/map/dlt.py) with the plan of the island, and holds every drawn piece to eight rules:
     stands   what is drawn is carried, through what it touches, down to the ground or the water. A collider is never drawn, so it carries nothing: a hook on a
              wall that only the collider has hangs in the air for the eye. Two pieces that hold only each other are both in the air (a rule that asks each
              piece for one neighbour lets a line and its flags pass together). And a loose thing of wood, cloth or leaves does not stand on the roof of a house, but on one the plan names as a floor (a terrace, a walked roof).
@@ -12,6 +12,7 @@ tools/map/dlt.py) with the plan of the island, and holds every drawn piece to se
     steps    the risers of a flight are equal and its goings within what a foot takes; on a curve its treads meet edge to edge and keep a foot's hold at
              their narrow side; their sides are lines (a flight narrows to pass a house, it does not zigzag) and they lie in no house.
     floors   the floor of a room lies open: nothing of the building or of the ground is drawn over it, higher than a flag and lower than a step.
+    led      in the storm night a light lies ahead wherever two ways meet (sight.unlit_junctions).
 `python tools/dlmap.py sense` prints the findings by rule; `python tools/dlmap.py check` fails on a finding of a rule of GATE.
 """
 import hashlib
@@ -24,7 +25,9 @@ from scipy.spatial import cKDTree
 from shapely.geometry import Point, Polygon
 from shapely import contains_xy
 
-from . import borne, spec, terrain as T
+import dlt
+
+from . import borne, drawn, sight, spec, terrain as T
 from .checks import MOMENTS
 from .geo import frame
 from .solids.rooms import entered_rooms
@@ -48,7 +51,7 @@ RULES = dict(
     even=0.01,                   # risers and goings of one flight differ by no more than this
 )
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER, FOOTING, SHELL, ART = 0, 1, 2, 3, 4, 5, 6, 7      # the kinds of the town file's polygons, and the art's meshes
-GATE = ('air', 'borne', 'foot', 'roof', 'wall', 'line', 'steps', 'floor')                                               # the kinds of finding that fail the check (the others are open work: build/art/refit)
+GATE = ('air', 'borne', 'foot', 'roof', 'wall', 'line', 'steps', 'floor', 'light')                                               # the kinds of finding that fail the check (the others are open work: build/art/refit)
 
 
 def town_triangles(town, state):
@@ -463,10 +466,10 @@ def named(x, y, finds, reach=3.0):
 
 
 def findings(town, t, blds, plan, sea):
-    """The findings of the seven rules, as lines of text, and their number by kind (GATE). The rules `stands`, `borne`, `footed`, `seen` and `hangs` are
+    """The findings of the eight rules, as lines of text, and their number by kind (GATE). The rules `stands`, `borne`, `footed`, `seen` and `hangs` are
     asked of each moment that is played on its own (checks.MOMENTS): a prop of one moment does not carry a prop of another. A finding of several
     moments is told once, with the moments it is found in."""
-    out, count = [], dict(air=0, borne=0, foot=0, roof=0, wall=0, line=0, steps=0, floor=0, view=0)
+    out, count = [], dict(air=0, borne=0, foot=0, roof=0, wall=0, line=0, steps=0, floor=0, light=0, view=0)
     found = {}                                                             # (kind, line) -> the moments it is found in
     known = dict(points={}, pairs={})                                      # what the moments have in common is sampled and measured once
     for moment, state in MOMENTS:
@@ -498,12 +501,15 @@ def findings(town, t, blds, plan, sea):
             found.setdefault(('view', '    %7.1f %7.1f %6.1f  %4.2f m over a way, %4.1f m across, of %s  (%s)' % (x, y, z, high, size, '+'.join(roles), named(x, y, t['finds']))), []).append(moment)
         for name, share, high in over_a_floor(tw.tri, tw.role, entered_rooms()):
             found.setdefault(('floor', '    %-13s %3d%% of its floor, up to %.2f m over it' % (name, round(100 * share), high)), []).append(moment)
+        for x, y, z, ways in sight.unlit_junctions(t, drawn.Faces(tw.tri[tw.kind != COLLIDER])) if state == dlt.STORM else ():
+            found.setdefault(('light', '    %7.1f %7.1f %6.1f  %s' % (x, y, z, ' + '.join(ways))), []).append(moment)
     for kind, title in (('air', 'stands: %d groups of pieces in the air'), ('borne', 'borne: %d places where something heavy reaches out over nothing'), ('foot', 'footed: %d posts whose foot hangs'),
                         ('roof', 'stands: %d loose things on a roof'),
                         ('wall', 'seen: %d loose things inside a wall'),
                         ('line', 'hangs: %d lines with a free end or under a head'),
                         ('view', 'view: %d things hang over a way under the eye that follows a body'),
-                        ('floor', 'floors: %d rooms with a layer over their floor')):
+                        ('floor', 'floors: %d rooms with a layer over their floor'),
+                        ('light', 'led: %d meetings of ways with no light ahead')):
         lines = [(line, moments) for (k, line), moments in found.items() if k == kind]
         count[kind] = len(lines)
         out.append('  ' + title % len(lines))

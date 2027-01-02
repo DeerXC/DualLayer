@@ -614,13 +614,15 @@ class IslandTest(unittest.TestCase):
         self.assertEqual(len(summary["things"]), 29)      # the marks and lines of the table of finds, the stair's two, the log of the lamp room, the aerial of the evening and of the night, the torn flags on it, the radio room, the notice at its door, the church board, the tin box, the door of the studio and what the storm left at it, the two of the sea watch, the two at home, the three of the favours, the wind cloth
         self.assertEqual(summary["start"], 0)                # the game opens in A
         self.assertGreater(summary["polygons"], 100000)
-        states = [lamp[-1] for lamp in summary["lamp_list"]]  # the nights a lamp is dark (spec.LAMP_NIGHTS): in the storm only the church's burn
+        states = [lamp[-1] for lamp in summary["lamp_list"]]  # the nights a lamp is dark (spec.LAMP_NIGHTS): in the storm only the church's and the shrines' burn
         day = [s for s in states if s == dlt.NOON]            # the daylight of the rooms (spec.DAYLIGHT) and of the five shops of the quay, which is no lamp
         self.assertEqual(len(day), len(spec.DAYLIGHT["lights"]) + len(spec.TRADES))
         states = [s for s in states if s != dlt.NOON]
         candles = [s for s in states if s == dlt.STORM]      # the candles of the church (spec.CHURCH_CANDLES) and the red lamp of the darkroom burn in the storm's state alone
-        self.assertEqual(len(candles), len(church.candle_lights()) + 1 + 1 + 1)      # and the light that falls out of the radio's window and the fire in the stove below it (spec.OFFICE)
-        self.assertEqual(sum(bool(s & dlt.STORM) for s in states), len(spec.LAMP_NIGHTS["storm_lit"]) + len(candles))
+        self.assertEqual(len(candles), len(church.candle_lights()) + len(spec.WAYSIDE) + 1 + 1 + 1)      # and the light that falls out of the radio's window and the fire in the stove below it (spec.OFFICE)
+        shrines = sum(f.prop == "shrine" for f in kept.world()[0]["finds"]) - len(spec.WAYSIDE)      # those of the table burn in the evening too (DESIGN 6.11)
+        self.assertEqual(shrines, 4)
+        self.assertEqual(sum(bool(s & dlt.STORM) for s in states), len(spec.LAMP_NIGHTS["storm_lit"]) - 1 + shrines + len(candles))
         self.assertEqual(sum(not s & dlt.FESTIVAL for s in states), len(spec.LAMP_NIGHTS["festival_dark"]) + len(candles) + 2 + len(spec.TRADES))     # the mason's lantern, the one Suzu practises by and the lamps of the shops burn in the evening alone
         self.assertEqual(sum(not s & dlt.EVENING for s in states), len(spec.LAMP_NIGHTS["strings_dark"]) + len(candles) + len(stage.lights()))
         names = [s[0] for s in summary["streets"]]

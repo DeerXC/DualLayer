@@ -113,6 +113,61 @@ def blind_stretches(t, blds, step=8):
     return out
 
 
+def junctions(t):
+    """Where the ways of the storm night meet: [(x, y, z, the names of the ways)], one for all that meet within spec.LIGHT_AHEAD merge metres. A way that is closed, down in that
+    night or indoors is none of them."""
+    from shapely.geometry import LineString, Point
+    ws = [w for w in t['ways'] if not w.get('closed') and w['id'] not in spec.NO_NIGHT_WAY]
+    lines = {w['id']: LineString(np.asarray(w['p'], float)[:, :2]) for w in ws}
+    out = []
+    for w in ws:
+        for i in (0, -1):
+            x, y = (float(v) for v in w['p'][i][:2])
+            meet = {w['id']} | {o['id'] for o in ws if lines[o['id']].distance(Point(x, y)) < o['w'] / 2 + 1.6}
+            old = next((j for j in out if np.hypot(j[0] - x, j[1] - y) < spec.LIGHT_AHEAD['merge'] and abs(j[2] - w['z'][i]) < 3.0), None)
+            if old:
+                old[3].update(meet)
+            else:
+                out.append((x, y, float(w['z'][i]), meet))
+    return [(x, y, z, sorted(names)) for x, y, z, names in out if len(names) > 1]
+
+
+def night_lights(t):
+    """What burns in the storm night whatever was changed by day: [(name, x, y, z, the way it looks, the cosine up to which it is seen)]: the shrines, the front of the church, the
+    upper window of the office. The lantern of the lighthouse door, her father's lamp and the windows of the saved hang on a flag and are left out."""
+    out = [(f.id, *f.xy, f.z + 1.1, f.args.get('face', (0.0, -1.0)), spec.LIGHT_AHEAD['aside']) for f in t['finds'] if f.prop == 'shrine']
+    return out + [('church', *spec.NIGHT_FRONTS['church'], (1.0, 0.0), 0.3), ('office', *spec.NIGHT_FRONTS['office'], (0.0, -1.0), 0.3)]
+
+
+def unlit_junctions(t, faces):
+    """The junctions from which no light lies ahead in the storm night (spec.LIGHT_AHEAD; docs/DESIGN.md 6.11): [(x, y, z, the names of the ways)]. `faces` (drawn.Faces) is what is drawn
+    in that night; a body looks from the meeting itself and from each of its ways `look` metres on. Rejected: the height field of `occluders`, which hid lights that are seen and
+    showed one that is not."""
+    k, lights, ways = spec.LIGHT_AHEAD, night_lights(t), {w['id']: w for w in t['ways']}
+
+    def seen(eye, light):
+        name, *at, face, aside = light
+        to = np.array(at) - eye
+        flat, far = float(np.hypot(*to[:2])), float(np.linalg.norm(to))
+        if name not in spec.NIGHT_FRONTS and np.hypot(at[0] - x, at[1] - y) < k['near']:
+            return False                                                                        # (the shrine of this very meeting, seen from a few steps on)
+        if not 0.0 < flat <= k['far'] or -(to[0] * face[0] + to[1] * face[1]) / flat < aside:
+            return False
+        return faces.first(eye, to / far, far - k['body']) is None
+    out = []
+    for x, y, z, names in junctions(t):
+        if names == k['own']:
+            continue
+        eyes = [(x, y, z)]
+        for w in (ways[n] for n in names):
+            away = np.hypot(*(np.asarray(w['p'], float)[:, :2] - (x, y)).T)
+            i = int(away.argmin())
+            eyes += [(*(float(v) for v in w['p'][n][:2]), float(w['z'][n])) for n in {max(i - 8, 0), max(i - 4, 0), min(i + 4, len(away) - 1), min(i + 8, len(away) - 1)} if away[n] <= k['look']]
+        if not any(seen(np.array((ex, ey, ez + EYE)), light) for ex, ey, ez in eyes for light in lights):
+            out.append((x, y, z, names))
+    return out
+
+
 def _candidates(t, o, by):
     """(xy, z) places along the stretch of way or line an overlook may take."""
     src = o['src']

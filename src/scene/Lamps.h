@@ -60,8 +60,9 @@ inline float ToSrgb(float linear)
 } // namespace lamps_detail
 
 /// The lamps of the town file as point lights, their sRGB colour made linear and multiplied by their strength. A phase
-/// of the flicker of its own for each, from where it stands. When it goes out on the clear night: never when it burns through
-/// the storm (the church, the office's radio), from the start when the map leaves it dark on the festival night, else by its height;
+/// of the flicker of its own for each, from where it stands. When it goes out on the clear night: never when it burns in a room
+/// through the storm (the church, the office's radio), with the island when it stands out of doors and is lit anew in the storm
+/// (the wayside shrines), from the start when the map leaves it dark on the festival night, else by its height;
 /// a lamp of the festival night alone is one of the stage's, with the light of its sail.
 inline std::vector<PointLight> TownLamps(const TownData& town)
 {
@@ -87,7 +88,8 @@ inline std::vector<PointLight> TownLamps(const TownData& town)
         const bool bare = IsDaylight(l) || lamp.intensity < kHaloStrength || lamp.states == scene::kFestival || (lamp.flicker == 0.0f && lamp.room == 0);
         l.halo = bare ? 0.0f : kLampHalo;
         const float draw = scene::WindowDraw(static_cast<int>(out.size()));
-        l.out = (l.states & scene::kStorm) != 0u      ? kNeverOut
+        const bool stays = (l.states & scene::kStorm) != 0u && (lamp.room != 0 || (l.states & scene::kFestival) == 0u);
+        l.out = stays                                 ? kNeverOut
                 : l.states == scene::kFestival        ? kSailMoment
                 : (l.states & scene::kFestival) == 0u ? kOutBefore
                                                       : OutMoment(lamp.at.y, draw);
@@ -97,6 +99,7 @@ inline std::vector<PointLight> TownLamps(const TownData& town)
 }
 
 inline constexpr float kGlassReach = 8.0f;   ///< UNITS: metres: a shining glass belongs to the nearest lamp within this
+inline constexpr float kCandleReach = 0.6f; ///< UNITS: metres: the candle of a wayside shrine has its own glass alone, or every dark lamp near it would burn in the storm
 inline constexpr float kChurchReach = 16.0f; ///< UNITS: metres over the plan: from a lamp that stays to the windows of its house, the tower too
 
 /// Glass that shines in some state and is no window: that of a lamp (scene/TownBake.h writes the glow before the storm into params[3] and
@@ -104,6 +107,12 @@ inline constexpr float kChurchReach = 16.0f; ///< UNITS: metres over the plan: f
 inline bool IsLampGlass(const BatchVertex& v)
 {
     return v.params[0] == 0.0f && (v.params[3] > 0.0f || v.colorB[3] > 0.0f);
+}
+
+/// The candle of a wayside shrine (docs/DESIGN.md 6.11): what burns out of doors in the storm.
+inline bool IsWaysideCandle(const PointLight& l)
+{
+    return (l.states & scene::kStorm) != 0u && l.image > 0.0f && l.flicker > 0.0f;
 }
 
 /// The lamp a glass goes dark with, or null: for a lamp's glass the nearest lamp with a halo within kGlassReach (a light without one,
@@ -119,7 +128,8 @@ inline const PointLight* LampOf(const BatchVertex& v, bool window, const std::ve
         const float dy = window ? 0.0f : l.pos[1] - v.position[1];
         const float dz = l.pos[2] - v.position[2];
         const float d2 = dx * dx + dy * dy + dz * dz;
-        if (d2 < best && (window ? l.out == kNeverOut : l.halo > 0.0f))
+        const bool owns = window ? l.out == kNeverOut && !IsWaysideCandle(l) : l.halo > 0.0f && (!IsWaysideCandle(l) || d2 < kCandleReach * kCandleReach);
+        if (d2 < best && owns)
         {
             best = d2;
             nearest = &l;
@@ -155,6 +165,10 @@ inline void TimeLampGlass(BatchVertex& v, const PointLight* lamp)
     if (lamp == nullptr || (lamp->states & scene::kStorm) == 0u)
     {
         v.colorB[3] = 0.0f;
+    }
+    else if (lamp->states == scene::kStorm)
+    {
+        v.params[3] = 0.0f; // lit for that night alone
     }
 }
 

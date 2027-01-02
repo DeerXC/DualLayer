@@ -313,5 +313,11 @@ def placed(t, blds):
     return settle(beside_ways(settle(all_finds(), t, blds), t), t, blds)
 
 
+def wayside():
+    """The shrines of spec.WAYSIDE: whoever stands where two ways meet in the storm night sees the candle of the next (DESIGN 6.11; sight.unlit_junctions asks it)."""
+    return [F(name, 'story', x, y, 'AB', 'a wayside shrine, its candle lit for the storm night alone', prop='shrine', face=(fx, fy), dark=('noon', 'evening', 'festival'), district=district)
+            for name, x, y, fx, fy, district in spec.WAYSIDE]
+
+
 def all_finds():
-    return harbour() + market() + church() + summit()
+    return harbour() + market() + church() + summit() + wayside()

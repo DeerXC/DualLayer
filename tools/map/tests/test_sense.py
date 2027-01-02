@@ -1,6 +1,7 @@
 """Tests of the audit of sense (tools/map/island/sense.py), from the project root:
     python -m unittest discover -s tools/map/tests -p test_sense.py
 """
+import dataclasses
 import os
 import sys
 import unittest
@@ -9,7 +10,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import dlt  # noqa: E402
-from island import borne, sense, spec, terrain as T  # noqa: E402
+from island import borne, drawn, finds, sense, sight, spec, terrain as T  # noqa: E402
 from island.solids.rooms import Room  # noqa: E402
 
 LOW = -100.0      # UNITS: metres: the ground of these tests, far under every piece
@@ -147,6 +148,17 @@ class Stands(unittest.TestCase):
     def test_the_water_holds(self):
         boat = box(0.0, 0.0, spec.WATER_Z - 0.3, 2.0, 1.0, 0.8)     # its lowest point under the water's face
         self.assertEqual(self.air([boat]), [])
+
+
+class Led(unittest.TestCase):
+    def test_a_light_ahead_is_one_that_is_seen_and_not_the_one_at_hand(self):
+        """Far from the island: two ways that meet, and a shrine beside one of them: seen from the meeting; hidden by a house between, and too near to be the next (spec.LIGHT_AHEAD)."""
+        ways = [dict(id=i, w=2.0, p=np.array(p, float), z=np.zeros(len(p))) for i, p in (("a", [(200 + x, 0) for x in range(21)]), ("b", [(200, -y) for y in range(21)]))]
+        near, away = (dict(finds=[dataclasses.replace(finds.F("s", "story", x, 2.5, prop="shrine", face=(0.0, -1.0)), z=0.0)], ways=ways) for x in (201.0, 220.0))
+        open_, shut = drawn.Faces(box(200, 50, 0, 1, 1, 1)), drawn.Faces(box(208, -5, 0, 1, 15, 9))
+        self.assertEqual(sight.unlit_junctions(away, open_), [])
+        for t, faces in ((away, shut), (near, open_)):
+            self.assertEqual([names for *_at, names in sight.unlit_junctions(t, faces)], [["a", "b"]])
 
 
 class View(unittest.TestCase):

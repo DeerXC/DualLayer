@@ -319,7 +319,7 @@ def on_wall(mesh, role, x, y, z, nrm, w, d, h, col, solid=False, e=0.0):
 
 
 def shrine(mesh, x, y, z, rng, facing=(0.0, -1.0), pier=False, soil=None, **_):
-    """A wayside shrine, one form on the whole island: a little house of pale stone, open to the front, under a gable of red tiles, a candle and a cup of flowers in it. On a wall it stands
+    """A wayside shrine, one form on the whole island: a little house of pale stone, open to the front and pierced on both sides, under a gable of red tiles, a candle under glass and a cup of flowers in it. On a wall it stands
     on a bracket of stone; `pier`: no wall there is as high as it (dress), and it stands on a shaft of laid stone, down to the lowest ground under its corners (`soil(x, y)`).
     Rejected: a dark box on a grey post, which was taken for a meter or a letter box."""
     nx, ny = facing
@@ -335,7 +335,9 @@ def shrine(mesh, x, y, z, rng, facing=(0.0, -1.0), pier=False, soil=None, **_):
         at.box('stone', -0.22, 0.22, -0.26, 0.0, 0.72, 0.88, tone(P['stone'], 0.95))
     at.box('stone', -0.38, 0.38, -deep - 0.06, 0.0, 0.88, 0.96, P['stone'])                      # the sill, the two cheeks, the back, the head
     for s in (-1, 1):
-        at.box('stone', *sorted((s * 0.34, s * 0.25)), -deep, 0.0, 0.96, 1.46, pale)
+        cheek = sorted((s * 0.34, s * 0.25))                                                    # each with an opening, so that the candle is seen along the way from both sides
+        for v0, v1, w0, w1 in ((-deep, 0.0, 0.96, 1.02), (-deep, 0.0, 1.38, 1.46), (-deep, -deep + 0.08, 1.02, 1.38), (-0.10, 0.0, 1.02, 1.38)):
+            at.box('stone', *cheek, v0, v1, w0, w1, pale)
     at.box('stone', -0.25, 0.25, -0.06, 0.0, 0.96, 1.46, (0.56, 0.42, 0.34))
     at.box('stone', -0.34, 0.34, -deep, 0.0, 1.46, 1.54, pale)
     tile = P['roof'][0]
@@ -349,8 +351,13 @@ def shrine(mesh, x, y, z, rng, facing=(0.0, -1.0), pier=False, soil=None, **_):
         at.quad('roof', *(q if s < 0 else q[::-1]), tone(tile, 0.9))
         q = [(a[0], 0.0, a[1] - 0.045), (a[0], -deep - 0.08, a[1] - 0.045), (a[0], -deep - 0.08, a[1]), (a[0], 0.0, a[1])]
         at.quad('roof', *(q if s < 0 else q[::-1]), tone(tile, 0.9))
-    at.lathe('plaster', 0.06, -0.2, ((0.035, 0.96), (0.035, 1.07), (0.0, 1.07)), (0.95, 0.91, 0.80), n=8)
-    glow(mesh, *at.pt(0.06, -0.2, 1.075), 0.05, (1.0, 0.72, 0.4))
+    iron, lamp = spec.STREET_LAMP['iron'], at.sub(SHRINE_LAMP[1], -SHRINE_LAMP[0], 0.96)                            # the candle stands under glass, in a small lantern of the pattern of the street's (spec.STREET_LAMP)
+    lamp.lathe('iron', 0.0, 0.0, ((0.085, 0.0), (0.085, 0.02), (0.06, 0.035)), iron, n=6)
+    lamp.lathe('lit', 0.0, 0.0, ((0.055, 0.035), (0.072, 0.22)), WARM, n=6)
+    lamp.lathe('iron', 0.0, 0.0, ((0.092, 0.22), (0.092, 0.235), (0.045, 0.285), (0.022, 0.30), (0.0, 0.33)), iron, n=6)
+    for k in range(6):
+        c, s = math.cos(math.pi * k / 3), math.sin(math.pi * k / 3)
+        lamp.bar('iron', (0.058 * c, 0.058 * s, 0.03), (0.075 * c, 0.075 * s, 0.225), 0.006, iron, n=4)
     at.lathe('trim', -0.14, -0.22, ((0.03, 0.96), (0.045, 1.04), (0.0, 1.04)), G.GLAZE[0], n=8)
     G.bouquet(at.sub(-0.14, -0.22, 1.0), 0.07, G.BLOOMS[int(rng.integers(4))], rng)
 
@@ -547,8 +554,9 @@ BUILDERS = {k: v for k, v in dict(well=well, beehives=beehives, oilskins=oilskin
                                   rings=rings, rope_coil=rope_coil, cradle=cradle, cat_saucer=cat_saucer, bench=bench, garland_bench=garland_bench, pew_garlands=pew_garlands, trough=trough, net_mender=net_mender, stone_pile=stone_pile, crates=crates,
                                   shrine=shrine, ledger_desk=ledger_desk, sign=sign, ladders_baskets=ladders_baskets).items()}
 
+SHRINE_LAMP = (0.23, 0.05)          # UNITS: metres: where the lantern of a shrine stands: out of the wall, along it
 # the scenes that carry a light: prop -> (height, range, intensity)
-LIT = dict(candles=(1.1, 5.0, 5.0), table_supper=(1.75, 10.0, 4.9), lamp_bench=(1.75, 10.0, 4.9), shrine=(1.3, 5.0, 6.0), mole_lamp=(2.9, 12.0, 14.0))
+LIT = dict(candles=(1.1, 5.0, 5.0), table_supper=(1.75, 10.0, 4.9), lamp_bench=(1.75, 10.0, 4.9), shrine=(1.1, 5.0, 6.0), mole_lamp=(2.9, 12.0, 14.0))
 
 
 # How a prop is held (the cure for things that float: where a prop is, is decided by what holds it, not by a number):
@@ -715,7 +723,10 @@ def scene_lamps(finds, marks):
         if f.prop in LIT and f.id in at and f.args.get('candle', True):
             x, y, z = at[f.id]
             h, r, i = LIT[f.prop]
-            out.append((x, y, z + h, r, i, 0.12, ('storm',)))
+            if f.prop == 'shrine':                                               # in its lantern, which stands this far out of the wall (shrine)
+                (fx, fy), out_of, along = f.args['face'], *SHRINE_LAMP
+                x, y = x + fx * out_of - fy * along, y + fy * out_of + fx * along
+            out.append((x, y, z + h, r, i, 0.12, f.args.get('dark', () if f.prop in spec.LAMP_NIGHTS['storm_lit'] else ('storm',))))
     return out
 
 
