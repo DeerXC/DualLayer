@@ -1,4 +1,4 @@
-// ThingLooks.h - how one box of a thing is drawn (docs/DESIGN.md 8, scene/Town.h ThingBox): near the camera as its look, the parts the town
+// ThingLooks.h - how one box of a thing is drawn (docs/DESIGN.md 8, scene/TownTypes.h ThingBox): near the camera as its look, the parts the town
 //                 file gives it; farther off as a cube in the colour of its material.
 // Who asks:       scene/Things.h AddDraw, which knows the boxes there are now.
 // Turn:           the model turns x toward +z; the yaw of a SceneObject turns the other way round Y, so the sign changes here.

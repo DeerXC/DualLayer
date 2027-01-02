@@ -19,8 +19,6 @@
 # Other programs: a time also holds what another program did on the GPU in between, and beside a second game a pass can show ten times its own cost in
 #   every frame (src/app/PerfLine.h GpuOthers). So the game says how busy the others kept the GPU, and a view over the budget beside more than
 #   $Alone per cent is said to be disturbed, neither within the budget nor over it: measure it again when the GPU is free.
-# Old lines of build/perf.log: the layers A, B and S before 2026-12-17 are the evening, the storm night and the photo
-#   step at 1600x900 (the window's size then); before 2026-12-13 a column counted the ink lines.
 # How: one run of the game with --perf LIST OUT --size WxH (src/app/CommandLine.h): every view in its state on GPU objects of its
 #   own, $Settle seconds each, then the game writes a line per view: the GPU memory ("GPU Process Memory" counter of
 #   Windows), the private memory and the title bar. About 9 s a view. The hidden window has the budget's client size;

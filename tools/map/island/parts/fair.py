@@ -17,7 +17,7 @@ yf = T.quay_face
 
 
 FAIR_STRIPES = [(0.82, 0.22, 0.18), (0.95, 0.88, 0.70), (0.2, 0.42, 0.55), (0.92, 0.72, 0.22)]
-CRATE_WOODS = [(0.62, 0.48, 0.32), (0.50, 0.37, 0.27), (0.44, 0.56, 0.62)]                        # two woods and the faded blue of the fish crates (art/harbour/kit.py CRATE, CRATE_B)
+CRATE_WOODS = [(0.62, 0.48, 0.32), (0.50, 0.37, 0.27), (0.44, 0.56, 0.62)]                        # two woods and the faded blue of the fish crates (art/harbour/kit.py CRATE, goods.CRATE_BLUE)
 
 
 def bunting(mesh, p0, p1, sag):

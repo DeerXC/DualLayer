@@ -58,7 +58,7 @@ inline float RideAt(float x, float share)
     return kRidesFrom * (1.0f + std::floor(share * kRideSteps + 0.5f)) + x;
 }
 
-inline constexpr float kRideHigh = 4.5f;  ///< UNITS: metres: a boat rises less than this (test_style.cpp TestSurge) ...
+inline constexpr float kRideHigh = 4.5f;  ///< UNITS: metres: a boat rises less than this (test_sea.cpp TestSurge) ...
 inline constexpr float kRideAside = 4.0f; ///< ... and no point of it, the head of the stage's mast last, moves farther to a side
 
 // What hangs in the wind (shaders/hanging.hlsli HangMove) carries in the same place its kind, 1 to 24, and how far it is from what holds it.

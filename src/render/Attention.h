@@ -14,7 +14,7 @@
 //           WHY keyed acts: a look aside used to be the head turned alone by a time constant, and read as a machine's; in a
 //           clip the chest and the weight go with it.
 // Targets:  the game gives the thing in reach (what E would use: a mark, a thing, a person to talk to); with none, an
-//           idle glance gives the camera (app/Gpu.cpp AnimatePlayerSkin).
+//           idle glance gives the camera (app/GpuFigure.cpp AnimatePlayerSkin).
 #include "render/SkinClip.h"
 #include "render/SkinModel.h"
 

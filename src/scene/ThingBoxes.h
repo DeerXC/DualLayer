@@ -1,4 +1,4 @@
-// ThingBoxes.h - the maths of one box of a thing (docs/DESIGN.md 3.3, scene/Town.h ThingBox): moved, swung round its hinge, made into
+// ThingBoxes.h - the maths of one box of a thing (docs/DESIGN.md 3.3, scene/TownTypes.h ThingBox): moved, swung round its hinge, made into
 //                 triangles, and asked whether the town has a floor under it and room for it.
 // Who asks:       scene/Things.h, for the boxes of the things as they stand in each state.
 // Turn:           a box turns like the model's rect: x' = x cos - z sin, z' = x sin + z cos.

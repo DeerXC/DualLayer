@@ -426,7 +426,7 @@ INDOORS = dict(before=0.05, high=9.0, part=0.7, wash="#FFE3C6")
 ROOM_LAMPS = dict(hang=2.7, clear=2.15, drop=0.35, reach=12.0, range=7.5, intensity=8.0,
                   rooms=(('office upper', 'office_upper', (1.1, -12.4)), ('hall', 'ledgers', (1.2, 0.8)), ('nave', 'pews', (0.0, 0.0)),
                          ('sanctuary', 'altar', (1.4, 0.0)), ('keeper room', 'keeper_room', (LIGHTHOUSE[0] - 1.45, LIGHTHOUSE[1] + 0.45))))      # (the keeper's: before his table; at the trap it lit a bare wall)
-# The lanterns of the key buildings' doors (parts/scenes.py door_lamps; DESIGN 6.2: a landmark is told by its light, not by a palette of its own): a pair on
+# The lanterns of the key buildings' doors (parts/scenes.py room_lamps; DESIGN 6.2: a landmark is told by its light, not by a palette of its own): a pair on
 # brackets, one to each side of the door, mounted on the wall that is drawn there. `doors`: a name, the find whose floor the door shares, the middle of the
 # door (x, y) and the wall's outward normal. UNITS: metres: `aside` from the door's middle, `height` over the floor, the bracket
 # `arm` out from the wall; the ray to the wall starts `out` before the place and goes `reach` in; the light reaches `range` with `intensity`.
@@ -612,8 +612,8 @@ QUAYSIDE = dict(x=(-22.0, 48.5), back=-0.05, inland=7.6, bridged=1.0, deep=(0.55
 WATER_LINES = dict(x=(-6.52, -5.96), face=-20.325, stand=-20.9, wall=(0.90, 0.84, 0.70), **{'from': -22.0},
                    lines=((0.81, 0.30, (0.05, 0.06, 0.02, 0.06, 0.04)), (1.08, 0.25, (0.06, 0.06, 0.03)), (1.42, 0.12, (0.03, 0.06, 0.05, 0.06, 0.02)), (1.93, 0.0, (0.06, 0.02, 0.06, 0.06))))
 # Suzu's bag in the storm night (parts/sea_watch.py, DESIGN 8.9): the piece of the upper hall's furniture (HALL_UPPER) that it stands `on`, its middle this far from the `end` nearest the door; its `size` along the form,
-# across it and up, the colour of its `canvas`; the folded `clothes` this far along from it; it stands `back` from the form's middle line, and the `letter` that is read lies this far before that line
-SUZU_BAG = dict(on='form2', end=0.35, size=(0.34, 0.17, 0.20), canvas=(0.62, 0.70, 0.66), clothes=0.62, back=0.06, letter=0.11)
+# across it and up; the folded `clothes` this far along from it; it stands `back` from the form's middle line, and the `letter` that is read lies this far before that line
+SUZU_BAG = dict(on='form2', end=0.35, size=(0.34, 0.17, 0.20), clothes=0.62, back=0.06, letter=0.11)
 # the stage of the festival (parts/stage.py, DESIGN 8.9): two workboats side by side before the quay, the outer one's old lug sail behind a floor of planks on the inner one. `c` is the middle of the floor (x, y); the sail
 # looks `turn` degrees north of east, between the pier and the quay. Everything of it is told from `c`: s along the boats, toward the quay; n toward the public; z over the water. UNITS: metres, degrees.
 # `boats`: (s, n of the middle, length, beam, depth, rise of the bow, colour of the strake, of the bottom), the bows to the open side. Their `thwarts` and the old `tyres` on the public's side: where along each, a part of its half length from the middle. `floor`: from s to s, from n to n, its height (`deck`), its planks and their thickness.
@@ -714,7 +714,7 @@ FAIR_LINES = (((-15.4, -16, 12.5), (-11.0, -16, 12.5), 0.5),)
 # long from the facade drawn within `reach` m behind it; the wire runs between two that are no more than `span` m apart
 FAIR = dict(back=0.6, reach=3.0, pole=(2.5, 7.5), wood=(0.52, 0.45, 0.38), bulb=dict(x=(-19.0, 42.0), step=3.1, off=6.0, z=5.2, wave=0.25, arm=0.25, reach=1.5, span=6.5))
 # a thing that hangs is put on the face that is drawn (island/drawn.py): the ray starts `out` m before the plan's outline and goes `reach` m behind it, at the
-# height `at` over the floor where the prop meets its wall (hooks_row: its own `up`; a shrine: its top); `low`: how far over the floor a low wall is looked for under a prop (and under the floor: the top of a wall, on which it then stands `in` m back from the face),
+# height `at` over the floor where the prop meets its wall (a shrine: its top); `low`: how far over the floor a low wall is looked for under a prop (and under the floor: the top of a wall, on which it then stands `in` m back from the face),
 # a prop
 # that stands on a pier of its own (scenes.PIER); `free`: how far behind the place of the table its back stands where nothing is behind it
 HANG = dict(out=0.5, reach=1.0, low=0.3, free=0.45, **{'in': 0.15}, at=dict(shrine=1.75, sign=2.3, tally=1.6, candles=0.87))

@@ -1,6 +1,6 @@
 """The second street of the harbour (docs/DESIGN.md 7.5, 7.12): what stands on the roofs and between the levels, as solids the body goes up.
 
-    shed_crates   the fair's crates stacked from the quay to the roof of the second shed (each 1.1 m over the last: looked at, not climbed)
+    crane_crates   the fair's crates by the crane, in three blocks
     roof_walls     the walls round the back and the west of the roof of the first shed
     loft           the net loft, a hut on the roof of the first shed: its walls, a pitched roof, a door toward the roofs
     loft_life      the hoist, the floats, the pennant and the lantern on it

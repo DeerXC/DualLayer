@@ -375,10 +375,10 @@ class Models
         m_mended = mended;
     }
 
-    /// The occlusion map of the hand-made town (scene/Town.h kArtMap), as it lies in the file (render/ArtMap.h). An empty one (none, or it could
+    /// The occlusion map of the hand-made town (scene/TownTypes.h kArtMap), as it lies in the file (render/ArtMap.h). An empty one (none, or it could
     /// not be read) leaves a white map: no occlusion. Call it after Init, again after a lost device.
     void SetArtMap(const ArtMap& map);
-    /// The maps of the sculpted rock (scene/Town.h kRockNormal, kRockPaint). Empty ones leave it plain.
+    /// The maps of the sculpted rock (scene/TownTypes.h kRockNormal, kRockPaint). Empty ones leave it plain.
     void SetRockMaps(const ArtMap& normal, const ArtMap& paint);
 
     /// The map of the kinds of ground (render/GroundMap.h, docs/DESIGN.md 7.13): its kinds and brushes as a texture of

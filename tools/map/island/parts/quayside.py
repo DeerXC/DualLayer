@@ -278,7 +278,7 @@ def fittings(heap, q, rng):
 
 # ---------------------------------------------------------------------------------------------------- the steps to the water
 def water_steps(q):
-    """The steps down along the face, as (outline, top) from the uppermost to the landing over the water. Read by what is drawn and by what stops a body (harbour.quay_steps)."""
+    """The steps down along the face, as (outline, top) from the uppermost to the landing over the water. Read by what is drawn and by what stops a body (parts/harbour.py)."""
     s, out = q['steps'], []
     x, z = s['x'], spec.QUAY_Z + spec.QUAY_STONE['lip']
     v0, v1 = -spec.QUAY_STONE['front'], -spec.QUAY_STONE['front'] - s['wide']

@@ -424,7 +424,7 @@ def shoes():
     return p
 
 
-# in the order of the file; the town file knows a piece by its place here (tools/map/island/parts/looks.py PIECES), so a new one goes to the end
+# in the order of the file; the town file knows a piece by its place here (tools/map/island/parts/pieces.py FIRST), so a new one goes to the end
 MAKE = {"note": note, "supper": lambda: supper(False), "supper eaten": lambda: supper(True), "tin shut": lambda: tin(False), "tin open": lambda: tin(True), "first photo": first_photo, "log noise": lambda: log_paper(False), "log clear": lambda: log_paper(True),
         "notice": notice, "plaque": plaque, "suzu bag": suzu_bag, "letter": envelope, "clothes": clothes, "shoes": shoes, "table things": table_things,
         "slide square": lambda: slide.fallen()[0], "slide lane": lambda: slide.fallen()[1], "cart stone 1": lambda: slide.dressed(0), "cart stone 2": lambda: slide.dressed(1),

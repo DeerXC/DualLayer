@@ -93,7 +93,7 @@ inline std::vector<BatchCell> GrassCells(const GrassField& field)
         for (std::uint32_t i = first; i < first + count; ++i)
         {
             const GrassTuft& t = field.tufts[i];
-            const float reach = 2.0f * t.height + kGrassRadius; // (an ear stands up to twice as high as the blades, GRASS_GROWN)
+            const float reach = 2.0f * t.height + kGrassRadius; // (an ear stands up to twice as high as the blades)
             for (int a = 0; a < 3; ++a)
             {
                 cell.lo[a] = i == first ? t.foot[a] - reach : std::min(cell.lo[a], t.foot[a] - reach);

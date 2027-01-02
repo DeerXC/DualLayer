@@ -3,7 +3,7 @@
 // a test tone when Start is asked for tones.
 // The moments' ambience is crossfaded, a point source is heard by its distance, a sound of the effects is played once,
 // by the game or by itself some time into its moment (sound/Timer.h), and the feet take the steps of a file in turn
-// (sound/Steps.h). Under a roof the ambience is lower and duller. X3DAudio (direction, Doppler) comes later. Without a
+// (sound/Steps.h). Under a roof the ambience is lower and duller. Without a
 // sound device the game goes on silent: Start says why, and every call after it does nothing.
 // Threading: the game's thread only (XAudio2 mixes on a thread of its own; the settings made here are passed to it).
 #pragma once

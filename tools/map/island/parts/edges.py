@@ -171,7 +171,7 @@ def plan_stairs_walls(t, blds):
     walked = [i for i, w in enumerate(ways) if not w.get('closed')]                 # a way that nobody walks takes no wall from the lane beside it: the hall lane had an open drop to one
     alone = unary_union([LineString(pc['p']) for pc in t['cut_walls'] if pc.get('alone')]).buffer(0.9)      # where a wall of the cuts is the flight's too (land.CUT_WALL placed)
     out = []
-    for w in ways:                 # stairs: one solid each (blocks.stair_solid), narrowed where a house is near; the cheek walls beside it
+    for w in ways:                 # stairs: one solid each, narrowed where a house is near; the cheek walls beside it
         if w['kind'] != 'stair' or w.get('aloft'):
             continue
         p, z = w['p'], w['z']
