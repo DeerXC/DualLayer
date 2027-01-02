@@ -61,8 +61,8 @@ static const PaintKind PAINT_KINDS[15] = {
     {0.80f, 0.000f, 0.070f, 0.000f, 1.0f, 0.050f, 0.0f, 0.000f, 0.02f, 8.0f, 0.00f},   // 7 rock: RockfaceAt alone
     {0.80f, 0.000f, 0.070f, 0.000f, 1.0f, 0.050f, 0.0f, 0.000f, 0.02f, 8.0f, 0.00f},   // 8 sculpted rock: SculptedPaint alone
     {1.70f, 0.035f, 0.320f, 0.022f, 2.0f, 0.160f, 1.0f, 0.020f, 0.00f, 8.0f, 0.00f},   // 9 limewash of a room: wide and faint, for a wall is what the things of a room stand before
-    {1.00f, 0.000f, 1.000f, 0.000f, 1.0f, 0.100f, 0.0f, 0.000f, 0.04f, 8.0f, 0.34f},   // 10 a floor of stone: one flat colour, worn smooth by feet
-    {0.07f, 0.060f, 0.016f, 0.070f, 22.0f, 0.060f, 0.0f, 0.022f, 0.06f, 14.0f, 0.42f}, // 11 the boards of a room, oiled: the marks of wood, calmer
+    {1.00f, 0.000f, 1.000f, 0.000f, 1.0f, 0.100f, 0.0f, 0.000f, 0.04f, 8.0f, 0.15f},   // 10 a floor of stone: one flat colour, worn smooth by feet
+    {0.07f, 0.060f, 0.016f, 0.070f, 22.0f, 0.060f, 0.0f, 0.022f, 0.06f, 14.0f, 0.26f}, // 11 the boards of a room, oiled: the marks of wood, calmer
     {0.14f, 0.050f, 0.030f, 0.000f, 1.0f, 0.080f, 0.0f, 0.030f, 0.30f, 26.0f, 0.60f},  // 12 brass and copper: what it mirrors takes its colour
     {0.16f, 0.035f, 0.022f, 0.045f, 14.0f, 0.080f, 0.0f, 0.000f, 0.02f, 10.0f, 0.00f}, // 13 colour: cloth, books, the plain trim of a house
     {1.00f, 0.000f, 1.000f, 0.000f, 1.0f, 0.100f, 0.0f, 0.000f, 0.08f, 18.0f, 0.24f},  // 14 the varnish of a boat: without a mark, for the boat moves through the noise

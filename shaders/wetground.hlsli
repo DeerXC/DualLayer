@@ -13,7 +13,6 @@
 #define DL_WETGROUND_HLSLI
 
 #define WET_FAR 90.0  // UNITS: metres: from here on the ground is a line on the screen and its image a grain
-#define WET_DRY_WAVES 0.2 // the part of the film's waves that a smooth dry floor has
 #define WET_TAPS 3    // the samples of the streak on each side of the place the ray meets
 
 // The place in the world of what the picture shows at `pixel`, `metres` its distance along the view.
@@ -80,9 +79,9 @@ float4 PSWetGround(float4 position : SV_Position, float2 uv : TEXCOORD0) : SV_Ta
     const float puddle = WetPuddle(p.x, p.z);
     // how much ground a pixel covers, away from the eye (its longer side)
     const float footprint = metres * gradeMoment.z / max(v.y, 0.02);
-    // the tilt of the film: sideways in slow waves, along the view in short strokes, each gone where a pixel is too coarse for it. Stone has a little of it: with all of
-    // it the near slabs were spotted with pieces of the houses
-    const float waves = lerp(WET_DRY_WAVES, 1.0, saturate(film * 4.0));
+    // the tilt of the film: sideways in slow waves, along the view in short strokes, each gone where a pixel is too coarse for it. A dry floor has
+    // neither: with them the slabs were spotted with pieces of the houses and looked wet
+    const float waves = saturate(film * 4.0);
     const float2 away = normalize(v.xz + float2(1.0e-5, 0.0));
     const float sideways = (WetNoise(p.x / WET_WAVER_SIZE, p.z / WET_WAVER_SIZE) - 0.5) * waves * WET_WAVER * WetDetail(footprint, WET_WAVER_SIZE);
     const float along = (WetNoise(p.x / WET_BREAK_SIZE + 17.3, p.z / WET_BREAK_SIZE - 9.1) - 0.5) * waves * WET_BREAK * WetDetail(footprint, WET_BREAK_SIZE);

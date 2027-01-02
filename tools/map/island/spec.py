@@ -563,11 +563,11 @@ WINDOWS = dict(join=1.2, night=('church', 'tower'))
 # The day in the rooms (town/__init__.py lamps; DESIGN 6.12): what comes in at a window or an open door, handed on by the floor and the walls about it: a light of noon alone, over the floor just
 # inside, so that a room is bright at its windows and dark away from them. Each (x, y, z of the island, range, strength). UNITS: metres
 DAYLIGHT = dict(colour=(1.0, 0.93, 0.82), lights=(
-    (-1.7, -17.9, 2.5, 14.0, 4.5), (3.7, -17.9, 2.5, 14.0, 4.5),                       # the office: the open door, the two windows of the front
+    (-0.8, -17.4, 2.3, 14.0, 4.0), (3.7, -17.9, 2.5, 14.0, 4.5),                       # the office: the open door, the two windows of the front
     (-1.0, -17.9, 6.5, 13.0, 3.5), (2.0, -17.9, 6.5, 13.0, 3.5), (4.5, -15.3, 6.5, 13.0, 3.5),      # its upper room: each window of the front, the three of the east wall
     (-27.0, -23.6, 2.9, 11.0, 5.0),                                                     # the lock keeper's hut: its two south windows
     (5.95, 7.5, 36.3, 13.0, 5.5),                                                      # the cottage: the window over the table
-    (-1.0, 14.0, 41.6, 11.0, 10.0), (-5.4, 13.8, 56.2, 11.0, 5.0)))                      # the lighthouse: its open door; the keeper's west window
+    (-1.2, 14.0, 41.6, 11.0, 8.0), (-5.4, 13.8, 56.2, 11.0, 5.0)))                      # the lighthouse: its open door; the keeper's west window
 # The windows through which the sun of noon falls in on the floor (town/__init__.py sun_windows; DESIGN 6.12): those of the rooms that are entered which look to the sun, and how many metres into
 # the room the light of each is its own. The game draws the patch from the frame of the window alone (shaders/lighting.hlsli WindowSun)
 SUN_WINDOWS = dict(depth=4.6, table=(1.4, 0.8, 0.74), top=0.14)     # ... `table`: the size of the two that are finds (furniture.table: wide, deep, high), which throw a shadow there as the plan's furniture does; `top`: a table
