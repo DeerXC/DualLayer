@@ -41,7 +41,7 @@ Her name, Nagi (凪, a calm), is that ending.
 - The harbour's rule: once a storm warning is received, the harbour master closes the harbour and the ferries stop, whatever hour the forecast gives for landfall (the real practice).
 - The lighthouse: an old one, a kerosene lamp with a lens turned by clockwork. It is lit at sunset, and every few hours someone must wind the clockwork and trim the wick.
 - The **Akari festival** (アカリ祭, from 明かり, "light"): every year at the end of August a warm current brings masses of sea sparkle, and the breaking waves glow blue. That night the whole island puts out its lights and gathers at the shore to watch the glowing sea, and Suzu sings on the quay. The noon bell opens the festival; the day is stalls and bunting.
-- That year the swell before the storm stirs the water, the sea glows brighter than ever, and everyone gathers on the lowest quay.
+- That year the sea glows as every year, and everyone is on the lowest quay as the storm comes. The glow is no sign of it: what tells of the storm is the wind, the cloud before the moon and the rain. Rejected (the author, 2027-01-02): a swell that makes the sea glow brighter than ever before the storm. Glowing water as its herald is far-fetched, and hard to believe for a player who knows the sea.
 
 ### 1.3 The people
 
@@ -114,7 +114,7 @@ The game never states the sentence: it is written in the mother's hand on the ba
 | 18:55 | Sora puts the photos and the camera into a tin biscuit box and leaves it on her sister's bed (おねえちゃんへ). With a key she kept in secret she opens their mother's old studio by the quay, locks the door from inside, looks at her mother's photos in the darkroom and falls asleep | the evening stops at about 19:00 |
 | 19:15 | Sora does not come home for dinner. Teru leaves a note, 「ソラへ　うちにいなさい。父」, and goes out to look for her | not visited |
 | 19:30 | The last ferry comes in with Nagi aboard. No one meets her on the quay | opening |
-| 20:00 | The glow of the sea is at its brightest, and the island puts out its lights. Nagi comes home: Sora is gone, the note lies on the table, the tin box on the bed. Teru has been to the studio and found it locked; he does not know that Sora has a key | opening |
+| 20:00 | The island puts out its lights, and the glow of the sea is seen best. Nagi comes home: Sora is gone, the note lies on the table, the tin box on the bed. Teru has been to the studio and found it locked; he does not know that Sora has a key | opening |
 | 20:30 | The storm arrives more than three hours before the forecast. The surge floods the quay and sweeps away the people watching the sea, Suzu among them; the boats are in distress at sea; the studio's ground floor floods | opening |
 | 20:45 | Rei, Tai and Ana, who were putting away the fires and lanterns of the market, flee from the water up the stair. The rain has soaked the slope behind it, the stones press on the lintel, the timber prop breaks and the stair collapses with them and Gou. Nagi, below it, goes up again by the west steps | opening |
 | 22:00 | The lighthouse's clockwork runs down, no one winds it, and the light goes out. The boats coming home strike the reef. Nagi sees the light go out and hurries to the lighthouse | opening |
@@ -141,7 +141,7 @@ One answer a line.
 | Why so large a town for twenty-four? | It was built for two hundred, and most have left for the mainland |
 | Would the stair fall with Suzu and her public at the church? | Yes: the soaked slope breaks the prop and no crowd does; Rei, Tai and Ana are at the market by then in either case |
 | Does Kochi know of the forecast by day? | No: the mainland sends it from 17:30 on, and he hears it only once the aerial is mended. Until then nobody on the island speaks of midnight |
-| Why is everyone on the lowest quay? | Watching the glowing sea is the tradition of the year, the glow was unusually bright that night, and Suzu sang there |
+| Why is everyone on the lowest quay? | Watching the glowing sea is the tradition of the year, and Suzu sang there |
 | Why did the keeper let the light go out? | The clockwork needs winding every few hours, and he thought he would find his child soon |
 | Why did Nagi not light it herself? | She tried; she was down at the market when the stair fell, and came too late |
 | Why was Sora in the studio, and why did the adults not find her? | She missed her mother, kept a key in secret and locked herself in; her father did not know she had a key |

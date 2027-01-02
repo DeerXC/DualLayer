@@ -1169,6 +1169,7 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - A window is one of two kinds: a curtain behind the whole glass, or an open frame that is seen through from both sides (2027-01-02, DESIGN 6.12).
 - By day the rooms are bright at their windows and doors and dark away from them (2027-01-02, DESIGN 6.12, `spec.DAYLIGHT`).
 - The old lens of the lighthouse stands in the middle of its ground room, half cleaned (2027-01-02, DESIGN 9).
+- The glow of the sea means the festival alone; the brighter year before the storm is out of the story (2027-01-02, DESIGN 1.2, 1.5, 1.6).
 
 ## m1-models (done, 2026-11-17)
 
