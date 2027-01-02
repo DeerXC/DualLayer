@@ -44,7 +44,7 @@ inline constexpr float kHaloStrength = 5.0f; ///< a lamp weaker than this has no
 // until the small beam is made (the renderer has point lights only).
 inline constexpr float kTorchRange = 12.0f;   ///< UNITS: metres the torch lights (its pool: [lighting] lamp_pool of it)
 inline constexpr float kTorchStrength = 6.0f; ///< its strength (a lamp at a door is 10: spec.py DOOR_LAMPS)
-inline constexpr float kTorchSrgb[3] = {1.0f, 0.94f, 0.86f}; ///< sRGB: a white a little warm; TUNE: warmer and a stone wall it lights is orange and looks for a lamp (DESIGN 6.11)
+inline constexpr float kTorchSrgb[3] = {1.0f, 0.98f, 0.96f}; ///< sRGB: a white a little warm; TUNE: warmer and a stone wall it lights is orange and looks for a lamp (DESIGN 6.11)
 
 namespace lamps_detail
 {
