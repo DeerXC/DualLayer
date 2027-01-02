@@ -30,8 +30,7 @@ ROUTE = ROOT / "build" / "tests" / "test_route.exe"
 CHECK = ROOT / "build" / "check"            # where the scripts look for the ways of tests/ways.tsv
 OUT = CHECK / "playthrough"
 
-GALLERY = "-2.14 58.4 11.34 2.705 -0.3"     # where a game that goes on from a save starts: feet, yaw, pitch
-RADIO_ROOM = "3.5 5.0 -18.0 3.14 0"           # where the thread before it ends
+RADIO_ROOM = "3.5 5.0 -18.0 3.14 0"           # where the thread before the gallery ends: feet, yaw, pitch
 GAP = 120                                   # frames between two parts: a put settles
 BEFORE_KEY = 3                              # frames before a key: the picture of what the player sees when it is pressed
 

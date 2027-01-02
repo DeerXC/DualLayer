@@ -14,7 +14,7 @@
 //      dip); a wall takes away the walk into it (no stored speed), also when the floor pushes in the same step
 //   6b. MOMENTUM: three paces (walk, jog, sprint; sprint wins over walk); a jog keeps its speed through the air, a sprint
 //      gives back what is more than airSpeedMax at the edge, keys let go in the air do not stop the body, a landing keeps
-//      most of the speed; LandingSoon is 0 at the edge and rises before the contact
+//      most of the speed
 //   7. RAMPS AND STEPS: up and down ramps of 15 .. 32 degrees at full speed without a stop; walking DOWN a 27 degree
 //      ramp the body stays on the ground in every frame (no small hops: the camera does not shake); a step down of 0.3
 //      m keeps the body on the ground, one of 0.8 m does not; walking off an edge still falls
@@ -548,7 +548,7 @@ void TestFeel()
     }
 }
 
-/// Momentum: what the body keeps in the air and at a landing, and what it tells the figure (LandingSoon).
+/// Momentum: what the body keeps in the air and at a landing.
 /// A turn on the run bends the way at turnRate and keeps the pace; a start behind the figure begins slower.
 void TestTurnedWays()
 {
@@ -647,23 +647,6 @@ void TestMomentum()
         CHECK(RunOff(kerb, 0.6f, Keys(1.0f)));
         Fall(kerb, Keys(1.0f));
         CHECK(kerb.player.WalkSpeedNow() > 0.9f * s.walkSpeed);
-    }
-    {
-        // LandingSoon: 0 on the ground and at the edge, near 1 just before the contact
-        World w(&room);
-        CHECK(RunOff(w, 3.0f, Keys(1.0f), dt));
-        CHECK(w.player.LandingSoon() == 0.0f);
-        float soonMax = 0.0f;
-        float soonAt03 = 0.0f; // the value when the feet are 0.3 m over the floor: the figure is reaching already
-        for (int i = 0; i < 400 && !w.player.Grounded(); ++i)
-        {
-            w.Run(dt, Keys(1.0f), kAhead, dt);
-            soonMax = w.player.LandingSoon() > soonMax ? w.player.LandingSoon() : soonMax;
-            soonAt03 = w.player.Feet().y > 0.3f ? w.player.LandingSoon() : soonAt03;
-        }
-        CHECK(soonMax > 0.9f && soonAt03 > 0.3f);
-        w.Run(0.1f);
-        CHECK(w.player.Grounded() && w.player.LandingSoon() == 0.0f);
     }
 }
 

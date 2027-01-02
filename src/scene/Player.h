@@ -19,8 +19,7 @@
 //            some of its speed back at the edge, a walk gives none); the keys only bend it, at `airAccel`. Keys let go
 //            in the air do not stop the body: the air only drags a little. A landing keeps about four fifths of the
 //            speed. A fall of more than 2.6 m costs a short recovery (slow walk, no sprint); every landing leaves a
-//            `LandWeight` that the figure and the camera show. The body also tells the figure when the ground is about
-//            to come (`LandingSoon`), so that the pose can lead the contact and not follow it.
+//            `LandWeight` that the figure and the camera show.
 // Method:    per small step: the speed on the ground moves toward the wish of the keys; gravity; move; push the
 //            three balls out of the solid. A body that stood is pushed straight up by ground (so it does not creep
 //            down a slope it stands on); anything else, and a body in the air, is pushed along the normal of what was
@@ -305,12 +304,6 @@ class Player
         return m_landWeight;
     }
 
-    /// 0 .. 1: how near the ground is while the body falls (1 when it will touch in under 0.06 s, 0 when it is more
-    /// than 0.20 s away): the figure reaches for the floor before the contact. Drawn only.
-    float LandingSoon() const
-    {
-        return m_landingSoon;
-    }
     /// True while the body recovers from a fall of more than kSoftDrop: it walks slowly and cannot sprint.
     bool Recovering() const
     {
@@ -416,7 +409,6 @@ class Player
         // the shown body follows the solid one (Shown); never more than a step behind
         m_shown = Clamp(m_shown * std::exp(-dt / kShownSeconds), -m_s.stepHeight, m_s.stepHeight);
         m_shown = std::fabs(m_shown) < 1.0e-4f ? 0.0f : m_shown;
-        UpdateLandingSoon(state);
     }
 
   private:
@@ -483,32 +475,11 @@ class Player
         m_impactPending = false;
         m_recover = 0.0f;
         m_landWeight = 0.0f;
-        m_landingSoon = 0.0f;
         m_airPeak = m_feet.y;
         m_lip = false;
         m_onTiles = false;
         m_shown = 0.0f;
     }
-    /// How near the ground is, while the body falls: the floor below the feet (the same solid that the body meets) and
-    /// the speed of the fall give the time to the contact.
-    void UpdateLandingSoon(int state)
-    {
-        m_landingSoon = 0.0f;
-        if (m_grounded || m_vy >= -0.5f || m_town == nullptr || !scene::HasState(scene::kAllStates, state))
-        {
-            return;
-        }
-        float floorY = 0.0f;
-        if (!m_town->FloorAt(m_feet.x, m_feet.z, m_feet.y + 0.05f, m_feet.y - 3.0f, state, floorY))
-        {
-            return;
-        }
-        const float gap = m_feet.y - floorY;
-        const float seconds = gap > 0.0f ? gap / -m_vy : 0.0f;
-        const float t = 1.0f - Clamp((seconds - 0.06f) / (0.20f - 0.06f), 0.0f, 1.0f);
-        m_landingSoon = t * t * (3.0f - 2.0f * t);
-    }
-
     /// The centre of ball i (0 = feet, 2 = eye) for a body whose feet are at `feet`.
     Vec3 BallCentre(const Vec3& feet, int i) const
     {
@@ -750,7 +721,6 @@ class Player
     float m_lipX = 0.0f;  // the direction it went up in, on the ground plane
     float m_lipZ = 0.0f;
     float m_lipY = 0.0f;  // UNITS: metres: the height of the floor of that step
-    float m_landingSoon = 0.0f; // 0 .. 1, drawn only (LandingSoon)
     bool m_impactPending = false;
     bool m_respawned = false;
 };

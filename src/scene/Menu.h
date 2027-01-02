@@ -538,13 +538,6 @@ class Menu
         return m_settingsFrom;
     }
 
-    /// Whether the save's file is there (the pause does not read it).
-    bool HasSave() const
-    {
-        std::error_code failed;
-        return !m_save.empty() && std::filesystem::exists(m_save, failed);
-    }
-
     /// Why the save did not load at the last OpenTitle ("" when it loaded), for the log.
     const std::string& SaveError() const
     {
