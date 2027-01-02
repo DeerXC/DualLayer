@@ -39,7 +39,7 @@ def shop_lamps():
 
 def shop_daylight():
     """The day that comes in at the five arches, as spec.DAYLIGHT has the rooms': (x, y, z, range, strength), a little inside each arch."""
-    return [(*shop_frame(None, tag).pt(shop['arch'][0], shop['room'][2] + 0.9, 1.9), 13.0, 8.5) for tag, shop in spec.TRADES.items()]
+    return [(*shop_frame(None, tag).pt(shop['arch'][0], shop['room'][2] + 0.9, 1.9), 13.0, 6.0) for tag, shop in spec.TRADES.items()]
 
 
 # ---------------------------------------------------------------------------------------------------- the leaves

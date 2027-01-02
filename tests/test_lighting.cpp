@@ -265,7 +265,7 @@ void TestSelect()
     CHECK(out.count == 0);
     // but the daylight of a room is no lamp: it is there at noon whatever the scale, and at no other time
     const std::vector<dl::PointLight> day = {Lamp(2.0f, 0.0f, 5.0f, dl::scene::kNoon)};
-    dl::SelectLamps(day, none, dl::scene::kStateNoon, eye, 0.0f, 1.0f, 0.0f, out);
+    dl::SelectLamps(day, none, dl::scene::kStateNoon, eye, 0.0f, 1.0f, 0.0f, out, dl::kLightsDay); // as the game asks at noon, when every lamp is put out
     CHECK(out.count == 1 && Near(out.color[0][0], 5.0f, 1.0e-3f));
     dl::SelectLamps(day, none, dl::scene::kStateEvening, eye, 1.0f, 1.0f, 0.0f, out);
     CHECK(out.count == 0);

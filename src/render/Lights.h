@@ -53,8 +53,8 @@ struct LampBatch
     float color[kMaxLamps][4] = {};
 };
 
-/// A light of noon alone is no lamp but the day in a room, handed on by the floor at a window (DESIGN 6.12): it does not go by the strength that a
-/// set gives its lamps, which is 0 at noon.
+/// A light of noon alone is no lamp but the day in a room, handed on by the floor at a window (DESIGN 6.12): it goes neither by the strength that a
+/// set gives its lamps, which is 0 at noon, nor by the moment the lights go out, which puts every lamp out by day (kLightsDay).
 inline bool IsDaylight(const PointLight& l)
 {
     return l.states == scene::kNoon;
@@ -123,7 +123,7 @@ inline void SelectLamps(const std::vector<PointLight>& fixed, const std::vector<
     {
         for (const PointLight& l : list)
         {
-            const float left = (IsDaylight(l) ? 1.0f : scale) * LampLeft(l.out, lightsOut, sailLight);
+            const float left = IsDaylight(l) ? 1.0f : scale * LampLeft(l.out, lightsOut, sailLight);
             if (!(left > 0.0f) || (l.states & bit) == 0u || !(l.range > 0.0f))
             {
                 continue;
