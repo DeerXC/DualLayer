@@ -193,10 +193,11 @@ class Models
         m_sailMiddle = middle;
         m_sailAcross = {side.x - middle.x, 0.0f, side.z - middle.z, top.y - middle.y};
     }
-    /// The windows of the rooms that the sun of noon falls in at (shaders/lighting.hlsli WindowSun).
-    void SetSunWindows(const std::vector<town::SunWindow>& windows)
+    /// The windows of the rooms that the sun of noon falls in at (shaders/lighting.hlsli WindowSun) and the things that stand in it (BoxShade).
+    void SetSunWindows(const std::vector<town::SunWindow>& windows, const std::vector<town::SunThing>& things)
     {
         m_sunWindows = windows;
+        m_sunThings = things;
     }
     /// That share for a picture of `scenery`: 0 but on the festival night with the sail up.
     float SailLightOf(const scene::Scenery& scenery) const
@@ -783,6 +784,7 @@ class Models
     DirectX::XMFLOAT3 m_sailMiddle{};                 // SetSailPlace
     DirectX::XMFLOAT4 m_sailAcross{};                 // xyz to the side, w to the top
     std::vector<town::SunWindow> m_sunWindows;        // SetSunWindows
+    std::vector<town::SunThing> m_sunThings;          // ... and the things in their sun
     // ---- the plants (render/Plants.h, ModelsPlants.cpp)
     std::vector<GpuPlants> m_plants;
     Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> m_leafPicture; // t21, read with s1

@@ -18,7 +18,7 @@ import moved
 from island import fleet, ground as G, land as L, mesh as M, palette as P, rules, shade, spec, terrain as T, world
 from island.geo import spline
 from island.parts import flights as flights_
-from island.solids import cottage, hut
+from island.solids import cottage, hut, office as solid_office
 from island.parts.stonework import footprint
 from island.parts import aerial, banks, beacon, beacon_steps, beds, blocks, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, lintel, looks, planting, quayside, radio_room, scenes, sea_watch, seagate, stage, studio, trades, wreck
 
@@ -247,6 +247,26 @@ def sun_windows():
     return [(x, 0.5 * (low + high), y, 0.5 * (high - low), half, 0.0, 0.0, spec.SUN_WINDOWS["depth"]) for x, y, low, high, half in found]
 
 
+def sun_things(placed):
+    """The furniture that stands in that sun and throws its shadow (spec.SUN_WINDOWS): the two corners of each box, in the game's coordinates; `placed`: the finds where they stand."""
+    o, h, s = spec.OFFICE, spec.HUT, spec.SUN_WINDOWS
+    wide, deep, high = s["table"]
+    west, south = h["c"][0], h["c"][1] - h["d"] / 2
+    found = []
+    def stand(x0, x1, y0, y1, z0, z1):
+        found.append((x0, z0, y0, x1, z1, y1))
+    for room, floor, names in (("ground_room", spec.QUAY_Z, ("chest", "bench", "flags")), ("upper_room", solid_office.SILL_Z, ("table", "settle", "chests"))):
+        for name in names:
+            x0, x1, v0, v1, top = o[room][name]
+            stand(x0, x1, o["y0"] + v0, o["y0"] + v1, floor + (top - s["top"] if name in ("table", "flags", "bench") else 0.0), floor + top)
+    (place,) = [f.xy for f in placed if f.id == "cottage table"]
+    for (x, y), floor in ((place, spec.COTTAGE_PAD), ((west + h["table"][0], south + h["table"][1]), h["floor"])):
+        stand(x - wide / 2, x + wide / 2, y - deep / 2, y + deep / 2, floor + high - s["top"], floor + high)
+    u0, u1, v0, v1, top = h["chest"]
+    stand(west + u0, west + u1, south + v0, south + v1, h["floor"], h["floor"] + top)
+    return found
+
+
 def of_the_night(out, mats, t, by_moment):
     """The flames of the church's candles and what the people of the shelter brought, the line of the water on the studio's wall, in the storm night, and the stage, whole before the storm and broken after it, the lintel of the stall stair and its prop before it; and what depends on whether the aerial was mended (docs/DESIGN.md 8.8): the boats of the harbour, there before the storm and in the night of a mended aerial, some of
     them nearer the quay in that night, and the wreck of the night of a broken one; and `by_moment`, the keeper's bench, which the storm moves (world.Shared). The game stores each once and draws it by its mask (src/scene/TownBake.h Bake)."""
@@ -422,6 +442,7 @@ def make_town(record=None):
     out.lamps += [(x, z, y, r, spec.DAYLIGHT["colour"], i, 0.0, lit_in(("evening", "festival", "storm"))) for (x, y, z, r, i) in (*spec.DAYLIGHT["lights"], *trades.shop_daylight())]
     out.lamps = [(*lamp, world.in_a_room(blds, lamp[0], lamp[2], lamp[1])) for lamp in out.lamps]
     out.sun_windows = sun_windows()
+    out.sun_things = sun_things(t["finds"])
     out.rooms = [(r.name, r.round, r.x0, r.y0, r.x1, r.y1, r.floor, r.high) for r in indoors.rooms_walked()]
     out.places = places_of(t)
     out.streets = streets_of(t)

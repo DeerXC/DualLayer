@@ -570,12 +570,12 @@ DAYLIGHT = dict(colour=(1.0, 0.93, 0.82), lights=(
     (-1.0, 14.0, 41.6, 11.0, 10.0), (-5.4, 13.8, 56.2, 11.0, 5.0)))                      # the lighthouse: its open door; the keeper's west window
 # The windows through which the sun of noon falls in on the floor (town/__init__.py sun_windows; DESIGN 6.12): those of the rooms that are entered which look to the sun, and how many metres into
 # the room the light of each is its own. The game draws the patch from the frame of the window alone (shaders/lighting.hlsli WindowSun)
-SUN_WINDOWS = dict(depth=4.6)
+SUN_WINDOWS = dict(depth=4.6, table=(1.4, 0.8, 0.74), top=0.14)     # ... `table`: the size of the two that are finds (furniture.table: wide, deep, high), which throw a shadow there as the plan's furniture does; `top`: a table
+                                                                    # is as thick as this for the sun: its board, its apron and the hem of its cloth, and the light comes under it
 SLIPWAY = dict(x0=40.0, x1=43.4, at=41.5, top=1.0, run=9.2, foot=-1.6)   # the slipway: from x0 to x1, its head 0.2 m inside the quay's face at x `at`, sloping
                                                                     # from `top` down to `foot` over `run` m toward the sea (harbour.slipway_z)
 # the lamps of the quay: at each x of `back`, so many metres in from its front, on the side of the water: the way before the houses stays free, and the one at x 16.4 lights the foot of the sea
 # stair from beside it; the lantern `height` m over the quay (blocks.street_lamp); their light is harbour.town_lamps
-QUAY_LAMPS = dict(back={-18.0: 2.2, -7.0: 2.2, 4.0: 3.0, 16.4: 2.2, 24.0: 2.2, 33.0: 2.2}, height=2.9)
 # a lamp of the streets, cast in iron and painted green, for blocks.street_lamp and art/harbour/kit.py quay_lamp alike. Each profile is (radius, height) from its foot up: `foot` from the ground, `neck` from the
 # foot of the lantern (under 0: down the post), `cap` from there too. The lantern has `panes` sides, from `glass` (radius below, above) over its height; its panes are three bands of one light, pale at the height
 # of the flame (`bands`: up to this part of the height, how bright). `bar`: for the lamplighter's ladder, this far under the lantern, half as long
@@ -585,6 +585,7 @@ STREET_LAMP = dict(
     neck=((0.040, -0.95), (0.056, -0.93), (0.056, -0.89), (0.036, -0.86), (0.032, -0.20), (0.052, -0.16), (0.040, -0.12), (0.070, -0.05), (0.138, 0.0), (0.138, 0.03)),
     cap=((0.205, 0.42), (0.232, 0.45), (0.232, 0.47), (0.165, 0.54), (0.110, 0.63), (0.078, 0.65), (0.066, 0.66), (0.066, 0.71), (0.092, 0.72), (0.070, 0.76), (0.020, 0.80), (0.030, 0.83), (0.0, 0.88)),
     bar=(0.62, 0.27))
+QUAY_LAMPS = dict(back={-18.0: 2.2, -7.0: 2.2, 4.0: 3.0, 16.4: 2.2, 24.0: 2.2, 33.0: 2.2}, height=2.9)
 # the harbour office's radio aerial on the quay (docs/DESIGN.md 8.8; island/parts/aerial.py), the tallest pole there. `foot` (x, y); `length` m along the mast, `radius` of its
 # foot; `split`: the length a body meets, a box of its own; `knot`: how far up the mast the bunting line is tied; `hook`: the line's other end on the corner house (x, y, z);
 # bent toward it: `root` degrees at the foot, `lean` from 1 m up to `stiff` m, where the iron topmast begins, rising to `tip` at the head; the yards (m along the mast, half as long); `lead`: where its wire

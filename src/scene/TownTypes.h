@@ -17,7 +17,7 @@
 namespace dl::town
 {
 inline constexpr char kPath[] = "data/town.dlt";
-inline constexpr std::uint32_t kVersion = 42;
+inline constexpr std::uint32_t kVersion = 43;
 /// The occlusion map of the art meshes (tools/map/dlt.py ART_MAP), written beside the town file by the map tool.
 inline constexpr char kArtMap[] = "data/town_ao.dds";
 /// The maps of the sculpted rock (art/rock/bake.py bakes them): its normals in the frame of the texture; its paint and the sky it sees. An art mesh of the
@@ -212,6 +212,14 @@ struct SunWindow
     float depth = 0.0f; ///< UNITS: metres into the room over which the sun there is this window's alone
 };
 inline constexpr int kMaxSunWindows = 8; ///< KEEP IN SYNC: MAX_SUN_WINDOWS of shaders/frame.hlsli and tools/map/dlt.py
+
+/// A thing that stands in the sun of those windows and throws its shadow on the floor (version 43; shaders/lighting.hlsli BoxShade): a box along the axes of the town.
+struct SunThing
+{
+    Vec3 low{};
+    Vec3 high{};
+};
+inline constexpr int kMaxSunThings = 12; ///< KEEP IN SYNC: MAX_SUN_THINGS of shaders/frame.hlsli and tools/map/dlt.py
 
 /// What stands in a cell of the plan.
 enum PlanClass : std::uint8_t

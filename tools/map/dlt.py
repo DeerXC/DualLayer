@@ -1,4 +1,4 @@
-"""dlt.py - the file of the town that the game loads (data/town.dlt, version 42): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
+"""dlt.py - the file of the town that the game loads (data/town.dlt, version 43): a writer, and a reader that holds a file to every rule of src/scene/Town.h `TownData::Parse`.
 
 The format is the one of `src/scene/Town.h`. This module has no other dependency than NumPy, so the map tool can write a town for the game (`dlmap build`, `dlmap play`) without
 the game. A file that `read` accepts is a file that the game's parser accepts: the checks are the same
@@ -26,6 +26,7 @@ Little-endian, every number a float32 unless said otherwise:
         1 sphere, 2 cylinder, from 3 on a mesh of data/close.dlc, island/parts/pieces.py), the place in the frame of the box (3: along its x, up, along its z), size (3), yaw, tilt, colour sRGB (3), glow
     lamps (u32): x, y, z, range, colour (3), intensity, flicker, prop states (u8), in a room (u8: 0 or 1, version 34)
     windows the sun of noon falls in at (u8, at most MAX_SUN_WINDOWS; version 42): the middle, half the height, the way along to its side (3), metres into the room
+    things in that sun (u8, at most MAX_SUN_THINGS; version 43): the lower corner (3), the upper one (3)
     plan (version 19: one sheet): cell size, x0, z0 (float32), nx, nz (u16), then nx * nz bytes, row by row from z0 up, each row from x0 east
     art meshes (u32, version 13: the hand-made town, docs/ARCHITECTURE.md, Hand-made art): prop states (u8), flags (u8: bit 0 drawn from both sides, a sheet; bit 1 it takes the
         occlusion map), material (u16),
@@ -71,7 +72,7 @@ import numpy as np
 from island.parts import pieces
 
 MAGIC = b"DLTOWN\0\0"
-VERSION = 42
+VERSION = 43
 MAX_PARTS = 32                   # the parts of the look of one box (src/scene/Town.h ThingPart)
 SOLID, TERRAIN, OVERLAY, WATER, COLLIDER, FOOTING, SHELL = 0, 1, 2, 3, 4, 5, 6      # COLLIDER (version 12): the solid of a piece that a hand-made mesh draws
 EVENING, STORM, NOON, FESTIVAL = 1, 2, 4, 8      # the prop states, bits of a mask (src/scene/SceneData.h)
@@ -100,6 +101,7 @@ ART_BOTH, ART_MAPPED = 1, 2                       # the flags of an art mesh
 ART_MAP = "town_ao.dds"                         # the occlusion map of the art meshes, beside the town file (src/scene/TownTypes.h kArtMap)
 PLAN_EMPTY, PLAN_WATER, PLAN_CLIFF, PLAN_BUILDING, PLAN_STREET = range(5)
 MAX_SUN_WINDOWS = 8          # KEEP IN SYNC: kMaxSunWindows of src/scene/TownTypes.h
+MAX_SUN_THINGS = 12          # KEEP IN SYNC: kMaxSunThings there
 MAX_POLYGONS, MAX_MATERIALS, MAX_PLACES, MAX_STREETS, MAX_THINGS, MAX_LAMPS, MAX_PLAN = 4000000, 4095, 1024, 1024, 64, 4096, 1024
 
 class DltError(ValueError):
@@ -136,6 +138,7 @@ class TownFile:
         self.things = []             # (name, verb, handle, [(state, states, material, centre, half, yaw, parts)], item, after, text, label): parts the look of the box
         #                              [(shape, place, size, yaw, tilt, colour, glow)], in the game's axes and the frame of the box ([] for the box itself); item is what a take gives and a give needs (the page of a read),
         #                              after the name of the thing that has to be open before this one is there ("" for none), text the line shown (a give has two, `given|refused`)
+        self.sun_things = []         # (x, y, z, x, y, z): the two corners of a box that stands in that sun
         self.sun_windows = []        # (x, y, z, half high, along x, y, z, depth): the room lies on the side (-along z, along x)
         self.lamps = []              # (x, y, z, range, colour, intensity, flicker, states, in a room)
         self.plan = None             # (cell, x0, z0, nx, nz, sheet)
@@ -217,6 +220,9 @@ class TownFile:
         if len(self.sun_windows) > MAX_SUN_WINDOWS:
             raise DltError("%d windows of the sun" % len(self.sun_windows))
         out += struct.pack("<B", len(self.sun_windows)) + b"".join(struct.pack("<8f", *w) for w in self.sun_windows)
+        if len(self.sun_things) > MAX_SUN_THINGS:
+            raise DltError("%d things in the sun of the windows" % len(self.sun_things))
+        out += struct.pack("<B", len(self.sun_things)) + b"".join(struct.pack("<6f", *b) for b in self.sun_things)
         if self.plan is None:
             raise DltError("the town has no plan (the game reads one)")
         cell, x0, z0, nx, nz, sheet = self.plan
@@ -419,6 +425,9 @@ def read(path_or_bytes, geometry=False):
     sun_windows = [r.unpack("<8f") for _ in range(r.unpack("<B")[0])]
     if len(sun_windows) > MAX_SUN_WINDOWS or any(not (w[3] > 0 and w[7] > 0 and math.hypot(w[4], w[6]) > 0.1) for w in sun_windows):
         raise DltError("a window of the sun that the game refuses")
+    sun_things = [r.unpack("<6f") for _ in range(r.unpack("<B")[0])]
+    if len(sun_things) > MAX_SUN_THINGS or any(not all(b[k] < b[k + 3] for k in range(3)) for b in sun_things):
+        raise DltError("a thing in the sun of the windows that the game refuses")
     cell, x0, z0, nx, nz = r.unpack("<3fHH")
     if not (cell > 0 and 0 < nx <= MAX_PLAN and 0 < nz <= MAX_PLAN):
         raise DltError("a plan of %d x %d cells of %g m" % (nx, nz, cell))
@@ -554,7 +563,7 @@ def read(path_or_bytes, geometry=False):
     if r.left():
         raise DltError("the town file has bytes after its end")
     out.update(materials=materials, colours=colours, places=places, streets=streets, polygons=int(kinds.sum()), kinds=kinds.tolist(), masks=masks[1:].tolist(), triangles_only=tri_only,
-               things=things, lamps=n_lamps, sun_windows=sun_windows, plan=(cell, x0, z0, nx, nz), plan_sheet=sheet.reshape(nz, nx), art=n_art, art_triangles=art_triangles, shots=shots, ground=ground, shore=shore,
+               things=things, lamps=n_lamps, sun_windows=sun_windows, sun_things=sun_things, plan=(cell, x0, z0, nx, nz), plan_sheet=sheet.reshape(nz, nx), art=n_art, art_triangles=art_triangles, shots=shots, ground=ground, shore=shore,
                rules=tuple(rule_names) + (rules,), plant_shapes=plant_shapes, plants=plants, grass=(squares, tufts), afloat=afloat, hangs=hangs, rooms=rooms, bytes=len(data))
     if geometry:
         out.update(soup=soup, art_meshes=art_meshes, lamp_list=lamp_list, box_list=box_list)

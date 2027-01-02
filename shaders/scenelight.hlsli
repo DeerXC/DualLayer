@@ -101,6 +101,18 @@ float ShadowOnTown(float3 worldPos, float3 n, float ndl)
     return lerp(wide, close, fade);
 }
 
+// What the people near the eye leave of the light of a lamp at `lamp` on the point p (lighting.hlsli BodyShade): the darkest shadow counts.
+float PeopleBefore(float3 p, float3 lamp)
+{
+    float left = contact.w > 0.0 ? BodyShade(p, lamp, contact.xyz) : 1.0;
+    [loop]
+    for (int i = 0; i < CONTACT_OTHERS && contactOthers[i].w > 0.0; ++i)
+    {
+        left = min(left, BodyShade(p, lamp, contactOthers[i].xyz));
+    }
+    return left;
+}
+
 // The sun on a point of the town, `shadow` what the shadow map leaves of it: in a room behind a window of the list what falls in there takes its place (WindowSun).
 float SunInRooms(float3 p, float shadow)
 {
@@ -109,7 +121,20 @@ float SunInRooms(float3 p, float shadow)
     [loop]
     for (int i = 0; i < count; ++i)
     {
-        most = max(most, WindowSun(p, windowAt[i], windowAlong[i]));
+        float2 here = WindowSun(p, windowAt[i], windowAlong[i]);
+        [branch]
+        if (here.x > 0.0) // in the patch: what stands between it and the window
+        {
+            const float3 side = normalize(windowAlong[i].xyz);
+            const float3 toward = float3(side.z, 0.0, -side.x) - side * WINDOW_SUN_ASKEW + float3(0.0, WINDOW_SUN_STEEP, 0.0);
+            [loop]
+            for (int k = 0; k < (int)sunWindows.y; ++k)
+            {
+                here.x *= BoxShade(p, toward, thingLow[k].xyz, thingHigh[k].xyz);
+            }
+            here.x *= PeopleBefore(p, p + toward * 5.0);
+        }
+        most = max(most, here);
     }
     return max(most.y > 0.0 ? 1.0 - shadowParams.w : shadow, 1.0 - shadowParams.w * (1.0 - most.x));
 }
@@ -155,8 +180,16 @@ LampSum LampsAt(float3 p, float3 n, float3 v, float3 albedo, float shine, float 
         }
         const bool torch = i == 0 && lampCount.w > 1.0;
         const bool own = torch || LampIsRed(lampTint[i].xyz);
-        const LampLight one = LampShade(p, n, v, lampPos[i].xyz + float3(0.0, torch ? TORCH_LIFT : 0.0, 0.0), lampPos[i].w * lampCount.y,
+        LampLight one = LampShade(p, n, v, lampPos[i].xyz + float3(0.0, torch ? TORCH_LIFT : 0.0, 0.0), lampPos[i].w * lampCount.y,
                                         lampTint[i].xyz * (torch ? lampCount.w : 1.0), shine, power);
+        // a lamp of the streets has a cap over it, and who stands in its pool throws a shadow away from it
+        [branch]
+        if (lampTint[i].w > 0.0 && !torch && one.diffuse.x > 0.002)
+        {
+            const float left = LampCap(-off.y / max(length(off), 1.0e-3)) * PeopleBefore(p, lampPos[i].xyz);
+            one.diffuse *= left;
+            one.specular *= left;
+        }
         sum.diffuse += own ? float3(0.0, 0.0, 0.0) : one.diffuse;
         ownLight += own ? one.diffuse * (torch ? 1.0 : LAMP_RED_ROOM) : float3(0.0, 0.0, 0.0);
         sum.specular += one.specular;

@@ -1234,6 +1234,37 @@ void TestWindowSun()
     CHECK(lit == static_cast<int>(t.sunWindows.size()));
 }
 
+// What stands in the sun of those windows throws its shadow (BoxShade), and a person one before a lamp (BodyShade).
+void TestThingsInTheLight()
+{
+    CHECK(Town().sunThings.size() == 9);
+    const float3 toward(-WINDOW_SUN_ASKEW, WINDOW_SUN_STEEP, -1.0f); // from the floor back to a window in the south
+    const float3 low(-0.7f, 0.6f, -0.4f);
+    const float3 high(0.7f, 0.74f, 0.4f); // the top of a table
+    const float away = 0.67f / WINDOW_SUN_STEEP;
+    CHECK(BoxShade(float3(WINDOW_SUN_ASKEW * away, 0.0f, away), toward, low, high) == 0.0f); // its shadow lies behind it, aslant
+    CHECK(BoxShade(float3(0.0f, 0.0f, 0.0f), toward, low, high) == 1.0f);                    // and the sun comes in under it
+    CHECK(BoxShade(float3(0.0f, 0.75f, 0.0f), toward, low, high) == 1.0f);                   // on the top itself
+    CHECK(BoxShade(float3(0.0f, 0.0f, -2.0f), toward, low, high) == 1.0f);                   // before it
+
+    const float3 lamp(0.0f, 3.0f, 0.0f);
+    const float3 feet(3.0f, 0.0f, 0.0f);
+    const float behind = BodyShade(float3(3.6f, 0.0f, 0.0f), lamp, feet);
+    CHECK(behind < 0.45f && behind >= 1.0f - BODY_SHADE);
+    CHECK(BodyShade(float3(2.4f, 0.0f, 0.0f), lamp, feet) == 1.0f && BodyShade(float3(3.6f, 0.0f, 1.2f), lamp, feet) == 1.0f); // toward the lamp and aside of her
+    CHECK(BodyShade(float3(11.0f, 0.0f, 0.0f), lamp, feet) == 1.0f); // the ray passes over her head: the shadow ends
+    CHECK(BodyShade(float3(3.6f, -3.0f, 0.0f), float3(0.0f, -1.0f, 0.0f), feet) == 1.0f); // a lamp on the quay under the terrace she stands on
+    CHECK(LampCap(-1.0f) == 1.0f && LampCap(0.0f) == 1.0f && LampCap(1.0f) == LAMP_CAP);
+    for (const float moment : {0.0f, 1.0f})
+    {
+        for (const float gloss : {0.0f, 0.3f, 0.6f})
+        {
+            const float alpha = GlossAlpha(moment, gloss);
+            CHECK(std::fabs(GlossOfAlpha(alpha) - gloss) < 1.0e-6f && saturate(alpha) == moment);
+        }
+    }
+}
+
 void TestStormComes()
 {
     dl::LightingSet clear;
@@ -1273,6 +1304,7 @@ int main()
     TestLightsGoOut();
     TestHalos();
     TestWindowSun();
+    TestThingsInTheLight();
     TestLantern();
     TestStormComes();
     TestBoatLights();

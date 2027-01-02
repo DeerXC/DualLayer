@@ -131,7 +131,7 @@ bool Gpu::BakeTown(const Config& config)
 {
     const std::vector<PointLight> lamps = town::TownLamps(town);
     models.SetStaticLamps(lamps); // the street lamps of the town: the renderer chooses the nearest ones every frame
-    models.SetSunWindows(town.sunWindows);
+    models.SetSunWindows(town.sunWindows, town.sunThings);
     // the lit cloth of the stage, mirrored by the water as one broad light (docs/DESIGN.md 8.9)
     const auto place = [this](const char* name)
     {

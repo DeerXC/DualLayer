@@ -36,6 +36,40 @@ float LampUsed(float dist, float range)
     return 1.0f - smoothstep(LAMP_USED * range, range, dist);
 }
 
+// UNITS: metres: a person as the lamps see them: an upright capsule over the feet
+#define BODY_TALL 1.45f
+#define BODY_WIDE 0.20f
+#define BODY_SHADE 0.72f // how much of a lamp's light a body takes: the rest comes round it from the walls
+
+// What a person whose feet stand at `feet` leaves of the light of a lamp at `lamp` on the point `p`, 1 - BODY_SHADE .. 1. The nearest way between the ray from the point to the
+// lamp and the middle line of the body says it: shorter than the body is wide, the point lies in the shadow. The edge widens with the way from the body to the point, as that
+// of a shadow does: sharp at the feet, soft at the head.
+float BodyShade(float3 p, float3 lamp, float3 feet)
+{
+    const float3 ray = lamp - p;
+    const float3 off = feet - p;
+    const float flat2 = max(ray.x * ray.x + ray.z * ray.z, 1.0e-4f);
+    const float t = (off.x * ray.x + off.z * ray.z) / flat2; // where the ray, seen from above, passes the feet
+    if (t <= 0.0f || t >= 1.0f)
+    {
+        return 1.0f;
+    }
+    const float aside2 = max(off.x * off.x + off.z * off.z - t * t * flat2, 0.0f);
+    const float high = p.y + t * ray.y - feet.y; // ... and how high over them
+    const float soft = 0.03f + 0.05f * t * sqrt(flat2);
+    const float over = max(high - BODY_TALL, max(-high, 0.0f));
+    const float apart = sqrt(aside2 + over * over);
+    return 1.0f - BODY_SHADE * (1.0f - smoothstep(BODY_WIDE - soft, BODY_WIDE + soft, apart)) / (1.0f + 0.25f * t * sqrt(flat2));
+}
+
+// What the cap of a lamp of the streets leaves of its light in the direction whose upward part is `up` (-1 .. 1, from the lamp): whole below and to the sides, a part of it above,
+// so a wall is lit beside a lantern and under it, and darkens toward the eaves.
+#define LAMP_CAP 0.30f
+float LampCap(float up)
+{
+    return lerp(1.0f, LAMP_CAP, smoothstep(0.15f, 0.75f, up));
+}
+
 struct LampLight
 {
     float3 diffuse;  // what it adds to a surface that has an albedo (multiply by it)
@@ -602,6 +636,40 @@ float2 WindowSun(float3 p, float4 at, float4 along)
     const float bar = min(abs(across), abs(abs(up) - at.w / 3.0f));
     const float open = lerp(0.35f, 1.0f, smoothstep(-soft, soft, bar - WINDOW_BAR));
     return float2(inside * open, abs(dot(off, side)) < wide + 0.6f ? 1.0f : 0.0f);
+}
+
+// How much of the sun of a window gets to the point `p` of a room past a thing that stands in it, a box from `low` to `high` along the axes of the town: the ray back toward the sun
+// (`toward`, as WindowSun has it) is cut by the three pairs of planes of the box, and the length it runs inside says how deep the point lies in its shadow.
+float BoxShade(float3 p, float3 toward, float3 low, float3 high)
+{
+    const float ax = (low.x - p.x) / toward.x;
+    const float ay = (low.y - p.y) / toward.y;
+    const float az = (low.z - p.z) / toward.z;
+    const float bx = (high.x - p.x) / toward.x;
+    const float by = (high.y - p.y) / toward.y;
+    const float bz = (high.z - p.z) / toward.z;
+    const float enters = max(max(min(ax, bx), min(ay, by)), min(az, bz));
+    const float leaves = min(min(max(ax, bx), max(ay, by)), max(az, bz));
+    if (leaves <= 0.0f)
+    {
+        return 1.0f; // behind the point
+    }
+    const float from = max(enters, 0.0f);
+    return 1.0f - smoothstep(0.0f, 0.02f + 0.06f * from, leaves - from);
+}
+
+// The gloss of a surface (0 .. 1) in the alpha of the picture beside the moment whose grade it takes (0 or 1): the grade holds alpha between 0 and 1, so what stands under 0 or over 1
+// costs it nothing. WHY: the pass that lays the images on smooth floors (wetground.hlsli) has the picture and its depth and must know a slab from a rug; a second target would be
+// 8 MB more at four samples, written by every pass of the town.
+float GlossAlpha(float moment, float gloss)
+{
+    return moment > 0.5f ? moment + gloss : moment - gloss;
+}
+
+// ... and back.
+float GlossOfAlpha(float alpha)
+{
+    return max(alpha - 1.0f, max(-alpha, 0.0f));
 }
 
 // KEEP IN SYNC: kGlassSill and kGlassRise of src/scene/SceneData.h (GlassCode)

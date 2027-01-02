@@ -482,6 +482,17 @@ void Models::UploadLamps(ID3D11DeviceContext* context, const Picture& picture, c
             }
         }
         constants.sunWindows[0] = static_cast<float>(count);
+        int standing = 0;
+        for (const town::SunThing& b : m_sunThings)
+        {
+            if (std::hypot(b.low.x - picture.eye.x, b.low.y - picture.eye.y, b.low.z - picture.eye.z) < kSunWindowNear && standing < town::kMaxSunThings)
+            {
+                std::memcpy(constants.thingLow[standing], &b.low, sizeof(b.low));
+                std::memcpy(constants.thingHigh[standing], &b.high, sizeof(b.high));
+                ++standing;
+            }
+        }
+        constants.sunWindows[1] = static_cast<float>(standing);
     }
     std::memcpy(constants.pos, lamps.pos, sizeof(constants.pos));
     std::memcpy(constants.tint, lamps.color, sizeof(constants.tint));
