@@ -1169,6 +1169,10 @@ The first six entries sum up the state of 2026-12-06, in the design of two world
 - A window is one of two kinds: a curtain behind the whole glass, or an open frame that is seen through from both sides (2027-01-02, DESIGN 6.12).
 - By day the rooms are bright at their windows and doors and dark away from them (2027-01-02, DESIGN 6.12, `spec.DAYLIGHT`).
 - The old lens of the lighthouse stands in the middle of its ground room, half cleaned (2027-01-02, DESIGN 9).
+- The daylight of the rooms burns at noon; it was put out with the street lamps (2027-01-02, `render/Lights.h` IsDaylight).
+- The lamps of the streets and over the doors are lanterns of six panes in cast iron (2027-01-02, DESIGN 6.3, `spec.STREET_LAMP`).
+- Furniture throws its shadow into the sun on a floor, a person theirs into the pool of a lamp (2027-01-02, DESIGN 6.3, 6.12).
+- Every material mirrors by its own gloss, floors the houses too, by day as at night (2027-01-02, DESIGN 6.2).
 - The glow of the sea means the festival alone; the brighter year before the storm is out of the story (2027-01-02, DESIGN 1.2, 1.5, 1.6).
 
 ## m1-models (done, 2026-11-17)

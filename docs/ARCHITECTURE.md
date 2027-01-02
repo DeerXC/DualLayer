@@ -433,17 +433,18 @@ Rejected: a pass over the screen that finds the ground in the depth, which pays 
 ### Wet ground
 
 `PSWetGround` in `shaders/wetground.hlsli`, `Wet...` in `shaders/rain.hlsli`, `Models::DrawWetGround`; `RainOpen` in `shaders/surface.hlsli`, `Models::DrawCoverMap`; DESIGN 6.2, 12.1.
-In the storm night the houses, the church's lit windows and the torch lie on the wet ground.
-The pass is one triangle over the picture after everything opaque, reading the copies made for the water; it runs only in a set with rain and is timed as `water`; at low quality it is left out (DESIGN 11).
+In the storm night the houses, the church's lit windows and the torch lie on the wet ground, and in every moment, fainter, in floors that are worn smooth or oiled.
+The pass is one triangle over the picture after everything opaque, reading the copies made for the water; it is timed as `water`; at low quality it is left out (DESIGN 11).
 For each pixel the place comes back from the depth, and the normal from the places of the pixels beside it.
 Level ground sends three rays through the copy, by the walk of the water (`MarchHit`) in 36 steps in place of its 56 (`WET_STEPS`: 0.2 to 0.3 ms less; the image is drawn out, so the coarser steps do not show; with 28, small pale holes did), tilted a little apart, and mixes what they meet by the film's own mirror (`RainFilmMirror`); a miss keeps the sky that the film shows.
+A dry floor takes the image by its gloss (`PAINT_KINDS` in `shaders/paintwork.hlsli`) and `PolishMirror`, with a fifth of the film's waves. The opaque pass leaves the gloss in the alpha of the picture, under 0 or over 1 (`GlossAlpha`, `GlossOfAlpha`): the last pass reads the alpha as the side of the ripple, 0 or 1 after `saturate`, so the number travels at no cost.
 Around each hit the picture is averaged up and down over the lobe of the wet grain (`WetSpread`): nothing at the foot of a wall, long for what stands far behind the ground.
 The image is strong in puddles and weak on the stone between them (`WetPuddle`).
 The patterns are fixed in the world and fade where a pixel grows coarser than they are (`WetDetail`), so they hold still under a walking eye; toward the top of the screen the image fades, since the walls go on past it.
 Ground under a roof is dry: the map of the cover is the town drawn from straight above into a depth texture of 2048 x 2048, again only when the props of the picture are others than those it holds, and a point is in the rain when nothing in the map is higher (`RainOpen`).
 Four places are asked and one open one is enough, so a cord or a lamp post keeps nothing dry.
 The film, the sheen and the images end there, and the moon lights that ground less, or it would shine beside the wet.
-Rejected: a stencil bit for the ground, because the town is one batch and a wall and the floor at its foot are one draw; a target of normals and wetness, 32 MB at four samples for one pass of one night.
+Rejected: a stencil bit for the ground, because the town is one batch and a wall and the floor at its foot are one draw; a target of normals and gloss, 32 MB at four samples for one pass.
 Rejected for the shelter: the moon's shadow map, because the moon is low and the lee of every house would be dry.
 
 ### The last pass
