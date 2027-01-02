@@ -1337,8 +1337,8 @@ bool NoonIsEvening(const town::TownData& t)
     bool ok = true;
     for (const town::Polygon& p : t.polygons)
     {
-        const bool sail = dl::scene::SailOf(p.states) != 0u && p.kind == town::Kind::Overlay; // a look of the sail is drawn and stops no body
-        ok = ok && (OfTheDayFerry(t, p) || OfTheGate(t, p) || sail || same(p.states));
+        const bool look = p.kind == town::Kind::Overlay; // drawn, and stops no body: a look of the sail, a lamp of a shop that is lit in the evening
+        ok = ok && (OfTheDayFerry(t, p) || OfTheGate(t, p) || look || same(p.states));
     }
     for (const town::Street& w : t.streets)
     {

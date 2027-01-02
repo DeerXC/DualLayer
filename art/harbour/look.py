@@ -25,6 +25,7 @@ import office               # noqa: E402
 import planhouse            # noqa: E402
 import second               # noqa: E402
 import studio               # noqa: E402
+import trades               # noqa: E402
 from island import spec     # noqa: E402
 
 PAD = plan.QUAY_Z                  # the quay
@@ -179,8 +180,11 @@ def free_end(Mm, house, rng):
 def body(M, house, windows, arches, doors):
     """The walls of a house as one block with its windows, arches and doors cut."""
     cuts = [(Matrix.Translation((x, (REVEAL - 0.5) / 2, z + h / 2)) @ Matrix.Diagonal((w, REVEAL + 0.5, h, 1)), 0.0) for (x, z, w, h, _f) in windows]
-    for (cu, w, spring) in arches:
-        cuts += kit.arch_cuts(cu, w, spring, -0.5, -0.5, 0.5)
+    if house.tag in spec.TRADES:
+        cuts += trades.cuts(house.tag)
+    else:
+        for (cu, w, spring) in arches:
+            cuts += kit.arch_cuts(cu, w, spring, -0.5, -0.5, 0.5)
     if house.ground == "studio":
         cuts += studio.cuts()
     else:
@@ -192,17 +196,11 @@ def body(M, house, windows, arches, doors):
 
 
 def shop_front(b, M, house, arches, rng):
-    """The arch of a shop: its doors of panels at the back, an awning of one colour over it (the house's trim, no stripes: 6.12) and a lamp beside it."""
+    """The arch of a shop: the room behind it (trades.py), an awning of one colour over it (the house's trim, no stripes: 6.12) and a lamp beside it."""
     cu, w, spring = arches[0]
     r = w / 2
     g = house.ground_h
-    b.box(M["trim"], cu - r, cu + r, 0.42, 0.48, 0.0, spring + r)
-    b.box(M["tone"], cu - 0.03, cu + 0.03, 0.38, 0.42, 0.0, spring)
-    for s in (-1, 1):                                                                               # two leaves of three raised panels each
-        u0, u1 = (cu + 0.12, cu + r - 0.12) if s > 0 else (cu - r + 0.12, cu - 0.12)
-        for z0, z1 in ((0.15, 0.75), (0.9, 1.5), (1.65, spring - 0.1)):
-            b.box(M["trim"], u0, u1, 0.37, 0.42, z0, z1)
-        b.sphere(M["iron"], (cu + s * 0.1, 0.36, 1.05), 0.035)
+    trades.line(b, house.tag)
     kit.arch_ring(b, dict(M, paint=M["tone"]), cu, w, spring, rng)
     b.box(M["stone"], -house.w / 2 + 0.35, -house.w / 2 + 0.85, -0.03, 0.0, 1.55, 1.85)            # a plaque by the arch
     aw0, aw1, deep = g - 0.25, g - 0.95, AWNING_DEEP
@@ -228,7 +226,10 @@ def store_front(b, M, house, arches, doors, rng):
     beside it and a board of the trim over the arch."""
     cu, w, spring = arches[0]
     r = w / 2
-    kit.plank_doors(b, M, kit.flat("trim_doors_" + house.tag + "_A", STORE_DOORS), cu - r, cu + r, 0.40, 0.0, spring + r, rng)
+    if house.tag in spec.TRADES:
+        trades.line(b, house.tag)
+    else:
+        kit.plank_doors(b, M, kit.flat("trim_doors_" + house.tag + "_A", STORE_DOORS), cu - r, cu + r, 0.40, 0.0, spring + r, rng)
     kit.arch_ring(b, dict(M, paint=M["tone"]), cu, w, spring, rng)
     b.box(M["stone"], cu - r - 0.1, cu + r + 0.1, -0.25, 0.4, -0.05, 0.04)
     du, dw, dh = doors[0]

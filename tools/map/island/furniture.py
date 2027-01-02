@@ -196,7 +196,7 @@ def lamp(at, drop, shade, lit=False):
     at.bar("iron", (0.0, 0.0, 0.0), (0.0, 0.0, 0.20 - drop), 0.006, IRON, n=4)
     at.lathe("trim", 0.0, 0.0, ((0.215, -drop), (0.222, 0.012 - drop), (0.150, 0.075 - drop), (0.055, 0.125 - drop), (0.034, 0.200 - drop), (0.0, 0.205 - drop)), shade, n=24)
     at.lathe("trim", 0.0, 0.0, ((0.0, 0.120 - drop), (0.050, 0.118 - drop), (0.145, 0.070 - drop), (0.215, -drop)), (0.94, 0.91, 0.82), n=24)
-    at.lathe("lit" if lit else "glass", 0.0, 0.0, ((0.0, -0.015 - drop), (0.036, 0.005 - drop), (0.052, 0.045 - drop), (0.036, 0.085 - drop), (0.0, 0.095 - drop)), (0.98, 0.86, 0.55) if lit else (0.90, 0.88, 0.78), n=12)
+    at.lathe("lit" if lit else "glass", 0.0, 0.0, ((0.0, -0.015 - drop), (0.036, 0.005 - drop), (0.052, 0.045 - drop), (0.036, 0.085 - drop), (0.0, 0.095 - drop)), (0.98, 0.82, 0.48) if lit else (0.90, 0.88, 0.78), n=12)
 
 
 def stove(at, wide=0.56, deep=0.52, high=0.80):

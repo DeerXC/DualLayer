@@ -177,6 +177,18 @@ DARKROOM = dict(origin=(-1.6, 4.6, 0.05), size=(3.2, 2.6, 2.4), wall=0.25, photo
                 cameras=(('both', (0.3, 0.3, 1.5), (1.7, 1.5, 1.1)), ('sora', (2.15, 1.75, 1.2), (1.3, 1.66, 1.05)), ('photo', (1.6, 2.04, 1.5), (1.6, 2.6, 1.5))),
                 people=(('sora', (1.3, 1.6), (1.0, -1.0)), ('nagi', (1.9, 1.0), (-1.0, 1.0))))
 
+# --- the trades of the quay (DESIGN 6.5, 6.12): five of its arches stand open at noon and in the evening and show who works behind them; in the storm their leaves are shut and barred. The
+# art cuts the arch and the room behind it (art/harbour/trades.py), the generator hangs the leaves and puts the goods there (parts/trades.py), by moment. UNITS: metres in the frame of the
+# house: u along the front from its middle, v into the house from its face, heights over the quay. `arch`: its middle, the radius, the springing, how deep its leaves hang; `room`: u0, u1,
+# v0, v1, its ceiling; `lamp`: where it hangs and how far down, the reach and the strength of its light in the evening. The solid of the house stays closed from wall to wall: what stands in
+# each arch is a counter, a boat or a bench, so that nobody takes it for a way in. The joiner's arch is the one that a body steps into (PROCIDA arch), up to his leaves.
+TRADES = dict(
+    quay_store=dict(what='boats', arch=(-0.75, 1.5, 2.15, 0.42), room=(-2.25, 2.2, 0.55, 4.2, 3.75), lamp=(0.55, 1.9, 1.15, 9.0, 11.0)),
+    corner=dict(what='joiner', arch=(0.0, 0.85, 2.0, 1.02), room=(-1.4, 1.4, 1.1, 3.9, 2.95), lamp=(0.0, 2.2, 0.55, 6.0, 4.5)),
+    quay_pier=dict(what='cafe', arch=(0.0, 1.35, 1.9, 0.60), room=(-2.35, 2.35, 0.75, 3.6, 3.45), lamp=(0.0, 1.5, 1.05, 7.0, 5.0)),
+    shed1=dict(what='lanterns', arch=(0.0, 1.4, 1.9, 0.42), room=(-2.1, 2.1, 0.55, 3.7, 3.55), lamp=(0.0, 1.9, 0.9, 7.0, 5.0)),
+    shed3=dict(what='chandler', arch=(0.0, 1.4, 1.9, 0.42), room=(-2.05, 2.05, 0.55, 3.7, 3.55), lamp=(0.0, 1.7, 1.0, 7.0, 5.0)))
+
 # --- lines of sight kept clear of houses, so that what the plan promises is seen (DESIGN 7.6): (from, to, half width)
 VIEWS = [((-31.0, 31.0), LIGHTHOUSE, 2.0),      # the north-west lookout (overlook 4) to the lighthouse, along the upper lane
          ((-31.0, 5.0), LIGHTHOUSE, 3.0),       # the church square to the lighthouse (DESIGN 7.13; a fill house stood in it)

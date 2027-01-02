@@ -19,7 +19,7 @@ from island import fleet, ground as G, land as L, mesh as M, palette as P, rules
 from island.geo import spline
 from island.parts import flights as flights_
 from island.parts.stonework import footprint
-from island.parts import aerial, banks, beacon, beacon_steps, beds, blocks, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, lintel, looks, planting, quayside, radio_room, scenes, sea_watch, seagate, stage, studio, wreck
+from island.parts import aerial, banks, beacon, beacon_steps, beds, blocks, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, lintel, looks, planting, quayside, radio_room, scenes, sea_watch, seagate, stage, studio, trades, wreck
 
 from . import art, dds, indoors, png
 from .tufts import grass_of
@@ -408,7 +408,7 @@ def make_town(record=None):
     out.homes = homes_tsv.home_rows(blds)                                   # (nor these: data/doors.tsv)
     out.lamps = [(x, z, y, r, accent("A"), i, f, lit_in(dark)) for (x, y, z, r, i, f, dark) in harbour.town_lamps() + scenes.scene_lamps(fs, sh.marks) + scenes.room_lights(sh.room_lamps) + street_lights(sh.street_lamps) + church.candle_lights() + stage.lights() + [stage.practice_light(), lintel.prop_light(t)]]   # every lamp the warm accent of A (palette)
     out.lamps += [(x, z, y, r, colour, i, f, lit_in(dark)) for (x, y, z, r, colour, i, f, dark) in (studio.safelight(),)]                  # but the red one of the darkroom
-    out.lamps += [(x, z, y, r, accent("A"), i, f, lit_in(dark)) for (x, y, z, r, i, f, dark) in houses.court_lights(blds)]
+    out.lamps += [(x, z, y, r, accent("A"), i, f, lit_in(dark)) for (x, y, z, r, i, f, dark) in houses.court_lights(blds) + trades.shop_lamps()]
     out.lamps = [(*lamp, world.in_a_room(blds, lamp[0], lamp[2], lamp[1])) for lamp in out.lamps]
     out.rooms = [(r.name, r.round, r.x0, r.y0, r.x1, r.y1, r.floor, r.high) for r in indoors.rooms_walked()]
     out.places = places_of(t)

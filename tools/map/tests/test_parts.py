@@ -17,7 +17,7 @@ import kept  # noqa: E402
 from island import finds, land, lots, spec, terrain, world  # noqa: E402
 from island.geo import spline  # noqa: E402
 from island.mesh import COLLIDER, ROLE_ID, Mesh  # noqa: E402
-from island.parts import aerial, blocks, boats, church, edges, favours, ferry, goods, harbour, home, lighthouse, lintel, looks, pieces as close, radio_room, scenes, sea_watch, stage, stalls, studio, terraces, wreck  # noqa: E402
+from island.parts import aerial, blocks, boats, church, edges, favours, ferry, goods, harbour, home, lighthouse, lintel, looks, pieces as close, radio_room, scenes, sea_watch, stage, stalls, studio, terraces, trades, wreck  # noqa: E402
 from island.solids import church as CH, cottage, office, parts  # noqa: E402
 from island.solids.parts import Face  # noqa: E402
 
@@ -440,6 +440,8 @@ class NightBenchTest(unittest.TestCase):
             bench = np.hypot(*(at - f.xy).transpose(2, 0, 1)).max(axis=1) < 1.0
             rest = np.array([np.hypot(*(at - xy).transpose(2, 0, 1)).max(axis=1) < 5.0 for xy in others]).any(axis=0) if others else np.zeros(len(at), bool)
             rest |= np.array([np.hypot(*(at - (x, y)).transpose(2, 0, 1)).max(axis=1) < 4.0 for x, y, *_ in spec.SQUARE_STALLS]).any(axis=0)      # the market of the day, or what the wind left of it
+            for tag, shop in spec.TRADES.items():                                                    # and the five shops of the quay, open or shut
+                rest |= np.hypot(*(at - trades.shop_frame(None, tag).pt(0.0, 2.0, 0.0)[:2]).transpose(2, 0, 1)).max(axis=1) < 3.5
             self.assertTrue((bench | rest).all())                                                # the mesh of the moment holds it, and what else the table gives to that moment alone
             self.assertTrue((solid[bench] == COLLIDER).any())
 

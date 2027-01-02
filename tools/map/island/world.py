@@ -10,7 +10,7 @@ from shapely.ops import unary_union
 
 from .geo import place, seeded
 from . import drawn, finds, form, land as L, terrain as T, spec, carve, lots, sight, ground, mesh as M
-from .parts import aerial, beacon, boulders, chalk, church, clearance, cliffs, cutwalls, edges, fair, favours, fish_shop, flights, floors, harbour, headland, home, houses, landmarks, lighthouse, lintel, planting, procida, sculpted, roofs, scenes, sea_watch, seagate, setback, streetside, terraces, tubs, underpin
+from .parts import aerial, beacon, boulders, chalk, church, clearance, cliffs, cutwalls, edges, fair, favours, fish_shop, flights, floors, harbour, headland, home, houses, landmarks, lighthouse, lintel, planting, procida, sculpted, roofs, scenes, sea_watch, seagate, setback, streetside, terraces, trades, tubs, underpin
 from .solids import beacon as solid_beacon
 from .solids.rooms import entered_rooms
 
@@ -188,7 +188,7 @@ class Shared:
 
 
 def shared(t, blds):
-    return Shared(t['paved'], t['stairm'], edges.plan_stairs_walls(t, blds), homeless=[], room_lamps=[], street_lamps=[], herbs=[], doors=[], marks=[], by_moment={k: M.Mesh() for k in ('A', 'B')})
+    return Shared(t['paved'], t['stairm'], edges.plan_stairs_walls(t, blds), homeless=[], room_lamps=[], street_lamps=[], herbs=[], doors=[], marks=[], by_moment={k: M.Mesh() for k in ('A', 'B', 'noon+festival', 'evening')})
 
 
 HERO = ('hall', 'office', 'hut', 'cottage')       # built by hand (landmarks.market_hall, harbour.office, harbour.hut, headland.cottage)
@@ -279,6 +279,7 @@ def objects(t, blds, sh, art=None):
         harbour.hut(m, np.random.default_rng(6))
     fish_shop.fish_shop(m, np.random.default_rng(34))
     fair.fair_things(m, sh.by_moment)
+    trades.shops(sh.by_moment)
     with m.collider():
         landmarks.market_hall(m, np.random.default_rng(4), t)
     landmarks.hall_cheeks(m, t)

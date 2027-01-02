@@ -790,7 +790,7 @@ void TestTownLamps()
         office += inOffice ? 1 : 0;
         open += l.room == 0 ? 1 : 0;
         roomed = roomed && (l.room != 0 || (!inOffice && ((l.states & dl::scene::kStorm) == 0 || l.flicker == 0.0f)));
-        roomed = roomed && (l.room == 0 || l.at.z > -19.6f || l.at.x < -24.0f); // on the quay only the lock keeper's hut has a room
+        roomed = roomed && (l.room == 0 || l.at.z > -20.0f || l.at.x < -24.0f); // on the quay only the lock keeper's hut has a room (the shops lie behind its fronts)
     }
     CHECK(office == 4 && open > 10 && roomed);
     // what a lamp does on the ground under it, through the shader maths: a warm pool that the shoulder keeps under 1
@@ -906,8 +906,8 @@ void TestLightsGoOut()
         }
     }
     CHECK(red == 1 && sail == 3);
-    // dark from the start: three lamps of the quay, the mason's lantern and the one Suzu practises by
-    CHECK(right && dark <= 5 && stay == storm && storm == 3 + candles && candles > 0);
+    // dark from the start: three lamps of the quay, the mason's lantern, the one Suzu practises by and those of the five shops
+    CHECK(right && dark <= 10 && stay == storm && storm == 3 + candles && candles > 0);
     // the choice of a frame and the halos follow it
     if (lamps.size() < 2)
     {

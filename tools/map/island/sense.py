@@ -24,7 +24,7 @@ from scipy.spatial import cKDTree
 from shapely.geometry import Point, Polygon
 from shapely import contains_xy
 
-from . import borne, terrain as T
+from . import borne, spec, terrain as T
 from .checks import MOMENTS
 from .geo import frame
 from .solids.rooms import entered_rooms
@@ -303,12 +303,12 @@ def on_a_roof(tw, blds, floors=()):
 
 def in_a_wall(tw, blds):
     """Rule `seen`: loose things that lie wholly in the mass of a house of the plan, `buried` m or more behind its walls and under its eave: (house, x, y, z, size, roles, triangles). A
-    house of the plan (kind 'house') has no room inside, so nothing of such a thing is seen; the buildings with a room are of other kinds.
+    house of the plan (kind 'house') has no room inside, so nothing of such a thing is seen; the buildings with a room are of other kinds, and the shops of spec.TRADES stand open.
     The mass is that of the walls: `poly`, the ground a fill house takes, stands along its street, up to 16 degrees off them (lots.fill_house)."""
     r = tw.rules
     loose = [k for k in range(1, tw.n) if tw.piece_role[k] in r['loose']]
     out = []
-    masses = [(b, Polygon(frame(b['c'], b['w'], b['d'], b['t'])).buffer(-r['buried'])) for b in blds if b['kind'] == 'house']
+    masses = [(b, Polygon(frame(b['c'], b['w'], b['d'], b['t'])).buffer(-r['buried'])) for b in blds if b['kind'] == 'house' and b.get('tag') not in spec.TRADES]
     for g in tw.groups(loose):
         x, y, z, size, roles, tris = tw.describe(g)
         if '(art)' in roles:                                              # the art's own timber is the house

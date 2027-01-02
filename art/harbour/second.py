@@ -17,6 +17,7 @@ from island import spec
 import kit
 import plan
 import planhouse
+import trades
 
 PAD = plan.QUAY_Z
 FOOT = 0.4                         # the foot of the walls, in the ground under the quay
@@ -91,24 +92,30 @@ def walked_house(M, H, reveal, win_w):
             x = w * (k + 0.5) / bays - w / 2 + rng.uniform(-0.02, 0.02)
             windows.append((x, floor + 0.05, win_w, 2.15, f) if H.balcony else (x, floor + 0.85, win_w, 1.45, f))
     cuts = [(Matrix.Translation((x, (reveal - 0.5) / 2, z + h / 2)) @ Matrix.Diagonal((ww, reveal + 0.5, h, 1)), 0.0) for (x, z, ww, h, _f) in windows]
-    cuts += kit.arch_cuts(0.0, 2 * r, spring, FOOT - 0.5, -0.5, A["depth"])
+    trade = H.tag in spec.TRADES
+    cuts += trades.cuts(H.tag, PAD) if trade else kit.arch_cuts(0.0, 2 * r, spring, FOOT - 0.5, -0.5, A["depth"])
     kit.cut_block(H.name + "_body", M["wash"], H.frame, -w / 2, w / 2, 0.0, d, FOOT, top, cuts)
     b = kit.Builder(H.frame)
     for k, (x, z, ww, h, f) in enumerate(windows):
         planhouse.window(b, M, x, z, ww, h, ("shut" if (k + H.seed) % 4 == 3 else "open") if H.shutters else None, rng, box=not H.balcony)
     if H.balcony:
         kit.balcony(b, M, -w / 2 + 0.35, w / 2 - 0.35, PAD + gh)
-    dv = A["depth"]                                                                                      # the doors at the back of the arch, a fanlight over them
-    b.box(M["trim"], -r, r, dv - 0.06, dv, PAD - 0.02, spring)
-    for s in (-1, 1):
-        for z0, z1 in ((PAD + 0.15, PAD + 0.95), (PAD + 1.1, spring - 0.12)):
-            b.box(M["trim"], min(s * 0.08, s * (r - 0.1)), max(s * 0.08, s * (r - 0.1)), dv - 0.09, dv - 0.06, z0, z1)
-    b.box(M["glass"], -r, r, dv - 0.05, dv - 0.02, spring, spring + r)
-    for k in range(7):
-        a = math.pi * k / 6
-        b.tube(M["iron"], (0.0, dv - 0.08, spring), (r * 0.95 * math.cos(a), dv - 0.08, spring + r * 0.95 * math.sin(a)), 0.012, n=4)
-    b.box(M["tone"], -r, r, dv - 0.1, dv - 0.05, spring - 0.06, spring)
+    dv = A["depth"]
+    if trade:
+        trades.line(b, H.tag, PAD)
+    else:                                                                                               # the doors at the back of the arch, a fanlight over them
+        b.box(M["trim"], -r, r, dv - 0.06, dv, PAD - 0.02, spring)
+        for s in (-1, 1):
+            for z0, z1 in ((PAD + 0.15, PAD + 0.95), (PAD + 1.1, spring - 0.12)):
+                b.box(M["trim"], min(s * 0.08, s * (r - 0.1)), max(s * 0.08, s * (r - 0.1)), dv - 0.09, dv - 0.06, z0, z1)
+        b.box(M["glass"], -r, r, dv - 0.05, dv - 0.02, spring, spring + r)
+        for k in range(7):
+            a = math.pi * k / 6
+            b.tube(M["iron"], (0.0, dv - 0.08, spring), (r * 0.95 * math.cos(a), dv - 0.08, spring + r * 0.95 * math.sin(a)), 0.012, n=4)
+        b.box(M["tone"], -r, r, dv - 0.1, dv - 0.05, spring - 0.06, spring)
     kit.arch_ring(b, dict(M, paint=M["tone"]), 0.0, 2 * r, spring, rng, foot=PAD + 0.9)
+    if H.tag == "corner":                                                                               # the joiner
+        kit.hanging_sign(b, M, r + 0.45, kit.LAMP_Z - 0.3, "chair")
     b.box(M["stone"], -r - 0.05, r + 0.05, -0.2, dv, PAD - 0.05, PAD + 0.02)                           # a worn stone sill through the arch
     PL = spec.PLAIN
     B, C, Q = PL["base"], PL["course"], PL["quoin"]
@@ -148,6 +155,9 @@ def walked_house(M, H, reveal, win_w):
 
 
 # ---------------------------------------------------------------------------------------------------- the boat sheds
+SIGNS = dict(shed1="lantern", shed3="anchor")      # the lanterns of the fair; the ship's chandler by the crane
+
+
 def shed(M, S):
     """A boat shed: a wide arch of plank doors for the boats with a stone ring, a stone band along the edge of the roof
     flush with it (the roof is walked from shed to shed and has no parapet), the screed of the roof, spouts, a lamp, a mooring ring and a coil of rope.
@@ -158,9 +168,12 @@ def shed(M, S):
     aw = min(2.8, w - 2.0)
     r = aw / 2
     spring = PAD + 1.9
-    kit.cut_block(S.name + "_body", M["wash"], S.frame, -w / 2, w / 2, 0.0, d, FOOT, top, kit.arch_cuts(0.0, aw, spring, FOOT - 0.5, -0.5, 0.35))
+    kit.cut_block(S.name + "_body", M["wash"], S.frame, -w / 2, w / 2, 0.0, d, FOOT, top, trades.cuts(S.tag, PAD) if S.tag in spec.TRADES else kit.arch_cuts(0.0, aw, spring, FOOT - 0.5, -0.5, 0.35))
     b = kit.Builder(S.frame)
-    kit.plank_doors(b, M, M["trim"], -r, r, 0.30, PAD, spring + r, rng)
+    if S.tag in spec.TRADES:
+        trades.line(b, S.tag, PAD)
+    else:
+        kit.plank_doors(b, M, M["trim"], -r, r, 0.30, PAD, spring + r, rng)
     kit.arch_ring(b, dict(M, paint=M["stone"]), 0.0, aw, spring, rng, foot=PAD)
     b.box(M["stone"], -r - 0.1, r + 0.1, -0.22, 0.32, PAD - 0.05, PAD + 0.03)
     kit.base_course(b, M["base"], -w / 2, w / 2, spec.PLAIN["base"]["out"], FOOT + 0.3, PAD + spec.PLAIN["base"]["h"], [(-r, r, PAD - 0.05, spring + r)])
@@ -173,8 +186,8 @@ def shed(M, S):
         b.tube(M["pot"], (u, 0.1, top - 0.12), (u, -0.45, top - 0.2), 0.06, n=6)
     b.box(M["trim"], -0.5, 0.5, -0.02, 0.0, spring + r + 0.25, spring + r + 0.6)                       # a board over the arch for the owner's name
     kit.wall_lamp(b, M, -r - 0.55, kit.LAMP_Z)
-    if S.name == "shed3":                                                                               # the ship's chandler by the crane
-        kit.hanging_sign(b, M, r + 0.6, kit.LAMP_Z - 0.3, "anchor")
+    if S.name in SIGNS:
+        kit.hanging_sign(b, M, r + 0.6, kit.LAMP_Z - 0.3, SIGNS[S.name])
     cu, cz = r + 0.45, PAD + 0.95                                                                        # an iron ring to moor to, beside the doors
     pts = [(cu + 0.11 * math.cos(2 * math.pi * k / 10), -0.05, cz + 0.11 * math.sin(2 * math.pi * k / 10)) for k in range(11)]
     for a, c in zip(pts, pts[1:]):
