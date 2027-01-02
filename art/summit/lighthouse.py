@@ -306,6 +306,39 @@ def ground_room(b, Mm, pen):
     dado(b, Mm, 0.0, door=0)
     trap(b, Mm, up["x"] + 0.10, up["x"] + 0.90, up["y"] - 0.40, up["y"] + 0.40, z, -1)
     watch_board(pen)
+    spare_lens(pen)
+
+
+def spare_lens(pen):
+    """The old lens of the tower on its stand, the one large thing of the ground room (spec.KEEPER spare): a belt of thick glass with rings of prisms over and under it in hoops of brass,
+    clean and bright above, the lowest rings still dull; the rag over the edge of the stand, the tin and the brush beside it."""
+    S = K["spare"]
+    at = pen.sub(CX + S["at"][0], CY + S["at"][1], F, 0.35)
+    foot, high = S["stand"], S["high"]
+    for a in (0.0, 0.5 * math.pi):                                                # a low stand of two crossed beams on four legs, a round top
+        leg = at.sub(0.0, 0.0, 0.0, a)
+        for s in (-1, 1):
+            leg.box("wood", *sorted((s * 0.27, s * 0.35)), -0.04, 0.04, 0.0, foot - 0.05, FN.OAK.frame)
+        leg.box("wood", -0.30, 0.30, -0.03, 0.03, 0.14, 0.20, FN.OAK.frame)
+    at.lathe("wood", 0.0, 0.0, ((0.0, foot - 0.055), (0.45, foot - 0.055), (0.46, foot - 0.045), (0.46, foot), (0.0, foot)), FN.OAK.board, n=32)
+    n, step = 9, (high - foot - 0.06) / 9
+    for k in range(n):
+        z, mid = foot + 0.03 + step * k, abs(k - 4) / 4.0
+        r = 0.36 * math.sqrt(1.0 - 0.62 * mid ** 2)
+        dull = 0.62 if k < 2 else 1.0
+        col = tuple(dull * c + (1.0 - dull) * 0.42 for c in PRISM[1 if k == 4 else k % 2])
+        bulge = 0.055 if k == 4 else 0.035
+        at.lathe("trim", 0.0, 0.0, ((r - 0.03, z + 0.012), (r + 0.35 * bulge, z + 0.02), (r + bulge, z + 0.5 * step), (r + 0.35 * bulge, z + step - 0.02), (r - 0.03, z + step - 0.012)), col, n=32)
+        at.lathe("iron", 0.0, 0.0, ((r - 0.03, z - 0.012), (r + 0.020, z - 0.012), (r + 0.020, z + 0.014), (r - 0.03, z + 0.014)), FN.BRASS, n=32)
+    r = 0.36 * math.sqrt(1.0 - 0.62)
+    at.lathe("iron", 0.0, 0.0, ((r + 0.02, high - 0.045), (r + 0.02, high - 0.015), (0.10, high), (0.0, high)), FN.BRASS, n=32)
+    for k in range(4):                                                             # the uprights that the hoops hang on
+        a = 0.5 * math.pi * k + 0.25 * math.pi
+        line = [((0.36 * math.sqrt(1.0 - 0.62 * t * t) + 0.035) * math.cos(a), (0.36 * math.sqrt(1.0 - 0.62 * t * t) + 0.035) * math.sin(a), foot + (high - foot - 0.03) * 0.5 * (t + 1.0)) for t in np.linspace(-1.0, 1.0, 9)]
+        at.line("iron", line, 0.012, FN.BRASS, n=6)
+    rag = at.sub(-0.08, -0.455, foot, 0.1)
+    rag.box("cloth", -0.11, 0.11, -0.012, 0.08, 0.0, 0.010, (0.86, 0.80, 0.66))
+    rag.box("cloth", -0.11, 0.11, -0.020, -0.010, -0.19, 0.008, (0.80, 0.74, 0.60))
 
 
 def watch_board(pen):

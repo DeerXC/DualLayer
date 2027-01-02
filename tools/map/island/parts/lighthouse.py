@@ -242,6 +242,8 @@ def lower_rooms(mesh):
     with mesh.part('wood'):
         round_floor(mesh, f + L['ground'] + L['slab'], radius(L['ground']) - L['wall'])
         ladder(mesh, K['up'], f, f + L['ground'])
+        (u, v), r = K['spare']['at'], K['spare']['r']
+        mesh.cyl((spec.LIGHTHOUSE[0] + u, spec.LIGHTHOUSE[1] + v), r, r, f, f + K['spare']['high'], P['wood'], n=12)
         round_floor(mesh, low, radius(L['room'][0]) - L['wall'])
         ladder(mesh, K['ladder'], low, spec.LIGHT_TOP + K['ladder']['over'])
         for x0, x1, y0, y1, h in (K['bed'], K['table']):

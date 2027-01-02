@@ -333,9 +333,10 @@ LIGHT = dict(floor=40.0, r0=4.2, wall=0.5, top=18.4, ground=3.4, room=(14.8, 18.
 # The keeper's room and the way up from it. UNITS: metres from the tower's axis (east, north). A ladder stands upright, its rungs run north and south: `x` the plane of its rungs, whose
 # climber looks east; `y` its middle, `stile` from there to the middle of each stile, `thick` a stile, `rung` from one rung to the next, `over` how far the stiles go on over the upper floor,
 # `free` what stays empty round a stile for her hands. The hatch lies before the rungs (x0, x1, y0, y1), and the climber steps off between the stiles onto the floor behind them. `up`: the ladder of the ground room, before a trap that stays shut.
+# `spare`: the old lens that the keeper cleans, on its stand in the middle of the ground room: `at` its axis, `r` what stops a body, `stand` its foot and `high` its head over the floor.
 # `shaft`: the box under the ceiling that the clock's weight comes down into, on the axis: half a side, how far down; the bed and the table (x0, x1, y0, y1, height); `trap`: the shut trap in the
 # room's floor under the way up from the ground, with a rail on three sides of it, open to the west; `rise`: where she stands before it, coming up (data/links.tsv); `view`: where a body stands at the south window
-KEEPER = dict(ladder=dict(x=0.40, y=-1.45, stile=0.21, thick=0.04, rung=0.24, over=0.95, free=0.06), hatch=(-0.40, 0.40, -1.85, -1.05), up=dict(x=-2.70, y=0.0), shaft=(0.25, 0.70),
+KEEPER = dict(spare=dict(at=(0.10, 0.25), r=0.46, stand=0.52, high=1.72), ladder=dict(x=0.40, y=-1.45, stile=0.21, thick=0.04, rung=0.24, over=0.95, free=0.06), hatch=(-0.40, 0.40, -1.85, -1.05), up=dict(x=-2.70, y=0.0), shaft=(0.25, 0.70),
               bed=(-0.95, 0.95, 1.42, 2.18, 0.50), table=(-2.15, -1.60, -0.05, 0.95, 0.76), trap=(1.40, 2.15, -0.38, 0.38), rise=(0.95, 0.35), view=(-0.35, -1.95))
 # The great lamp of the lamp room and its clockwork. UNITS: metres from the axis (east, north) and over the floor of the lamp room. The lens (`rings`) stands on an open iron
 # stand, `r` round and `high`, so that the weight on the axis is seen as it goes down through the hole in the floor (`hole` half its side). `crank`: the free end of the axle, which points west;
