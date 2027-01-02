@@ -31,20 +31,32 @@ class Frame:
 
 
 def street_lamp(mesh, x, y, z, height, glass):
-    """A lamp on a post, as the harbour's are cast: a plinth, a round post that narrows upward, a collar, a lantern of four panes wider at its top
-    than at its foot, a pointed cap and a knob. `glass` is the colour of the lit panes. Drawn only:
-    a post this thin is nothing a body stands on or is stopped by."""
-    iron = P['dark']
-    top = z + height
+    """A lamp on a post by the table of spec.STREET_LAMP: a turned foot, a post that narrows upward, a bar for the ladder, a lantern of six panes between iron bars, a cap in two
+    steps with its chimney. `glass` is the colour of the lit panes. Drawn only: a post this thin is nothing a body stands on or is stopped by."""
+    lamp, top = spec.STREET_LAMP, z + height
+    iron, n, high = lamp['iron'], lamp['panes'], lamp['high']
+    def turned(profile, base, sides):
+        for (r0, z0), (r1, z1) in zip(profile, profile[1:]):
+            if z1 > z0:
+                mesh.cyl((x, y), r0, r1, base + z0, base + z1, iron, n=sides, cap=False)
+            else:                                                                      # (a flat step of the profile)
+                mesh.cyl((x, y), r0, r1, base + z0, base + z0 + 0.002, iron, n=sides, cap=False)
+    def corner(k, grow, up):
+        r = lamp['glass'][0] + (lamp['glass'][1] - lamp['glass'][0]) * up / high + grow
+        return x + r * math.cos(2 * math.pi * k / n), y + r * math.sin(2 * math.pi * k / n), top + up
     with mesh.part('iron', False):
-        mesh.cyl((x, y), 0.16, 0.12, z, z + 0.35, tone(iron, 1.2), n=8)                                # the plinth
-        mesh.tube((x, y, z + 0.35), (x, y, top), 0.06, 0.042, iron, n=8)                              # the post
-        mesh.cyl((x, y), 0.085, 0.085, top - 0.08, top, iron, n=8)                                    # the collar under the lantern
-        mesh.cyl((x, y), 0.15, 0.2, top + 0.42, top + 0.47, iron, n=4, cap=True)                       # the rim of the cap
-        mesh.cone((x, y), 0.25, top + 0.47, top + 0.7, iron, n=4)                                     # the cap
-        mesh.tube((x, y, top + 0.68), (x, y, top + 0.8), 0.025, 0.012, iron, n=5)                   # the knob
+        turned(lamp['foot'], z, 8)
+        mesh.cyl((x, y), lamp['foot'][-1][0], lamp['neck'][0][0], z + lamp['foot'][-1][1], top + lamp['neck'][0][1], iron, n=8, cap=False)
+        turned(lamp['neck'], top, 8)
+        turned(lamp['cap'], top, n)
+        down, half = lamp['bar']
+        mesh.tube((x - half, y, top - down), (x + half, y, top - down), 0.014, 0.014, iron, n=5)
+        for k in range(n):
+            mesh.tube(corner(k, 0.006, 0.02), corner(k, 0.006, high), 0.011, 0.011, iron, n=4, cap=False)
     with mesh.part('lit', False):
-        mesh.cyl((x, y), 0.12, 0.17, top, top + 0.42, glass, n=4, e=1.0)                               # the panes
+        for a, b, bright in lamp['bands']:
+            for k in range(n):
+                mesh.quad(corner(k, 0.0, a * high), corner(k + 1, 0.0, a * high), corner(k + 1, 0.0, b * high), corner(k, 0.0, b * high), tone(glass, bright), e=1.0)
 
 
 def timber_pile(mesh, x, y, z0, z1, r, col):

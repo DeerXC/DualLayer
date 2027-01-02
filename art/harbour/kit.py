@@ -281,11 +281,16 @@ LAMP_Z = spec.QUAY_Z + 3.55
 
 
 def wall_lamp(b, M, u, g):
-    """A lantern on an iron arm over a door, its foot at g - 0.5 on the wall."""
-    b.tube(M["iron"], (u, -0.02, g - 0.5), (u, -0.6, g - 0.4), 0.02)
-    b.tube(M["iron"], (u, -0.6, g - 0.4), (u, -0.6, g - 0.48), 0.012)
-    b.tube(M["iron"], (u, -0.6, g - 0.85), (u, -0.6, g - 0.5), 0.14, n=6, r2=0.08)
-    b.sphere(M["paint"], (u, -0.6, g - 0.78), 0.08)
+    """A lantern of the streets on an iron arm over a door, its hood's foot at g - 0.5 on the wall: the arm goes out and up in a bow from a plate, and the lantern stands on its end."""
+    iron, out, low = M["iron_green"], 0.52, g - 0.86
+    b.box(iron, u - 0.05, u + 0.05, -0.025, 0.0, low - 0.10, low + 0.20)
+    bow = [Vector((u, -v, low + h)) for v, h in ((0.02, 0.12), (0.16, 0.02), (0.32, -0.07), (0.46, -0.07), (out, -0.02))]
+    for p, q in zip(bow, bow[1:]):
+        b.tube(iron, p, q, 0.016, n=6)
+    curl = [Vector((u, -v, low + h)) for v, h in ((0.02, -0.06), (0.13, -0.10), (0.24, -0.09), (0.28, -0.05), (0.25, -0.02), (0.21, -0.04))]
+    for p, q in zip(curl, curl[1:]):
+        b.tube(iron, p, q, 0.010, n=5)
+    lantern(b, M, u, -out, low, 0.72)
 
 
 def _arc(r, a0, a1, n, middle=(0.0, 0.0)):
@@ -574,22 +579,41 @@ def bollard(b, M, x, y, z, rope=None, rng=None):
         rope_along(b, M["rope"], pts, 0.028)
 
 
+def lantern(b, M, x, y, top, size=1.0):
+    """The lantern of a lamp of the streets (spec.STREET_LAMP) on its foot at `top`, `size` of the whole: six panes between iron bars, the cap and its chimney."""
+    lamp = spec.STREET_LAMP
+    n, high, (low, wide) = lamp["panes"], lamp["high"], lamp["glass"]
+    def corner(k, grow, up):
+        r, a = (low + (wide - low) * up / high + grow) * size, 2 * math.pi * k / n
+        return Vector((x + r * math.cos(a), y + r * math.sin(a), top + up * size))
+    turned(b, M["iron_green"], x, y, [(r * size, top + z * size) for r, z in lamp["cap"][:-1]] + [(0.001, top + lamp["cap"][-1][1] * size)], n=n)
+    turned(b, M["iron_green"], x, y, [(0.001, top - 0.002), (0.138 * size, top), (0.138 * size, top + 0.03 * size)], n=n)
+    for k in range(n):
+        b.tube(M["iron_green"], corner(k, 0.006, 0.02), corner(k, 0.006, high), 0.011 * size, n=4)
+        for i, (a, c, _bright) in enumerate(lamp["bands"]):
+            b.quad(M["lamp_band_%d" % i], [corner(k, 0.0, a * high), corner(k + 1, 0.0, a * high), corner(k + 1, 0.0, c * high), corner(k, 0.0, c * high)])
+
+
+def lamp_materials(glass):
+    """The green iron and the three bands of the panes of those lamps, for glass of this colour."""
+    lamp = spec.STREET_LAMP
+    return dict({"lamp_band_%d" % i: flat("lamp_glass_%d" % i, tuple(c * bright for c in glass)) for i, (_a, _b, bright) in enumerate(lamp["bands"])}, iron_green=flat("iron_green", lamp["iron"]))
+
+
 def quay_lamp(b, M, x, y, z, height):
-    """A lamp of the quay as the harbour's are cast (blocks.street_lamp of the generator): a plinth, a round post narrowing upward, a collar, a lantern of four
-    panes wider at its top, a pointed cap and a knob; here with a scroll under the collar and a ladder bar for the lamplighter."""
-    top = z + height
-    b.tube(M["iron"], (x, y, z), (x, y, z + 0.35), 0.16, n=8, r2=0.12)
-    b.tube(M["iron"], (x, y, z + 0.35), (x, y, top), 0.06, n=10, r2=0.042)
-    b.tube(M["iron"], (x, y, top - 0.08), (x, y, top), 0.085, n=10)
-    for s in (-1, 1):                                                                                      # the scrolls
-        pts = [Vector((x + s * (0.05 + 0.12 * math.sin(a)), y, top - 0.5 + 0.4 * (1 - math.cos(a)))) for a in (math.pi / 2 * k / 5 for k in range(6))]
-        for a, c in zip(pts, pts[1:]):
-            b.tube(M["iron"], a, c, 0.012, n=4)
-    b.tube(M["iron"], (x - 0.3, y, top - 0.75), (x + 0.3, y, top - 0.75), 0.015, n=4)                        # the ladder bar
-    b.tube(M["lamp_glass"], (x, y, top), (x, y, top + 0.42), 0.12, n=4, r2=0.17)
-    b.tube(M["iron"], (x, y, top + 0.42), (x, y, top + 0.47), 0.2, n=4)
-    b.tube(M["iron"], (x, y, top + 0.47), (x, y, top + 0.7), 0.25, n=4, r2=0.01)
-    b.tube(M["iron"], (x, y, top + 0.68), (x, y, top + 0.8), 0.025, n=5, r2=0.012)
+    """A lamp of the quay by the table that the generator's are made from (blocks.street_lamp), turned finer, with four scrolls under its lantern."""
+    lamp, top, iron = spec.STREET_LAMP, z + height, M["iron_green"]
+    turned(b, iron, x, y, [(r, z + h) for r, h in lamp["foot"]] + [(r, top + h) for r, h in lamp["neck"]], n=12)
+    down, half = lamp["bar"]
+    b.tube(iron, (x - half, y, top - down), (x + half, y, top - down), 0.014, n=6)
+    for s in (-1, 1):
+        b.sphere(iron, (x + s * half, y, top - down), 0.026)
+    for k in range(4):                                                                                     # the scrolls: out of the post, up and out, and rolled in under the lantern
+        a = math.pi / 4 + math.pi / 2 * k
+        pts = [Vector((x + r * math.cos(a), y + r * math.sin(a), top + h)) for r, h in ((0.034, -0.46), (0.075, -0.40), (0.120, -0.28), (0.150, -0.16), (0.148, -0.07), (0.112, -0.05), (0.098, -0.09), (0.116, -0.12))]
+        for p, q in zip(pts, pts[1:]):
+            b.tube(iron, p, q, 0.010, n=5)
+    lantern(b, M, x, y, top)
 
 
 def bench(b, M, x, y, z, ang, wide=1.6):

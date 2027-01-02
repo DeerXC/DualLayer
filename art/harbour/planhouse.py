@@ -66,7 +66,7 @@ def materials(house):
                 trim=kit.flat("trim_" + key, house.trim), door=kit.flat("door_" + key, house.trim),
                 roof=kit.flat("tile_" + key, tile(house)),
                 roof_under=kit.flat("roof_under_market", kit.ROOF_UNDER, both=True), ridge=kit.flat("tile_ridge_" + key, ridge(house)),
-                **mouldings(key, house.wash))
+                **kit.lamp_materials(kit.LAMP_GLASS), **mouldings(key, house.wash))
 
 
 def mouldings(key, wash):

@@ -120,7 +120,7 @@ def materials():
              iron=kit.flat("iron", IRON), iron_grey=kit.flat("iron_grey", IRON_GREY),
              step=kit.flat("step", STEP), step_nose=kit.flat("step_nose", STEP_NOSE),
              rope=kit.flat("rope", ROPE), lamp_glass=kit.flat("lamp_glass", LAMP_GLASS), sign_ground=kit.flat("boards_sign", (0.93, 0.89, 0.78)), crate=kit.flat("crate", CRATE),
-             bench=kit.flat("bench", BENCH))
+             bench=kit.flat("bench", BENCH), **kit.lamp_materials(LAMP_GLASS))
     for name, colour in CLOTHS.items():
         M[name] = kit.flat(name, colour, both=True)
     return M
@@ -384,9 +384,8 @@ def build_arch(M, A):
         else:
             planhouse.panes(b, M, u, z, ww, wh, -0.08)
             b.box(M["sill"], u - ww / 2 - 0.1, u + ww / 2 + 0.1, -0.18, 0.0, z - 0.08, z)
-    b.tube(M["iron"], (0.0, d / 2, crown - 0.02), (0.0, d / 2, crown - 0.6), 0.012, n=4)               # a lantern hung from the crown of the vault
-    b.tube(M["iron"], (0.0, d / 2, crown - 1.0), (0.0, d / 2, crown - 0.6), 0.16, n=6, r2=0.1)
-    b.sphere(M["paint"], (0.0, d / 2, crown - 0.9), 0.1)
+    b.tube(M["iron_green"], (0.0, d / 2, crown - 0.02), (0.0, d / 2, crown - 0.46), 0.012, n=6)         # a lantern of the streets hung from the crown of the vault
+    kit.lantern(b, M, 0.0, d / 2, crown - 1.08, 0.72)
     b.objects(A.way)
 
 
