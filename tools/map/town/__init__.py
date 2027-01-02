@@ -18,6 +18,7 @@ import moved
 from island import fleet, ground as G, land as L, mesh as M, palette as P, rules, shade, spec, terrain as T, world
 from island.geo import spline
 from island.parts import flights as flights_
+from island.solids import cottage, hut
 from island.parts.stonework import footprint
 from island.parts import aerial, banks, beacon, beacon_steps, beds, blocks, boulders, church, edges, favours, ferry, fish_shop, grass, harbour, home, houses, lighthouse, lintel, looks, planting, quayside, radio_room, scenes, sea_watch, seagate, stage, studio, trades, wreck
 
@@ -237,6 +238,15 @@ def of_the_stage(out, mats, put):
         out.afloat.append((*stage.public_place(k)[0], first, out.triangle_count() - first, *STILL))
 
 
+def sun_windows():
+    """The windows that the sun of noon falls in at (spec.SUN_WINDOWS), in the game's coordinates: all of them look south, so the way along is east and the room lies north."""
+    o, c, h = spec.OFFICE, spec.COTTAGE, spec.HUT
+    found = [(x, o["y0"] + o["wall"], low, low + high, 0.5) for x, low, high in o["windows"]]                                      # (x, y of the face in the room, sill, head, half wide)
+    found += [(cottage.cottage_x(u), cottage.cottage_y(c["thick"]), low, high, 0.5 * wide) for u, wide, low, high in cottage.cottage_windows()]
+    found += [(h["c"][0] + u, h["c"][1] - h["d"] / 2 + h["wall"], low, high, 0.5 * wide) for wall, u, wide, low, high in hut.hut_windows() if wall == "south"]
+    return [(x, 0.5 * (low + high), y, 0.5 * (high - low), half, 0.0, 0.0, spec.SUN_WINDOWS["depth"]) for x, y, low, high, half in found]
+
+
 def of_the_night(out, mats, t, by_moment):
     """The flames of the church's candles and what the people of the shelter brought, the line of the water on the studio's wall, in the storm night, and the stage, whole before the storm and broken after it, the lintel of the stall stair and its prop before it; and what depends on whether the aerial was mended (docs/DESIGN.md 8.8): the boats of the harbour, there before the storm and in the night of a mended aerial, some of
     them nearer the quay in that night, and the wreck of the night of a broken one; and `by_moment`, the keeper's bench, which the storm moves (world.Shared). The game stores each once and draws it by its mask (src/scene/TownBake.h Bake)."""
@@ -409,7 +419,9 @@ def make_town(record=None):
     out.lamps = [(x, z, y, r, accent("A"), i, f, lit_in(dark)) for (x, y, z, r, i, f, dark) in harbour.town_lamps() + scenes.scene_lamps(fs, sh.marks) + scenes.room_lights(sh.room_lamps) + street_lights(sh.street_lamps) + church.candle_lights() + stage.lights() + [stage.practice_light(), lintel.prop_light(t)]]   # every lamp the warm accent of A (palette)
     out.lamps += [(x, z, y, r, colour, i, f, lit_in(dark)) for (x, y, z, r, colour, i, f, dark) in (studio.safelight(),)]                  # but the red one of the darkroom
     out.lamps += [(x, z, y, r, accent("A"), i, f, lit_in(dark)) for (x, y, z, r, i, f, dark) in houses.court_lights(blds) + trades.shop_lamps()]
+    out.lamps += [(x, z, y, r, spec.DAYLIGHT["colour"], i, 0.0, lit_in(("evening", "festival", "storm"))) for (x, y, z, r, i) in (*spec.DAYLIGHT["lights"], *trades.shop_daylight())]
     out.lamps = [(*lamp, world.in_a_room(blds, lamp[0], lamp[2], lamp[1])) for lamp in out.lamps]
+    out.sun_windows = sun_windows()
     out.rooms = [(r.name, r.round, r.x0, r.y0, r.x1, r.y1, r.floor, r.high) for r in indoors.rooms_walked()]
     out.places = places_of(t)
     out.streets = streets_of(t)

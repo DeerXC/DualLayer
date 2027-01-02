@@ -284,6 +284,15 @@ inline bool TownData::ParseLamps(Reader& r)
              lamp.range > 0.0f && lamp.intensity >= 0.0f && lamp.states >= 1 && lamp.states <= scene::kAllStates;
         lamps.push_back(lamp);
     }
+    std::uint8_t windows = 0;
+    ok = ok && r.U8(windows) && windows <= kMaxSunWindows;
+    for (int i = 0; ok && i < windows; ++i)
+    {
+        SunWindow w;
+        ok = r.F32(w.at.x) && r.F32(w.at.y) && r.F32(w.at.z) && r.F32(w.high) && r.F32(w.along.x) && r.F32(w.along.y) && r.F32(w.along.z) && r.F32(w.depth) &&
+             w.high > 0.0f && w.depth > 0.0f && std::hypot(w.along.x, w.along.z) > 0.1f;
+        sunWindows.push_back(w);
+    }
     return ok;
 }
 

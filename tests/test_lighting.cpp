@@ -263,6 +263,12 @@ void TestSelect()
     // the scale of the fixed lamps: 0 turns them off, 2 doubles them
     dl::SelectLamps(fixed, none, 1, eye, 0.0f, 1.0f, 0.0f, out);
     CHECK(out.count == 0);
+    // but the daylight of a room is no lamp: it is there at noon whatever the scale, and at no other time
+    const std::vector<dl::PointLight> day = {Lamp(2.0f, 0.0f, 5.0f, dl::scene::kNoon)};
+    dl::SelectLamps(day, none, dl::scene::kStateNoon, eye, 0.0f, 1.0f, 0.0f, out);
+    CHECK(out.count == 1 && Near(out.color[0][0], 5.0f, 1.0e-3f));
+    dl::SelectLamps(day, none, dl::scene::kStateEvening, eye, 1.0f, 1.0f, 0.0f, out);
+    CHECK(out.count == 0);
     dl::SelectLamps(fixed, none, 1, eye, 2.0f, 1.0f, 0.0f, out);
     CHECK(out.count == 2 && Near(out.color[0][0], 20.0f, 1.0e-3f) && Near(out.color[1][0], 20.0f, 1.0e-3f));
     // a far lamp is gone, a near one stays
@@ -774,9 +780,10 @@ void TestTownLamps()
     {
         const tn::Lamp& l = t.lamps[i];
         const float lin = dl::batch_detail::SrgbToLinear(l.color[1]) * l.intensity;
-        const bool window = l.flicker == 0.0f && l.room == 0; // (the red lamp of the darkroom does not flicker either, and hangs in a room)
+        const bool day = l.states == dl::scene::kNoon; // the daylight of a room is no lamp: no glow in the air, none of the counts below
+        const bool window = !day && l.flicker == 0.0f && l.room == 0; // (the red lamp of the darkroom does not flicker either, and hangs in a room)
         same = same && Near(lights[i].color[1], lin, 1.0e-3f * (1.0f + lin)) && lights[i].states == l.states &&
-               lights[i].range == l.range && lights[i].image == (l.room != 0 ? 0.0f : 1.0f) && lights[i].pos[1] == l.at.y && lights[i].halo == (l.intensity < tn::kHaloStrength || l.states == dl::scene::kFestival || window ? 0.0f : tn::kLampHalo);
+               lights[i].range == l.range && lights[i].image == (l.room != 0 ? 0.0f : 1.0f) && lights[i].pos[1] == l.at.y && lights[i].halo == (day || l.intensity < tn::kHaloStrength || l.states == dl::scene::kFestival || window ? 0.0f : tn::kLampHalo);
         windows += window ? 1 : 0;
         phases = phases || (i > 0 && lights[i].phase != lights[i - 1].phase);
     }
@@ -786,6 +793,10 @@ void TestTownLamps()
     bool roomed = true;
     for (const tn::Lamp& l : t.lamps)
     {
+        if (l.states == dl::scene::kNoon)
+        {
+            continue;
+        }
         const bool inOffice = l.at.x > -3.0f && l.at.x < 6.2f && l.at.z > -19.6f && l.at.z < -11.1f;
         office += inOffice ? 1 : 0;
         open += l.room == 0 ? 1 : 0;
@@ -876,6 +887,10 @@ void TestLightsGoOut()
         if (l.out == dl::kSailMoment)
         {
             ++sail; // the lamp behind the sail, that of its lanterns and that of the boats of the public
+            continue;
+        }
+        if (dl::IsDaylight(l))
+        {
             continue;
         }
         const bool inStorm = (l.states & dl::scene::kStorm) != 0u;
@@ -1130,13 +1145,13 @@ void TestHalos()
             lit = lit || chosen.pos[i][1] == torch[0].pos[1];
         }
         CHECK(lit && chosen.count == std::min(static_cast<int>(close.size()) + 1, dl::kMaxLamps));
-        // the lamps that shine together in a state, the torch in the storm: one over the cap and one is left out
+        // the lamps that shine together in a state (at noon the daylight of the rooms alone), the torch in the storm: one over the cap and one is left out
         for (unsigned int bit = 1u; bit <= dl::scene::kAllStates; bit <<= 1)
         {
             int together = (torch[0].states & bit) != 0u ? 1 : 0;
             for (const dl::PointLight& l : lamps)
             {
-                together += (l.states & bit) != 0u ? 1 : 0;
+                together += (l.states & bit) != 0u && (bit != dl::scene::kNoon || dl::IsDaylight(l)) ? 1 : 0;
             }
             CHECK(together <= dl::kMaxLamps);
         }
@@ -1188,6 +1203,37 @@ void TestHalos()
 }
 
 /// A storm on its way (MixLightingSets): the ends, the middle, and what must not slide.
+// The sun of noon through the windows of the rooms (shaders/lighting.hlsli WindowSun): on the floor behind each there is a patch of light with the shadow of its
+// bars, none under the sill, on the next floor or in the street, and the edge is softer deep in the room.
+void TestWindowSun()
+{
+    namespace tn = dl::town;
+    const tn::TownData& t = Town();
+    CHECK(t.sunWindows.size() == 8);
+    int lit = 0;
+    for (const tn::SunWindow& w : t.sunWindows)
+    {
+        const float4 at(w.at.x, w.at.y, w.at.z, w.high);
+        const float4 along(w.along.x, w.along.y, w.along.z, w.depth);
+        const auto sun = [&](float across, float deep, float up) { return WindowSun(float3(w.at.x + across, w.at.y + up, w.at.z + deep), at, along); }; // (all of them look south)
+        const float floor = -w.high - 0.9f;
+        float most = 0.0f, least = 1.0f;
+        for (float deep = 0.0f; deep < w.depth; deep += 0.02f)
+        {
+            const float here = sun(WINDOW_SUN_ASKEW * deep + 0.5f * w.along.x, deep, floor).x;
+            most = std::max(most, here);
+            if (-floor > WINDOW_SUN_STEEP * deep - 0.5f * w.high && -floor < WINDOW_SUN_STEEP * deep + 0.5f * w.high)
+            {
+                least = std::min(least, here); // across the middle of the patch, where the bars lie
+            }
+        }
+        lit += most > 0.99f && least < 0.8f ? 1 : 0;
+        CHECK(sun(0.0f, 0.2f, floor).x == 0.0f && sun(0.0f, 0.2f, floor).y == 1.0f && sun(0.0f, -0.1f, 0.0f).y == 0.0f && sun(0.0f, 1.0f, -w.high - 3.0f).y == 0.0f);
+    }
+    std::printf("  the sun in the rooms: %d of %zu windows throw a patch with the shadow of their bars\n", lit, t.sunWindows.size());
+    CHECK(lit == static_cast<int>(t.sunWindows.size()));
+}
+
 void TestStormComes()
 {
     dl::LightingSet clear;
@@ -1226,6 +1272,7 @@ int main()
     TestTownLamps();
     TestLightsGoOut();
     TestHalos();
+    TestWindowSun();
     TestLantern();
     TestStormComes();
     TestBoatLights();

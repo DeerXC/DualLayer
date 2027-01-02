@@ -148,7 +148,7 @@ float SunLeft(Surface s, float3 l, float diffuse, float cloud, int view, float l
     float sun = 1.0;
     if (view != 1)
     {
-        sun = ShadowOnTown(s.position, s.normal, diffuse) * CloudShade(s.position, l, time, cloud);
+        sun = SunInRooms(s.position, ShadowOnTown(s.position, s.normal, diffuse)) * CloudShade(s.position, l, time, cloud);
     }
     sun *= lerp(1.0, s.occlusion, styleArt.x);
     sun *= lerp(1.0, COVER_MOON, saturate(s.normal.y) * (1.0 - s.open));

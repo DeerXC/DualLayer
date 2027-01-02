@@ -478,7 +478,6 @@ inline const std::vector<Vec3>& TownData::SmoothNormals() const
 }
 
 inline constexpr float kRoomWindowLow = 0.6f;  ///< metres: the glass of a room's window is taller than this ...
-inline constexpr float kRoomWindowHigh = 1.7f; ///< ... and lower than this ...
 inline constexpr float kRoomWindowWide = 0.55f; ///< ... and wider than this
 
 inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m, int window) const
@@ -490,8 +489,8 @@ inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m, int window) cons
         params[0] = scene::kMatGlass;
         params[1] = scene::WindowDraw(scene::kFirstWindow + window);
     }
-    // the window of a room has a curtain: its glass knows how high in the window it lies. A shop's glass, a door's or the church's is taller, a pane
-    // over a door lower, a slit of a tower narrower; they have none, nor has the glass that glows of its own in the storm night
+    // a window of a house whose rooms are not entered has its curtain drawn (the windows of the others have no glass): its glass knows how high in the
+    // window it lies. A pane over a door is lower, a slit of a tower narrower; they have none, nor has the glass that glows of its own in the storm night
     float sill = 0.0f, head = 0.0f, wide = 0.0f;
     if (IsGlass(mat) && !mat.shinesB && !m.vertices.empty())
     {
@@ -505,7 +504,7 @@ inline void TownData::AddArt(BatchMesh& mesh, const ArtMesh& m, int window) cons
         head = hi.y;
         wide = std::max(hi.x - lo.x, hi.z - lo.z);
     }
-    const bool room = head - sill > kRoomWindowLow && head - sill < kRoomWindowHigh && wide > kRoomWindowWide;
+    const bool room = head - sill > kRoomWindowLow && wide > kRoomWindowWide;
     const BatchVertex look = LookOf(mat, Painted(mat.name), params);
     const bool mapped = (m.flags & ArtMesh::kMapped) != 0;
     const int sides = (m.flags & ArtMesh::kBothSides) != 0 ? 2 : 1;

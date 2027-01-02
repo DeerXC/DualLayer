@@ -46,7 +46,7 @@
 //          of the lamps, and a part ([lighting] occlusion_sun) of the sun, so a reveal or the foot of a wall stays a little darker in the sun.
 // Glass:   the glass of a window (knobs.x 1, src/scene/SceneData.h kMatGlass; docs/DESIGN.md 6.11, 6.12) is lit warm when its draw
 //          (knobs.y, a hash of the window's place) is under the share of the set of light (cbuffer Frame windows); otherwise it
-//          shows a dark room, on some a curtain, and mirrors a part of the sky, more in a slanted band (lighting.hlsli GlassMirror). A glass that glows of its own (the church at the
+//          shows the curtain drawn behind it (a glass with no curtain: a dark room) and mirrors a part of the sky, more in a slanted band (lighting.hlsli GlassMirror). A glass that glows of its own (the church at the
 //          storm night) keeps its glow. The panes of the lighthouse's lantern are clear (kMatPane, atmosphere.hlsli PanePS): blended over the picture.
 // Ground:  the terrain (knobs.x -1, scene/SceneData.h kMatGround) takes its colour from the map of the kinds of ground (t7, b6: ground.hlsli GroundAlbedo,
 //          docs/DESIGN.md 7.13), not from its vertices.
@@ -175,11 +175,11 @@ struct VSTexturedIn
     float2 uv : TEXCOORD0; // in the base colour texture
 };
 
-// The glass of a window: GLASS_RISE as kGlassRise in src/scene/SceneData.h (KEEP IN SYNC); the colour of a curtain (linear, a cream) and the part of a
-// lit window's light that comes through one
-#define GLASS_RISE 0.8
-#define GLASS_CURTAIN float3(0.46, 0.41, 0.32)
-#define GLASS_CURTAIN_LIT float3(0.55, 0.44, 0.34)
+// The curtains of the windows (linear): three cloths, cream on most, and the part of a lit window's light that comes through one
+#define CURTAIN_CREAM float3(0.78, 0.69, 0.53)
+#define CURTAIN_SAGE float3(0.42, 0.50, 0.33)
+#define CURTAIN_ROSE float3(0.66, 0.41, 0.35)
+#define CURTAIN_LIT 0.72
 
 struct VSOut
 {
@@ -512,9 +512,16 @@ float4 ScenePS(VSOut input, bool solid)
             const float3 along = float3(-n.z, 0.0, n.x);
             // the band slides over the pane as the eye goes past, as a reflection does
             surface.band = GlassBand(input.worldPosition.y + 0.6 * dot(input.worldPosition, along) + 0.8 * dot(toEye, along) / metres, input.knobs.y, pixel);
-            const float curtain = GlassCurtain((input.knobs.x - 1.0) / GLASS_RISE + 0.5, input.knobs.y, pixel);
-            surface.albedo = lerp(surface.albedo, GLASS_CURTAIN, curtain);
-            surface.albedo = lerp(surface.albedo, windows.rgb * lerp(float3(1.0, 1.0, 1.0), GLASS_CURTAIN_LIT, curtain), lit);
+            const float rise = GlassRise(input.knobs.x);
+            float3 behind = windows.rgb;
+            if (rise > -0.15) // (between no curtain, -0.33, and the sill, 0)
+            {
+                const float cloth = frac(input.knobs.y * 13.0);
+                const float folds = CurtainFolds(dot(input.worldPosition, along), rise, input.knobs.y, pixel);
+                surface.albedo = (cloth < 0.66 ? CURTAIN_CREAM : cloth < 0.84 ? CURTAIN_SAGE : CURTAIN_ROSE) * folds;
+                behind *= CURTAIN_LIT * folds;
+            }
+            surface.albedo = lerp(surface.albedo, behind, lit);
             surface.glow = max(surface.glow, lit);
             surface.shine = 0.04;
             surface.power = 8.0;

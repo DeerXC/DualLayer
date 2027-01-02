@@ -700,22 +700,17 @@ class ArtTest(unittest.TestCase):
         self.assertEqual(list(m.arrays()[6]), [M.COLLIDER, 1])
 
     def test_windows(self):
-        """The glass of the office cut into windows (town/art.py window_meshes): the panes of a window one mesh; the glass
-        that glows at the storm night (spec.WINDOWS night) is one window of the office, its upper front one over the quay."""
-        office = next(meshes for name, meshes, _ao in self.pieces if name == "office")
-        cut = [w for m in office for w in art.window_meshes(m, spec.WINDOWS["join"])]
-        glass = [w for w in cut if w.role == M.ROLE_ID["glass"]]
-        self.assertEqual(sum(len(w.indices) for w in glass), sum(len(m.indices) for m in office if m.role == M.ROLE_ID["glass"]))   # no triangle lost
-        widths = [np.ptp(w.positions[:, :2], axis=0).max() for w in glass]
-        self.assertEqual(len(glass), 12)                                          # 7 windows of panes, two dormers, two roof lights and a lamp's glass
-        self.assertTrue(max(widths) < 3.0, max(widths))
-        self.assertTrue(sum(w > 0.8 for w in widths) >= 8, widths)                # the panes of a window kept together
-        night = art.night_glass("office", cut)
-        self.assertEqual(sum(night), 1)
-        lit = cut[night.index(True)].positions.mean(axis=0)
-        self.assertTrue(np.linalg.norm(lit - np.asarray(spec.WINDOWS["night"]["office"])) < 0.6, lit)
-        self.assertTrue(lit[2] > 5.0)                                            # upstairs
-        self.assertFalse(any(art.night_glass("hut", cut)))
+        """The glass of a house cut into windows (town/art.py window_meshes): the panes of a window one mesh. The windows of a room that is entered have no glass (DESIGN 6.12),
+        and the church alone glows at the storm night (spec.WINDOWS night)."""
+        by = {name: [w for m in meshes for w in art.window_meshes(m, spec.WINDOWS["join"])] for name, meshes, _ao in self.pieces if name in ("row", "office", "hut")}
+        row = next(meshes for name, meshes, _ao in self.pieces if name == "row")
+        size = {name: [np.ptp(w.positions, axis=0) for w in cut if w.role == M.ROLE_ID["glass"]] for name, cut in by.items()}
+        self.assertEqual(sum(len(w.indices) for w in by["row"]), sum(len(m.indices) for m in row))         # no triangle lost
+        self.assertTrue(all(max(s[:2]) < 3.0 for s in size["row"]) and sum(max(s[:2]) > 0.7 for s in size["row"]) >= 20, size["row"])
+        self.assertEqual(sum(s[2] > 0.95 and max(s[:2]) < 1.05 for s in size["office"]), 0, size["office"])
+        self.assertEqual(sum(s[2] > 0.5 for s in size["hut"]), 0, size["hut"])
+        self.assertFalse(any(any(art.night_glass(name, cut)) for name, cut in by.items()))
+        self.assertTrue(any(art.night_glass("church", by["row"])))
 
     def test_cafe_window_lit(self):
         """The cafe by the pier (plan.HOUSES quay_pier) keeps a lit window on the clear night (DESIGN 6.11): of its tall glass, the doors onto its

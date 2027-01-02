@@ -84,6 +84,7 @@ class TownData
     std::vector<std::uint32_t> waters; ///< the polygons of kind water (Submerged looks only at these)
     std::vector<ThingDef> things;      ///< the things that change (scene/Things.h)
     std::vector<Lamp> lamps;           ///< the lamps of the streets and the lights of the harbour
+    std::vector<SunWindow> sunWindows; ///< the windows the sun of noon falls in at
     Plan plan;                         ///< the plan of the island, for the map
     std::vector<ArtMesh> art;          ///< the meshes of the hand-made town (version 13)
     std::vector<Shot> shots;           ///< the framed shots (version 17)

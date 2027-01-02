@@ -82,9 +82,9 @@ inline std::vector<PointLight> TownLamps(const TownData& town)
         l.image = lamp.room != 0 ? 0.0f : 1.0f; // the walls stand between it and the water, which shows its lit window alone (docs/DESIGN.md 6.6)
         l.flicker = lamp.flicker;
         l.phase = 6.2831853f * std::fmod(std::fabs(lamp.at.x * 12.9898f + lamp.at.z * 78.233f), 1.0f);
-        // no glow in the air round a weak lamp, round those of the sail, which is their glow, and before a window: every lamp and
+        // no glow in the air round the daylight of a room and a weak lamp, round those of the sail, which is their glow, and before a window: every lamp and
         // flame out of doors flickers, so a light there with no flicker is one that falls out of a room, and nothing glows in the air
-        const bool bare = lamp.intensity < kHaloStrength || lamp.states == scene::kFestival || (lamp.flicker == 0.0f && lamp.room == 0);
+        const bool bare = IsDaylight(l) || lamp.intensity < kHaloStrength || lamp.states == scene::kFestival || (lamp.flicker == 0.0f && lamp.room == 0);
         l.halo = bare ? 0.0f : kLampHalo;
         const float draw = scene::WindowDraw(static_cast<int>(out.size()));
         l.out = (l.states & scene::kStorm) != 0u      ? kNeverOut

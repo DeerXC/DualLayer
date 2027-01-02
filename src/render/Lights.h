@@ -53,6 +53,13 @@ struct LampBatch
     float color[kMaxLamps][4] = {};
 };
 
+/// A light of noon alone is no lamp but the day in a room, handed on by the floor at a window (DESIGN 6.12): it does not go by the strength that a
+/// set gives its lamps, which is 0 at noon.
+inline bool IsDaylight(const PointLight& l)
+{
+    return l.states == scene::kNoon;
+}
+
 namespace lamp_detail
 {
 
@@ -93,7 +100,7 @@ inline float HaloGlow(const scene::SceneObject& halo, float strength, float ligh
 /// Chooses at most kMaxLamps lamps of the prop state `state` (scene/SceneData.h) from the fixed lamps of the town and the moving
 /// ones (the torch), by how much each lights the surroundings of the camera at `eye`; their colour is multiplied by the
 /// fade, the flicker, `fixedScale` / `movingScale` and what is left of them at `lightsOut` and `sailLight` (LampLeft). A scale of 0 or
-/// less turns that group off. The moving ones take
+/// less turns that group off, but for the daylight of the rooms (IsDaylight). The moving ones take
 /// their places first: the torch is the traveller's own light, and street lamps beside it must not put it out.
 inline void SelectLamps(const std::vector<PointLight>& fixed, const std::vector<PointLight>& moving, int state,
                         const float eye[3], float fixedScale, float movingScale, float seconds, LampBatch& out,
@@ -116,7 +123,7 @@ inline void SelectLamps(const std::vector<PointLight>& fixed, const std::vector<
     {
         for (const PointLight& l : list)
         {
-            const float left = scale * LampLeft(l.out, lightsOut, sailLight);
+            const float left = (IsDaylight(l) ? 1.0f : scale) * LampLeft(l.out, lightsOut, sailLight);
             if (!(left > 0.0f) || (l.states & bit) == 0u || !(l.range > 0.0f))
             {
                 continue;

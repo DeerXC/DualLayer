@@ -7,6 +7,7 @@
 #ifndef DL_FRAME_HLSLI
 #define DL_FRAME_HLSLI
 
+#define MAX_SUN_WINDOWS 8 // KEEP IN SYNC: kMaxSunWindows of src/scene/TownTypes.h
 #ifndef MAX_LAMPS
 #define MAX_LAMPS 64
 #endif
@@ -98,6 +99,9 @@ cbuffer Lamps : register(b2)
     float4 lampLight;           // rgb: the hue of their light on a surface ([lighting] lamp_light, linear), w: how much brighter the sky is on the sun's side (the set's sky_side; lighting.hlsli SkySide)
     float4 sailLight;           // x: how bright the lamps behind the sail of the festival's stage are, 0 .. 1; yzw: the middle of the lit place of the cloth (world)
     float4 sailAcross;          // xyz: from that middle to its side, along the cloth (level), w: from the middle to its top (metres), 0: a town without a stage
+    float4 sunWindows;          // x: how many of the windows below the sun of noon falls in at (lighting.hlsli WindowSun)
+    float4 windowAt[MAX_SUN_WINDOWS];    // xyz: the middle of one (world), w: half its height
+    float4 windowAlong[MAX_SUN_WINDOWS]; // xyz: from it to its side (level), w: how many metres into the room the sun is its alone
 };
 
 Texture2DArray<float> shadowMap : register(t0); // slice 0: the wide box round the camera, 1: the near one

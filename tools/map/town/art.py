@@ -176,17 +176,8 @@ def window_meshes(mesh, join):
 
 
 def night_glass(name, meshes):
-    """For each of the meshes of piece `name`: whether it is glass that glows at the storm night (spec.WINDOWS night): every window of the piece, or the one
-    nearest the point given for it."""
-    glass = [m.role == M.ROLE_ID["glass"] for m in meshes]
-    if name not in spec.WINDOWS["night"]:
-        return [False] * len(meshes)
-    point = spec.WINDOWS["night"][name]
-    if point is None:
-        return glass
-    far = [np.linalg.norm(m.positions.mean(axis=0) - np.asarray(point)) if g else np.inf for m, g in zip(meshes, glass)]
-    nearest = int(np.argmin(far))
-    return [i == nearest for i in range(len(meshes))]
+    """For each of the meshes of piece `name`: whether it is glass that glows at the storm night (spec.WINDOWS night)."""
+    return [name in spec.WINDOWS["night"] and m.role == M.ROLE_ID["glass"] for m in meshes]
 
 
 def baked(folder):

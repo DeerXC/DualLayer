@@ -159,12 +159,13 @@ constexpr float PaintCode(Paint kind)
     return static_cast<float>(kind) / kPaintCodes;
 }
 
-/// The code of a point of a window's glass at the height `rise` in its window (0 the sill, 1 the head): it lies in 0.6 .. 1.4 round
-/// kMatGlass, so the vertex needs no field more. The curtain is drawn by it (shaders/lighting.hlsli GlassCurtain). KEEP IN SYNC: GLASS_RISE.
-inline constexpr float kGlassRise = 0.8f;
+/// The code of a point of the glass of a window with a curtain, at the height `rise` in its window (0 the sill, 1 the head): it lies in 1.1 .. 1.4, over
+/// kMatGlass, which is a glass without one, so the vertex needs no field more. KEEP IN SYNC: GLASS_SILL and GLASS_RISE of shaders/lighting.hlsli.
+inline constexpr float kGlassSill = 0.1f;
+inline constexpr float kGlassRise = 0.3f;
 constexpr float GlassCode(float rise)
 {
-    return kMatGlass + kGlassRise * (rise - 0.5f);
+    return kMatGlass + kGlassSill + kGlassRise * rise;
 }
 constexpr bool IsGlassCode(float code)
 {

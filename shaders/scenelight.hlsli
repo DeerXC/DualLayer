@@ -101,6 +101,19 @@ float ShadowOnTown(float3 worldPos, float3 n, float ndl)
     return lerp(wide, close, fade);
 }
 
+// The sun on a point of the town, `shadow` what the shadow map leaves of it: in a room behind a window of the list what falls in there takes its place (WindowSun).
+float SunInRooms(float3 p, float shadow)
+{
+    const int count = (int)sunWindows.x;
+    float2 most = float2(0.0, 0.0);
+    [loop]
+    for (int i = 0; i < count; ++i)
+    {
+        most = max(most, WindowSun(p, windowAt[i], windowAlong[i]));
+    }
+    return max(most.y > 0.0 ? 1.0 - shadowParams.w : shadow, 1.0 - shadowParams.w * (1.0 - most.x));
+}
+
 struct LampSum
 {
     float3 diffuse;

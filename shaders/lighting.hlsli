@@ -541,12 +541,12 @@ float3 LampGlass(float3 warm, float left)
     return lerp(float3(0.035f, 0.040f, 0.048f), warm, saturate(left));
 }
 
-// UNITS: 0 .. 1: how much of the sky a glass mirrors when seen straight on, and in the band of its shine: the rest of what the eye gets is the dark
-// room behind it. Toward a grazing view it mirrors all of it (Schlick's curve, (1 - cos)^5)
-#define GLASS_MIRROR 0.18f
-#define GLASS_MIRROR_BAND 0.60f
+// UNITS: 0 .. 1: how much of the sky a glass mirrors when seen straight on, and in the band of its shine: the rest of what the eye gets is the
+// curtain behind it. TUNE: 0.18 and 0.60 laid a blue sheet over the cloth. Toward a grazing view it mirrors all of it (Schlick's curve, (1 - cos)^5)
+#define GLASS_MIRROR 0.08f
+#define GLASS_MIRROR_BAND 0.30f
 
-// The glass of a window that is not lit: `shaded` the room or the curtain behind it, lit as any surface, `sky` the sky on the ray it mirrors (linear),
+// The glass of a window that is not lit: `shaded` the curtain behind it, lit as any surface, `sky` the sky on the ray it mirrors (linear),
 // `facing` the cosine between the ray of sight and the glass's normal, `band` (0 .. 1) GlassBand there. The sky alone, flat over every pane, read by
 // day as a hole through the house.
 float3 GlassMirror(float3 shaded, float3 sky, float facing, float band)
@@ -575,19 +575,62 @@ float GlassBand(float slant, float draw, float pixel)
     return saturate(lerp(broad, GLASS_BAND_WIDE, saturate((pixel - 0.015f) / 0.025f)) + lerp(thin, GLASS_BAND_THIN, saturate((pixel - 0.008f) / 0.012f)));
 }
 
-// UNITS: 0 .. 1: the share of the windows with a curtain, and how far down the window it comes at the least and at the most (0 the sill, 1 the head)
-#define GLASS_CURTAINS 0.6f
-#define GLASS_CURTAIN_LOW 0.55f
-#define GLASS_CURTAIN_HIGH 0.85f
+// TUNE: 0.45 .. 1.2: the tangent of the height at which the sun of noon falls in at a window. The sun of the streets stands at 2.2, and its light ended on the
+// first boards behind the sill: by day no room had sun on its floor
+#define WINDOW_SUN_STEEP 0.62f
+#define WINDOW_SUN_ASKEW 0.38f // how far it goes along the wall for each metre into the room, so the patch lies aslant across the boards
+#define WINDOW_BAR 0.035f      // UNITS: metres: half the width of a bar; one stands in the middle, two lie across
 
-// The curtain in the upper part of a window: 1 where it hangs behind the glass, 0 below it or in a window without one. `rise` the height in the window
-// (scene/SceneData.h GlassCode; 0.5 all over a glass that has none, a shop's or a door's), `draw` the window's own number, `soft` the size of a pixel
-// in the units of `rise`.
-float GlassCurtain(float rise, float draw, float soft)
+// The sun that falls in at a window, on a point `p` of the room: x how much of it gets there, 0 .. 1, y 1 where the window has the word, 0 elsewhere (behind the
+// wall, deeper than along.w, on another floor). The ray from the point back toward the sun meets the plane of the window, and what counts is where: inside the
+// frame, and not on a bar. The edge widens with the length of the ray, so the patch is sharp at the wall and soft deep in the room.
+// `at`: the middle of the window, w half its height; `along`: from there to its side, level, w the depth.
+float2 WindowSun(float3 p, float4 at, float4 along)
 {
-    const float has = frac(draw * 13.0f) < GLASS_CURTAINS ? 1.0f : 0.0f;
-    const float edge = GLASS_CURTAIN_LOW + (GLASS_CURTAIN_HIGH - GLASS_CURTAIN_LOW) * frac(draw * 7.0f);
-    return has * AAStep(edge, rise, soft);
+    const float wide = length(float3(along.x, along.y, along.z));
+    const float3 side = float3(along.x, along.y, along.z) / wide;
+    const float3 off = p - float3(at.x, at.y, at.z);
+    const float deep = off.z * side.x - off.x * side.z;
+    if (deep < 0.0f || deep > along.w || off.y > at.w + 0.3f || off.y < -at.w - 1.6f)
+    {
+        return float2(0.0f, 0.0f);
+    }
+    const float across = dot(off, side) - WINDOW_SUN_ASKEW * deep;
+    const float up = off.y + WINDOW_SUN_STEEP * deep;
+    const float soft = 0.012f + 0.022f * deep;
+    const float inside = (1.0f - smoothstep(-soft, soft, abs(across) - wide)) * (1.0f - smoothstep(-soft, soft, abs(up) - at.w));
+    const float bar = min(abs(across), abs(abs(up) - at.w / 3.0f));
+    const float open = lerp(0.35f, 1.0f, smoothstep(-soft, soft, bar - WINDOW_BAR));
+    return float2(inside * open, abs(dot(off, side)) < wide + 0.6f ? 1.0f : 0.0f);
+}
+
+// KEEP IN SYNC: kGlassSill and kGlassRise of src/scene/SceneData.h (GlassCode)
+#define GLASS_SILL 0.1f
+#define GLASS_RISE 0.3f
+
+// UNITS: metres: the width of one fold of a curtain, at the mean
+#define CURTAIN_FOLD 0.15f
+// UNITS: 0 .. 1: of the height of the window: the gathered head of the curtain and its hem
+#define CURTAIN_HEAD 0.07f
+#define CURTAIN_HEM 0.05f
+
+// The height in its window (0 the sill, 1 the head) of a point of glass of the code `code`; under 0 on a glass without a curtain.
+float GlassRise(float code)
+{
+    return (code - 1.0f - GLASS_SILL) / GLASS_RISE;
+}
+
+// How much light the cloth of a drawn curtain gives back at a place, about 1: the folds in two flat tones, each of its own width, a darker line where it is
+// gathered at the head and one over the hem. `across` metres along the window, `rise` the height in it (GlassRise), `draw` the window's own number, `pixel` the
+// size of a pixel there in metres: the folds go over into their mean where they are some pixels wide, or they would flicker.
+float CurtainFolds(float across, float rise, float draw, float pixel)
+{
+    const float at = across / CURTAIN_FOLD + 9.0f * draw;
+    const float wave = sin(6.2831853f * at + 1.3f * sin(2.1f * at + 20.0f * draw));
+    const float soft = clamp(6.2831853f * pixel / CURTAIN_FOLD, 0.05f, 1.0f);
+    const float lit = lerp(AAStep(-0.25f, wave, soft), 0.58f, saturate((pixel - 0.02f) / 0.04f));
+    const float edge = max(AAStep(1.0f - CURTAIN_HEAD, rise, pixel), 1.0f - AAStep(CURTAIN_HEM, rise, pixel));
+    return lerp(0.82f, 1.07f, lit) * (1.0f - 0.16f * edge);
 }
 
 #endif

@@ -443,6 +443,8 @@ float Models::LampPool() const
     return (m_debugView == kDebugViewPlain || !(m_lighting.style > 0.0f)) ? 1.0f : m_lighting.lampPool;
 }
 
+constexpr float kSunWindowNear = 30.0f; // UNITS: metres
+
 void Models::UploadLamps(ID3D11DeviceContext* context, const Picture& picture, const LampBatch& lamps)
 {
     LampConstants constants{};
@@ -451,10 +453,36 @@ void Models::UploadLamps(ID3D11DeviceContext* context, const Picture& picture, c
     constants.count[2] = LightsOutOf(picture.scenery);
     constants.count[3] = lamps.torch ? m_lighting.torchPool : 1.0f;
     std::memcpy(constants.light, m_lighting.lampLight, sizeof(m_lighting.lampLight));
+    if (picture.scenery.state == scene::kStateNoon && lamps.count > 0) // no lamp burns at noon: what there is is the daylight of the rooms, in its own hue
+    {
+        const float* day = lamps.color[0];
+        const float most = (std::max)({day[0], day[1], day[2], 1.0e-4f});
+        for (int i = 0; i < 3; ++i)
+        {
+            constants.light[i] = day[i] / most;
+        }
+    }
     constants.light[3] = LightingOf(picture.scenery).skySide;
     constants.sail[0] = SailLightOf(picture.scenery);
     std::memcpy(constants.sail + 1, &m_sailMiddle, sizeof(m_sailMiddle));
     std::memcpy(constants.sailAcross, &m_sailAcross, sizeof(m_sailAcross));
+    if (picture.scenery.state == scene::kStateNoon)
+    {
+        int count = 0;
+        for (const town::SunWindow& w : m_sunWindows)
+        {
+            // a room further off is not seen in through its window, and with none near the pixels ask for nothing
+            if (std::hypot(w.at.x - picture.eye.x, w.at.y - picture.eye.y, w.at.z - picture.eye.z) < kSunWindowNear && count < town::kMaxSunWindows)
+            {
+                const float at[4] = {w.at.x, w.at.y, w.at.z, w.high};
+                const float along[4] = {w.along.x, w.along.y, w.along.z, w.depth};
+                std::memcpy(constants.windowAt[count], at, sizeof(at));
+                std::memcpy(constants.windowAlong[count], along, sizeof(along));
+                ++count;
+            }
+        }
+        constants.sunWindows[0] = static_cast<float>(count);
+    }
     std::memcpy(constants.pos, lamps.pos, sizeof(constants.pos));
     std::memcpy(constants.tint, lamps.color, sizeof(constants.tint));
     D3D11_MAPPED_SUBRESOURCE mapped{};

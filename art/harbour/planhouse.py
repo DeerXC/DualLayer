@@ -316,22 +316,19 @@ def dormer(b, Mm, house, u):
 def panes(b, Mm, u, z, w, h, v, clear=False, grid=None):
     """A window of many panes (DESIGN 6.12) at v (its glass's face), from z to z + h, w wide: white bars (Mm["frame"], spec.PLAIN panes across and up) round
     each pane, and the glass of each row of panes leaning back a little more than the one under it (spec.PLAIN tilt), so that from the street the rows
-    mirror the sky from the horizon up: a gradient of the sky over the window. `clear`: the window of a room that is entered (DESIGN 6.12). Its panes face the street
-    alone, and a face turned away is not drawn, so the eye in the room looks out through the hole. `grid`: the panes across and up, in place of spec.PLAIN's."""
+    mirror the sky from the horizon up: a gradient of the sky over the window. `clear`: the window of a room that is entered (DESIGN 6.12): bars
+    without glass, so the eye goes through from the street and from the room, and the sun falls in. `grid`: the panes across and up, in place of spec.PLAIN's."""
     P = spec.PLAIN
     cols, rows = grid or P["panes"]
     bar = 0.045
     pw, ph = (w - bar * (cols + 1)) / cols, (h - bar * (rows + 1)) / rows
-    for r in range(rows):
+    for r in range(0 if clear else rows):
         lean = Matrix.Rotation(-math.radians(P["tilt"] * r), 4, "X")
         for c_ in range(cols):
             pu = u - w / 2 + bar + pw / 2 + c_ * (pw + bar)
             pz = z + bar + ph / 2 + r * (ph + bar)
-            place, half = Matrix.Translation((pu, v + 0.02, pz)) @ lean, ((pw + 0.004) / 2, (ph + 0.004) / 2)
-            if clear:
-                b.quad(Mm["glass"], [place @ Vector((s * half[0], -0.01, t * half[1])) for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))])     # looks to -v
-            else:
-                b.cube(Mm["glass"], place, (pw + 0.004, 0.02, ph + 0.004))
+            place = Matrix.Translation((pu, v + 0.02, pz)) @ lean
+            b.cube(Mm["glass"], place, (pw + 0.004, 0.02, ph + 0.004))
     for k in range(cols + 1):
         x = u - w / 2 + k * (pw + bar)
         b.box(Mm["frame"], x, x + bar, v - 0.03, v + 0.02, z, z + h)

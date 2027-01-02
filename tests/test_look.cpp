@@ -596,23 +596,24 @@ void TestLightingSets()
         const float apart = std::fabs(OkHue(glass) - OkHue(sky));
         std::printf("  %s: the glass h %.0f L %.3f, the sky h %.0f L %.3f\n", dl::kLightingNames[day], Show(OkHue(glass)),
                     Show(OkLab(glass).x), Show(OkHue(sky)), Show(OkLab(sky).x));
-        CHECK(std::min(apart, 360.0f - apart) < 12.0f && OkLab(glass).x < 0.72f * OkLab(sky).x && shine > OkLab(glass).x + 0.10f);
+        CHECK(std::min(apart, 360.0f - apart) < 18.0f && OkLab(glass).x < 0.72f * OkLab(sky).x && shine > OkLab(glass).x + 0.10f);
     }
-    // the band and the curtain: parts of the pane, not all of it; far away the band is its mean; a glass without a height in its window has no curtain
+    // the band is a part of the pane, far away its mean; a drawn curtain has two tones near by and one far away, and a glass without one is told by its code
     float share = 0.0f;
-    int curtains = 0;
+    float folds[2] = {2.0f, 0.0f};
     for (int i = 0; i < 1000; ++i)
     {
         share += GlassBand(0.0024f * static_cast<float>(i), 0.3f, 0.0f) / 1000.0f;
-        const float draw = dl::scene::WindowDraw(i);
-        curtains += GlassCurtain(1.0f, draw, 0.001f) > 0.5f ? 1 : 0;
-        CHECK(GlassCurtain(0.4f, draw, 0.001f) == 0.0f && GlassCurtain(0.5f, draw, 0.001f) == 0.0f);
+        const float fold = CurtainFolds(0.0024f * static_cast<float>(i), 0.5f, 0.3f, 0.001f);
+        folds[0] = std::min(folds[0], fold);
+        folds[1] = std::max(folds[1], fold);
     }
-    std::printf("  the glass: %.2f of it in the band, %d of 1000 windows with a curtain\n", Show(share), curtains);
+    std::printf("  the glass: %.2f of it in the band; the folds of a curtain %.2f to %.2f\n", Show(share), Show(folds[0]), Show(folds[1]));
     CHECK(Near(share, GLASS_BAND_SHARE, 0.02f) && Near(GlassBand(0.7f, 0.3f, 3.0f), GLASS_BAND_SHARE, 1.0e-4f));
-    CHECK(curtains > 550 && curtains < 650);
-    CHECK(dl::scene::IsGlassCode(dl::scene::GlassCode(0.0f)) && dl::scene::IsGlassCode(dl::scene::GlassCode(1.0f)) &&
-          dl::scene::GlassCode(0.5f) == dl::scene::kMatGlass);
+    CHECK(folds[1] > folds[0] + 0.2f && Near(CurtainFolds(0.1f, 0.5f, 0.3f, 0.07f), CurtainFolds(0.6f, 0.5f, 0.3f, 0.07f), 1.0e-4f));
+    CHECK(GlassRise(dl::scene::kMatGlass) < -0.3f && Near(GlassRise(dl::scene::GlassCode(0.0f)), 0.0f, 1.0e-4f) &&
+          Near(GlassRise(dl::scene::GlassCode(1.0f)), 1.0f, 1.0e-4f));
+    CHECK(dl::scene::IsGlassCode(dl::scene::GlassCode(0.0f)) && dl::scene::IsGlassCode(dl::scene::GlassCode(1.0f)));
 
     // a colour as "#RRGGBB" or as three numbers (sRGB, made linear); a direction as three numbers; nonsense pulled in
     dl::Config t;

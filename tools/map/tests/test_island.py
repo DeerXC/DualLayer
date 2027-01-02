@@ -615,6 +615,9 @@ class IslandTest(unittest.TestCase):
         self.assertEqual(summary["start"], 0)                # the game opens in A
         self.assertGreater(summary["polygons"], 100000)
         states = [lamp[-1] for lamp in summary["lamp_list"]]  # the nights a lamp is dark (spec.LAMP_NIGHTS): in the storm only the church's burn
+        day = [s for s in states if s == dlt.NOON]            # the daylight of the rooms (spec.DAYLIGHT) and of the five shops of the quay, which is no lamp
+        self.assertEqual(len(day), len(spec.DAYLIGHT["lights"]) + len(spec.TRADES))
+        states = [s for s in states if s != dlt.NOON]
         candles = [s for s in states if s == dlt.STORM]      # the candles of the church (spec.CHURCH_CANDLES) and the red lamp of the darkroom burn in the storm's state alone
         self.assertEqual(len(candles), len(church.candle_lights()) + 1 + 1 + 1)      # and the light that falls out of the radio's window and the fire in the stove below it (spec.OFFICE)
         self.assertEqual(sum(bool(s & dlt.STORM) for s in states), len(spec.LAMP_NIGHTS["storm_lit"]) + len(candles))

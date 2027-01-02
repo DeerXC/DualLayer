@@ -432,7 +432,7 @@ ROOM_LAMPS = dict(hang=2.7, clear=2.15, drop=0.35, reach=12.0, range=7.5, intens
 DOOR_LAMPS = dict(aside=1.5, height=2.5, arm=0.35, out=2.0, reach=3.0, range=9.0, intensity=10.0,
                   doors=(('church door', 'pews', (-39.0, 4.0), (1.0, 0.0)), ('lighthouse door', 'oilskins', (0.6, 14.0), (1.0, 0.0))))
 # The lamps that do not burn on a night (DESIGN 6.11, 10.2; the prop states of the town file). In the storm none does but those of the rooms of `storm_lit` (names of
-# ROOM_LAMPS): the church; the fire in the stove of the office is no lamp of the town and is not seen from the quay (OFFICE ground_room fire). On the festival night the quay's lamps at the x of `festival_dark` are out from the start, so the glowing sea at the quay's
+# ROOM_LAMPS): the church; the fire in the stove of the office is no lamp of the town and is a faint glow from the quay (OFFICE ground_room fire). On the festival night the quay's lamps at the x of `festival_dark` are out from the start, so the glowing sea at the quay's
 # foot is seen beside darker stone; the one at x 4 burns: it is the middle of the first picture of that night. An empty tuple lights them all. In the evening the string at the x of `strings_dark` gives no light of its own: a street
 # lamp stands 2.3 m from it. The stage's two lamps burn on the festival night alone (STAGE lamps).
 LAMP_NIGHTS = dict(storm_lit=('nave', 'sanctuary', 'radio'), festival_dark=(-18.0, 16.4, 24.0), strings_dark=(14.0,))
@@ -556,9 +556,20 @@ ART_MAP = dict(texel=0.03, texel_of=dict(hall=0.055, fallen=0.065, cottage=0.065
 # that keeps its side (1024 the hall, 512 the rest), so the town's map stays 8192 x 4096 (town/art.py pack: the upper half of the square)
 # the windows of the art (DESIGN 6.11, town/art.py window_meshes): the glass of a piece is cut into windows, one mesh each (the game lights a share of them, by their
 # order in the town file: scene/SceneData.h WindowDraw); pieces of glass whose centres lie within `join` m are one window (the two leaves of an open window are about 1 m apart, the
-# next window 1.5 m or more). `night`: the glass that glows at the storm night, by piece: all of its windows (None), or the one nearest a point of the island
-# (x, y, z): the church (11.2), the upper front window of the harbour office over the quay, where the glow of the radio dial shows (10.6)
-WINDOWS = dict(join=1.2, night=dict(church=None, tower=None, office=(2.0, -19.15, 6.7)))
+# next window 1.5 m or more). `night`: the pieces whose glass glows at the storm night: the church and its tower (11.2). The glow of the radio's dial over the quay (10.6)
+# is that of the lit room itself: the windows of the office have no glass
+WINDOWS = dict(join=1.2, night=('church', 'tower'))
+# The day in the rooms (town/__init__.py lamps; DESIGN 6.12): what comes in at a window or an open door, handed on by the floor and the walls about it: a light of noon alone, over the floor just
+# inside, so that a room is bright at its windows and dark away from them. Each (x, y, z of the island, range, strength). UNITS: metres
+DAYLIGHT = dict(colour=(1.0, 0.93, 0.82), lights=(
+    (-1.7, -17.9, 2.5, 14.0, 7.0), (3.7, -17.9, 2.5, 14.0, 7.0),                       # the office: the open door, the two windows of the front
+    (-1.0, -17.9, 6.5, 13.0, 6.0), (2.0, -17.9, 6.5, 13.0, 6.0), (4.5, -15.3, 6.5, 13.0, 6.0),      # its upper room: each window of the front, the three of the east wall
+    (-27.0, -23.6, 2.9, 11.0, 5.0),                                                     # the lock keeper's hut: its two south windows
+    (5.95, 7.5, 36.3, 13.0, 7.0),                                                      # the cottage: the window over the table
+    (-1.9, 14.0, 41.9, 16.0, 14.0), (-5.4, 13.8, 56.2, 11.0, 5.0)))                      # the lighthouse: its open door; the keeper's west window
+# The windows through which the sun of noon falls in on the floor (town/__init__.py sun_windows; DESIGN 6.12): those of the rooms that are entered which look to the sun, and how many metres into
+# the room the light of each is its own. The game draws the patch from the frame of the window alone (shaders/lighting.hlsli WindowSun)
+SUN_WINDOWS = dict(depth=4.6)
 SLIPWAY = dict(x0=40.0, x1=43.4, at=41.5, top=1.0, run=9.2, foot=-1.6)   # the slipway: from x0 to x1, its head 0.2 m inside the quay's face at x `at`, sloping
                                                                     # from `top` down to `foot` over `run` m toward the sea (harbour.slipway_z)
 # the lamps of the quay: at each x of `back`, so many metres in from its front, on the side of the water: the way before the houses stays free, and the one at x 16.4 lights the foot of the sea
@@ -754,7 +765,7 @@ OFFICE = dict(x0=-3.0, x1=6.2, y0=-19.6, depth=8.5, wall=0.4, height=8.6,
               leaves=dict(t=0.06, deep=0.36, blown=(135.0, 101.0)),
               # the radio on the table of the upper room (x from, to; depth from the front, from, to; high), its face to the south; `light`, what its dial gives the
               # room (x, depth, over the floor, range, strength; too weak for a halo, src/scene/Lamps.h), `spill`, what of it falls out of the window onto the quay in the storm night: a point before the glass, so far out that the wall round it is not burnt, and west of the stair's landing: a lamp throws no shadow, so nearer to it the wall under the landing was lit through the stone (x, y, z, range, strength); the log paper beside it (x, depth)
-              radio=dict(x=(2.4, 3.3), v=(2.75, 3.2), h=0.46, light=(3.3, 1.7, 1.5, 7.0, 4.0), spill=(0.9, -21.0, 6.1, 10.5, 19.0)), log=(3.95, 2.68),
+              radio=dict(x=(2.4, 3.3), v=(2.75, 3.2), h=0.46, light=(3.0, 1.9, 1.6, 8.0, 4.9), spill=(0.9, -21.0, 6.1, 10.5, 19.0)), log=(3.95, 2.68),
               # the paper that closes the harbour, beside the door of the ground floor in the night of a mended aerial (parts/radio_room.py notice): the middle of the sheet
               # over the quay, wide, high
               notice=dict(x=-2.72, z=1.4, w=0.34, h=0.46),

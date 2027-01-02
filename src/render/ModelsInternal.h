@@ -182,10 +182,13 @@ struct LampConstants
     float light[4];           // rgb: the hue of their light on a surface ([lighting] lamp_light, linear), w: the set's sky_side (shaders/lighting.hlsli SkySide)
     float sail[4];            // x: how bright the lamps behind the sail of the stage are (Models::SetSailLight), yzw: the middle of the lit cloth
     float sailAcross[4];      // xyz: from it to the side of the lit place, w: to its top (Models::SetSailPlace)
+    float sunWindows[4];      // x: how many of the windows below the sun falls in at (Models::SetSunWindows), 0 but at noon
+    float windowAt[town::kMaxSunWindows][4];    // xyz: the middle of one, w: half its height
+    float windowAlong[town::kMaxSunWindows][4]; // xyz: from it to its side, w: metres into the room
 };
 
 // (the size of cbuffer Frame is checked in Models::Init: a private struct cannot be named out here)
-static_assert(sizeof(LampConstants) == 2112, "cbuffer Lamps is 132 registers of 16 bytes");
+static_assert(sizeof(LampConstants) == 2384, "cbuffer Lamps is 149 registers of 16 bytes");
 static_assert(sizeof(ObjectConstants) == 160, "cbuffer Object is 10 registers of 16 bytes");
 static_assert(sizeof(RippleConstants) == 64, "cbuffer Ripple is 4 registers of 16 bytes");
 static_assert(sizeof(MaterialConstants) == 80, "cbuffer Material is 5 registers of 16 bytes");
