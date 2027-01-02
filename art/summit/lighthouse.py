@@ -306,6 +306,7 @@ def ground_room(b, Mm, pen):
     dado(b, Mm, 0.0, door=0)
     trap(b, Mm, up["x"] + 0.10, up["x"] + 0.90, up["y"] - 0.40, up["y"] + 0.40, z, -1)
     watch_board(pen)
+    coast_picture(pen)
     spare_lens(pen)
 
 
@@ -355,6 +356,28 @@ def watch_board(pen):
             over = day < 4 or day == 4 and watch < 2
             u = -0.27 + 0.135 * watch
             at.bar("trim", (u, -0.028, z), (u, -0.060 if over else -0.033, z), 0.024 if over else 0.011, BAND if over else FN.OAK.frame, n=12)
+
+
+def coast_picture(pen):
+    """The island as a ship sees it, painted and framed on the wall between the board and the oilskins: the sea, the hill in two tones, the white tower and its light. Its broad shapes give the
+    long bare wall one thing to rest on."""
+    a, w, wide, high = 2.0 * math.pi * 5 / N, 1.68, 1.02, 0.66
+    r = (LH.radius(w + 0.5 * high) - L["wall"]) * math.cos(math.pi / N) - 0.045
+    at = pen.sub(CX + r * math.cos(a), CY + r * math.sin(a), F + w, a - 0.5 * math.pi)
+    at.box("wood", -0.5 * wide - 0.05, 0.5 * wide + 0.05, -0.02, 0.11, -0.5 * high - 0.05, 0.5 * high + 0.05, FN.OAK.frame)
+    sky, sea, far, near, white = (0.88, 0.80, 0.62), (0.22, 0.46, 0.56), (0.44, 0.58, 0.52), (0.26, 0.42, 0.36), (0.95, 0.93, 0.86)
+    half, foot, horizon = 0.5 * wide, -0.5 * high, -0.08
+    at.box("sheet", -half, half, -0.026, -0.018, foot, 0.5 * high, sky)
+    at.box("sheet", -half, half, -0.030, -0.024, foot, horizon, sea)
+    hills = ((far, 0.032, ((-0.40, 0.0), (-0.24, 0.10), (-0.06, 0.15), (0.14, 0.22), (0.26, 0.20), (0.38, 0.07), (0.44, 0.0))),
+             (near, 0.034, ((-0.34, 0.0), (-0.20, 0.05), (0.0, 0.07), (0.12, 0.12), (0.28, 0.06), (0.41, 0.0))))
+    for col, out, line in hills:
+        for (u0, h0), (u1, h1) in zip(line, line[1:]):
+            at.quad("sheet", (u0, -out, horizon), (u1, -out, horizon), (u1, -out, horizon + h1), (u0, -out, horizon + h0), col)
+    at.box("sheet", 0.175, 0.205, -0.037, -0.030, horizon + 0.20, horizon + 0.31, white)
+    at.box("sheet", 0.172, 0.208, -0.038, -0.030, horizon + 0.31, horizon + 0.335, BAND)
+    for u0, u1, z in ((-0.34, -0.12, -0.15), (0.05, 0.34, -0.19), (-0.22, 0.02, -0.25)):      # the swell, in three strokes
+        at.box("sheet", u0, u1, -0.033, -0.028, z, z + 0.012, white)
 
 
 def keeper_room(b, Mm, pen):

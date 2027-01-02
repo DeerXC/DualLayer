@@ -9,7 +9,7 @@ import kit
 from island.parts import goods
 
 # the start of a material's name that the cooker reads as the role (tools/map/town/art.py ROLE_OF)
-START = {"wood": "timber", "trim": "trim", "cloth": "cloth", "iron": "iron", "lit": "lamp_glass", "glass": "glass"}
+START = {"wood": "timber", "trim": "trim", "cloth": "cloth", "iron": "iron", "lit": "lamp_glass", "glass": "glass", "sheet": "trim"}   # a sheet is thin and lies flat: it takes no occlusion map, whose texels are a tenth of it wide and drew an oval on it
 SOFT = 0.012         # UNITS: metres worn off the edge of a board: it catches a line of light
 
 
@@ -27,6 +27,9 @@ class Pen(goods.At):
         key = (role, *(round(c, 3) for c in colour))
         if key not in self.made:
             self.made[key] = kit.flat("%s_%s_%02x%02x%02x" % (START[role], self.name, *(round(255 * c) for c in key[1:])), key[1:])
+            if role == "sheet":
+                self.made[key].name += "_sheet"
+                self.made[key]["occlusion"] = False
         return self.made[key]
 
     def quad(self, role, a, b, c, d, col):

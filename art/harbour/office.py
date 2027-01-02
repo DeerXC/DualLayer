@@ -414,10 +414,10 @@ def rooms(b, Mm, xm):
     F.stool(at.sub(0.35, -deep / 2 - 0.32, 0.018), OAK)
     red, white, blue, yellow = FLAGS
     for u, colours in ((-0.66, (blue, white, red)), (-0.28, (yellow, blue))):
-        goods.cloth_pile(at.sub(u, 0.05, high), 0.32, 0.30, colours)
+        goods.cloth_pile(at.sub(u, 0.05, high), 0.32, 0.30, colours, role="sheet")
     for u0, u1, col in ((0.08, 0.42, white), (0.42, 0.78, red)):
-        at.box("trim", u0, u1, -deep / 2 - 0.012, 0.22, high, high + 0.008, col)
-        F.hem(at.sub((u0 + u1) / 2, -deep / 2 - 0.004, high + 0.006), u1 - u0, 0.30, col, "trim")
+        at.box("sheet", u0, u1, -deep / 2 - 0.012, 0.22, high, high + 0.008, col)
+        F.hem(at.sub((u0 + u1) / 2, -deep / 2 - 0.004, high + 0.006), u1 - u0, 0.30, col, "sheet")
     # the chart of the harbour on the north wall, behind the desk and its lamp as the door is entered; the lifebelt on the east wall
     c0, c1, cz0, cz1 = cu - 1.2, cu + 1.2, PAD + 1.15, PAD + 2.75
     with b.hung(0.0, 1.0, 0.0):

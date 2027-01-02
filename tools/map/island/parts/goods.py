@@ -358,12 +358,12 @@ def straw_hat(at, r):
     at.lathe('trim', 0.0, 0.0, ((0.57 * r, 0.020), (0.545 * r, 0.052)), BLUE, n=16)
 
 
-def cloth_pile(at, wide, deep, colours, thick=0.045):
+def cloth_pile(at, wide, deep, colours, thick=0.045, role='trim'):
     """Folded cloth in a pile, each piece a little off the one under it."""
     for k, col in enumerate(colours):
         off = 0.012 * (k % 3 - 1)
-        at.box('trim', -0.5 * wide + off, 0.5 * wide + off, -0.5 * deep - off, 0.5 * deep - off, k * thick, (k + 0.86) * thick, col)
-        at.box('trim', -0.5 * wide + off + 0.004, 0.5 * wide + off - 0.004, -0.5 * deep - off + 0.01, 0.5 * deep - off, (k + 0.86) * thick, (k + 1) * thick, tone(col, 0.7))
+        at.box(role, -0.5 * wide + off, 0.5 * wide + off, -0.5 * deep - off, 0.5 * deep - off, k * thick, (k + 0.86) * thick, col)
+        at.box(role, -0.5 * wide + off + 0.004, 0.5 * wide + off - 0.004, -0.5 * deep - off + 0.01, 0.5 * deep - off, (k + 0.86) * thick, (k + 1) * thick, tone(col, 0.7))
 
 
 def bolt(at, long, r, col):
