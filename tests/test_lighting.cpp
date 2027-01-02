@@ -783,7 +783,7 @@ void TestTownLamps()
         const bool day = l.states == dl::scene::kNoon; // the daylight of a room is no lamp: no glow in the air, none of the counts below
         const bool window = !day && l.flicker == 0.0f && l.room == 0; // (the red lamp of the darkroom does not flicker either, and hangs in a room)
         same = same && Near(lights[i].color[1], lin, 1.0e-3f * (1.0f + lin)) && lights[i].states == l.states &&
-               lights[i].range == l.range && lights[i].image == (l.room != 0 ? 0.0f : 1.0f) && lights[i].pos[1] == l.at.y && lights[i].halo == (day || l.intensity < tn::kHaloStrength || l.states == dl::scene::kFestival || window ? 0.0f : tn::kLampHalo);
+               lights[i].range == l.range && lights[i].image == (l.room != 0 ? 0.0f : 1.0f) && lights[i].pos[1] == l.at.y && lights[i].halo == (day || l.intensity < tn::kHaloStrength || l.states == dl::scene::kFestival || window ? 0.0f : tn::IsWaysideCandle(lights[i]) ? tn::kCandleHalo : tn::kLampHalo);
         windows += window ? 1 : 0;
         phases = phases || (i > 0 && lights[i].phase != lights[i - 1].phase);
     }

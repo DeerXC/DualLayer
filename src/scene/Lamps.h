@@ -37,6 +37,7 @@ inline constexpr int kMaxHalos = 36;       ///< lamps that get halos in a frame 
 // 1.8 m across: 0.1 to 0.15 of the picture's height (DESIGN 6.3) for a lamp 12 to 17 m from the camera, with the lens
 // of 55 degrees.
 inline constexpr float kLampHalo = 2.4f;
+inline constexpr float kCandleHalo = 1.3f;   ///< UNITS: metres across: the glow round the candle of a wayside shrine, no wider than the shrine: a candle, and no street lamp. TUNE
 inline constexpr float kHaloStrength = 5.0f; ///< a lamp weaker than this has no halo: the dial of a radio lights its room, not the air
 
 // The torch of the traveller (docs/DESIGN.md 3.7): the light of the night, so it shines in the storm state only. It is a point light
@@ -58,6 +59,12 @@ inline float ToSrgb(float linear)
     return c <= 0.0031308f ? c * 12.92f : 1.055f * std::pow(c, 1.0f / 2.4f) - 0.055f;
 }
 } // namespace lamps_detail
+
+/// The candle of a wayside shrine (docs/DESIGN.md 6.11): what burns out of doors in the storm.
+inline bool IsWaysideCandle(const PointLight& l)
+{
+    return (l.states & scene::kStorm) != 0u && l.image > 0.0f && l.flicker > 0.0f;
+}
 
 /// The lamps of the town file as point lights, their sRGB colour made linear and multiplied by their strength. A phase
 /// of the flicker of its own for each, from where it stands. When it goes out on the clear night: never when it burns in a room
@@ -86,7 +93,7 @@ inline std::vector<PointLight> TownLamps(const TownData& town)
         // no glow in the air round the daylight of a room and a weak lamp, round those of the sail, which is their glow, and before a window: every lamp and
         // flame out of doors flickers, so a light there with no flicker is one that falls out of a room, and nothing glows in the air
         const bool bare = IsDaylight(l) || lamp.intensity < kHaloStrength || lamp.states == scene::kFestival || (lamp.flicker == 0.0f && lamp.room == 0);
-        l.halo = bare ? 0.0f : kLampHalo;
+        l.halo = bare ? 0.0f : IsWaysideCandle(l) ? kCandleHalo : kLampHalo;
         const float draw = scene::WindowDraw(static_cast<int>(out.size()));
         const bool stays = (l.states & scene::kStorm) != 0u && (lamp.room != 0 || (l.states & scene::kFestival) == 0u);
         l.out = stays                                 ? kNeverOut
@@ -107,12 +114,6 @@ inline constexpr float kChurchReach = 16.0f; ///< UNITS: metres over the plan: f
 inline bool IsLampGlass(const BatchVertex& v)
 {
     return v.params[0] == 0.0f && (v.params[3] > 0.0f || v.colorB[3] > 0.0f);
-}
-
-/// The candle of a wayside shrine (docs/DESIGN.md 6.11): what burns out of doors in the storm.
-inline bool IsWaysideCandle(const PointLight& l)
-{
-    return (l.states & scene::kStorm) != 0u && l.image > 0.0f && l.flicker > 0.0f;
 }
 
 /// The lamp a glass goes dark with, or null: for a lamp's glass the nearest lamp with a halo within kGlassReach (a light without one,
